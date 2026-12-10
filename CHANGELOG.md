@@ -3,6 +3,10 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.28.2 — Security updates
+
+- **Security updates.** Two libraries the games server uses to serve its own files are updated to releases that fix reported weaknesses in how they match file patterns. Nothing changes in how the games look or play.
+
 ## 0.28.1 — The Christmas theme
 
 - **The games wear the Christmas theme.** Someone who picks Christmas in isputnik.home now sees the games in its fir green and gold too; before, the games showed their default colours for that theme.

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.28.2",
+    "label": "Security updates",
+    "changes": [
+      "**Security updates.** Two libraries the games server uses to serve its own files are updated to releases that fix reported weaknesses in how they match file patterns. Nothing changes in how the games look or play."
+    ]
+  },
+  {
     "version": "0.28.1",
     "label": "The Christmas theme",
     "changes": [
