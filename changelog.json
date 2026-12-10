@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.28.1",
+    "label": "The Christmas theme",
+    "changes": [
+      "**The games wear the Christmas theme.** Someone who picks Christmas in isputnik.home now sees the games in its fir green and gold too; before, the games showed their default colours for that theme."
+    ]
+  },
+  {
     "version": "0.28.0",
     "label": "A chess computer that learns your level, a coach, draw offers and saved games",
     "changes": [

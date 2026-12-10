@@ -3,6 +3,10 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.28.1 — The Christmas theme
+
+- **The games wear the Christmas theme.** Someone who picks Christmas in isputnik.home now sees the games in its fir green and gold too; before, the games showed their default colours for that theme.
+
 ## 0.28.0 — A chess computer that learns your level, a coach, draw offers and saved games
 
 - **A computer that plays at your level.** Besides Easy, Normal and Hard, the chess computer can be set anywhere from 0 to 100 (Custom, with the rating it plays like), or left to adapt: Adaptive plays at your own chess rating, so each game is about even. It starts from your puzzle rating until you have a few rated games, follows you as you play — win and the next game is harder, lose and it eases off — and "Play again" checks where you stand. A game at a strength counts for your rating against that strength.

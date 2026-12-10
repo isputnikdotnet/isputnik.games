@@ -37,9 +37,12 @@ Family games for isputnik.home, in a container of their own. Board games: Dots, 
 This is an add-on for isputnik.home and does nothing on its own: it has no sign-in and no pages of its own. Install it beside the isputnik container; the family signs in once, in isputnik.home, and finds Games in its menu, at /games on the same address. Set it up from isputnik.home, on Control panel, Settings, Apps, Games. Before installing, press Generate secret there and copy it (it is shown once); paste it into the Gateway Secret field below, which is required. Once the container runs, enter its address on the same page (http://[your Unraid IP]:4200 as installed here) and press Test connection, which then says Paired. Who may play, and from where (home network only, or anywhere), is chosen on Security, App access. Needs isputnik.home 4.38 or newer.
   </Overview>
 
-  <Date>1794571200</Date>
+  <Date>1796904000</Date>
   <Changes>
-### 2026.11.13 — 0.28.0 A chess computer that learns your level, a coach, draw offers and saved games
+### 2026.12.10 — 0.28.1 The Christmas theme
+- **The games wear the Christmas theme.** Someone who picks Christmas in isputnik.home now sees the games in its fir green and gold too; before, the games showed their default colours for that theme.
+
+### 2026.11.12 — 0.28.0 A chess computer that learns your level, a coach, draw offers and saved games
 - **A computer that plays at your level.** Besides Easy, Normal and Hard, the chess computer can be set anywhere from 0 to 100 (Custom, with the rating it plays like), or left to adapt: Adaptive plays at your own chess rating, so each game is about even. It starts from your puzzle rating until you have a few rated games, follows you as you play — win and the next game is harder, lose and it eases off — and "Play again" checks where you stand. A game at a strength counts for your rating against that strength.
 - **A coach on game review.** When you look back over a finished game, the computer weighs every move against the best one it can find and marks the slips: ?! an inaccuracy, ? a mistake, ?? a blunder. Each side gets a count, the move on screen gets a word ("You played Be2; b5 was a little stronger"), and "Show the better move" puts the board back a move with that move marked.
 - **Offer a draw online.** In an online chess game either player can offer a draw; the other accepts, declines, or plays on, which declines it. An offer stands until it is answered or taken back, and the same player can offer again after a couple of moves.
@@ -63,9 +66,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
 ### 2026.11.09 — 0.25.4 Also on Docker Hub
 - **The image is on Docker Hub too, as isputnikdotnet/isputnik.games.** Every release tag publishes the same image to ghcr.io and to Docker Hub, as isputnik.home's does, and the Docker Hub page shows this README under a description that says what the container is: an add-on for isputnik.home. The Unraid template and the compose file keep pulling from ghcr.io.
-
-### 2026.11.09 — 0.25.3 The 0.25.2 image, built this time
-- **The 0.25.2 image never reached the registry.** Its build failed on a test of the Torpedo Run page that played a run from a random seed; with some seeds the scripted shots earned a bonus round, and the card then waited for it to be fired in before the run was over and reported, so the test saw no report. The test now plays a fixed seed. This release carries everything 0.25.2 announced.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>
