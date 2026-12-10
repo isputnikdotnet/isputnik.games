@@ -122,8 +122,8 @@
   --shadow: rgba(0, 0, 0, 0.22);
 }
 
-/* The home app's Orbit and Thanksgiving themes (isputnik.home styles/tokens.css),
-   palettes only: their pictures of Earth and the autumn lake stay in home. */
+/* The home app's Orbit, Thanksgiving and Christmas themes (isputnik.home
+   styles/tokens.css), palettes only: their pictures stay in home. */
 :root[data-theme="orbit"] {
   color-scheme: dark;
   --ink: #e9f1f7;
@@ -168,7 +168,29 @@
   --shadow: rgba(0, 0, 0, 0.55);
 }
 
-/* Derived tokens: one definition for all seven themes, built from each theme's
+:root[data-theme="christmas"] {
+  color-scheme: dark;
+  --ink: #f7f0df;
+  --muted: #acc1b2;
+  --line: rgba(232, 189, 109, 0.24);
+  --canvas: #071510;
+  --surface: #10271e;
+  --surface-raised: #19382b;
+  --field: #0b1d16;
+  --hover: rgba(232, 189, 109, 0.1);
+  --active: rgba(232, 189, 109, 0.18);
+  --mint: #e8bd6d;
+  --gold: #e8bd6d;
+  --amber: #d89b53;
+  --rose: #e18b98;
+  --blue: #9fc7d5;
+  --success: #92c9a2;
+  --warning: #e8bd6d;
+  --danger: #e18b98;
+  --shadow: rgba(0, 8, 5, 0.55);
+}
+
+/* Derived tokens: one definition for all eight themes, built from each theme's
    palette above. A var() inside a custom property resolves on :root, so a scope
    that restates --ink (the lightbox's dialogs) must restate these too. */
 :root {

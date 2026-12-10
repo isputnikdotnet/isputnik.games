@@ -860,7 +860,7 @@ own `/api/setup/status`, `/api/video/status` and `/api/home/libraries` on the
 shared origin (`shared/homeNav.ts`), and a failure leaves every section on, no
 video and no counts. Phones keep the brand, the sound switch and the person over
 the page, with their tab bar below; a guest gets the brand, their name and the
-sound switch, no nav. The Orbit and Thanksgiving palettes are in `tokens.css`
+sound switch, no nav. The Orbit, Thanksgiving and Christmas palettes are in `tokens.css`
 (no pictures); home sends them by name once it is on the version that stops
 mapping them to plain-dark, so **release games first**.
 
