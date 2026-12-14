@@ -3,6 +3,12 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.28.3 — Offline play behind home, a roomier chess table
+
+- **The games open with no connection on a real install.** Through isputnik.home the stored copy of the games was found for the page but not for its code and styles, so with no connection the games opened blank. They now open and play as they do online: games against the computer, two at one screen, and alone.
+- **The lobby says when the games are ready offline.** A line at its foot reads "Ready to play offline" once this device has stored the games, or that it is storing them on the first visit after a release.
+- **Chess: clearer player strips.** Each player's name sits above the pieces they have taken and their lead, the board sits in its own frame, and on a phone or tablet the table keeps clear of the notch and the status bar.
+
 ## 0.28.2 — Security updates
 
 - **Security updates.** Two libraries the games server uses to serve its own files are updated to releases that fix reported weaknesses in how they match file patterns. Nothing changes in how the games look or play.
