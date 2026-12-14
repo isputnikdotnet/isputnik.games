@@ -14,6 +14,11 @@ const PREFIX = "isputnik-games-";
 const CACHE = `${PREFIX}${VERSION}`;
 /** How long a page waits for the server before the stored one opens instead. */
 const PAGE_WAIT_MS = 3000;
+/** Home's gateway marks what it forwards `Vary: Origin`, and the page asks for its
+ *  script and styles with `crossorigin`, so a strict match missed every stored
+ *  file behind home and the offline games opened blank. What is stored here is
+ *  one build's, named by content: the Vary header has nothing to tell apart. */
+const MATCH = { cacheName: CACHE, ignoreVary: true };
 
 /** The app's page, only if it really is one: a signed-out visit is redirected
  *  to the sign-in screen, and that must never be stored as the games. */
@@ -44,7 +49,7 @@ self.addEventListener("activate", (event) => {
 /** A page: the server's when it answers in time (so a release, or the sign-in
  *  screen, shows at once), the stored one when it does not. */
 async function page(request) {
-  const stored = await caches.match(SCOPE, { cacheName: CACHE });
+  const stored = await caches.match(SCOPE, MATCH);
   if (!stored) return fetch(request);
   const control = new AbortController();
   const timer = setTimeout(() => control.abort(), PAGE_WAIT_MS);
@@ -70,5 +75,5 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // Built files are content-hashed: a stored one is never stale.
-  event.respondWith(caches.match(request, { cacheName: CACHE, ignoreSearch: true }).then((hit) => hit ?? fetch(request)));
+  event.respondWith(caches.match(request, { ...MATCH, ignoreSearch: true }).then((hit) => hit ?? fetch(request)));
 });

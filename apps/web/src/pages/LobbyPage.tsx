@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BellRing, ChevronRight, Cpu, Gamepad2, Globe, History, Hourglass, Info, Joystick, Puzzle, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { BellRing, ChevronRight, CloudDownload, CircleCheck, Cpu, Gamepad2, Globe, History, Hourglass, Info, Joystick, Puzzle, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { answerMatch, fetchMatches, fetchStats, type FamilyStats, type MatchSummary } from "../api";
 import { follow, href, matchHref, navigate } from "../router";
 import { useOffline, useSession } from "../session";
+import { useOfflineReadiness } from "../offline";
 import { ago } from "../shared/ago";
 import { Avatar } from "../shared/Avatar";
 import { Button } from "../shared/Button";
@@ -43,6 +44,7 @@ export function LobbyPage() {
   const { t, i18n } = useTranslation();
   const session = useSession();
   const offline = useOffline();
+  const readiness = useOfflineReadiness();
   const myId = session.status === "ready" ? session.user.id : "";
   const myName = session.status === "ready" ? session.user.name : "";
   const [matches, setMatches] = useState<MatchSummary[] | null>(null);
@@ -329,6 +331,12 @@ export function LobbyPage() {
       </div>
 
       <footer className="lobby-foot muted">
+        {readiness !== "none" && (
+          <p className={`lobby-offline-ready is-${readiness}`} role="status">
+            {readiness === "ready" ? <CircleCheck size={14} aria-hidden="true" /> : <CloudDownload size={14} aria-hidden="true" />}
+            {readiness === "ready" ? t("lobby.offlineReady") : t("lobby.offlineStoring")}
+          </p>
+        )}
         {session.status === "ready" && t("lobby.version", { version: session.version })}
         {session.status === "ready" && session.stage && ` · ${stageLabel(session.stage, t)}`}
       </footer>

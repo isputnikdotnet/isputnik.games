@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { MeResponse } from "./api";
 
 // Playing with no connection. Two things let the app start without the server:
@@ -40,4 +41,57 @@ export function registerOfflineWorker(): void {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
   });
+}
+
+/** Whether the games are stored on this device for playing with no connection:
+ *  `ready` once the worker has kept this build, `storing` while it is keeping
+ *  it, `none` where there is no worker (the dev server, an old browser). The
+ *  home app reads the same cache to offer the games on its offline screen. */
+export type OfflineReadiness = "ready" | "storing" | "none";
+
+const CACHE_PREFIX = "isputnik-games-";
+
+async function readiness(): Promise<OfflineReadiness> {
+  if (!("serviceWorker" in navigator) || !("caches" in window)) return "none";
+  const registration = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+  if (!registration) return "none";
+  if (registration.installing) return "storing";
+  if (!registration.active) return "none";
+  const names = await caches.keys();
+  return names.some((name) => name.startsWith(CACHE_PREFIX)) ? "ready" : "storing";
+}
+
+export function useOfflineReadiness(): OfflineReadiness {
+  const [state, setState] = useState<OfflineReadiness>("none");
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    let live = true;
+    const check = () => void readiness().then((next) => { if (live) setState(next); }, () => undefined);
+    check();
+    // A worker installing for the first time, or for a new release, tells us
+    // when it is done; until then the line says the games are being stored.
+    let registration: ServiceWorkerRegistration | undefined;
+    const onUpdate = () => {
+      check();
+      registration?.installing?.addEventListener("statechange", check);
+    };
+    void navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL).then((found) => {
+      if (!live || !found) return;
+      registration = found;
+      found.addEventListener("updatefound", onUpdate);
+      found.installing?.addEventListener("statechange", check);
+    });
+    navigator.serviceWorker.addEventListener("controllerchange", check);
+    // The worker registers on window load, after the lobby first draws, and on a
+    // first visit is still storing the games then: `ready` settles once it is active.
+    const later = window.setTimeout(check, 1500);
+    void navigator.serviceWorker.ready.then(check, () => undefined);
+    return () => {
+      live = false;
+      window.clearTimeout(later);
+      registration?.removeEventListener("updatefound", onUpdate);
+      navigator.serviceWorker.removeEventListener("controllerchange", check);
+    };
+  }, []);
+  return state;
 }

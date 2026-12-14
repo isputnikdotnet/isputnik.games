@@ -269,6 +269,18 @@
   text-align: center;
 }
 
+.lobby-offline-ready {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 var(--space-2);
+}
+
+.lobby-offline-ready.is-ready svg {
+  color: var(--mint);
+}
+
 @media (max-width: 740px) {
   .app-main {
     padding-bottom: calc(var(--space-6) + 64px + env(safe-area-inset-bottom));

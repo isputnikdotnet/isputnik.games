@@ -135,6 +135,8 @@
       "loadFailed": "Unable to load your matches",
       "offline": "Online matches come back with the connection."
     },
+    "offlineReady": "Ready to play offline: games against the computer and alone work with no connection",
+    "offlineStoring": "Storing the games on this device for offline play…",
     "version": "iSputnik Games {{version}}",
     "stageAlpha": "alpha",
     "stageBeta": "beta",
