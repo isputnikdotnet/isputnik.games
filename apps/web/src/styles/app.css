@@ -274,6 +274,14 @@
     padding-bottom: calc(var(--space-6) + 64px + env(safe-area-inset-bottom));
   }
 
+  /* The member header is hidden on phones, including inside home's PWA.
+     The page itself must clear the translucent status bar and the notch. */
+  .app-shell:has(> .app-bar.is-member) > .app-main {
+    padding-top: calc(var(--space-5) + env(safe-area-inset-top));
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+  }
+
   .app-bar.is-member {
     display: none;
   }

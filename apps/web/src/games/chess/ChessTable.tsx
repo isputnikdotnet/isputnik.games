@@ -64,11 +64,17 @@ function PlayerStrip({ seat, name, taken, lead, active, time, running }: {
   return (
     <div className={`chess-player is-${seat === 0 ? "white" : "black"}${active ? " is-active" : ""}`}>
       <span className="chess-player-pip" aria-hidden="true" />
-      <span className="chess-player-name">{name}</span>
-      <span className="chess-taken" aria-label={t("chess.taken")}>
-        {pieces.map((kind, i) => <ChessPiece key={i} letter={seat === 0 ? kind : kind.toUpperCase()} />)}
-      </span>
-      {lead > 0 && <span className="chess-lead">+{lead}</span>}
+      <div className="chess-player-info">
+        <span className="chess-player-name" title={name}>{name}</span>
+        {(pieces.length > 0 || lead > 0) && (
+          <span className="chess-player-material">
+            <span className="chess-taken" aria-label={t("chess.taken")}>
+              {pieces.map((kind, i) => <ChessPiece key={i} letter={seat === 0 ? kind : kind.toUpperCase()} />)}
+            </span>
+            {lead > 0 && <span className="chess-lead">+{lead}</span>}
+          </span>
+        )}
+      </div>
       {time !== null && (
         <span
           className={`chess-clock${running ? " is-running" : ""}${time < LOW_MS ? " is-low" : ""}${time <= 0 ? " is-out" : ""}`}

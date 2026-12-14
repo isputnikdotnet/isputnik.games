@@ -160,15 +160,22 @@
 
 /* On the game stage the board and its two players are one column; the
    stage sizes the square from the window, less the two strips. */
-.chess-stage {
-  --stage-extra: calc(2 * 36px + 2 * 6px);
+.game-stage.chess-stage {
+  --stage-extra: calc(2 * 56px + 2 * 8px + 2 * 12px + 2px);
+  --stage-panel: clamp(280px, 29vw, 380px);
+  --stage-chrome: calc(var(--app-bar-h, 70px) + 2 * var(--space-4) + env(safe-area-inset-bottom));
 }
 
 .chess-main {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--surface-raised), var(--surface));
+  box-shadow: 0 16px 40px var(--shadow);
 }
 
 .chess-board {
@@ -392,7 +399,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  height: 56px;
+  flex: none;
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -413,7 +421,7 @@
 }
 
 .chess-player.is-active {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 55%, transparent);
+  box-shadow: inset 3px 0 var(--mint), 0 0 0 1px var(--mint);
 }
 
 .chess-player-pip {
@@ -437,6 +445,7 @@
 }
 
 .chess-player-name {
+  display: block;
   min-width: 0;
   font-weight: var(--weight-semibold);
   white-space: nowrap;
@@ -445,19 +454,36 @@
   overflow-wrap: normal;
 }
 
-.chess-taken {
-  display: flex;
-  flex-wrap: wrap;
+.chess-player-info {
+  flex: 1;
   min-width: 0;
 }
 
+.chess-player-material {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 22px;
+}
+
+.chess-taken {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  padding-right: 6px;
+}
+
 .chess-taken .chess-piece {
-  width: 28px;
-  height: 28px;
+  flex: none;
+  width: 22px;
+  height: 22px;
   margin-right: -8px;
 }
 
 .chess-lead {
+  flex: none;
   opacity: 0.75;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -798,6 +824,32 @@
 /* The screen is the board's: the title alone above it (the tab bar is the
    way back) and the board the full width. */
 @media (max-width: 740px) {
+  .app-main:has(> .chess-stage) {
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+  }
+
+  .game-stage.chess-stage.is-phone {
+    max-width: 540px;
+    margin-inline: auto;
+    gap: 10px;
+  }
+
+  .chess-main {
+    padding: 6px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  .chess-stage .chess-status {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+
+  .chess-stage .game-stage-actions > button {
+    min-height: 44px;
+  }
+
   .chess-page .page-head {
     margin-bottom: var(--space-3);
   }
@@ -811,14 +863,44 @@
   }
 
   .chess-player {
-    min-height: 30px;
+    height: 50px;
     padding: 2px 8px;
   }
 
   .chess-taken .chess-piece {
     width: 22px;
     height: 22px;
-    margin-right: -6px;
+    margin-right: -8px;
+  }
+}
+
+/* Tablets keep the controls beside the table. The board may shrink below the
+   generic stage's 480px floor; short windows can still scroll naturally. */
+@media (min-width: 741px) {
+  .app-main:has(> .chess-stage) {
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  .game-stage.chess-stage {
+    grid-template-columns: calc(var(--stage-board) + 26px) var(--stage-panel);
+    grid-template-rows: minmax(calc(var(--stage-board) + var(--stage-extra)), auto);
+    --stage-board: max(240px, min(100dvh - var(--stage-chrome) - var(--stage-extra), 100vw - var(--stage-panel) - 3 * var(--space-4) - 26px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  }
+
+  .chess-stage .game-stage-log .comms,
+  .chess-stage .game-stage-log .comms-lines {
+    flex: 1 1 0;
+  }
+
+  .chess-stage .game-stage-log .comms-lines {
+    height: auto;
+    min-height: 60px;
+  }
+
+  .chess-stage .game-stage-head {
+    flex-wrap: wrap;
   }
 }
 
