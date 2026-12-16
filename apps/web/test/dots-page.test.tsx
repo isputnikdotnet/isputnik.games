@@ -1,8 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DotsPage } from "../src/games/dots/DotsPage";
 import { loadDotsGame } from "../src/games/dots/storage";
+
+vi.mock("../src/api", async () => {
+  const actual = await vi.importActual<typeof import("../src/api")>("../src/api");
+  return { ...actual, saveGameRecord: vi.fn(() => Promise.resolve({ recorded: true, id: "rec42" })) };
+});
 
 // A board point in jsdom: the SVG has no layout, so give it a box and aim at a
 // point's centre in board units.
@@ -108,6 +113,20 @@ describe("DotsPage", () => {
     await user.click(screen.getByRole("button", { name: "Change settings" }));
     expect(screen.getByRole("heading", { name: "New game" })).toBeInTheDocument();
     expect(loadDotsGame()).toBeNull();
+  });
+
+  it("offers the finished game to step through, once the server has kept it", async () => {
+    const user = userEvent.setup();
+    render(<DotsPage />);
+    await user.click(screen.getByRole("button", { name: "Two players, one screen" }));
+    await user.click(screen.getByRole("button", { name: "10 × 10" }));
+    await user.click(screen.getByRole("button", { name: "Start game" }));
+    placeAt(screen.getByRole("img", { name: "Dots board, 10 by 10" }), 10, 4, 4);
+    await user.click(screen.getByRole("button", { name: "End game" }));
+    await user.click(within(screen.getByRole("dialog", { name: "End this game?" })).getByRole("button", { name: "End game" }));
+
+    await user.click(await within(screen.getByRole("dialog", { name: "Game over" })).findByRole("button", { name: "Review game" }));
+    expect(window.location.pathname).toBe("/games/dots/review/rec42");
   });
 
   it("exits to the lobby after asking, and leaves no game behind", async () => {

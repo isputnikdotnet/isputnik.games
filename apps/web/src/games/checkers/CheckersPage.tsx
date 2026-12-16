@@ -7,7 +7,7 @@ import { Dialog } from "../../shared/Dialog";
 import { useComputerResult } from "../../shared/useComputerResult";
 import { endingOf, useGameRecord } from "../../shared/useGameRecord";
 import { newGameKey } from "../../shared/gameKey";
-import { follow, href } from "../../router";
+import { follow, href, navigate } from "../../router";
 import { CheckersTable } from "./CheckersTable";
 import { CheckersNewGameForm } from "./NewGameForm";
 import { Comms } from "../../shared/Comms";
@@ -15,7 +15,7 @@ import { useFeed } from "../../shared/useFeed";
 import { localSound, useGameSounds } from "../../shared/useGameSounds";
 import { GameOverDialog } from "../../shared/GameOverDialog";
 import { ChessSettingsDialog } from "../chess/SettingsDialog";
-import { ArrowLeft, Settings2, Undo2, Repeat2, Flag, RotateCcw, Handshake } from "lucide-react";
+import { ArrowLeft, Settings2, Undo2, Repeat2, Flag, RotateCcw, Handshake, History } from "lucide-react";
 import { loadCheckersSetup, loadCheckersGame, saveGame, type CheckersSetup, type SavedGame } from "./storage";
 
 const NO_MOVES: CheckersMove[] = [];
@@ -72,7 +72,7 @@ export function CheckersPage() {
       : null
   );
   // Kept for Game history, moves and all.
-  useGameRecord(
+  const recordId = useGameRecord(
     game && status?.kind === "finished"
       ? {
           game: "checkers",
@@ -196,6 +196,12 @@ export function CheckersPage() {
                 )}
               </>
             )}
+            {status?.kind === "finished" && recordId && (
+              <Button onClick={() => navigate(href(`checkers/review/${recordId}`))}>
+                <History size={16} aria-hidden="true" />
+                {t("history.review.open")}
+              </Button>
+            )}
             <Button
               onClick={() => (status?.kind === "playing" && game.state.moves.length ? setPending("new") : abandon())}
             >
@@ -259,6 +265,7 @@ export function CheckersPage() {
             }
           }}
           secondary={{ label: t("chess.end.change"), onClick: abandon }}
+          review={recordId ? { label: t("history.review.open"), onClick: () => navigate(href(`checkers/review/${recordId}`)) } : undefined}
           onClose={() => setDismissed(game.key + game.state.moves.length + status.reason)}
         />
       )}

@@ -27,6 +27,7 @@
       "checkmate": "checkmate"
     },
     "review": {
+      "open": "Review game",
       "players": "{{first}} – {{second}}",
       "errorTitle": "Unable to open the game",
       "broken": "This game's moves could not be played back.",

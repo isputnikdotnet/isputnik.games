@@ -47,7 +47,7 @@ export function DominoesPage() {
     ? { game: "dominoes", key: game.key, level: game.setup.level, human: HUMAN, winner: game.state.status.winner }
     : null);
   // Kept for Game history, moves and deal.
-  useGameRecord(game && game.state.status.kind === "finished"
+  const recordId = useGameRecord(game && game.state.status.kind === "finished"
     ? {
         game: "dominoes", key: game.key, mode: "computer", level: game.setup.level, seat: HUMAN,
         options: { target: game.setup.target }, seed: game.seed, moves: game.moves, finish: endingOf(game.state.status)
@@ -172,6 +172,7 @@ export function DominoesPage() {
           over={{ winner: status.kind === "finished" ? status.winner : null }}
           primary={{ label: t("dominoes.newGame"), onClick: () => setSettingUp(true) }}
           secondary={{ label: t("dominoes.mainMenu"), onClick: toLobby }}
+          review={recordId ? { label: t("history.review.open"), onClick: () => navigate(href(`dominoes/review/${recordId}`)) } : undefined}
           onClose={() => setResultDismissed(endingKey)}
         />
       );
@@ -196,6 +197,11 @@ export function DominoesPage() {
     <>
       <Button variant="primary" onClick={() => setSettingUp(true)}>{t("dominoes.newGame")}</Button>
       <Button variant="secondary" onClick={toLobby}>{t("dominoes.mainMenu")}</Button>
+      {recordId && (
+        <Button variant="secondary" onClick={() => navigate(href(`dominoes/review/${recordId}`))}>
+          <History size={16} aria-hidden="true" /> {t("history.review.open")}
+        </Button>
+      )}
     </>
   ) : (
     <>

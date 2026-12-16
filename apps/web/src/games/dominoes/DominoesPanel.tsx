@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { otherPlayer, type HandResult, type PlayerIndex } from "@isputnik/games-engine";
+import { History } from "lucide-react";
+import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
 import { DominoTile } from "./DominoTile";
 
@@ -74,6 +76,7 @@ export function HandSummaryDialog({
   over,
   primary,
   secondary,
+  review,
   onClose
 }: {
   result: HandResult;
@@ -84,6 +87,8 @@ export function HandSummaryDialog({
   over: { winner: PlayerIndex | null } | null;
   primary: { label: string; onClick: () => void };
   secondary?: { label: string; onClick: () => void };
+  /** The finished game, to step through (Game history). */
+  review?: { label: string; onClick: () => void };
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -103,6 +108,11 @@ export function HandSummaryDialog({
       onConfirm={primary.onClick}
       onCancel={secondary?.onClick}
       onClose={onClose}
+      footer={review && (
+        <Button variant="text" className="game-over-review" onClick={review.onClick}>
+          <History size={16} aria-hidden="true" /> {review.label}
+        </Button>
+      )}
     >
       <div className="dom-summary">
         <p className="dom-summary-eyebrow">{eyebrow}</p>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Flag, LogOut, RotateCcw, Undo2 } from "lucide-react";
+import { ArrowLeft, Flag, History, LogOut, RotateCcw, Undo2 } from "lucide-react";
 import { dots, type DotsMove, type PlayerIndex } from "@isputnik/games-engine";
 import { Comms } from "../../shared/Comms";
 import { useFeed } from "../../shared/useFeed";
@@ -41,7 +41,7 @@ export function DotsPage() {
     ? { game: "dots", key: game.key, level: game.setup.level, human: game.setup.computerPlays === 0 ? 1 : 0, winner: game.state.status.winner }
     : null);
   // Kept for Game history, moves and all.
-  useGameRecord(game && game.state.status.kind === "finished"
+  const recordId = useGameRecord(game && game.state.status.kind === "finished"
     ? {
         game: "dots", key: game.key, mode: game.setup.mode,
         ...(game.setup.mode === "computer" ? { level: game.setup.level, seat: game.setup.computerPlays === 0 ? 1 : 0 } : {}),
@@ -147,6 +147,11 @@ export function DotsPage() {
               <>
                 <Button variant="primary" onClick={() => controller.start(setup)}>{t("dots.end.again")}</Button>
                 <Button variant="secondary" onClick={controller.abandon}>{t("dots.end.change")}</Button>
+                {recordId && (
+                  <Button variant="secondary" onClick={() => navigate(href(`dots/review/${recordId}`))}>
+                    <History size={16} aria-hidden="true" /> {t("history.review.open")}
+                  </Button>
+                )}
                 <Button variant="secondary" onClick={exit}>
                   <LogOut size={16} aria-hidden="true" /> {t("dots.end.toLobby")}
                 </Button>
@@ -165,6 +170,7 @@ export function DotsPage() {
           reason={reason}
           primary={{ label: t("dots.end.again"), onClick: () => controller.start(setup) }}
           secondary={{ label: t("dots.end.toLobby"), onClick: exit }}
+          review={recordId ? { label: t("history.review.open"), onClick: () => navigate(href(`dots/review/${recordId}`)) } : undefined}
           onClose={() => setResultDismissed(endingKey)}
         />
       )}

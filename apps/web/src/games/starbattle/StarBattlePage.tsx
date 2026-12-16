@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LogOut, Satellite } from "lucide-react";
+import { History, LogOut, Satellite } from "lucide-react";
 import { StarBattle, otherPlayer, starbattle, type PlayerIndex, type StarBattleMove } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Comms } from "../../shared/Comms";
@@ -45,7 +45,7 @@ export function StarBattlePage() {
     ? { game: "starbattle", key: game.key, level: game.setup.level, human: otherPlayer(game.setup.computerPlays), winner: game.state.status.winner }
     : null);
   // Kept for Game history, both fleets and every shot.
-  useGameRecord(game && game.state.status.kind === "finished"
+  const recordId = useGameRecord(game && game.state.status.kind === "finished"
     ? {
         game: "starbattle", key: game.key, mode: "computer", level: game.setup.level, seat: otherPlayer(game.setup.computerPlays),
         options: { fleet: game.setup.fleet }, moves: game.moves, finish: endingOf(game.state.status)
@@ -160,6 +160,7 @@ export function StarBattlePage() {
       reason={reason}
       primary={{ label: t("starbattle.newGame"), onClick: () => setSettingUp(true) }}
       secondary={{ label: t("starbattle.mainMenu"), onClick: toLobby }}
+      review={recordId ? { label: t("history.review.open"), onClick: () => navigate(href(`starbattle/review/${recordId}`)) } : undefined}
       onClose={() => setResultDismissed(endingKey)}
     />
   );
@@ -167,6 +168,11 @@ export function StarBattlePage() {
     <>
       <Button variant="primary" onClick={() => setSettingUp(true)}>{t("starbattle.newGame")}</Button>
       <Button variant="secondary" onClick={toLobby}>{t("starbattle.mainMenu")}</Button>
+      {recordId && (
+        <Button variant="secondary" onClick={() => navigate(href(`starbattle/review/${recordId}`))}>
+          <History size={16} aria-hidden="true" /> {t("history.review.open")}
+        </Button>
+      )}
     </>
   ) : exitButton;
 
