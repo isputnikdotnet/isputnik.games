@@ -22,6 +22,8 @@ export interface WorldMeta {
   rules: number;
   paused: number | null;
   club: ClubRef | null;
+  dismissed: boolean;
+  jobOffers: number;
   windowOpen: boolean;
   createdAt: string;
   updatedAt: string;
@@ -34,10 +36,32 @@ export interface Offer {
   short: string;
   crest: Football.Crest;
   ground: { name: Name; capacity: number };
+  tier: 1 | 2 | 3 | 4;
   reputation: number;
   cash: number;
   squad: number;
   strength: number;
+}
+
+export type Outlook = "start" | "onCourse" | "behind" | "wellBehind";
+
+export interface BoardStanding {
+  objective: Football.Objective;
+  warnings: number;
+  position: number;
+  clubs: number;
+  played: number;
+  outlook: Outlook;
+}
+
+export interface BoardView {
+  clubs: ClubRef[];
+  clubReputation: number;
+  board: BoardStanding;
+  career: { reputation: number; dismissals: number; seasons: Football.Verdict[] };
+  offers: Offer[];
+  jobOffersOn: boolean;
+  messages: NewsItem[];
 }
 
 export interface FixtureView {
@@ -69,6 +93,7 @@ export interface Overview {
     wages: number;
     transferBudget: number;
     tactics: Football.Tactics;
+    board: BoardStanding;
   }) | null;
   next: (FixtureView & { today: boolean }) | null;
   recent: FixtureView[];
@@ -76,7 +101,7 @@ export interface Overview {
   news: NewsItem[];
 }
 
-export type NewsItem = Football.News & { playerName: string | null; otherName: Name | null };
+export type NewsItem = Football.News & { playerName: string | null; otherName: Name | null; managerName: string | null };
 
 export interface MarketRow {
   id: number;
@@ -220,6 +245,10 @@ export const footballApi = {
   competitions: (id: string) => apiFetch<Competitions>(`${base}/${id}/competitions`),
   fixtures: (id: string) => apiFetch<{ clubs: ClubRef[]; date: number; fixtures: FixtureView[] }>(`${base}/${id}/fixtures`),
   finances: (id: string) => apiFetch<Finances>(`${base}/${id}/finances`),
+  board: (id: string) => apiFetch<BoardView>(`${base}/${id}/board`),
+  takeJob: (id: string, club: number) => send<{ ok: true }>(`${base}/${id}/board/jobs`, "POST", { club, accept: true }),
+  turnDownJobs: (id: string) => send<{ ok: true }>(`${base}/${id}/board/jobs`, "POST", { accept: false }),
+  setJobOffers: (id: string, on: boolean) => send<{ ok: true }>(`${base}/${id}/board/settings`, "PUT", { jobOffers: on }),
   play: (id: string, at: { season: number; date: number }, watch: boolean) => send<DateView>(`${base}/${id}/play`, "POST", { ...at, watch }),
   resume: (id: string, at: { season: number; date: number }, changes: Football.HalfTimeChanges) =>
     send<DateView>(`${base}/${id}/resume`, "POST", { ...at, changes }),

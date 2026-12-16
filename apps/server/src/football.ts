@@ -118,6 +118,10 @@ function worldMeta(row: WorldRow, world: World) {
     rules: world.rules,
     paused: world.paused ? world.paused.fixture : null,
     club: club ? { id: club.id, name: club.name, short: club.short, crest: club.crest, tier: club.tier } : null,
+    /** Out of work after a dismissal: the next club comes from the job offers. */
+    dismissed: club === null && !!world.jobOffers?.dismissed,
+    /** Clubs offering the member a job while in work. */
+    jobOffers: club && world.jobOffers ? world.jobOffers.clubs.length : 0,
     windowOpen: Football.windowOpen(world.phase, world.date),
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -153,8 +157,13 @@ export function createWorld(db: Db, owner: string, seed?: number) {
   return { id, offers: offersView(world) };
 }
 
-function offersView(world: World) {
-  return Football.clubOffers(world).map((id) => {
+/** The clubs on offer: a new manager's first choice, or the job offers after a dismissal. */
+function offeredClubs(world: World): number[] {
+  return world.jobOffers?.dismissed ? world.jobOffers.clubs : Football.clubOffers(world);
+}
+
+function offersView(world: World, ids = offeredClubs(world)) {
+  return ids.map((id) => {
     const club = Football.clubById(world, id);
     const squad = Football.squadOf(world, id);
     const levels = squad.map(Football.playerLevel).sort((a, b) => b - a).slice(0, 11);
@@ -164,6 +173,7 @@ function offersView(world: World) {
       short: club.short,
       crest: club.crest,
       ground: { name: club.ground.name, capacity: Football.groundCapacity(club.ground) },
+      tier: club.tier,
       reputation: club.reputation,
       cash: club.cash,
       squad: squad.length,
@@ -181,8 +191,14 @@ export function offers(db: Db, owner: string, id: string) {
 export function chooseClub(db: Db, owner: string, id: string, clubId: number) {
   const world = load(db, owner, id);
   if (world.userClub !== null) throw new MatchError(409, "This world already has a manager");
-  if (!Football.clubOffers(world).includes(clubId)) throw new MatchError(400, "That club is not offered");
-  Football.takeClub(world, clubId);
+  if (!offeredClubs(world).includes(clubId)) throw new MatchError(400, "That club is not offered");
+  if (world.jobOffers?.dismissed) {
+    const news: Football.News[] = [];
+    Football.acceptJob(world, clubId, news);
+    world.news.push(...news);
+  } else {
+    Football.takeClub(world, clubId);
+  }
   save(db, id, world);
   return overview(db, owner, id);
 }
@@ -206,7 +222,7 @@ export function overview(db: Db, owner: string, id: string) {
     ? world.fixtures.filter((f) => f.score && (f.home === club.id || f.away === club.id)).sort((a, b) => b.date - a.date).slice(0, 5)
     : [];
   const news = club
-    ? world.news.filter((n) => n.club === club.id || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
+    ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
     world: worldMeta(row, world),
@@ -225,7 +241,8 @@ export function overview(db: Db, owner: string, id: string) {
       wageBudget: club.wageBudget,
       wages: Football.weeklyWages(world, club.id),
       transferBudget: club.transferBudget,
-      tactics: club.tactics
+      tactics: club.tactics,
+      board: boardOf(world, club)
     },
     next: next && { ...fixtureView(next), today: next.date === world.date },
     recent: recent.map(fixtureView),
@@ -234,11 +251,32 @@ export function overview(db: Db, owner: string, id: string) {
   };
 }
 
+/** News about the member themself, wherever they were at the time. */
+const MEMBER_NEWS = new Set<Football.NewsKind>(["dismissed", "appointed", "jobOffer"]);
+
 /** A news item with the names it mentions, for the page to say them. */
 function newsView(world: World, item: Football.News) {
   const player = item.player !== undefined ? world.players[item.player] : undefined;
-  const other = item.other !== undefined ? world.clubs.find((c) => c.id === item.other) : undefined;
-  return { ...item, playerName: player ? `${player.first} ${player.last}` : null, otherName: other?.name ?? null };
+  const other = item.other !== undefined && item.kind !== "managerSacked" ? world.clubs.find((c) => c.id === item.other) : undefined;
+  const manager = item.manager !== undefined ? world.managers[item.manager] : undefined;
+  return {
+    ...item,
+    playerName: player ? `${player.first} ${player.last}` : null,
+    otherName: other?.name ?? null,
+    managerName: manager ? `${manager.first} ${manager.last}` : null
+  };
+}
+
+/** The board's objective for a club and how the season is going against it. */
+function boardOf(world: World, club: Club) {
+  Football.ensureObjectives(world);
+  const board = club.board!;
+  const table = Football.leagueTable(world, club.tier);
+  const position = table.findIndex((r) => r.club === club.id) + 1;
+  const played = table.find((r) => r.club === club.id)?.played ?? 0;
+  const gap = position - board.objective.target;
+  const outlook = played === 0 ? "start" : gap <= 0 ? "onCourse" : gap < Math.max(3, Math.round(table.length * 0.2)) ? "behind" : "wellBehind";
+  return { objective: board.objective, warnings: board.warnings, position, clubs: table.length, played, outlook };
 }
 
 export function squad(db: Db, owner: string, id: string) {
@@ -633,4 +671,60 @@ export function answerBid(db: Db, owner: string, id: string, playerId: number, b
 export function releasePlayer(db: Db, owner: string, id: string, playerId: number) {
   const cost = transact(db, owner, id, (world, ledger, news) => Football.release(world, playerId, ledger, news));
   return { cost };
+}
+
+// ── The board (docs/football-plan.md › The board) ─────────────────────────
+
+const BOARD_NEWS = new Set<Football.NewsKind>(["boardWarning", "boardLoan", "transferBan", "forcedSale", "objectiveWarning", "dismissed", "appointed", "jobOffer"]);
+
+export function board(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  const club = ownClub(world);
+  const career = world.career ?? { reputation: club.reputation, seasons: [], dismissals: 0 };
+  return {
+    clubs: clubIndex(world),
+    clubReputation: club.reputation,
+    board: boardOf(world, club),
+    career: { reputation: career.reputation, dismissals: career.dismissals, seasons: [...career.seasons].reverse() },
+    offers: world.jobOffers && !world.jobOffers.dismissed ? offersView(world, world.jobOffers.clubs) : [],
+    jobOffersOn: world.settings?.jobOffers !== false,
+    messages: world.news
+      .filter((n) => BOARD_NEWS.has(n.kind) && (n.club === club.id || MEMBER_NEWS.has(n.kind)))
+      .slice(-30)
+      .reverse()
+      .map((item) => newsView(world, item))
+  };
+}
+
+export function takeJob(db: Db, owner: string, id: string, clubId: number) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    ownClub(world);
+    if (world.paused) throw new MatchError(409, "Finish the match first");
+    if (!world.jobOffers?.clubs.includes(clubId)) throw new MatchError(400, "That club is not offered");
+    const news: Football.News[] = [];
+    Football.acceptJob(world, clubId, news);
+    world.news.push(...news);
+    save(db, id, world);
+    return { ok: true as const };
+  })();
+}
+
+export function turnDownJobs(db: Db, owner: string, id: string) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    ownClub(world);
+    Football.declineJobs(world);
+    save(db, id, world);
+    return { ok: true as const };
+  })();
+}
+
+export function setJobOffers(db: Db, owner: string, id: string, on: boolean) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    world.settings = { ...(world.settings ?? {}), jobOffers: on };
+    save(db, id, world);
+    return { ok: true as const };
+  })();
 }

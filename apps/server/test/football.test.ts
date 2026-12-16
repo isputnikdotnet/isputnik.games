@@ -172,4 +172,57 @@ describe("football worlds", () => {
     expect(money.byKind.find((row) => row.kind === "release")?.amount).toBe(-gone.releaseCost);
     expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
   });
+
+  it("shows the board's objective and the member's record, and keeps the job-offer setting", async () => {
+    await open();
+    const { id, overview } = await career(12);
+    expect(overview.club.board).toMatchObject({ warnings: 0, outlook: "start" });
+    const view = (await call("GET", `/worlds/${id}/board`)).json() as {
+      board: { objective: { kind: string; target: number; season: number }; position: number; clubs: number };
+      career: { seasons: unknown[]; dismissals: number };
+      offers: unknown[];
+      jobOffersOn: boolean;
+    };
+    expect(view.board.objective.season).toBe(1);
+    expect(view.board.objective.target).toBeGreaterThan(0);
+    expect(view.board.clubs).toBe(24);
+    expect(view.career).toMatchObject({ seasons: [], dismissals: 0 });
+    expect(view.offers).toEqual([]);
+    expect(view.jobOffersOn).toBe(true);
+    expect((await call("PUT", `/worlds/${id}/board/settings`, mum, { jobOffers: false })).statusCode).toBe(200);
+    expect(((await call("GET", `/worlds/${id}/board`)).json() as typeof view).jobOffersOn).toBe(false);
+    // No offers to take.
+    expect((await call("POST", `/worlds/${id}/board/jobs`, mum, { club: 3, accept: true })).statusCode).toBe(400);
+    expect((await call("GET", `/worlds/${id}/board`, dad)).statusCode).toBe(404);
+  });
+});
+
+describe("football after a dismissal", () => {
+  it("offers the job offers in place of a first club, and takes one", async () => {
+    const { openDatabase, upgradeDatabase } = await import("../src/db.js");
+    const football = await import("../src/football.js");
+    const db = openDatabase(":memory:");
+    upgradeDatabase(db);
+    const { id, offers } = football.createWorld(db, "mum", 21);
+    football.chooseClub(db, "mum", id, offers[0].id);
+    // The board has let the member go: what judgeSeason leaves behind.
+    const row = db.prepare("SELECT state FROM football_worlds WHERE id = ?").get(id) as { state: string };
+    const world = JSON.parse(row.state);
+    const old = world.userClub;
+    const jobs = world.clubs.filter((c: { id: number; tier: number }) => c.tier === 4 && c.id !== old).slice(0, 3).map((c: { id: number }) => c.id);
+    world.userClub = null;
+    world.clubs.find((c: { id: number }) => c.id === old).manager = Object.values(world.managers as Record<string, { id: number; club: number | null }>).find((m) => m.club === null)!.id;
+    world.jobOffers = { season: world.season, clubs: jobs, dismissed: true };
+    db.prepare("UPDATE football_worlds SET state = ? WHERE id = ?").run(JSON.stringify(world), id);
+
+    const meta = football.overview(db, "mum", id).world;
+    expect(meta.dismissed).toBe(true);
+    expect(football.offers(db, "mum", id).offers.map((o) => o.id)).toEqual(jobs);
+    expect(() => football.chooseClub(db, "mum", id, old)).toThrow();
+    const taken = football.chooseClub(db, "mum", id, jobs[1]);
+    expect(taken.club?.id).toBe(jobs[1]);
+    expect(taken.world.dismissed).toBe(false);
+    expect(taken.news.some((n) => n.kind === "appointed")).toBe(true);
+    db.close();
+  });
 });

@@ -11,6 +11,7 @@ import { Crest, money, useClubName, useTierName } from "./parts";
 import { ClubSection, CompetitionsSection, FinancesSection, FixturesSection, SquadSection, TacticsSection } from "./sections";
 import { MatchPage, tellFrom } from "./MatchPage";
 import { TransfersSection } from "./transfers";
+import { BoardSection } from "./board";
 
 // Football Dynasty (docs/football-plan.md): the member's worlds, and inside one
 // the club's pages under a row of tabs, with Play on every page. The server
@@ -61,7 +62,7 @@ function WorldsPage() {
   const name = useClubName();
   const tierName = useTierName();
   const { data: worlds, error, reload } = useLoad(() => footballApi.worlds(), []);
-  const [offers, setOffers] = useState<{ id: string; offers: Offer[] } | null>(null);
+  const [offers, setOffers] = useState<{ id: string; offers: Offer[]; dismissed: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<WorldMeta | null>(null);
@@ -70,7 +71,7 @@ function WorldsPage() {
     setBusy(true);
     setFailure(null);
     try {
-      setOffers(await footballApi.create());
+      setOffers({ ...(await footballApi.create()), dismissed: false });
       reload();
     } catch (err) {
       setFailure((err as Error).message);
@@ -81,7 +82,7 @@ function WorldsPage() {
 
   const chooseFor = async (world: WorldMeta) => {
     try {
-      setOffers({ id: world.id, offers: await footballApi.offers(world.id) });
+      setOffers({ id: world.id, offers: await footballApi.offers(world.id), dismissed: world.dismissed });
     } catch (err) {
       setFailure((err as Error).message);
     }
@@ -119,10 +120,10 @@ function WorldsPage() {
             ) : (
               <div className="fb-world-main">
                 <span>
-                  <strong>{t("football.worlds.noClub")}</strong>
-                  <span className="muted">{t("football.worlds.noClubLead")}</span>
+                  <strong>{world.dismissed ? t("football.worlds.outOfWork") : t("football.worlds.noClub")}</strong>
+                  <span className="muted">{world.dismissed ? t("football.worlds.outOfWorkLead", { season: world.season }) : t("football.worlds.noClubLead")}</span>
                 </span>
-                <Button variant="secondary" onClick={() => chooseFor(world)}>{t("football.worlds.chooseClub")}</Button>
+                <Button variant="secondary" onClick={() => chooseFor(world)}>{world.dismissed ? t("football.worlds.jobOffers") : t("football.worlds.chooseClub")}</Button>
               </div>
             )}
             <Button variant="icon" aria-label={t("football.worlds.delete")} title={t("football.worlds.delete")} onClick={() => setDeleting(world)}>
@@ -131,7 +132,7 @@ function WorldsPage() {
           </li>
         ))}
       </ul>
-      {offers && <OffersDialog worldId={offers.id} offers={offers.offers} onClose={() => setOffers(null)} />}
+      {offers && <OffersDialog worldId={offers.id} offers={offers.offers} dismissed={offers.dismissed} onClose={() => setOffers(null)} />}
       {deleting && (
         <Dialog
           title={t("football.worlds.deleteTitle", { name: deleting.club ? name(deleting.club.name) : t("football.worlds.noClub") })}
@@ -152,7 +153,8 @@ function WorldsPage() {
   );
 }
 
-function OffersDialog({ worldId, offers, onClose }: { worldId: string; offers: Offer[]; onClose: () => void }) {
+function OffersDialog({ worldId, offers, dismissed, onClose, onTaken }: { worldId: string; offers: Offer[]; dismissed: boolean; onClose: () => void; onTaken?: () => void }) {
+  const tierName = useTierName();
   const { t } = useTranslation();
   const name = useClubName();
   const [picked, setPicked] = useState<number | null>(null);
@@ -163,7 +165,9 @@ function OffersDialog({ worldId, offers, onClose }: { worldId: string; offers: O
     setBusy(true);
     try {
       await footballApi.choose(worldId, picked);
-      navigate(footballHref(worldId));
+      // Already on the world's page (out of work): load it again; else go there.
+      if (onTaken) onTaken();
+      else navigate(footballHref(worldId));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -172,8 +176,8 @@ function OffersDialog({ worldId, offers, onClose }: { worldId: string; offers: O
   return (
     <Dialog
       wide
-      title={t("football.offers.title")}
-      lead={t("football.offers.lead")}
+      title={dismissed ? t("football.offers.jobsTitle") : t("football.offers.title")}
+      lead={dismissed ? t("football.offers.jobsLead") : t("football.offers.lead")}
       onClose={onClose}
       busy={busy}
       confirmLabel={busy ? t("football.offers.taking") : t("football.offers.take")}
@@ -187,7 +191,7 @@ function OffersDialog({ worldId, offers, onClose }: { worldId: string; offers: O
             <Crest crest={offer.crest} size={40} />
             <span className="fb-offer-text">
               <strong>{name(offer.name)}</strong>
-              <span className="muted">{name(offer.ground.name)} · {t("football.offers.capacity", { count: offer.ground.capacity })}</span>
+              <span className="muted">{dismissed ? `${tierName(offer.tier)} · ` : ""}{name(offer.ground.name)} · {t("football.offers.capacity", { count: offer.ground.capacity })}</span>
               <span className="fb-offer-facts">
                 <span>{t("football.offers.strength", { level: offer.strength.toFixed(1) })}</span>
                 <span>{t("football.offers.cash", { cash: money(offer.cash) })}</span>
@@ -210,7 +214,8 @@ const SECTION_KEYS = {
   transfers: "football.sections.transfers",
   fixtures: "football.sections.fixtures",
   competitions: "football.sections.competitions",
-  finances: "football.sections.finances"
+  finances: "football.sections.finances",
+  board: "football.sections.board"
 } as const;
 
 function WorldPage({ id, section, fixture }: { id: string; section: FootballSection; fixture: number | null }) {
@@ -241,7 +246,11 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
   if (!club) {
     return (
       <section className="fb-page">
-        <MessageBox tone="info" title={t("football.worlds.noClub")}>{t("football.worlds.noClubLead")}</MessageBox>
+        {world.dismissed ? (
+          <DismissedNotice worldId={id} season={world.season} onTaken={refresh} />
+        ) : (
+          <MessageBox tone="info" title={t("football.worlds.noClub")}>{t("football.worlds.noClubLead")}</MessageBox>
+        )}
         <a className="text-link" href={footballHref()} onClick={(event) => follow(event, footballHref())}><ChevronLeft size={14} aria-hidden="true" /> {t("football.world.allWorlds")}</a>
       </section>
     );
@@ -331,6 +340,11 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         </div>
       </header>
       {notice && <MessageBox tone="success" title={notice} />}
+      {world.jobOffers > 0 && section !== "board" && (
+        <MessageBox tone="info" title={t("football.board.offersWaiting", { count: world.jobOffers })}>
+          <a className="text-link" href={footballHref(id, "board")} onClick={(event) => follow(event, footballHref(id, "board"))}>{t("football.board.seeOffers")}</a>
+        </MessageBox>
+      )}
       {failure && <MessageBox tone="error" title={t("football.play.failed")}>{failure}</MessageBox>}
       {section !== "match" && (
         <nav className="fb-tabs" role="tablist" aria-label={t("football.sections.label")}>
@@ -349,6 +363,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         {section === "competitions" && <CompetitionsSection worldId={id} version={version} clubId={club.id} />}
         {section === "transfers" && <TransfersSection worldId={id} version={version} onChanged={refresh} />}
         {section === "finances" && <FinancesSection worldId={id} version={version} />}
+        {section === "board" && <BoardSection worldId={id} version={version} onChanged={refresh} />}
         {section === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={club.id} onPlayed={refresh} />}
       </div>
     </section>
@@ -363,4 +378,27 @@ export function useDateLabel() {
     if (world.date >= Football.LEAGUE_DATES) return t("football.dates.playoff", { round: world.date - Football.LEAGUE_DATES + 1 });
     return t("football.dates.league", { date: world.date + 1, total: Football.LEAGUE_DATES });
   };
+}
+
+/** Out of work: the board has let the member go, and other clubs are offering. */
+function DismissedNotice({ worldId, season, onTaken }: { worldId: string; season: number; onTaken: () => void }) {
+  const { t } = useTranslation();
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  return (
+    <>
+      <MessageBox tone="warning" title={t("football.worlds.outOfWork")}>
+        <p>{t("football.worlds.outOfWorkLead", { season })}</p>
+        <Button variant="primary" onClick={async () => {
+          try {
+            setOffers(await footballApi.offers(worldId));
+          } catch (err) {
+            setFailure((err as Error).message);
+          }
+        }}>{t("football.worlds.jobOffers")}</Button>
+      </MessageBox>
+      {failure && <MessageBox tone="error" title={t("football.offers.failed")}>{failure}</MessageBox>}
+      {offers && <OffersDialog worldId={worldId} offers={offers} dismissed onClose={() => setOffers(null)} onTaken={onTaken} />}
+    </>
+  );
 }

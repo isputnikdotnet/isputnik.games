@@ -174,7 +174,7 @@ export function groundCapacity(ground: Ground): number {
   return ground.stands.reduce((sum, stand, side) => sum + STAND_CAPACITY[stand.size] * (side < 2 ? 1 : 0.7), 0);
 }
 
-function makeManager(rng: Rng, id: number, club: number | null, level: number): Manager {
+export function makeManager(rng: Rng, id: number, club: number | null, level: number): Manager {
   const nationality = rng.chance(0.75) ? "ENG" : pickNationality(rng);
   const { first, last } = personName(rng, nationality);
   const styles: Style[] = ["possession", "direct", "counter", "defensive"];

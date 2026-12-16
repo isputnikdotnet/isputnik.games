@@ -7,7 +7,7 @@ import { Choice } from "../../shared/Choice";
 import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
-import { footballApi, type FixtureView, type Lineup, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
+import { footballApi, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
 import { ClubLabel, LeagueTable, clubMap, money, useClubName, useTierName } from "./parts";
 import { useDateLabel, useLoad } from "./FootballPage";
 
@@ -52,6 +52,11 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
         <LeagueTable rows={overview.table} clubs={clubs} mine={club.id} tier={club.tier} compact />
       </article>
       <article className="fb-card">
+        <h2>{t("football.board.objective")}</h2>
+        <Objective standing={club.board} />
+        <a className="text-link" href={footballHref(worldId, "board")} onClick={(event) => follow(event, footballHref(worldId, "board"))}>{t("football.board.open")}</a>
+      </article>
+      <article className="fb-card">
         <h2>{t("football.club.money")}</h2>
         <dl className="fb-facts">
           <dt>{t("football.money.cash")}</dt>
@@ -86,7 +91,7 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
   );
 }
 
-function NewsLine({ item, clubs }: { item: NewsItem; clubs: Map<number, Overview["clubs"][number]> }) {
+export function NewsLine({ item, clubs }: { item: NewsItem; clubs: Map<number, Overview["clubs"][number]> }) {
   const { t } = useTranslation();
   const name = useClubName();
   const club = clubs.get(item.club);
@@ -95,7 +100,7 @@ function NewsLine({ item, clubs }: { item: NewsItem; clubs: Map<number, Overview
   return (
     <span>
       <span className="muted">{t("football.season", { season: item.season })} · </span>
-      {t(`football.news.${item.kind}`, { club: clubName, amount, player: item.playerName ?? "", other: item.otherName ? name(item.otherName) : "" })}
+      {t(`football.news.${item.kind}`, { club: clubName, amount, count: item.amount ?? 0, player: item.playerName ?? "", other: item.otherName ? name(item.otherName) : "", manager: item.managerName ?? "" })}
     </span>
   );
 }
@@ -525,6 +530,27 @@ export function FinancesSection({ worldId, version }: { worldId: string; version
           </article>
         );
       })}
+    </div>
+  );
+}
+
+/** The board's objective, where the club stands against it, and any warning. */
+export function Objective({ standing }: { standing: BoardStanding }) {
+  const { t } = useTranslation();
+  const { objective, position, outlook, warnings, played } = standing;
+  return (
+    <div className="fb-objective">
+      <p className="fb-objective-kind">
+        <strong>{t(`football.board.kinds.${objective.kind}`)}</strong>
+        {objective.kind !== "title" && <span className="muted"> · {t("football.board.target", { place: objective.target })}</span>}
+      </p>
+      {played > 0 && (
+        <p>
+          <span className={`fb-outlook is-${outlook}`}>{t(`football.board.outlook.${outlook}`)}</span>{" "}
+          <span className="muted">{t("football.board.now", { place: position })}</span>
+        </p>
+      )}
+      {warnings > 0 && <MessageBox tone="warning" title={t("football.board.warnedTitle")}>{t("football.board.warnedBody")}</MessageBox>}
     </div>
   );
 }

@@ -761,6 +761,59 @@ a.fb-world-main:hover strong {
   gap: var(--space-1);
 }
 
+/* ── The board ─────────────────────────────────────────────────────────── */
+
+.fb-wide {
+  grid-column: 1 / -1;
+}
+
+.fb-objective {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.fb-objective p {
+  margin: 0;
+}
+
+.fb-outlook,
+.fb-verdict {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.fb-outlook.is-onCourse,
+.fb-verdict.is-met {
+  background: color-mix(in srgb, var(--success) 22%, var(--surface-raised));
+}
+
+.fb-outlook.is-behind,
+.fb-verdict.is-missed {
+  background: color-mix(in srgb, var(--warning, #d9a400) 24%, var(--surface-raised));
+}
+
+.fb-outlook.is-wellBehind,
+.fb-verdict.is-badly {
+  background: color-mix(in srgb, var(--danger) 24%, var(--surface-raised));
+}
+
+.fb-job {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fb-job-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
 /* ── Transfers ───────────────────────────────────────────────────────── */
 
 .fb-transfers {

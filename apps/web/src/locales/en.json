@@ -1310,7 +1310,10 @@
       "delete": "Delete career",
       "deleteTitle": "Delete the career at \"{{name}}\"?",
       "deleteBody": "The whole world goes: its clubs, players, seasons and matches. Your other careers are not affected.",
-      "deleteConfirm": "Delete career"
+      "deleteConfirm": "Delete career",
+      "outOfWork": "Out of work",
+      "outOfWorkLead": "The board let you go at the end of the season. Clubs are offering you a job for season {{season}}.",
+      "jobOffers": "Job offers"
     },
     "offers": {
       "title": "Choose your club",
@@ -1324,7 +1327,9 @@
       "strength": "Strength {{level}}",
       "cash": "Cash {{cash}}",
       "squad_one": "{{count}} player",
-      "squad_other": "{{count}} players"
+      "squad_other": "{{count}} players",
+      "jobsTitle": "Job offers",
+      "jobsLead": "These clubs want you as their manager. Take one to carry on: your record comes with you."
     },
     "world": {
       "allWorlds": "Your careers",
@@ -1338,7 +1343,8 @@
       "fixtures": "Fixtures",
       "competitions": "Competitions",
       "finances": "Finances",
-      "transfers": "Transfers"
+      "transfers": "Transfers",
+      "board": "Board"
     },
     "play": {
       "playMatch": "Play match",
@@ -1380,7 +1386,13 @@
       "promoted": "{{club}} is promoted.",
       "relegated": "{{club}} is relegated.",
       "champion": "{{club}} are champions.",
-      "bid": "{{other}} bid {{amount}} for {{player}}."
+      "bid": "{{other}} bid {{amount}} for {{player}}.",
+      "objectiveWarning": "The board is unhappy: {{club}} missed its objective badly.",
+      "managerSacked": "{{club}} sacks its manager; {{manager}} takes over.",
+      "dismissed": "The board of {{club}} has dismissed you.",
+      "jobOffer_one": "A club has offered you a job.",
+      "jobOffer_other": "{{count}} clubs have offered you a job.",
+      "appointed": "You are the new manager of {{club}}."
     },
     "table": {
       "club": "Club",
@@ -1689,6 +1701,62 @@
         "halfTime": "Finish the match first",
         "priceChanged": "The price has changed: look again"
       }
+    },
+    "board": {
+      "objective": "Board objective",
+      "open": "The board",
+      "failed": "Unable to load the board",
+      "kinds": {
+        "title": "Win the title",
+        "promotion": "Win promotion",
+        "playoffs": "Reach the playoffs",
+        "topHalf": "Finish in the top half",
+        "midTable": "A safe mid-table finish",
+        "survive": "Avoid relegation"
+      },
+      "target": "position {{place}} or higher",
+      "now": "in position {{place}}",
+      "outlook": {
+        "start": "Not started",
+        "onCourse": "On course",
+        "behind": "Behind",
+        "wellBehind": "Well behind"
+      },
+      "warnedTitle": "The board has warned you",
+      "warnedBody": "You missed last season's objective badly. Miss this one badly too and you will be dismissed.",
+      "rules": "Each summer the board sets one objective from the club's standing in its division. Missing it badly brings a warning; two seasons of that in a row and you are dismissed.",
+      "messages": "Messages from the board",
+      "noMessages": "Nothing from the board yet.",
+      "offers": "Job offers",
+      "offersLead": "Your name has grown past your club's. These clubs would take you on; the offers lapse when you play the first match of the season.",
+      "offersWaiting_one": "A club wants you as its manager",
+      "offersWaiting_other": "{{count}} clubs want you as their manager",
+      "seeOffers": "See the offer on the Board page",
+      "takeJob": "Take the job",
+      "taking": "Moving…",
+      "turnDown": "Turn them down",
+      "jobFailed": "Unable to take the job",
+      "takeTitle": "Become the manager of {{club}}?",
+      "takeBody": "You leave your club at once and take over the new one in this same world. Your record comes with you; your players listed for sale stay behind.",
+      "career": "Your career",
+      "reputation": "Your reputation",
+      "clubReputation": "your club's is {{value}}",
+      "dismissals": "Dismissals",
+      "noSeasons": "Your first season with the board is under way.",
+      "season": "Season",
+      "finish": "Finish",
+      "verdict": "Verdict",
+      "up": "up",
+      "down": "down",
+      "outcomes": {
+        "met": "Met",
+        "missed": "Missed",
+        "badly": "Missed badly"
+      },
+      "jobOffersSetting": "Job offers at season end",
+      "on": "On",
+      "off": "Off",
+      "jobOffersHint": "When your reputation grows past your club's, bigger clubs may offer you a job each summer. After a dismissal offers always come."
     }
   }
 }

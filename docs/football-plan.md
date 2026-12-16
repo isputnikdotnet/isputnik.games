@@ -23,8 +23,11 @@ Fixtures, Competitions, Finances, and the match page with commentary told
 minute by minute, the half-time talk and the full-time report); the lobby card;
 English and Russian. Basic transfers followed the same day (Transfers page,
 `packages/engine/src/football/transfers.ts`), then the 2D view
-(`apps/web/src/games/football/replay.ts` and `Pitch.tsx`). Still owed in
-phase 2: the board's messages as a page of their own (they show in News).
+(`apps/web/src/games/football/replay.ts` and `Pitch.tsx`), then the board:
+objectives, warnings, dismissal, AI managers sacked, job offers, and a Board
+page (`packages/engine/src/football/board.ts`, `apps/web/src/games/football/board.tsx`).
+Phase 2 is complete. AI clubs sacking managers, owed from phase 1, came with
+the board.
 
 This plan replaces `newgameproposal/isputnik-football-dynasty-proposal.md`. It
 takes in the design and technical review of 16 December 2026
@@ -324,6 +327,25 @@ A club is never removed from the league for money.
 mid-table, playoffs, promotion or win the title), from the club's reputation
 against the division. Missing it badly brings a warning first. Two seasons of
 that and you are dismissed.
+
+*As built (phase 2):*
+- The objective comes from the club's rank by reputation in its division:
+  the top club of the Premier Division is asked for the title; in the
+  divisions below, the top few for promotion, the next for the playoffs;
+  then the top half, a safe mid-table finish, or survival. It is fixed at the
+  start of the season and judged at its end.
+- Missing it "badly" is finishing at least a fifth of the division (3 places
+  at least) below target, or going down with any objective but survival.
+  Meeting it clears the warnings; a plain miss keeps them.
+- AI clubs follow the same rule and appoint a free manager. The free pool
+  keeps at least 8 and at most 20. Over 30 seasons that sacks 0 to 9 managers
+  a season out of 92.
+- The member's reputation starts at their first club's and moves each season
+  by the finish against target (at most ±6), the verdict, and promotion,
+  title or relegation. In work, offers come when it is 10 or more above the
+  club's, from clubs up to a few points above it; they lapse at the first
+  match. Dismissed, two or three offers always come, mostly a step down, and
+  a job must be taken to go on.
 
 **Job offers.** Clubs whose expectations fit your record may offer you a job.
 They do so when you are dismissed, and they can also offer at season end when

@@ -7,6 +7,7 @@ import { available, pickLineup, setBudgets, squadOf } from "./ai.js";
 import { DATE_DAYS, LEAGUE_DATES, newFixture, PLAYOFF_DATES, scheduleSeason, SEASON_DATES } from "./calendar.js";
 import { newGeneration } from "./development.js";
 import { makeBids } from "./transfers.js";
+import { ensureObjectives, judgeSeason, offerJobs } from "./board.js";
 import { meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
 import { fillSquadFloor, forcedSales, renewContracts, runWindow } from "./market.js";
@@ -226,6 +227,8 @@ function closeDate(world: World, today: Fixture[], picked: Set<number>, result: 
   for (const club of world.clubs) if (club.cash < 0 && club.transferBan) forcedSales(world, club, result.ledger, result.news);
   if (world.date % 5 === 0) forecastWarnings(world, result.news);
   makeBids(world, result.news);
+  // Offers made in the summer last until the first match is played.
+  if (world.jobOffers && !world.jobOffers.dismissed) world.jobOffers = null;
   const next = world.date + 1;
   recover(world, next < SEASON_DATES ? DATE_DAYS[next] - DATE_DAYS[world.date] : 7);
   world.date = next;
@@ -259,6 +262,8 @@ export function takeClub(world: World, clubId: number): void {
   club.manager = 0;
   club.lineup = null;
   world.userClub = club.id;
+  ensureObjectives(world);
+  world.career ??= { reputation: club.reputation, seasons: [], dismissals: 0 };
 }
 
 function knockoutFor(world: World, fixture: Fixture): MatchInput["knockout"] | undefined {
@@ -377,6 +382,8 @@ function finals(world: World): void {
  *  money, age the players, settle contracts, run the window and draw up the
  *  next season. */
 function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): SeasonRecord {
+  // The objectives judged are the season's own, fixed before tiers and reputations move.
+  ensureObjectives(world);
   const record: SeasonRecord = { season: world.season, tables: {}, champions: {}, promoted: {}, relegated: {}, playoffWinners: {}, topScorers: {} };
   for (const tier of [1, 2, 3, 4] as const) {
     const table = leagueTable(world, tier);
@@ -415,6 +422,7 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
     }
   }
   updateReputations(world, record);
+  judgeSeason(world, record, news);
   settleOffseason(world, ledger, news);
   world.history.push(record);
 
@@ -441,6 +449,8 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
   }
   world.phase = "season";
   world.date = 0;
+  ensureObjectives(world);
+  offerJobs(world, news);
   // Keep only what the next season needs; the record holds the rest.
   scheduleSeason(world);
   // News older than two seasons goes.

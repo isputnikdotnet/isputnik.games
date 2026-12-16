@@ -259,6 +259,7 @@ describe.runIf(process.env.FOOTBALL_LONG === "1")("Football over thirty seasons"
     });
     const start = tierLevel();
     const startPlayers = Object.keys(world.players).length;
+    const sackings: number[] = [];
     for (let season = 0; season < 30; season++) {
       Football.playSeason(world);
       const players = Object.keys(world.players).length;
@@ -268,9 +269,19 @@ describe.runIf(process.env.FOOTBALL_LONG === "1")("Football over thirty seasons"
         const squad = Football.squadOf(world, club.id);
         expect(squad.length).toBeGreaterThanOrEqual(Football.SQUAD_FLOOR);
         expect(squad.filter((p) => p.positions.GK).length).toBeGreaterThanOrEqual(2);
+        // Every club has a manager in post.
+        expect(world.managers[club.manager]?.club).toBe(club.id);
       }
+      // The board sacks a few managers a season, not half the league.
+      const sacked = world.news.filter((n) => n.kind === "managerSacked" && n.season === world.season - 1).length;
+      sackings.push(sacked);
+      expect(sacked).toBeLessThanOrEqual(14);
+      expect(Object.keys(world.managers).length).toBeLessThanOrEqual(92 + 20);
     }
+    expect(sackings.reduce((x, y) => x + y, 0)).toBeGreaterThan(10);
     const end = tierLevel();
+    // For balancing: how far each tier moved, and the sackings each season.
+    console.log(`level drift ${end.map((v, i) => (v - start[i]).toFixed(2)).join(" ")} · sackings ${sackings.join(" ")}`);
     for (let tier = 0; tier < 4; tier++) expect(Math.abs(end[tier] - start[tier])).toBeLessThan(1.5);
     for (let tier = 1; tier < 4; tier++) expect(end[tier - 1] - end[tier]).toBeGreaterThan(0.7);
     // Most clubs pay their way: no more than a third owe the board.

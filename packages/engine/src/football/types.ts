@@ -1,3 +1,4 @@
+import type { BoardState, Career, JobOffers } from "./board.js";
 // The football world as plain JSON (docs/football-plan.md). The server stores
 // it in rows; the engine reads and returns these shapes and never touches
 // storage, the DOM or Node APIs.
@@ -142,6 +143,8 @@ export interface Club {
   lineup?: { eleven: number[]; bench: number[] } | null;
   /** The member's players on the transfer list: player id → asking price. */
   listed?: Record<number, number>;
+  /** This season's objective and the warnings so far (board.ts). */
+  board?: BoardState;
 }
 
 /** An AI club's offer for one of the member's listed players. */
@@ -239,7 +242,8 @@ export interface LedgerEntry {
 
 export type NewsKind =
   | "boardWarning" | "boardLoan" | "transferBan" | "forcedSale"
-  | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid";
+  | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid"
+  | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed";
 
 export interface News {
   season: number;
@@ -249,6 +253,8 @@ export interface News {
   player?: number;
   other?: number;
   amount?: number;
+  /** A manager it concerns (the one appointed, for a sacking). */
+  manager?: number;
 }
 
 export interface SeasonRecord {
@@ -298,5 +304,10 @@ export interface World {
    *  so a decade of better players doesn't price every club out. */
   levelBase?: number;
   levelShift?: number;
+  /** The member's record as a manager, across clubs (board.ts). */
+  career?: Career;
+  /** Clubs offering the member a job, waiting for an answer. */
+  jobOffers?: JobOffers | null;
+  settings?: { jobOffers?: boolean };
   nextId: { player: number; manager: number; fixture: number };
 }

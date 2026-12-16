@@ -15,7 +15,7 @@ export type Route =
   | { name: "notFound" };
 
 /** Football Dynasty's pages inside a world (docs/football-plan.md › Interface). */
-export const FOOTBALL_SECTIONS = ["club", "squad", "tactics", "transfers", "fixtures", "competitions", "finances"] as const;
+export const FOOTBALL_SECTIONS = ["club", "squad", "tactics", "transfers", "fixtures", "competitions", "finances", "board"] as const;
 export type FootballSection = (typeof FOOTBALL_SECTIONS)[number] | "match";
 
 const ID = /^[A-Za-z0-9_-]+$/;

@@ -106,6 +106,21 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     football.playTo(db, owner(request), params(request).id, playToSchema.parse(request.body ?? {}))
   );
 
+  // The board: the objective, the member's record, job offers.
+  app.get(`${base}/worlds/:id/board`, { preHandler: requireMember }, async (request) => football.board(db, owner(request), params(request).id));
+
+  app.post(`${base}/worlds/:id/board/jobs`, { preHandler: requireMember }, async (request) => {
+    const { club, accept } = z.object({ club: z.number().int().min(1).optional(), accept: z.boolean() }).parse(request.body ?? {});
+    if (!accept) return football.turnDownJobs(db, owner(request), params(request).id);
+    // No club named is no club offered: a 400 from takeJob.
+    return football.takeJob(db, owner(request), params(request).id, club ?? 0);
+  });
+
+  app.put(`${base}/worlds/:id/board/settings`, { preHandler: requireMember }, async (request) => {
+    const { jobOffers } = z.object({ jobOffers: z.boolean() }).parse(request.body ?? {});
+    return football.setJobOffers(db, owner(request), params(request).id, jobOffers);
+  });
+
   // Transfers: the market, and the member's buying, listing, bids and releases.
   app.get(`${base}/worlds/:id/transfers`, { preHandler: requireMember }, async (request) => {
     const query = z.object({
