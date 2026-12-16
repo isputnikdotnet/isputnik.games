@@ -1344,7 +1344,8 @@
       "competitions": "Competitions",
       "finances": "Finances",
       "transfers": "Transfers",
-      "board": "Board"
+      "board": "Board",
+      "training": "Training"
     },
     "play": {
       "playMatch": "Play match",
@@ -1400,7 +1401,9 @@
       "unhappy": "{{player}} of {{club}} is unhappy at not playing.",
       "loanOut": "{{club}} loans {{player}} to {{other}}.",
       "loanIn": "{{club}} takes {{player}} on loan from {{other}}.",
-      "loanBack": "{{player}} is back at {{club}} from his loan."
+      "loanBack": "{{player}} is back at {{club}} from his loan.",
+      "coachHired": "{{club}} take on coach {{manager}}.",
+      "coachLeft": "Coach {{manager}} leaves {{club}}."
     },
     "table": {
       "club": "Club",
@@ -1723,7 +1726,10 @@
         "notYet": "Too early to renew",
         "onLoan": "On loan",
         "loanLimit": "Too many on loan",
-        "notLoanable": "Can't go on loan"
+        "notLoanable": "Can't go on loan",
+        "noCoach": "That coach isn't available",
+        "staffFull": "Your staff is full",
+        "coachNotYet": "Not until his last season"
       },
       "allPlayers": "All clubs",
       "allLead": "Every other club's players. Make an offer: a club keeps its three best, and both the fee and his terms are talked over.",
@@ -1861,6 +1867,79 @@
       "close": "Close",
       "length": "Length",
       "extend": "Seasons added"
+    },
+    "training": {
+      "failed": "Unable to load training",
+      "refused": "That can't be done",
+      "saved": "Training changed",
+      "average": "Average",
+      "regime": "Training",
+      "regimeLead": "What the squad works on, and how hard. It changes how your players grow, recover and feel.",
+      "focus": "Focus",
+      "intensity": "Intensity",
+      "focuses": {
+        "balanced": "Balanced",
+        "fitness": "Fitness",
+        "attack": "Attack",
+        "defence": "Defence",
+        "technique": "Technique"
+      },
+      "focusHint": {
+        "balanced": "Every part of the game alike.",
+        "fitness": "Pace, stamina, strength and work rate come on faster, the rest slower.",
+        "attack": "Shooting, dribbling, crossing and composure come on faster, the rest slower.",
+        "defence": "Tackling, heading, positioning and strength come on faster, the rest slower.",
+        "technique": "Passing, dribbling, vision and crossing come on faster, the rest slower."
+      },
+      "intensities": {
+        "0": "Light",
+        "1": "Normal",
+        "2": "Hard"
+      },
+      "intensityHint": {
+        "0": "Players recover sooner and get injured less, but grow a little slower. Spirits rise.",
+        "1": "The usual week.",
+        "2": "Players grow faster, but tire, get injured more and lose heart a little."
+      },
+      "effects": "What it comes to",
+      "effectsLead": "Against an average staff on normal training. Only your players feel it; other clubs train as average.",
+      "effect": {
+        "growth": "Young players' growth",
+        "recovery": "Recovery between matches",
+        "injuries": "Injury length",
+        "bench": "Players left out lose heart",
+        "mood": "Spirits settle at"
+      },
+      "staff": "Your coaches",
+      "staffLead_one": "Up to {{count}} coach; the best of them in each skill counts. Wages: {{wages}} a week of {{budget}}, players included.",
+      "staffLead_other": "Up to {{count}} coaches; the best of them in each skill counts. Wages: {{wages}} a week of {{budget}}, players included.",
+      "noStaff": "No coaches: every part of training is poor until you hire one.",
+      "coach": "Coach",
+      "age": "Age",
+      "wage": "Wage",
+      "until": "Contract",
+      "best": "Best of the staff",
+      "skills": {
+        "development": "Develop.",
+        "fitness": "Fitness",
+        "discipline": "Discipline",
+        "motivation": "Motivation"
+      },
+      "renew": "Renew",
+      "renewed": "{{coach}} stays two more seasons",
+      "dismiss": "Dismiss",
+      "dismissTitle": "Dismiss {{coach}}?",
+      "dismissConfirm": "Dismiss coach",
+      "dismissing": "Dismissing…",
+      "dismissBody": "He is paid off with half the wages left on his contract, {{cost}}, and goes into the pool of free coaches.",
+      "dismissFree": "His contract is up, so he goes for nothing, into the pool of free coaches.",
+      "dismissed": "{{coach}} has left",
+      "free": "Coaches free to hire",
+      "freeLead": "They join for two seasons at the wage shown.",
+      "freeFull_one": "Your staff is full ({{count}}). Dismiss a coach to make room.",
+      "freeFull_other": "Your staff is full ({{count}}). Dismiss a coach to make room.",
+      "hire": "Hire",
+      "hired": "{{coach}} joins your staff"
     }
   }
 }

@@ -172,6 +172,29 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     return football.scoutPlayer(db, owner(request), params(request).id, player);
   });
 
+  // Training: the staff of coaches and the club's training.
+  app.get(`${base}/worlds/:id/training`, { preHandler: requireMember }, async (request) => football.training(db, owner(request), params(request).id));
+
+  app.put(`${base}/worlds/:id/training`, { preHandler: requireMember }, async (request) => {
+    const body = z.object({ focus: z.enum(["balanced", "fitness", "attack", "defence", "technique"]), intensity: z.union([z.literal(0), z.literal(1), z.literal(2)]) }).parse(request.body ?? {});
+    return football.setTraining(db, owner(request), params(request).id, body);
+  });
+
+  app.post(`${base}/worlds/:id/coaches`, { preHandler: requireMember }, async (request) => {
+    const { coach } = z.object({ coach: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.hireCoach(db, owner(request), params(request).id, coach);
+  });
+
+  app.post(`${base}/worlds/:id/coaches/:coach/renew`, { preHandler: requireMember }, async (request) => {
+    const { id, coach } = z.object({ id: z.string(), coach: z.coerce.number().int().min(1) }).parse(request.params);
+    return football.renewCoach(db, owner(request), id, coach);
+  });
+
+  app.delete(`${base}/worlds/:id/coaches/:coach`, { preHandler: requireMember }, async (request) => {
+    const { id, coach } = z.object({ id: z.string(), coach: z.coerce.number().int().min(1) }).parse(request.params);
+    return football.dismissCoach(db, owner(request), id, coach);
+  });
+
   // Loans: borrow another club's spare player, or offer one of your own.
   app.post(`${base}/worlds/:id/loans/borrow`, { preHandler: requireMember }, async (request) => {
     const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});

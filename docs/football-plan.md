@@ -741,6 +741,30 @@ members see is phase 2.
   anyway. The user is the manager at their club. Coaches with development
   attributes come with Training in phase 3, where those attributes act on
   something.
+
+  *As built (phase 3, training):*
+  - The member's club has a staff of up to three coaches, each 1–20 at
+    development, fitness, discipline and motivation. The best of the staff
+    in each skill counts. A career starts with an ordinary pair for the
+    division, and the board adds an allowance for that pair to the wage
+    budget each season. Coaches' wages go on the wage bill.
+  - Twelve free coaches can be hired for two seasons at their wage. Renewal
+    adds two seasons at 5% more, in his last season. Dismissal pays half the
+    wages left. In the summer, unrenewed contracts run out, the free pool
+    loses a quarter and anyone 66 or older, and it is topped back up to twelve.
+  - Training is a focus (balanced, fitness, attack, defence, technique; a
+    focus brings its four attributes on 30% faster and the rest 15% slower)
+    and an intensity (light, normal, hard).
+  - Effects, against an average staff (10) on normal training:
+    - development: young players' growth, 0.85 + 0.015 a point, ×0.9/1/1.1 by
+      intensity;
+    - fitness: the decline after thirty, recovery between matches (×1.1/1/0.9)
+      and injury length (×0.9/1/1.15);
+    - discipline: how much heart a player left out loses;
+    - motivation: the mood players settle at, 50 + 1.5 a point, −3 a step of
+      intensity above normal.
+  - Only the member's players feel it. AI clubs train as an average staff, so
+    the world's balance is unchanged.
 - **Visual direction.** The review asked for dark cards and green accents.
   The games app follows the account's theme, so green is the accent within
   each theme.

@@ -10,6 +10,7 @@ import { TIER_LEVEL, wageFor } from "./generate.js";
 import { groupOf, marketValue, shiftOf, sign, SQUAD_FLOOR, SQUAD_MAX, worth, type Group } from "./market.js";
 import { playerLevel } from "./ratings.js";
 import { rngFor } from "./rng.js";
+import { benchFactor, coachingOf } from "./training.js";
 import { TransferRefused, type TransferRefusal } from "./refusal.js";
 import { transferList } from "./transfers.js";
 import type { Club, LedgerEntry, News, Player, Talk, World } from "./types.js";
@@ -355,10 +356,11 @@ export function playingTime(world: World, playing: Set<number>, picked: Set<numb
     for (const group of ["GK", "D", "M", "A"] as Group[]) {
       squad.filter((p) => groupOf(p) === group).sort((x, y) => playerLevel(y) - playerLevel(x)).slice(0, STARTERS[group]).forEach((p) => best.add(p.id));
     }
+    const loss = 5 * benchFactor(coachingOf(world, clubId));
     for (const player of squad) {
       if (picked.has(player.id) || !best.has(player.id)) continue;
       // Ten dates or so left out and he has had enough (the daily drift back to 50 pulls against it).
-      player.morale = Math.max(0, player.morale - 5);
+      player.morale = Math.max(0, player.morale - loss);
       if (clubId === world.userClub && player.morale < 20 && !news.some((n) => n.kind === "unhappy" && n.player === player.id) &&
         !world.news.some((n) => n.kind === "unhappy" && n.player === player.id && n.season === world.season)) {
         news.push({ season: world.season, date: world.date, kind: "unhappy", club: clubId, player: player.id });

@@ -277,6 +277,36 @@ a.fb-world-main:hover strong {
   color: var(--danger);
 }
 
+.is-good {
+  color: var(--success);
+}
+
+/* ── Training ────────────────────────────────────────────────────────── */
+
+.fb-table-wrap {
+  overflow-x: auto;
+}
+
+.fb-hint {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.fb-best td {
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+td.fb-row-actions {
+  display: table-cell;
+  text-align: end;
+  white-space: nowrap;
+}
+
+td.fb-row-actions > * + * {
+  margin-inline-start: var(--space-1);
+}
+
 /* ── Fixtures and tables ─────────────────────────────────────────────── */
 
 .fb-fixture {

@@ -281,11 +281,12 @@ function newsView(world: World, item: Football.News) {
   const player = item.player !== undefined ? world.players[item.player] : undefined;
   const other = item.other !== undefined && item.kind !== "managerSacked" ? world.clubs.find((c) => c.id === item.other) : undefined;
   const manager = item.manager !== undefined ? world.managers[item.manager] : undefined;
+  const coach = item.coach !== undefined ? world.coaches?.[item.coach] : undefined;
   return {
     ...item,
     playerName: player ? `${player.first} ${player.last}` : null,
     otherName: other?.name ?? null,
-    managerName: manager ? `${manager.first} ${manager.last}` : null
+    managerName: manager ? `${manager.first} ${manager.last}` : coach ? `${coach.first} ${coach.last}` : null
   };
 }
 
@@ -764,6 +765,82 @@ export function scoutPlayer(db: Db, owner: string, id: string, playerId: number)
     const cost = Football.scout(world, playerId, ledger);
     return { cost, player: playerView(world, world.players[playerId]) };
   });
+}
+
+// ── Training ────────────────────────────────────────────────────────────────
+
+function coachView(world: World, coach: Football.Coach) {
+  return {
+    id: coach.id,
+    first: coach.first,
+    last: coach.last,
+    nationality: coach.nationality,
+    age: coach.age,
+    development: coach.development,
+    fitness: coach.fitness,
+    discipline: coach.discipline,
+    motivation: coach.motivation,
+    wage: coach.wage,
+    until: coach.until,
+    canRenew: coach.club !== null && coach.until <= world.season,
+    dismissCost: coach.club !== null ? Football.dismissCost(world, coach) : 0
+  };
+}
+
+/** The Training page: the member's staff, what it comes to, the training, and
+ *  the coaches free to hire. A world from before coaches gets them here. */
+export function training(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  const club = ownClub(world);
+  Football.ensureCoaches(world);
+  const coaching = Football.coachingOf(world, club.id);
+  return {
+    season: world.season,
+    staffMax: Football.STAFF_MAX,
+    training: coaching.training,
+    coaching: {
+      development: coaching.development,
+      fitness: coaching.fitness,
+      discipline: coaching.discipline,
+      motivation: coaching.motivation
+    },
+    /** Each effect against an average staff on normal training (1 = the same). */
+    effects: {
+      growth: round2(Football.growthFactor(coaching)),
+      recovery: round2(Football.recoveryFactor(coaching)),
+      injuries: round2(Football.injuryFactor(coaching)),
+      bench: round2(Football.benchFactor(coaching)),
+      mood: Math.round(Football.moraleTarget(coaching))
+    },
+    wages: Football.weeklyWages(world, club.id),
+    wageBudget: club.wageBudget,
+    staff: Football.staffOf(world, club.id).map((c) => coachView(world, c)),
+    free: Football.freeCoaches(world)
+      .sort((a, b) => b.wage - a.wage)
+      .map((c) => coachView(world, c))
+  };
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export function setTraining(db: Db, owner: string, id: string, value: Football.Training) {
+  transact(db, owner, id, (world) => Football.setTraining(world, value));
+  return { ok: true as const };
+}
+
+export function hireCoach(db: Db, owner: string, id: string, coachId: number) {
+  transact(db, owner, id, (world, _ledger, news) => Football.hireCoach(world, coachId, news));
+  return { ok: true as const };
+}
+
+export function renewCoach(db: Db, owner: string, id: string, coachId: number) {
+  transact(db, owner, id, (world) => Football.renewCoach(world, coachId));
+  return { ok: true as const };
+}
+
+export function dismissCoach(db: Db, owner: string, id: string, coachId: number) {
+  const cost = transact(db, owner, id, (world, ledger, news) => Football.dismissCoach(world, coachId, ledger, news));
+  return { ok: true as const, cost };
 }
 
 export function borrowPlayer(db: Db, owner: string, id: string, playerId: number) {

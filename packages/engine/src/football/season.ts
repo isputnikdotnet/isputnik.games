@@ -9,6 +9,7 @@ import { newGeneration } from "./development.js";
 import { makeBids } from "./transfers.js";
 import { contractWarnings, playingTime } from "./contracts.js";
 import { endLoans } from "./loans.js";
+import { coachingOf, coachSummer, ensureCoaches, injuryFactor, moraleTarget, recoveryFactor } from "./training.js";
 import { ensureObjectives, judgeSeason, offerJobs } from "./board.js";
 import { meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
@@ -125,7 +126,9 @@ function applyMatch(world: World, fixture: Fixture, state: MatchState, ledger: L
     if (step[4] !== ACTION.injury) continue;
     const player = world.players[step[5]];
     if (!player) continue;
-    player.injury = rng.chance(0.75) ? rng.int(1, 3) : rng.chance(0.8) ? rng.int(4, 8) : rng.int(9, 20);
+    const length = rng.chance(0.75) ? rng.int(1, 3) : rng.chance(0.8) ? rng.int(4, 8) : rng.int(9, 20);
+    // The member's fitness staff shortens it (or a hard regime lengthens it).
+    player.injury = player.club === world.userClub && world.coaches ? Math.max(1, Math.round(length * injuryFactor(coachingOf(world, world.userClub!)))) : length;
   }
   // Every player's rating went into their season above; a match the member
   // didn't play keeps only the score, goals, cards and statistics.
@@ -141,11 +144,16 @@ function serveSuspensions(world: World, clubIds: Set<number>, picked: Set<number
 }
 
 function recover(world: World, days: number): void {
+  // AI clubs recover as an average staff; the member's by its own.
+  const member = world.userClub !== null && world.coaches ? coachingOf(world, world.userClub) : null;
+  const rate = member ? recoveryFactor(member) : 1;
+  const mood = member ? moraleTarget(member) : 50;
   for (const key in world.players) {
     const player = world.players[key];
-    player.fitness = Math.min(100, player.fitness + days * 5.5);
+    const mine = member !== null && player.club === world.userClub;
+    player.fitness = Math.min(100, player.fitness + days * 5.5 * (mine ? rate : 1));
     if (player.injury > 0) player.injury--;
-    player.morale += (50 - player.morale) * 0.1;
+    player.morale += ((mine ? mood : 50) - player.morale) * 0.1;
   }
 }
 
@@ -268,6 +276,7 @@ export function takeClub(world: World, clubId: number): void {
   world.userClub = club.id;
   ensureObjectives(world);
   world.career ??= { reputation: club.reputation, seasons: [], dismissals: 0 };
+  ensureCoaches(world);
 }
 
 function knockoutFor(world: World, fixture: Fixture): MatchInput["knockout"] | undefined {
@@ -436,6 +445,7 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
   world.season++;
   world.rules = FOOTBALL_RULES;
   newGeneration(world, rng, news);
+  coachSummer(world, rng, news);
   if (world.levelBase !== undefined) world.levelShift = meanLevel(world) - world.levelBase;
   for (const club of world.clubs) setBudgets(world, club);
   renewContracts(world, rng, news);

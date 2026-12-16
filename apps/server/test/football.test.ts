@@ -130,6 +130,18 @@ describe("football worlds", () => {
     if (body.stop === "date") expect(body.overview.world.date).toBe(6);
     const money = (await call("GET", `/worlds/${id}/finances`)).json() as { opening: number; cash: number; byKind: { amount: number }[] };
     expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
+    // Training: the staff, the regime, and a coach let go.
+    const training = (await call("GET", `/worlds/${id}/training`)).json() as { staff: { id: number; dismissCost: number }[]; free: { id: number }[]; training: { focus: string } };
+    expect(training.staff).toHaveLength(2);
+    expect(training.free.length).toBeGreaterThan(0);
+    expect((await call("PUT", `/worlds/${id}/training`, mum, { focus: "attack", intensity: 2 })).statusCode).toBe(200);
+    expect(((await call("GET", `/worlds/${id}/training`)).json() as { training: unknown }).training).toEqual({ focus: "attack", intensity: 2 });
+    const gone = (await call("DELETE", `/worlds/${id}/coaches/${training.staff[0].id}`, mum)).json() as { cost: number };
+    expect(gone.cost).toBe(training.staff[0].dismissCost);
+    const early = await call("POST", `/worlds/${id}/coaches/${training.staff[1].id}/renew`, mum, {});
+    expect(early.statusCode).toBe(409);
+    expect(early.json()).toMatchObject({ error: "coachNotYet" });
+
     // Other clubs' players are ranges until scouted.
     const unknown = (await call("GET", `/worlds/${id}/transfers?source=all`)).json() as { scoutCost: number; market: { id: number; levelRange: [number, number] | null }[] };
     const stranger2 = unknown.market.find((row) => row.levelRange !== null)!;

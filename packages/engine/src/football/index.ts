@@ -19,5 +19,10 @@ export { acceptJob, declineJobs, ensureObjectives, judge, objectiveFor, offerJob
 export { TransferRefused, acceptBid, buy, counterBid, declineBid, release, releaseCost, setListed, termsFor, transferList, type Listing, type Terms, type TransferRefusal } from "./transfers.js";
 export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, playDate, playSeason, resumeDate, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
 export { LOANS_IN, LOANS_OUT, borrow, endLoans, loanRefusal, loanedOut, setForLoan } from "./loans.js";
+export { develop } from "./development.js";
 export { SCOUT_COST, estimate, isKnown, scout, type Estimate } from "./scouting.js";
+export {
+  COACH_SKILLS, DEFAULT_TRAINING, FOCUS_ATTRIBUTES, STAFF_MAX, benchFactor, coachingOf, declineFactor, dismissCoach, dismissCost, ensureCoaches, freeCoaches,
+  growthFactor, hireCoach, injuryFactor, moraleTarget, recoveryFactor, renewCoach, setTraining, staffOf, type CoachSkill, type Coaching
+} from "./training.js";
 export { Rng, deriveSeed, rngFor } from "./rng.js";

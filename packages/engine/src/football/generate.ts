@@ -49,7 +49,7 @@ export function pickNationality(rng: Rng): string {
   return codes[rng.weighted(codes.map((code) => NATIONALITIES[code].weight))];
 }
 
-function personName(rng: Rng, nationality: string) {
+export function personName(rng: Rng, nationality: string) {
   const pool = NATIONALITIES[nationality].names;
   return { first: rng.pick(pool.first), last: rng.pick(pool.last) };
 }

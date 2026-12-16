@@ -7,6 +7,7 @@
 import { styleTactics } from "./ai.js";
 import { makeManager } from "./generate.js";
 import { rngFor, type Rng } from "./rng.js";
+import { staffFor } from "./training.js";
 import type { Club, News, SeasonRecord, World } from "./types.js";
 
 export type ObjectiveKind = "title" | "promotion" | "playoffs" | "topHalf" | "midTable" | "survive";
@@ -184,6 +185,10 @@ function dismissMember(world: World, club: Club, news: News[]): void {
 /** The member's old club: a free manager takes over, the member's own business there ends. */
 function leaveClub(world: World, club: Club): void {
   club.listed = {};
+  club.forLoan = [];
+  world.talks = [];
+  // The member's coaches were the member's choice: they go free.
+  for (const coach of Object.values(world.coaches ?? {})) if (coach.club === club.id) coach.club = null;
   world.bids = (world.bids ?? []).filter((bid) => world.players[bid.player]?.club !== club.id);
   appoint(world, club, rngFor(world.seed, "appoint", world.season, club.id));
 }
@@ -231,6 +236,7 @@ export function acceptJob(world: World, clubId: number, news: News[]): void {
   world.userClub = club.id;
   world.jobOffers = null;
   world.paused = null;
+  staffFor(world, club);
   news.push({ season: world.season, date: world.date, kind: "appointed", club: club.id, ...(old ? { other: old.id } : {}) });
 }
 

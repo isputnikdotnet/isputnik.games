@@ -117,6 +117,35 @@ export interface MarketRow {
   wage: number;
 }
 
+export interface CoachView {
+  id: number;
+  first: string;
+  last: string;
+  nationality: string;
+  age: number;
+  development: number;
+  fitness: number;
+  discipline: number;
+  motivation: number;
+  wage: number;
+  until: number;
+  canRenew: boolean;
+  dismissCost: number;
+}
+
+export interface TrainingView {
+  season: number;
+  staffMax: number;
+  training: Football.Training;
+  coaching: Record<Football.CoachSkill, number>;
+  /** Against an average staff on normal training: 1 is the same. Mood is the level spirits settle at. */
+  effects: { growth: number; recovery: number; injuries: number; bench: number; mood: number };
+  wages: number;
+  wageBudget: number;
+  staff: CoachView[];
+  free: CoachView[];
+}
+
 export interface TransfersView {
   clubs: ClubRef[];
   window: boolean;
@@ -273,6 +302,11 @@ export const footballApi = {
   fixtures: (id: string) => apiFetch<{ clubs: ClubRef[]; date: number; fixtures: FixtureView[] }>(`${base}/${id}/fixtures`),
   finances: (id: string) => apiFetch<Finances>(`${base}/${id}/finances`),
   board: (id: string) => apiFetch<BoardView>(`${base}/${id}/board`),
+  training: (id: string) => apiFetch<TrainingView>(`${base}/${id}/training`),
+  setTraining: (id: string, training: Football.Training) => send<{ ok: true }>(`${base}/${id}/training`, "PUT", training),
+  hireCoach: (id: string, coach: number) => send<{ ok: true }>(`${base}/${id}/coaches`, "POST", { coach }),
+  renewCoach: (id: string, coach: number) => send<{ ok: true }>(`${base}/${id}/coaches/${coach}/renew`, "POST", {}),
+  dismissCoach: (id: string, coach: number) => send<{ ok: true; cost: number }>(`${base}/${id}/coaches/${coach}`, "DELETE"),
   takeJob: (id: string, club: number) => send<{ ok: true }>(`${base}/${id}/board/jobs`, "POST", { club, accept: true }),
   turnDownJobs: (id: string) => send<{ ok: true }>(`${base}/${id}/board/jobs`, "POST", { accept: false }),
   setJobOffers: (id: string, on: boolean) => send<{ ok: true }>(`${base}/${id}/board/settings`, "PUT", { jobOffers: on }),

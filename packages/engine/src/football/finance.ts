@@ -23,12 +23,14 @@ export function post(world: World, out: LedgerEntry[], club: Club, kind: LedgerK
   out.push(entry);
 }
 
+/** A club's weekly wage bill: its players, and its coaches (training.ts). */
 export function weeklyWages(world: World, clubId: number): number {
   let sum = 0;
   for (const key in world.players) {
     const player = world.players[key];
     if (player.club === clubId) sum += player.contract.wage;
   }
+  if (world.coaches) for (const key in world.coaches) if (world.coaches[key].club === clubId) sum += world.coaches[key].wage;
   return sum;
 }
 

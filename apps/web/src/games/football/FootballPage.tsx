@@ -12,6 +12,7 @@ import { ClubSection, CompetitionsSection, FinancesSection, FixturesSection, Squ
 import { MatchPage, tellFrom } from "./MatchPage";
 import { TransfersSection } from "./transfers";
 import { BoardSection } from "./board";
+import { TrainingSection } from "./training";
 
 // Football Dynasty (docs/football-plan.md): the member's worlds, and inside one
 // the club's pages under a row of tabs, with Play on every page. The server
@@ -211,6 +212,7 @@ const SECTION_KEYS = {
   club: "football.sections.club",
   squad: "football.sections.squad",
   tactics: "football.sections.tactics",
+  training: "football.sections.training",
   transfers: "football.sections.transfers",
   fixtures: "football.sections.fixtures",
   competitions: "football.sections.competitions",
@@ -363,6 +365,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         {section === "competitions" && <CompetitionsSection worldId={id} version={version} clubId={club.id} />}
         {section === "transfers" && <TransfersSection worldId={id} version={version} onChanged={refresh} />}
         {section === "finances" && <FinancesSection worldId={id} version={version} />}
+        {section === "training" && <TrainingSection worldId={id} version={version} onChanged={refresh} />}
         {section === "board" && <BoardSection worldId={id} version={version} onChanged={refresh} />}
         {section === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={club.id} onPlayed={refresh} />}
       </div>

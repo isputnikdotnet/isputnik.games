@@ -60,7 +60,8 @@ describe("Football contracts and talks", () => {
 
   it("breaks the talks off after three refusals, until the next window", () => {
     const { world, club } = career(42);
-    const target = Football.transferList(world).map((l) => l.player).find((p) => p.club !== null && Football.blockedFor(world, p, club) === null)!;
+    const index = Football.marketIndex(world);
+    const target = Football.transferList(world).map((l) => l.player).find((p) => p.club !== null && Football.blockedFor(world, p, club, index) === null)!;
     const asking = Football.askingPrice(world, target)!;
     const low = Math.round(asking * 0.7 / 1000) * 1000;
     expect(Football.offerFee(world, target.id, low, 0).outcome).toBe("countered");
@@ -77,7 +78,8 @@ describe("Football contracts and talks", () => {
     const other = world.clubs.find((c) => c.tier === 4 && c.id !== club.id)!;
     const best = Football.squadOf(world, other.id).sort((a, b) => Football.playerLevel(b) - Football.playerLevel(a));
     expect(Football.blockedFor(world, best[0], club)).toBe("notForSale");
-    const target = Football.transferList(world).map((l) => l.player).find((p) => p.club !== null && Football.blockedFor(world, p, club) === null)!;
+    const index = Football.marketIndex(world);
+    const target = Football.transferList(world).map((l) => l.player).find((p) => p.club !== null && Football.blockedFor(world, p, club, index) === null)!;
     const asking = Football.askingPrice(world, target)!;
     const credit = Football.marketValue(world, target) * 0.05 * 3;
     const fee = Math.ceil((asking - credit) / 1000) * 1000;

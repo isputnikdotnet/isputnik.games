@@ -5,6 +5,7 @@
 import { makePlayer, SQUAD_SHAPE, TIER_LEVEL } from "./generate.js";
 import { bestPosition, playerLevel, POSITION_WEIGHTS } from "./ratings.js";
 import { Rng } from "./rng.js";
+import { coachingOf, declineFactor, FOCUS_ATTRIBUTES, growthFactor, type Coaching } from "./training.js";
 import { ATTRIBUTES, PHYSICAL, type Attribute, type News, type Player, type World } from "./types.js";
 
 const clamp = (value: number, min = 1, max = 20) => Math.min(max, Math.max(min, value));
@@ -13,7 +14,10 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 /** Free agents kept around for clubs to sign. */
 export const FREE_AGENT_POOL = 120;
 
-export function develop(player: Player, rng: Rng): void {
+/** A year older. `coaching` is the club's staff and training (average when
+ *  left out): it speeds growth, steers it toward the focus, and slows the
+ *  decline of the legs. */
+export function develop(player: Player, rng: Rng, coaching?: Coaching): void {
   const level = playerLevel(player);
   const { position } = bestPosition(player);
   const weights = POSITION_WEIGHTS[position];
@@ -21,15 +25,16 @@ export function develop(player: Player, rng: Rng): void {
   player.age++;
   let change: Partial<Record<Attribute, number>> = {};
   if (player.age <= 24 && player.potential > level) {
-    const growth = (player.potential - level) * (0.16 + 0.24 * played) * (0.7 + rng.next() * 0.6);
+    const growth = (player.potential - level) * (0.16 + 0.24 * played) * (0.7 + rng.next() * 0.6) * (coaching ? growthFactor(coaching) : 1);
+    const focus = coaching && coaching.training.focus !== "balanced" ? FOCUS_ATTRIBUTES[coaching.training.focus] : null;
     for (const key of ATTRIBUTES) {
       if (key === "goalkeeping" && position !== "GK") continue;
-      change[key] = growth * (weights[key] ? 1.15 : 0.6);
+      change[key] = growth * (weights[key] ? 1.15 : 0.6) * (focus ? (focus.includes(key) ? 1.3 : 0.85) : 1);
     }
   } else if (player.age < 30) {
     for (const key of ATTRIBUTES) change[key] = (rng.next() - 0.5) * 0.3;
   } else {
-    const physical = (0.25 + 0.15 * (player.age - 30)) * (0.6 + rng.next() * 0.8);
+    const physical = (0.25 + 0.15 * (player.age - 30)) * (0.6 + rng.next() * 0.8) * (coaching ? declineFactor(coaching) : 1);
     const technical = player.age >= 32 ? 0.12 * (player.age - 31) * (0.5 + rng.next()) : 0;
     change = {};
     for (const key of ATTRIBUTES) change[key] = PHYSICAL.includes(key) ? -physical : -technical;
@@ -55,9 +60,12 @@ export function retires(player: Player, rng: Rng): boolean {
 
 /** Ages every player, retires the old and brings in the young. */
 export function newGeneration(world: World, rng: Rng, news: News[]): void {
+  // Only the member's staff differs from the average.
+  const member = world.userClub === null ? null : coachingOf(world, world.userClub);
   for (const key in world.players) {
     const player = world.players[key];
-    develop(player, rng);
+    // A player away on loan trains with the club he plays for.
+    develop(player, rng, member && player.club === world.userClub ? member : undefined);
     if (retires(player, rng)) {
       if (player.club !== null) news.push({ season: world.season, date: 0, kind: "retired", club: player.club, player: player.id });
       delete world.players[key];

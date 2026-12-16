@@ -87,6 +87,36 @@ export interface Manager {
   club: number | null;
 }
 
+/** A coach on the member's staff, or free to hire (training.ts). Each
+ *  skill is 1–20; the best of the staff in each counts. */
+export interface Coach {
+  id: number;
+  first: string;
+  last: string;
+  nationality: string;
+  age: number;
+  /** Young players grow. */
+  development: number;
+  /** Players recover, and come back from injury. */
+  fitness: number;
+  /** Players left out take it. */
+  discipline: number;
+  /** Players' spirits. */
+  motivation: number;
+  /** Weekly. */
+  wage: number;
+  /** The last season of his contract. */
+  until: number;
+  club: number | null;
+}
+
+export type TrainingFocus = "balanced" | "fitness" | "attack" | "defence" | "technique";
+export interface Training {
+  focus: TrainingFocus;
+  /** 0 light, 1 normal, 2 hard. */
+  intensity: 0 | 1 | 2;
+}
+
 export const FORMATIONS = ["4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "5-3-2"] as const;
 export type Formation = (typeof FORMATIONS)[number];
 
@@ -150,6 +180,8 @@ export interface Club {
   listed?: Record<number, number>;
   /** The member's players offered for loan. */
   forLoan?: number[];
+  /** The member's training (training.ts); AI clubs train as average. */
+  training?: Training;
   /** This season's objective and the warnings so far (board.ts). */
   board?: BoardState;
 }
@@ -278,7 +310,8 @@ export type NewsKind =
   | "boardWarning" | "boardLoan" | "transferBan" | "forcedSale"
   | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid"
   | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed"
-  | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy";
+  | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy"
+  | "coachHired" | "coachLeft";
 
 export interface News {
   season: number;
@@ -290,6 +323,8 @@ export interface News {
   amount?: number;
   /** A manager it concerns (the one appointed, for a sacking). */
   manager?: number;
+  /** A coach it concerns. */
+  coach?: number;
 }
 
 export interface SeasonRecord {
@@ -338,6 +373,8 @@ export interface World {
   talks?: Talk[];
   /** Scout's reports the member has bought: player id → the season (scouting.ts). */
   scouting?: Record<number, number>;
+  /** Coaches: the member's staff and the free ones (training.ts). */
+  coaches?: Record<number, Coach>;
   /** The players' mean level when the world began, and how far it has moved
    *  since (set each summer): wages and values follow the world's own level,
    *  so a decade of better players doesn't price every club out. */
@@ -348,5 +385,5 @@ export interface World {
   /** Clubs offering the member a job, waiting for an answer. */
   jobOffers?: JobOffers | null;
   settings?: { jobOffers?: boolean };
-  nextId: { player: number; manager: number; fixture: number };
+  nextId: { player: number; manager: number; fixture: number; coach?: number };
 }
