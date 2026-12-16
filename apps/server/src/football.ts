@@ -802,7 +802,7 @@ function groundLook(club: Club) {
 const PROJECTS: Football.Project[] = [
   { kind: "stand", side: 0 }, { kind: "stand", side: 1 }, { kind: "stand", side: 2 }, { kind: "stand", side: 3 },
   { kind: "roof", side: 0 }, { kind: "roof", side: 1 }, { kind: "roof", side: 2 }, { kind: "roof", side: 3 },
-  { kind: "floodlights" }, { kind: "training" }
+  { kind: "floodlights" }, { kind: "training" }, { kind: "academy" }
 ];
 
 /** The Ground page: the stands, the crowds, what is being built, and what could be. */
@@ -824,6 +824,8 @@ export function ground(db: Db, owner: string, id: string) {
     reputation: club.reputation,
     trainingGround: Football.trainingLevel(club),
     trainingMax: Football.TRAINING_MAX,
+    academy: Football.academyLevel(club),
+    academyMax: Football.ACADEMY_MAX,
     works: club.works ?? null,
     cash: club.cash,
     upkeep: Football.upkeep(club),
@@ -889,6 +891,7 @@ export function training(db: Db, owner: string, id: string) {
     wages: Football.weeklyWages(world, club.id),
     wageBudget: club.wageBudget,
     trainingGround: { level: Football.trainingLevel(club), max: Football.TRAINING_MAX, bonus: Football.trainingLevel(club) - 2 },
+    academy: academyView(world, club),
     staff: Football.staffOf(world, club.id).map((c) => coachView(world, c)),
     free: Football.freeCoaches(world)
       .sort((a, b) => b.wage - a.wage)
@@ -900,6 +903,46 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function setTraining(db: Db, owner: string, id: string, value: Football.Training) {
   transact(db, owner, id, (world) => Football.setTraining(world, value));
+  return { ok: true as const };
+}
+
+/** The academy: its level, and this summer's prospects with their potential
+ *  read as closely as the academy allows. */
+function academyView(world: World, club: Club) {
+  const level = Football.academyLevel(club);
+  const spread = Football.prospectSpread(level);
+  const squad = Object.values(world.players).filter((p) => p.club === club.id).length;
+  return {
+    level,
+    max: Football.ACADEMY_MAX,
+    intake: Football.prospectCount(level),
+    squad,
+    squadMax: Football.SQUAD_MAX,
+    prospects: (world.prospects ?? []).map((p) => {
+      const rng = Football.rngFor(world.seed, "prospect", p.id);
+      const centre = p.potential + (rng.next() * 2 - 1) * spread * 0.5;
+      return {
+        id: p.id,
+        first: p.first,
+        last: p.last,
+        age: p.age,
+        position: Football.bestPosition(p).position,
+        level: round1(Football.playerLevel(p)),
+        potential: [round1(Math.max(Football.playerLevel(p), centre - spread)), round1(Math.min(20, centre + spread))] as [number, number],
+        wage: p.contract.wage,
+        until: p.contract.until
+      };
+    })
+  };
+}
+
+export function signProspect(db: Db, owner: string, id: string, player: number) {
+  transact(db, owner, id, (world) => Football.signProspect(world, player));
+  return { ok: true as const };
+}
+
+export function releaseProspect(db: Db, owner: string, id: string, player: number) {
+  transact(db, owner, id, (world) => Football.releaseProspect(world, player));
   return { ok: true as const };
 }
 

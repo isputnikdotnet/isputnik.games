@@ -1320,6 +1320,21 @@
       "weAreOut": "Your club is out this season.",
       "notIn": "Your club isn't in this round."
     },
+    "academy": {
+      "title": "Youth academy",
+      "lead": "Level {{level}} of {{max}}: each summer it puts forward {{count}} youngsters to choose from; the higher the level, the better they are and the closer it reads their potential.",
+      "buildUp": "Build it up on the Ground page.",
+      "none": "No prospects now. The academy puts forward its youngsters each summer.",
+      "choose": "Sign the ones you want before the season's first match; the rest leave then. Squad: {{squad}} of {{max}}.",
+      "prospect": "Prospect",
+      "position": "Pos",
+      "level": "Level",
+      "potential": "Potential",
+      "sign": "Sign",
+      "release": "Let go",
+      "signed": "{{player}} signs from the academy.",
+      "released": "{{player}} leaves the academy."
+    },
     "dates": {
       "league": "Matchday {{date}} of {{total}}",
       "cup": "{{cup}} · {{round}}",
@@ -1440,7 +1455,9 @@
       "worksDone": "The building work at {{club}} is finished.",
       "cupDraw": "{{cup}}, {{round}}: {{club}} drawn against {{other}}.",
       "cupOut": "{{cup}}, {{round}}: {{other}} knock {{club}} out.",
-      "cupWon": "{{club}} win the {{cup}}, beating {{other}} in the final."
+      "cupWon": "{{club}} win the {{cup}}, beating {{other}} in the final.",
+      "prospectsLeft_one": "An academy prospect nobody signed has left.",
+      "prospectsLeft_other": "{{count}} academy prospects nobody signed have left."
     },
     "table": {
       "club": "Club",
@@ -2030,8 +2047,8 @@
       "freeFull_other": "Your staff is full ({{count}}). Dismiss a coach to make room.",
       "hire": "Hire",
       "hired": "{{coach}} joins your staff",
-      "facilities_one": "Training ground: level {{level}} of {{max}}, adding {{count}} to every coach's skills and bringing better youngsters through.",
-      "facilities_other": "Training ground: level {{level}} of {{max}}, adding {{count}} to every coach's skills and bringing better youngsters through.",
+      "facilities_one": "Training ground: level {{level}} of {{max}}, adding {{count}} to every coach's skills.",
+      "facilities_other": "Training ground: level {{level}} of {{max}}, adding {{count}} to every coach's skills.",
       "facilities_zero": "Training ground: level {{level}} of {{max}}, a plain one.",
       "buildUp": "Build it up on the Ground page."
     },
@@ -2044,6 +2061,7 @@
       "limit": "Your name draws up to",
       "upkeep": "Upkeep a season",
       "trainingGround": "Training ground",
+      "academy": "Youth academy",
       "level": "Level {{level}} of {{max}}",
       "limitHint": "A bigger ground fills only as far as the club's name will draw. Win, and the crowds grow.",
       "limitHintFull": "The ground already holds more than the club's name will draw: win to fill it before building more.",
@@ -2089,6 +2107,7 @@
       "build": "Build",
       "projects": {
         "stand": "{{side}}: {{size}}",
+        "academy": "Youth academy, level {{level}}",
         "roof": "{{side}}: a roof",
         "floodlights": "Floodlights",
         "training": "Training ground, level {{level}}"

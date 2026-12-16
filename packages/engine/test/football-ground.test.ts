@@ -61,19 +61,49 @@ describe("Football ground", () => {
     expect(() => Football.startWorks(world, club, { kind: "training" }, [], [])).toThrow("noCash");
   });
 
-  it("brings better youngsters through a better training ground, and one more from level 4", () => {
+  it("puts forward more prospects, and better, from a better academy, for the member to choose", () => {
     const intake = (level: number) => {
       const { world, club } = career(95);
-      club.trainingGround = level;
+      club.academy = level;
       const before = new Set(Object.keys(world.players).map(Number));
       Football.newGeneration(world, Football.rngFor(7, "youth"), []);
-      return Object.values(world.players).filter((p) => !before.has(p.id) && p.club === club.id);
+      // None of the member's youngsters joins by himself.
+      expect(Object.values(world.players).some((p) => !before.has(p.id) && p.club === club.id)).toBe(false);
+      return { world, club, prospects: world.prospects! };
     };
-    const plain = intake(2);
+    const plain = intake(1);
     const best = intake(5);
-    expect(best.length).toBe(plain.length + 1);
+    expect(plain.prospects).toHaveLength(Football.prospectCount(1));
+    expect(best.prospects).toHaveLength(Football.prospectCount(5));
     const mean = (players: Football.Player[], pick: (p: Football.Player) => number) => players.reduce((sum, p) => sum + pick(p), 0) / players.length;
-    expect(mean(best, (p) => p.potential)).toBeGreaterThan(mean(plain, (p) => p.potential));
+    expect(mean(best.prospects, (p) => p.potential)).toBeGreaterThan(mean(plain.prospects, (p) => p.potential));
+
+    // Signing one puts him in the squad; letting one go takes him off the list.
+    const { world, club } = best;
+    const [first, second] = world.prospects!;
+    Football.signProspect(world, first.id);
+    expect(world.players[first.id].club).toBe(club.id);
+    Football.releaseProspect(world, second.id);
+    expect(world.prospects!.some((p) => p.id === first.id || p.id === second.id)).toBe(false);
+    expect(() => Football.signProspect(world, second.id)).toThrow("notListed");
+    // The rest leave at the season's first match.
+    const left = world.prospects!.length;
+    const result = Football.playDate(world);
+    expect(world.prospects).toHaveLength(0);
+    expect(result.news.find((n) => n.kind === "prospectsLeft")?.amount).toBe(left);
   });
+
+  it("builds the academy up a level at a time", () => {
+    const { world, club } = career(97);
+    club.cash = 10_000_000;
+    const price = Football.quote(club, { kind: "academy" })!;
+    expect(price).toMatchObject({ level: 2, cost: Football.ACADEMY_COST[2] });
+    const upkeep = Football.upkeep(club);
+    Football.startWorks(world, club, { kind: "academy" }, [], []);
+    Football.buildSummer(world, []);
+    expect(Football.academyLevel(club)).toBe(2);
+    expect(Football.upkeep(club)).toBeGreaterThan(upkeep);
+  });
+
 
 });

@@ -5,6 +5,7 @@
 // meanwhile. The crowd a club can draw is capped by its name, so a bigger
 // ground pays only once the reputation is there to fill it. AI clubs build
 // the same way, when their crowds outgrow the ground and the money allows.
+import { ACADEMY_COST, ACADEMY_MAX, academyLevel } from "./academy.js";
 import { post } from "./finance.js";
 import { groundCapacity, STAND_CAPACITY } from "./generate.js";
 import { TransferRefused } from "./refusal.js";
@@ -16,13 +17,15 @@ export type Works =
   | { kind: "stand"; side: 0 | 1 | 2 | 3; size: StandSize; left: number; cost: number }
   | { kind: "roof"; side: 0 | 1 | 2 | 3; left: number; cost: number }
   | { kind: "floodlights"; left: number; cost: number }
-  | { kind: "training"; level: number; left: number; cost: number };
+  | { kind: "training"; level: number; left: number; cost: number }
+  | { kind: "academy"; level: number; left: number; cost: number };
 
 export type Project =
   | { kind: "stand"; side: 0 | 1 | 2 | 3 }
   | { kind: "roof"; side: 0 | 1 | 2 | 3 }
   | { kind: "floodlights" }
-  | { kind: "training" };
+  | { kind: "training" }
+  | { kind: "academy" };
 
 /** Ends hold less than the sides. */
 const SIDE_SHARE = [1, 1, 0.7, 0.7];
@@ -84,6 +87,11 @@ export function quote(club: Club, project: Project): { cost: number; dates: numb
       if (level > TRAINING_MAX) return null;
       return { cost: TRAINING_COST[level], dates: 8, level };
     }
+    case "academy": {
+      const level = academyLevel(club) + 1;
+      if (level > ACADEMY_MAX) return null;
+      return { cost: ACADEMY_COST[level], dates: 6, level };
+    }
   }
 }
 
@@ -101,7 +109,8 @@ export function startWorks(world: World, club: Club, project: Project, out: Ledg
     project.kind === "stand" ? { kind: "stand", side: project.side, size: price.size!, ...base }
     : project.kind === "roof" ? { kind: "roof", side: project.side, ...base }
     : project.kind === "floodlights" ? { kind: "floodlights", ...base }
-    : { kind: "training", level: price.level!, ...base };
+    : project.kind === "training" ? { kind: "training", level: price.level!, ...base }
+    : { kind: "academy", level: price.level!, ...base };
   club.works = works;
   if (club.id === world.userClub) news.push({ season: world.season, date: world.date, kind: "worksStarted", club: club.id, amount: price.cost });
   return works;
@@ -113,7 +122,8 @@ function finish(world: World, club: Club, news: News[]): void {
   if (works.kind === "stand") club.ground.stands[works.side] = { size: works.size, roof: works.size >= 2 || club.ground.stands[works.side].roof };
   else if (works.kind === "roof") club.ground.stands[works.side].roof = true;
   else if (works.kind === "floodlights") club.ground.floodlights = true;
-  else club.trainingGround = works.level;
+  else if (works.kind === "training") club.trainingGround = works.level;
+  else club.academy = works.level;
   club.works = undefined;
   if (club.id === world.userClub) news.push({ season: world.season, date: world.date, kind: "worksDone", club: club.id });
 }

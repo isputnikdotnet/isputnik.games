@@ -150,8 +150,11 @@ describe("football worlds", () => {
     expect(after.money).toMatchObject({ canAsk: false, wageBudget: boardView.money.wageBudget + asked.granted });
 
     // Training: the staff, the regime, and a coach let go.
-    const training = (await call("GET", `/worlds/${id}/training`)).json() as { staff: { id: number; dismissCost: number }[]; free: { id: number }[]; training: { focus: string } };
+    const training = (await call("GET", `/worlds/${id}/training`)).json() as { staff: { id: number; dismissCost: number }[]; free: { id: number }[]; training: { focus: string }; academy: { level: number; intake: number; prospects: unknown[] } };
     expect(training.staff).toHaveLength(2);
+    // The academy's prospects come each summer; none in a first season.
+    expect(training.academy).toMatchObject({ level: 1, intake: 3, prospects: [] });
+    expect((await call("POST", `/worlds/${id}/academy/sign`, mum, { player: 1 })).json()).toMatchObject({ error: "notListed" });
     expect(training.free.length).toBeGreaterThan(0);
     expect((await call("PUT", `/worlds/${id}/training`, mum, { focus: "attack", intensity: 2 })).statusCode).toBe(200);
     expect(((await call("GET", `/worlds/${id}/training`)).json() as { training: unknown }).training).toEqual({ focus: "attack", intensity: 2 });

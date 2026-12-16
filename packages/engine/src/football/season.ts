@@ -6,6 +6,7 @@
 import { available, pickLineup, setBudgets, squadOf } from "./ai.js";
 import { DATE_DAYS, dateKind, newFixture, PLAYOFF_DATES, scheduleSeason, SEASON_DATES } from "./calendar.js";
 import { cupResults, drawCups, matchWinner, nextCupRound } from "./cups.js";
+import { prospectsLeave } from "./academy.js";
 import { newGeneration } from "./development.js";
 import { makeBids } from "./transfers.js";
 import { contractWarnings, playingTime } from "./contracts.js";
@@ -242,6 +243,8 @@ function closeDate(world: World, today: Fixture[], picked: Set<number>, result: 
   for (const club of world.clubs) if (club.cash < 0 && club.transferBan) forcedSales(world, club, result.ledger, result.news);
   if (world.date % 5 === 0) forecastWarnings(world, result.news);
   makeBids(world, result.news);
+  // Academy prospects nobody signed leave at the season's first match.
+  if (world.date === 0) prospectsLeave(world, result.news);
   const played = dateKind(world.date);
   if (played.kind === "cup") nextCupRound(world, played.cup, played.round, result.ledger, result.news);
   // Offers made in the summer last until the first match is played.

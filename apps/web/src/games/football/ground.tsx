@@ -27,6 +27,8 @@ function useProjectName() {
         return t("football.ground.projects.floodlights");
       case "training":
         return t("football.ground.projects.training", { level: item?.level ?? 0 });
+      case "academy":
+        return t("football.ground.projects.academy", { level: item?.level ?? 0 });
     }
   };
 }
@@ -80,6 +82,8 @@ export function GroundSection({ worldId, version, onChanged }: { worldId: string
           <dd>{money(data.upkeep)}</dd>
           <dt>{t("football.ground.trainingGround")}</dt>
           <dd>{t("football.ground.level", { level: data.trainingGround, max: data.trainingMax })}</dd>
+          <dt>{t("football.ground.academy")}</dt>
+          <dd>{t("football.ground.level", { level: data.academy, max: data.academyMax })}</dd>
         </dl>
         <p className="muted">{data.crowdLimit < data.capacity ? t("football.ground.limitHintFull") : t("football.ground.limitHint")}</p>
       </article>

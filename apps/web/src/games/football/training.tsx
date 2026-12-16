@@ -118,6 +118,58 @@ export function TrainingSection({ worldId, version, onChanged }: { worldId: stri
       </article>
 
       <article className="fb-card fb-wide">
+        <h2>{t("football.academy.title")}</h2>
+        <p className="muted">
+          {t("football.academy.lead", { level: data.academy.level, max: data.academy.max, count: data.academy.intake })}{" "}
+          {data.academy.level < data.academy.max && (
+            <a className="text-link" href={footballHref(worldId, "ground")} onClick={(event) => follow(event, footballHref(worldId, "ground"))}>{t("football.academy.buildUp")}</a>
+          )}
+        </p>
+        {data.academy.prospects.length === 0 ? (
+          <p className="muted">{t("football.academy.none")}</p>
+        ) : (
+          <>
+            <p className="muted">{t("football.academy.choose", { squad: data.academy.squad, max: data.academy.squadMax })}</p>
+            <div className="fb-table-wrap">
+              <table className="fb-table">
+                <thead>
+                  <tr>
+                    <th>{t("football.academy.prospect")}</th>
+                    <th>{t("football.academy.position")}</th>
+                    <th className="num">{t("football.training.age")}</th>
+                    <th className="num">{t("football.academy.level")}</th>
+                    <th className="num">{t("football.academy.potential")}</th>
+                    <th className="num">{t("football.training.wage")}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.academy.prospects.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.first} {p.last}</td>
+                      <td>{p.position}</td>
+                      <td className="num">{p.age}</td>
+                      <td className="num">{p.level.toFixed(1)}</td>
+                      <td className="num">{p.potential[0].toFixed(1)}–{p.potential[1].toFixed(1)}</td>
+                      <td className="num">{money(p.wage)}</td>
+                      <td className="fb-row-actions">
+                        <Button variant="secondary" className="fb-row-button" disabled={busy || data.academy.squad >= data.academy.squadMax} onClick={() => void act(() => footballApi.signProspect(worldId, p.id), t("football.academy.signed", { player: p.last }))}>
+                          {t("football.academy.sign")}
+                        </Button>
+                        <Button variant="text" className="fb-row-button" disabled={busy} onClick={() => void act(() => footballApi.releaseProspect(worldId, p.id), t("football.academy.released", { player: p.last }))}>
+                          {t("football.academy.release")}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </article>
+
+      <article className="fb-card fb-wide">
         <h2>{t("football.training.staff")}</h2>
         <p className="muted">{t("football.training.staffLead", { count: data.staffMax, wages: money(data.wages), budget: money(data.wageBudget) })}</p>
         {data.staff.length === 0 ? (

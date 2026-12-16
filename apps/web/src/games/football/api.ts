@@ -129,12 +129,12 @@ export interface MarketRow {
   wage: number;
 }
 
-export type GroundProject = { kind: "stand" | "roof"; side: 0 | 1 | 2 | 3 } | { kind: "floodlights" } | { kind: "training" };
+export type GroundProject = { kind: "stand" | "roof"; side: 0 | 1 | 2 | 3 } | { kind: "floodlights" } | { kind: "training" } | { kind: "academy" };
 export type GroundWorks =
   | { kind: "stand"; side: 0 | 1 | 2 | 3; size: number; left: number; cost: number }
   | { kind: "roof"; side: 0 | 1 | 2 | 3; left: number; cost: number }
   | { kind: "floodlights"; left: number; cost: number }
-  | { kind: "training"; level: number; left: number; cost: number };
+  | { kind: "training" | "academy"; level: number; left: number; cost: number };
 
 export interface GroundView {
   name: { en: string; ru: string };
@@ -150,6 +150,8 @@ export interface GroundView {
   reputation: number;
   trainingGround: number;
   trainingMax: number;
+  academy: number;
+  academyMax: number;
   works: GroundWorks | null;
   cash: number;
   upkeep: number;
@@ -181,6 +183,17 @@ export interface CoachView {
   dismissCost: number;
 }
 
+/** The youth academy and this summer's prospects (potential as the academy reads it). */
+export interface AcademyView {
+  level: number;
+  max: number;
+  /** Prospects put forward each summer. */
+  intake: number;
+  squad: number;
+  squadMax: number;
+  prospects: { id: number; first: string; last: string; age: number; position: string; level: number; potential: [number, number]; wage: number; until: number }[];
+}
+
 export interface TrainingView {
   season: number;
   staffMax: number;
@@ -192,6 +205,7 @@ export interface TrainingView {
   wageBudget: number;
   /** Each level above 2 adds its bonus to every coaching skill. */
   trainingGround: { level: number; max: number; bonus: number };
+  academy: AcademyView;
   staff: CoachView[];
   free: CoachView[];
 }
@@ -360,6 +374,8 @@ export const footballApi = {
   build: (id: string, project: GroundProject) => send<{ ok: true }>(`${base}/${id}/ground/build`, "POST", { project }),
   training: (id: string) => apiFetch<TrainingView>(`${base}/${id}/training`),
   setTraining: (id: string, training: Football.Training) => send<{ ok: true }>(`${base}/${id}/training`, "PUT", training),
+  signProspect: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/academy/sign`, "POST", { player }),
+  releaseProspect: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/academy/release`, "POST", { player }),
   hireCoach: (id: string, coach: number) => send<{ ok: true }>(`${base}/${id}/coaches`, "POST", { coach }),
   renewCoach: (id: string, coach: number) => send<{ ok: true }>(`${base}/${id}/coaches/${coach}/renew`, "POST", {}),
   dismissCoach: (id: string, coach: number) => send<{ ok: true; cost: number }>(`${base}/${id}/coaches/${coach}`, "DELETE"),

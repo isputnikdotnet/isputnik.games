@@ -4,6 +4,7 @@
 import { DATE_DAYS, dateKind, LEAGUE_DATES, leagueBefore } from "./calendar.js";
 import { groundCapacity } from "./generate.js";
 import { crowdLimit, seatsInUse, trainingLevel } from "./ground.js";
+import { academyLevel } from "./academy.js";
 import type { Club, LedgerEntry, LedgerKind, News, World } from "./types.js";
 
 export const TICKET_PRICE: Record<number, number> = { 1: 19, 2: 13, 3: 9, 4: 7 };
@@ -44,7 +45,7 @@ export function attendance(_world: World, home: Club, away: Club): number {
 
 /** Upkeep of a ground and training ground for a whole season. */
 export function upkeep(club: Club): number {
-  return 5_000 + 10_000 * trainingLevel(club) + groundCapacity(club.ground) * 14;
+  return 5_000 + 10_000 * trainingLevel(club) + 8_000 * (academyLevel(club) - 1) + groundCapacity(club.ground) * 14;
 }
 
 /** What the board expects a club to earn in a season, for budgets and the forecast. */

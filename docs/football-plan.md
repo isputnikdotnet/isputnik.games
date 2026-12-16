@@ -182,6 +182,23 @@ and the free-agent pool, sized so the population stays steady.
 goalkeepers. Before a date is played, a club under the floor signs free agents
 on minimum terms: AI clubs do it themselves, and the player is asked first.
 
+### The academy
+
+*As built (phase 5), `football/academy.ts`:*
+- A level of its own, 1–5, built on the Ground page (£200k, £600k, £1.5M,
+  £4M for levels 2–5, six dates each); each level above the first adds £8k
+  to the season's upkeep.
+- Each summer the member's academy puts forward 2 + its level prospects, on
+  youth wages. A higher level brings better ones (+0.35 level and +0.45
+  potential a level) and reads their potential more closely (±3 at level 1,
+  ±0.8 at level 5).
+- The member signs the ones wanted (a squad place each) or lets them go, on
+  the Training page; at the season's first match the rest leave.
+- AI clubs take two or three youngsters straight into the squad, as before,
+  so the world's balance doesn't move.
+- The training ground no longer brings better youngsters: that is the
+  academy's now. It keeps its lift to the coaches.
+
 ## Managers
 
 Every club has a **manager**, generated with the world. The AI uses them to

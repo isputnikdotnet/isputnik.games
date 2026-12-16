@@ -193,7 +193,8 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
         z.object({ kind: z.literal("stand"), side }),
         z.object({ kind: z.literal("roof"), side }),
         z.object({ kind: z.literal("floodlights") }),
-        z.object({ kind: z.literal("training") })
+        z.object({ kind: z.literal("training") }),
+        z.object({ kind: z.literal("academy") })
       ])
     }).parse(request.body ?? {});
     return football.build(db, owner(request), params(request).id, project);
@@ -205,6 +206,16 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
   app.put(`${base}/worlds/:id/training`, { preHandler: requireMember }, async (request) => {
     const body = z.object({ focus: z.enum(["balanced", "fitness", "attack", "defence", "technique"]), intensity: z.union([z.literal(0), z.literal(1), z.literal(2)]) }).parse(request.body ?? {});
     return football.setTraining(db, owner(request), params(request).id, body);
+  });
+
+  app.post(`${base}/worlds/:id/academy/sign`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.signProspect(db, owner(request), params(request).id, player);
+  });
+
+  app.post(`${base}/worlds/:id/academy/release`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.releaseProspect(db, owner(request), params(request).id, player);
   });
 
   app.post(`${base}/worlds/:id/coaches`, { preHandler: requireMember }, async (request) => {

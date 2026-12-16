@@ -3,6 +3,7 @@
 export * from "./types.js";
 export { createWorld, groundCapacity, valueFor, wageFor, TIER_LEVEL, TIER_SIZES } from "./generate.js";
 export { CUP_DATES, CUP_ROUNDS, CUPS, DATE_DAYS, LEAGUE_AT, LEAGUE_DATES, PLAYOFF_DATES, SEASON_DATES, dateKind, isMidweek, leagueBefore, roundRobin, tierDates, windowOpen, type Cup, type DateKind } from "./calendar.js";
+export { ACADEMY_COST, ACADEMY_MAX, academyLevel, prospectCount, prospectSpread, releaseProspect, signProspect } from "./academy.js";
 export { CUP_PRIZE, cupResults, drawCups, matchWinner, nextCupRound, upgradeWorld } from "./cups.js";
 export { POSITION_WEIGHTS, FORMATION_SLOTS, bestPosition, playerLevel, positionRating, type Lane, type Slot, type Unit } from "./ratings.js";
 export {

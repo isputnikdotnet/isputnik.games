@@ -189,6 +189,8 @@ export interface Club {
   works?: Works;
   /** 1–5; when unset, the division's usual (ground.ts). */
   trainingGround?: number;
+  /** The youth academy, 1–5; 1 when unset (academy.ts). */
+  academy?: number;
   /** How the reputation moved last summer, and why (season.ts). */
   reputationMove?: { season: number; from: number; to: number; division: number; finish: number; ground: number };
   /** This season's objective and the warnings so far (board.ts). */
@@ -321,7 +323,7 @@ export type NewsKind =
   | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed"
   | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy"
   | "coachHired" | "coachLeft" | "budgetRaised" | "wagesRaised" | "worksStarted" | "worksDone"
-  | "cupDraw" | "cupOut" | "cupWon";
+  | "cupDraw" | "cupOut" | "cupWon" | "prospectsLeft";
 
 export interface News {
   season: number;
@@ -400,6 +402,8 @@ export interface World {
   /** Clubs offering the member a job, waiting for an answer. */
   jobOffers?: JobOffers | null;
   settings?: { jobOffers?: boolean };
+  /** The member's academy prospects this summer, until the first match (academy.ts). */
+  prospects?: Player[];
   /** This season's cups: the clubs given a bye into the second round. */
   cups?: Partial<Record<Cup, { byes: number[] }>>;
   nextId: { player: number; manager: number; fixture: number; coach?: number };
