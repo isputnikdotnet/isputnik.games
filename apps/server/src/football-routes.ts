@@ -109,6 +109,17 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
   // The board: the objective, the member's record, job offers.
   app.get(`${base}/worlds/:id/board`, { preHandler: requireMember }, async (request) => football.board(db, owner(request), params(request).id));
 
+  // Asking the board for more, and moving money between the budgets.
+  app.post(`${base}/worlds/:id/board/ask`, { preHandler: requireMember }, async (request) => {
+    const { kind, amount } = z.object({ kind: z.enum(["transfer", "wages"]), amount: z.number().int().min(1).max(1_000_000_000) }).parse(request.body ?? {});
+    return football.askBoard(db, owner(request), params(request).id, kind, amount);
+  });
+
+  app.post(`${base}/worlds/:id/board/move`, { preHandler: requireMember }, async (request) => {
+    const { from, amount } = z.object({ from: z.enum(["transfer", "wages"]), amount: z.number().int().min(1).max(1_000_000_000) }).parse(request.body ?? {});
+    return football.moveBudget(db, owner(request), params(request).id, from, amount);
+  });
+
   app.post(`${base}/worlds/:id/board/jobs`, { preHandler: requireMember }, async (request) => {
     const { club, accept } = z.object({ club: z.number().int().min(1).optional(), accept: z.boolean() }).parse(request.body ?? {});
     if (!accept) return football.turnDownJobs(db, owner(request), params(request).id);

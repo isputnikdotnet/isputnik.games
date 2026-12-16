@@ -130,6 +130,15 @@ describe("football worlds", () => {
     if (body.stop === "date") expect(body.overview.world.date).toBe(6);
     const money = (await call("GET", `/worlds/${id}/finances`)).json() as { opening: number; cash: number; byKind: { amount: number }[] };
     expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
+    // The board: asking for more, once in each half of the season, and moving money.
+    const boardView = (await call("GET", `/worlds/${id}/board`)).json() as { money: { canAsk: boolean; wageBudget: number; transferBudget: number; confidence: number } };
+    expect(boardView.money.canAsk).toBe(true);
+    const asked = (await call("POST", `/worlds/${id}/board/ask`, mum, { kind: "wages", amount: 100 })).json() as { outcome: string; granted: number };
+    expect(["granted", "partly", "refused"]).toContain(asked.outcome);
+    expect((await call("POST", `/worlds/${id}/board/ask`, mum, { kind: "transfer", amount: 1000 })).json()).toMatchObject({ error: "askedAlready" });
+    const after = (await call("GET", `/worlds/${id}/board`)).json() as { money: { canAsk: boolean; wageBudget: number } };
+    expect(after.money).toMatchObject({ canAsk: false, wageBudget: boardView.money.wageBudget + asked.granted });
+
     // Training: the staff, the regime, and a coach let go.
     const training = (await call("GET", `/worlds/${id}/training`)).json() as { staff: { id: number; dismissCost: number }[]; free: { id: number }[]; training: { focus: string } };
     expect(training.staff).toHaveLength(2);

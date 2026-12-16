@@ -274,7 +274,7 @@ export function overview(db: Db, owner: string, id: string) {
 }
 
 /** News about the member themself, wherever they were at the time. */
-const MEMBER_NEWS = new Set<Football.NewsKind>(["dismissed", "appointed", "jobOffer"]);
+const MEMBER_NEWS = new Set<Football.NewsKind>(["dismissed", "appointed", "jobOffer", "budgetRaised", "wagesRaised"]);
 
 /** A news item with the names it mentions, for the page to say them. */
 function newsView(world: World, item: Football.News) {
@@ -292,14 +292,9 @@ function newsView(world: World, item: Football.News) {
 
 /** The board's objective for a club and how the season is going against it. */
 function boardOf(world: World, club: Club) {
-  Football.ensureObjectives(world);
+  const { outlook, position, played, clubs } = Football.outlookOf(world, club);
   const board = club.board!;
-  const table = Football.leagueTable(world, club.tier);
-  const position = table.findIndex((r) => r.club === club.id) + 1;
-  const played = table.find((r) => r.club === club.id)?.played ?? 0;
-  const gap = position - board.objective.target;
-  const outlook = played === 0 ? "start" : gap <= 0 ? "onCourse" : gap < Math.max(3, Math.round(table.length * 0.2)) ? "behind" : "wellBehind";
-  return { objective: board.objective, warnings: board.warnings, position, clubs: table.length, played, outlook };
+  return { objective: board.objective, warnings: board.warnings, position, clubs, played, outlook };
 }
 
 export function squad(db: Db, owner: string, id: string) {
@@ -887,7 +882,15 @@ export function releasePlayer(db: Db, owner: string, id: string, playerId: numbe
 
 // ── The board (docs/football-plan.md › The board) ─────────────────────────
 
-const BOARD_NEWS = new Set<Football.NewsKind>(["boardWarning", "boardLoan", "transferBan", "forcedSale", "objectiveWarning", "dismissed", "appointed", "jobOffer"]);
+const BOARD_NEWS = new Set<Football.NewsKind>(["boardWarning", "boardLoan", "transferBan", "forcedSale", "objectiveWarning", "dismissed", "appointed", "jobOffer", "budgetRaised", "wagesRaised"]);
+
+export function askBoard(db: Db, owner: string, id: string, kind: Football.BudgetKind, amount: number) {
+  return transact(db, owner, id, (world, _ledger, news) => Football.askBoard(world, kind, amount, news));
+}
+
+export function moveBudget(db: Db, owner: string, id: string, from: Football.BudgetKind, amount: number) {
+  return transact(db, owner, id, (world) => Football.moveBudget(world, from, amount));
+}
 
 export function board(db: Db, owner: string, id: string) {
   const world = load(db, owner, id);
@@ -900,6 +903,15 @@ export function board(db: Db, owner: string, id: string) {
     career: { reputation: career.reputation, dismissals: career.dismissals, seasons: [...career.seasons].reverse() },
     offers: world.jobOffers && !world.jobOffers.dismissed ? offersView(world, world.jobOffers.clubs) : [],
     jobOffersOn: world.settings?.jobOffers !== false,
+    money: {
+      transferBudget: club.transferBudget,
+      wageBudget: club.wageBudget,
+      wages: Football.weeklyWages(world, club.id),
+      cash: club.cash,
+      confidence: Football.confidenceOf(world, club),
+      canAsk: Football.canAsk(world, club),
+      weeksLeft: Football.weeksLeft(world)
+    },
     messages: world.news
       .filter((n) => BOARD_NEWS.has(n.kind) && (n.club === club.id || MEMBER_NEWS.has(n.kind)))
       .slice(-30)

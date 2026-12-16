@@ -20,6 +20,7 @@ export { TransferRefused, acceptBid, buy, counterBid, declineBid, release, relea
 export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, playDate, playSeason, resumeDate, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
 export { LOANS_IN, LOANS_OUT, borrow, endLoans, loanRefusal, loanedOut, setForLoan } from "./loans.js";
 export { develop } from "./development.js";
+export { askBoard, canAsk, confidenceOf, headroom, moveBudget, outlookOf, weeksLeft, type BoardAnswer, type BudgetKind, type Outlook } from "./requests.js";
 export { SCOUT_COST, estimate, isKnown, scout, type Estimate } from "./scouting.js";
 export {
   COACH_SKILLS, DEFAULT_TRAINING, FOCUS_ATTRIBUTES, STAFF_MAX, benchFactor, coachingOf, declineFactor, dismissCoach, dismissCost, ensureCoaches, freeCoaches,

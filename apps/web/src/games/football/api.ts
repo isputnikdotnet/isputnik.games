@@ -61,7 +61,16 @@ export interface BoardView {
   career: { reputation: number; dismissals: number; seasons: Football.Verdict[] };
   offers: Offer[];
   jobOffersOn: boolean;
+  /** The budgets, the board's faith (0–100) and whether it can be asked this half-season. */
+  money: { transferBudget: number; wageBudget: number; wages: number; cash: number; confidence: number; canAsk: boolean; weeksLeft: number };
   messages: NewsItem[];
+}
+
+export type BudgetKind = "transfer" | "wages";
+export interface BoardAnswer {
+  outcome: "granted" | "partly" | "refused";
+  granted: number;
+  reason?: "cash" | "confidence";
 }
 
 export interface FixtureView {
@@ -307,6 +316,8 @@ export const footballApi = {
   hireCoach: (id: string, coach: number) => send<{ ok: true }>(`${base}/${id}/coaches`, "POST", { coach }),
   renewCoach: (id: string, coach: number) => send<{ ok: true }>(`${base}/${id}/coaches/${coach}/renew`, "POST", {}),
   dismissCoach: (id: string, coach: number) => send<{ ok: true; cost: number }>(`${base}/${id}/coaches/${coach}`, "DELETE"),
+  askBoard: (id: string, kind: BudgetKind, amount: number) => send<BoardAnswer>(`${base}/${id}/board/ask`, "POST", { kind, amount }),
+  moveBudget: (id: string, from: BudgetKind, amount: number) => send<{ transferBudget: number; wageBudget: number }>(`${base}/${id}/board/move`, "POST", { from, amount }),
   takeJob: (id: string, club: number) => send<{ ok: true }>(`${base}/${id}/board/jobs`, "POST", { club, accept: true }),
   turnDownJobs: (id: string) => send<{ ok: true }>(`${base}/${id}/board/jobs`, "POST", { accept: false }),
   setJobOffers: (id: string, on: boolean) => send<{ ok: true }>(`${base}/${id}/board/settings`, "PUT", { jobOffers: on }),

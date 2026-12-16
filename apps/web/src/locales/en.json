@@ -1403,7 +1403,9 @@
       "loanIn": "{{club}} takes {{player}} on loan from {{other}}.",
       "loanBack": "{{player}} is back at {{club}} from his loan.",
       "coachHired": "{{club}} take on coach {{manager}}.",
-      "coachLeft": "Coach {{manager}} leaves {{club}}."
+      "coachLeft": "Coach {{manager}} leaves {{club}}.",
+      "budgetRaised": "The board of {{club}} adds {{amount}} to the transfer budget.",
+      "wagesRaised": "The board of {{club}} adds {{amount}} a week to the wage budget."
     },
     "table": {
       "club": "Club",
@@ -1729,7 +1731,9 @@
         "notLoanable": "Can't go on loan",
         "noCoach": "That coach isn't available",
         "staffFull": "Your staff is full",
-        "coachNotYet": "Not until his last season"
+        "coachNotYet": "Not until his last season",
+        "askedAlready": "You have asked the board already this half of the season",
+        "noCash": "The bank doesn't hold that much"
       },
       "allPlayers": "All clubs",
       "allLead": "Every other club's players. Make an offer: a club keeps its three best, and both the fee and his terms are talked over.",
@@ -1821,7 +1825,45 @@
       "jobOffersSetting": "Job offers at season end",
       "on": "On",
       "off": "Off",
-      "jobOffersHint": "When your reputation grows past your club's, bigger clubs may offer you a job each summer. After a dismissal offers always come."
+      "jobOffersHint": "When your reputation grows past your club's, bigger clubs may offer you a job each summer. After a dismissal offers always come.",
+      "budgets": "Budgets",
+      "transferBudget": "For fees",
+      "wageBudget": "For wages",
+      "wagesOf": "{{wages}} a week of {{budget}}",
+      "confidence": "The board's faith in you",
+      "faith": {
+        "high": "Strong",
+        "fair": "Fair",
+        "low": "Low"
+      },
+      "askLead": "You may ask for more once in each half of the season. The board gives what the bank allows, all of it if it believes in you, half if it has doubts, nothing if it has lost faith. It lasts until the budgets are set in the summer.",
+      "askedAlready": "You have asked the board this half of the season. You can still move money between the budgets.",
+      "askTransfer": "Ask for transfer funds",
+      "askWages": "Ask for wage room",
+      "move": "Move between budgets",
+      "askTransferTitle": "Ask the board for transfer funds",
+      "askWagesTitle": "Ask the board for wage room",
+      "moveTitle": "Move money between the budgets",
+      "ask": "Ask the board",
+      "asking": "Asking…",
+      "moveConfirm": "Move",
+      "moving": "Moving…",
+      "moneyFailed": "Unable to do that",
+      "moveFrom": "Direction",
+      "feesToWages": "Fees into wages",
+      "wagesToFees": "Wages into fees",
+      "amountWeekly": "A week",
+      "amountFees": "Sum",
+      "askHint": "Ask for what you need: the board won't give more than you ask, and you won't get to ask again until the other half of the season.",
+      "feesToWagesHint": "Adds {{amount}} a week to the wage budget for the {{weeks}} weeks left.",
+      "wagesToFeesHint": "Adds {{amount}} to the transfer budget: that much a week for the {{weeks}} weeks left. The wage budget can't drop below the bill.",
+      "moved": "The budgets are changed",
+      "answers": {
+        "granted": "The board agrees: {{amount}}",
+        "partly": "The board can find {{amount}}, not all you asked",
+        "refused_cash": "The board says no: the money isn't there",
+        "refused_confidence": "The board says no: it wants results first"
+      }
     },
     "talks": {
       "titleJoin": "Talks for {{player}}",

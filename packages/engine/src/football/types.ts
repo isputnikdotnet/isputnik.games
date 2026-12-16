@@ -311,7 +311,7 @@ export type NewsKind =
   | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid"
   | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed"
   | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy"
-  | "coachHired" | "coachLeft";
+  | "coachHired" | "coachLeft" | "budgetRaised" | "wagesRaised";
 
 export interface News {
   season: number;

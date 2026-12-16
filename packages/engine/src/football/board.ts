@@ -38,6 +38,8 @@ export interface BoardState {
   objective: Objective;
   /** Seasons in a row the objective was missed badly. */
   warnings: number;
+  /** The half of the season (windowKey) the member last asked for money (requests.ts). */
+  asked?: string;
 }
 
 export interface Career {

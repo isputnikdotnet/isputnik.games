@@ -4,7 +4,7 @@ export type TransferRefusal =
   | "tooBig" | "tooFarDown" | "notListed" | "notYours" | "halfTime"
   | "notForSale" | "unhappy" | "ambition" | "playingTime" | "talksOff" | "noFee" | "notYet"
   | "onLoan" | "loanLimit" | "notLoanable"
-  | "noCoach" | "staffFull" | "coachNotYet";
+  | "noCoach" | "staffFull" | "coachNotYet" | "askedAlready" | "noCash";
 
 export class TransferRefused extends Error {
   constructor(public code: TransferRefusal) {

@@ -328,6 +328,24 @@ mid-table, playoffs, promotion or win the title), from the club's reputation
 against the division. Missing it badly brings a warning first. Two seasons of
 that and you are dismissed.
 
+*As built (phase 3, board requests):*
+- The member may ask for more transfer funds or wage room once in each half
+  of the season (before and after the winter window opens). The board's
+  faith is 0–100:
+  - starts at 55;
+  - +15 when on course, −10 behind, −25 well behind;
+  - last season's verdict at this club: +10 met, −5 missed, −15 badly;
+  - −20 for each warning;
+  - the manager's reputation against the club's, from −10 to +15.
+- The board gives what the bank allows (fees up to 70% of cash, less the
+  budget; wages up to a week's share of expected income plus cash spread
+  over two years): all of it at 70 or more, half from 45, none below.
+- It never gives more than was asked, and the grant lasts until the budgets
+  are set in the summer. A grant is a board message.
+- Money moves between the budgets at any time, at the weeks left in the
+  season: fees into a weekly wage, or wage room back into fees. Wages can't
+  drop below the bill, and the transfer budget can't pass the cash.
+
 *As built (phase 2):*
 - The objective comes from the club's rank by reputation in its division:
   the top club of the Premier Division is asked for the title; in the
