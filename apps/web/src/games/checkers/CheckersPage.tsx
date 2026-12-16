@@ -5,6 +5,7 @@ import { Button } from "../../shared/Button";
 import { GameStage } from "../../shared/GameStage";
 import { Dialog } from "../../shared/Dialog";
 import { useComputerResult } from "../../shared/useComputerResult";
+import { endingOf, useGameRecord } from "../../shared/useGameRecord";
 import { newGameKey } from "../../shared/gameKey";
 import { follow, href } from "../../router";
 import { CheckersTable } from "./CheckersTable";
@@ -67,6 +68,19 @@ export function CheckersPage() {
           level: game.setup.level,
           human,
           winner: status.winner
+        }
+      : null
+  );
+  // Kept for Game history, moves and all.
+  useGameRecord(
+    game && status?.kind === "finished"
+      ? {
+          game: "checkers",
+          key: game.key,
+          mode: game.setup.mode,
+          ...(game.setup.mode === "computer" ? { level: game.setup.level, seat: human } : {}),
+          moves: game.state.moves,
+          finish: endingOf(status)
         }
       : null
   );

@@ -9,6 +9,7 @@ import { GameStage } from "../../shared/GameStage";
 import { useFeed } from "../../shared/useFeed";
 import { localSound, useGameSounds } from "../../shared/useGameSounds";
 import { useComputerResult } from "../../shared/useComputerResult";
+import { endingOf, useGameRecord } from "../../shared/useGameRecord";
 import type { CommsLine } from "../../shared/commsLines";
 import { PHONE, useMediaQuery } from "../../shared/useMediaQuery";
 import { href, navigate } from "../../router";
@@ -44,6 +45,13 @@ export function DominoesPage() {
   useGameSounds(game && localSound("dominoes", feed, HUMAN, game.state.status));
   useComputerResult(game && game.state.status.kind === "finished"
     ? { game: "dominoes", key: game.key, level: game.setup.level, human: HUMAN, winner: game.state.status.winner }
+    : null);
+  // Kept for Game history, moves and deal.
+  useGameRecord(game && game.state.status.kind === "finished"
+    ? {
+        game: "dominoes", key: game.key, mode: "computer", level: game.setup.level, seat: HUMAN,
+        options: { target: game.setup.target }, seed: game.seed, moves: game.moves, finish: endingOf(game.state.status)
+      }
     : null);
 
   const names: [string, string] = [t("dominoes.players.you"), t("dominoes.players.computer")];

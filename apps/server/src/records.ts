@@ -1,20 +1,36 @@
-// Finished chess games kept for review. An online match is already on the
-// server, moves and all; a game played on one device (against the computer,
-// or two at one screen) is sent here by the browser when it ends, keyed like
-// a computer result so a resend changes nothing. The moves are replayed
-// through the rules before they are kept, so a record is always a real game.
+// Finished games kept for review. An online match is already on the server,
+// moves and all; a board game played on one device (against the computer, or
+// two at one screen) is sent here by the browser when it ends, keyed like a
+// computer result so a resend changes nothing. Chess since 0.22; Dots,
+// Checkers, Dominoes and Star Battle since 0.31. The moves are replayed
+// through the rules before they are kept, so a record is always a real game;
+// its options (a board size, a fleet, a target) and a deal's seed go with it.
 // The member's own games — both kinds — list together, newest first.
 import { nanoid } from "nanoid";
-import { Chess, chess, type AiLevel, type ChessMove, type PlayerIndex } from "@isputnik/games-engine";
+import { getGame, type AiLevel, type ChessMove, type GameStatus, type PlayerIndex } from "@isputnik/games-engine";
 import type { Db } from "./db.js";
 import { MatchError } from "./matches.js";
 
 export type RecordMode = "computer" | "local";
 
+/** The games kept from one device, and whether each can be two at one screen
+ *  (Dominoes and Star Battle here are always against the computer). */
+export const RECORD_GAMES: Record<string, { local: boolean }> = {
+  chess: { local: true },
+  dots: { local: true },
+  checkers: { local: true },
+  dominoes: { local: false },
+  starbattle: { local: false }
+};
+
 export interface RecordInput {
-  game: "chess";
+  game: string;
   key: string;
   mode: RecordMode;
+  /** The game's options as it was played; its defaults when left out. */
+  options?: unknown;
+  /** The deal's seed, for a game that deals at random (Dominoes). */
+  seed?: number;
   /** Against the computer: its level when the game ended, and the person's seat. */
   level?: AiLevel;
   seat?: PlayerIndex;
@@ -42,7 +58,10 @@ export interface ReviewItem {
 }
 
 export interface ReviewRecord extends ReviewItem {
+  /** Chess moves for a chess game; the game's own moves for the others. */
   moves: ChessMove[];
+  options: unknown;
+  seed: number | null;
 }
 
 export const RECORD_MAX_MOVES = 1000;
@@ -53,33 +72,48 @@ export function saveRecord(db: Db, memberId: string, input: RecordInput): { reco
     throw new MatchError(400, "A game against the computer needs its level and the player's seat");
   }
   if (input.moves.length > RECORD_MAX_MOVES) throw new MatchError(400, "Too many moves");
-  let moves: ChessMove[];
-  let state;
+  const kept = RECORD_GAMES[input.game];
+  const game = getGame(input.game);
+  if (!kept || !game) throw new MatchError(400, `Games of ${input.game} are not kept`);
+  if (input.mode === "local" && !kept.local) throw new MatchError(400, `${input.game} is not played two at one screen`);
+  const dealt = input.game === "dominoes";
+  if (dealt && input.seed === undefined) throw new MatchError(400, "A dealt game needs its seed");
+  let moves: unknown[];
+  let options: unknown;
+  let state: { status: GameStatus };
   try {
-    moves = input.moves.map((move) => chess.parseMove(move));
-    state = Chess.replay(moves);
+    options = game.parseOptions(input.options ?? game.defaultOptions);
+    moves = input.moves.map((move) => game.parseMove(move));
+    state = game.createGame(options, dealt ? input.seed : undefined);
+    for (const move of moves) state = game.applyMove(state, move);
     const finish = input.finish;
     if (state.status.kind === "playing" && finish) {
-      state = finish.reason === "timeout"
-        ? Chess.timeout(state, finish.resigning ?? state.toMove)
-        : Chess.finish(state, finish.reason, finish.resigning);
+      if (finish.reason === "timeout") {
+        if (!game.timeout) throw new Error("This game has no clock");
+        state = game.timeout(state, finish.resigning ?? state.status.turn);
+      } else {
+        state = game.finish(state, finish.reason, finish.resigning);
+      }
     }
   } catch (error) {
     throw new MatchError(400, `Not a legal game: ${(error as Error).message}`);
   }
-  if (state.status.kind !== "finished") throw new MatchError(400, "The game is not over");
+  const status = state.status;
+  if (status.kind !== "finished") throw new MatchError(400, "The game is not over");
 
   const existing = db.prepare("SELECT id FROM game_records WHERE member_id = ? AND game_key = ?").get(memberId, input.key) as { id: string } | undefined;
   if (existing) return { recorded: false, id: existing.id };
   const id = nanoid(16);
   db.prepare(`
-    INSERT INTO game_records (id, member_id, game, game_key, mode, level, seat, moves, finish_reason, winner)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO game_records (id, member_id, game, game_key, mode, level, seat, moves, finish_reason, winner, options, seed)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id, memberId, input.game, input.key, input.mode,
     input.mode === "computer" ? input.level : null,
     input.mode === "computer" ? input.seat : null,
-    JSON.stringify(moves), state.status.reason, state.status.winner
+    JSON.stringify(moves), status.reason, status.winner,
+    // Chess has no options; its records have always gone without.
+    input.game === "chess" ? null : JSON.stringify(options), dealt ? input.seed : null
   );
   return { recorded: true, id };
 }
@@ -94,13 +128,16 @@ interface RecordRow {
   finish_reason: string;
   winner: PlayerIndex | null;
   finished_at: string;
+  options: string | null;
+  seed: number | null;
 }
 
 function recordItem(row: RecordRow): ReviewRecord {
   const moves = JSON.parse(row.moves) as ChessMove[];
   return {
     source: "record", id: row.id, game: row.game, mode: row.mode, level: row.level, seat: row.seat,
-    opponent: null, winner: row.winner, reason: row.finish_reason, moveCount: moves.length, finishedAt: row.finished_at, moves
+    opponent: null, winner: row.winner, reason: row.finish_reason, moveCount: moves.length, finishedAt: row.finished_at, moves,
+    options: row.options === null ? null : JSON.parse(row.options), seed: row.seed
   };
 }
 

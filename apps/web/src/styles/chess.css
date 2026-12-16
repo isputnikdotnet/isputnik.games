@@ -619,13 +619,18 @@
   justify-content: center;
 }
 
-/* My games is a link dressed as a button. */
+/* Game history is a link dressed as a button, on one line. */
 .review-stage a.secondary-button {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   text-decoration: none;
+}
+
+.review-stage a.secondary-button svg {
+  flex-shrink: 0;
 }
 
 .review-moves {

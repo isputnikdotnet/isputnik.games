@@ -11,6 +11,7 @@ import { useArena } from "../../shared/useArena";
 import { useFeed } from "../../shared/useFeed";
 import { localSound, useGameSounds } from "../../shared/useGameSounds";
 import { useComputerResult } from "../../shared/useComputerResult";
+import { endingOf, useGameRecord } from "../../shared/useGameRecord";
 import type { CommsLine } from "../../shared/commsLines";
 import { PHONE_ARENA, useMediaQuery } from "../../shared/useMediaQuery";
 import { href, navigate } from "../../router";
@@ -42,6 +43,13 @@ export function StarBattlePage() {
   // Star Battle here is always against the computer.
   useComputerResult(game && game.state.status.kind === "finished"
     ? { game: "starbattle", key: game.key, level: game.setup.level, human: otherPlayer(game.setup.computerPlays), winner: game.state.status.winner }
+    : null);
+  // Kept for Game history, both fleets and every shot.
+  useGameRecord(game && game.state.status.kind === "finished"
+    ? {
+        game: "starbattle", key: game.key, mode: "computer", level: game.setup.level, seat: otherPlayer(game.setup.computerPlays),
+        options: { fleet: game.setup.fleet }, moves: game.moves, finish: endingOf(game.state.status)
+      }
     : null);
 
   const begin = (setup: StarBattleSetup) => {

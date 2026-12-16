@@ -14,7 +14,7 @@ const REASONS = new Set(["resigned", "timeout", "agreed", "checkmate"]);
 /** Where a game is stepped through: chess has its own review (with the
  *  coach); the other games' online matches open the shared one. */
 export function historyItemHref(item: Pick<HistoryItem, "source" | "id" | "game">): string {
-  if (item.source === "record") return href(`chess/review/${item.id}`);
+  if (item.source === "record") return href(`${item.game}/review/${item.id}`);
   return href(`${item.game}/review/m/${item.id}`);
 }
 

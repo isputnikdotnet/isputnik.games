@@ -6,6 +6,7 @@ import { Comms } from "../../shared/Comms";
 import { useFeed } from "../../shared/useFeed";
 import { localSound, useGameSounds } from "../../shared/useGameSounds";
 import { useComputerResult } from "../../shared/useComputerResult";
+import { endingOf, useGameRecord } from "../../shared/useGameRecord";
 import type { CommsLine } from "../../shared/commsLines";
 import { dotsLines } from "./comms";
 import { Button } from "../../shared/Button";
@@ -38,6 +39,15 @@ export function DotsPage() {
   useGameSounds(game && localSound("dots", feed, game.setup.mode === "computer" ? (game.setup.computerPlays === 0 ? 1 : 0) : null, game.state.status));
   useComputerResult(game && game.setup.mode === "computer" && game.state.status.kind === "finished"
     ? { game: "dots", key: game.key, level: game.setup.level, human: game.setup.computerPlays === 0 ? 1 : 0, winner: game.state.status.winner }
+    : null);
+  // Kept for Game history, moves and all.
+  useGameRecord(game && game.state.status.kind === "finished"
+    ? {
+        game: "dots", key: game.key, mode: game.setup.mode,
+        ...(game.setup.mode === "computer" ? { level: game.setup.level, seat: game.setup.computerPlays === 0 ? 1 : 0 } : {}),
+        options: { size: game.state.size, targetCaptures: game.state.targetCaptures },
+        moves: game.state.moves, finish: endingOf(game.state.status)
+      }
     : null);
 
   const seatName = (setup: DotsSetup, player: PlayerIndex) =>

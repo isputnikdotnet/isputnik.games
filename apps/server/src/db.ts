@@ -38,6 +38,10 @@ export function upgradeDatabase(db: Database.Database): void {
   if (!columns.has("takeback_offer")) db.exec("ALTER TABLE matches ADD COLUMN takeback_offer INTEGER");
   if (!columns.has("takeback_offers")) db.exec("ALTER TABLE matches ADD COLUMN takeback_offers TEXT NOT NULL DEFAULT '[null,null]'");
   if (!columns.has("takebacks")) db.exec("ALTER TABLE matches ADD COLUMN takebacks TEXT NOT NULL DEFAULT '[]'");
+  // 0.31.0: games of every board game kept from one device, with their options and deal.
+  const records = new Set((db.prepare("PRAGMA table_info(game_records)").all() as { name: string }[]).map((c) => c.name));
+  if (!records.has("options")) db.exec("ALTER TABLE game_records ADD COLUMN options TEXT");
+  if (!records.has("seed")) db.exec("ALTER TABLE game_records ADD COLUMN seed INTEGER");
 }
 
 export type Db = Database.Database;

@@ -2,9 +2,11 @@
 // game, newest first. Three sources, each already kept for its own reason:
 //   - online matches (matches): every game, moves and all — between the two
 //     players only, as every match is;
-//   - chess played on one device (game_records): moves and all, the member's own;
-//   - the other games against the computer (computer_results): the result only,
-//     so they are listed but cannot be stepped through.
+//   - games played on one device (game_records): moves and all, the member's
+//     own — chess since 0.22, the other board games since 0.31;
+//   - games against the computer from before their moves were kept
+//     (computer_results): the result only, so they are listed but cannot be
+//     stepped through.
 // Chess rows carry what the game did to the member's chess rating.
 import type { AiLevel, PlayerIndex } from "@isputnik/games-engine";
 import type { Db } from "./db.js";
@@ -14,7 +16,7 @@ import { isGuestId } from "./identity.js";
 export type HistoryResult = "won" | "lost" | "drawn";
 
 export interface HistoryItem {
-  /** match: an online match; record: a chess game kept from one device;
+  /** match: an online match; record: a game kept from one device;
    *  result: a game against the computer kept as its result only. */
   source: "match" | "record" | "result";
   id: string;
@@ -104,8 +106,8 @@ export function historyFor(db: Db, memberId: string, options: { game?: string; o
     });
   }
 
-  // Results of games against the computer whose moves were never kept: every
-  // game but chess, and chess from before its games were kept.
+  // Results of games against the computer whose moves were never kept: those
+  // from before their game's moves were.
   const results = db.prepare(`
     SELECT id, game, game_key, level, strength, result, finished_at FROM computer_results
     WHERE member_id = ? AND (? IS NULL OR game = ?)

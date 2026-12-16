@@ -42,7 +42,7 @@ function Routes() {
 
   // With no server, what lives on it says so instead of failing: an online
   // match, the puzzles it deals, the games it keeps for review.
-  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "history" || route.name === "review" || route.name === "matchReview")) {
+  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "history" || route.name === "review" || route.name === "matchReview" || route.name === "recordReview")) {
     return (
       <section className="offline-page">
         <MessageBox tone="info" title={t("app.offlineNeedsTitle")}>{t("app.offlineNeedsBody")}</MessageBox>
@@ -79,8 +79,9 @@ function Routes() {
   if (route.name === "review") return <ChessReviewPage source={route.source} id={route.id} />;
   if (route.name === "matchReview" && getGame(route.gameId)) {
     if (route.gameId === "chess") return <ChessReviewPage source="match" id={route.matchId} />;
-    return <MatchReviewPage gameId={route.gameId} matchId={route.matchId} />;
+    return <MatchReviewPage gameId={route.gameId} source="match" id={route.matchId} />;
   }
+  if (route.name === "recordReview" && getGame(route.gameId)) return <MatchReviewPage gameId={route.gameId} source="record" id={route.recordId} />;
   if (route.name === "match" && getGame(route.gameId)) {
     if (route.gameId === "dots") return <DotsMatchPage matchId={route.matchId} />;
     if (route.gameId === "starbattle") return <StarBattleMatchPage matchId={route.matchId} />;

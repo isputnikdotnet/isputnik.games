@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { List } from "lucide-react";
 import {
   getGame, otherPlayer,
-  type CheckersState, type DominoesState, type DotsState, type GameEvent, type GameStatus, type StarBattleState, type Tile
+  type CheckersState, type DominoesState, type DotsState, type GameEvent, type GameStatus, type PlayerIndex, type StarBattleState, type Tile
 } from "@isputnik/games-engine";
-import { fetchMatchReplay, type MatchReplay } from "../api";
+import type { TFunction } from "i18next";
+import { fetchGameRecord, fetchMatchReplay, type MatchReplay, type ReviewRecord } from "../api";
 import { Comms } from "../shared/Comms";
 import { GameStage } from "../shared/GameStage";
 import { MessageBox } from "../shared/MessageBox";
@@ -25,6 +26,48 @@ import { starBattleLines } from "./starbattle/comms";
 
 type State = { status: GameStatus };
 
+/** A finished game to step through: an online match, or one kept from this
+ *  member's device — the same rules played again either way. */
+interface Reviewed {
+  game: string;
+  options: unknown;
+  seed: number | null;
+  moves: unknown[];
+  /** Each seat's name as the board shows it: "You" for the member. */
+  names: [string, string];
+  /** Each seat's own name, for the line under the result. */
+  players: [string, string];
+  /** The member's seat; null when they played both sides at one screen. */
+  seat: PlayerIndex | null;
+  winner: PlayerIndex | null;
+  finishReason: string | null;
+  finishedAt: string;
+}
+
+function fromMatch(match: MatchReplay, t: TFunction): Reviewed {
+  const players: [string, string] = [match.players[0].name, match.players[1].name];
+  const names: [string, string] = [match.seat === 0 ? t("match.you") : players[0], match.seat === 1 ? t("match.you") : players[1]];
+  return { ...match, names, players };
+}
+
+/** A game from one device: the member against the computer, or two at one
+ *  screen (Dots: Blue and Red; Checkers: White and Black). */
+function fromRecord(record: ReviewRecord, t: TFunction): Reviewed {
+  let names: [string, string];
+  if (record.seat !== null) {
+    const computer = t("chess.players.computer");
+    names = record.seat === 0 ? [t("match.you"), computer] : [computer, t("match.you")];
+  } else if (record.game === "checkers") {
+    names = [t("checkers.white"), t("checkers.black")];
+  } else {
+    names = [t("dots.players.blue"), t("dots.players.red")];
+  }
+  return {
+    game: record.game, options: record.options ?? {}, seed: record.seed, moves: record.moves,
+    names, players: names, seat: record.seat, winner: record.winner, finishReason: record.reason, finishedAt: record.finishedAt
+  };
+}
+
 interface Replayed {
   /** The position before any move, then after each one. */
   positions: State[];
@@ -34,7 +77,7 @@ interface Replayed {
 
 /** Plays the match through the rules again, as the server does: a game ended
  *  by resignation, agreement or the clock ends that way after its last move. */
-function replayMatch(match: MatchReplay): Replayed {
+function replayMatch(match: Reviewed): Replayed {
   const game = getGame(match.game);
   if (!game) throw new Error(`Unknown game "${match.game}"`);
   let state = game.createGame(match.options, match.seed ?? undefined) as State;
@@ -55,21 +98,25 @@ function replayMatch(match: MatchReplay): Replayed {
   return { positions, events };
 }
 
-// A finished online match of Dots, Star Battle, Dominoes or Checkers, to step
-// through from Game history: the board at any move, what each move did, and
-// Start · Back · Play · Forward · End. It opens at the final position. Only
-// the two players can open it (the server's /replay answers no one else);
-// hidden things — the other fleet, the other hand — are shown, the game being over.
-export function MatchReviewPage({ gameId, matchId }: { gameId: string; matchId: string }) {
+// A finished game of Dots, Star Battle, Dominoes or Checkers, to step through
+// from Game history — an online match, or one played on the member's device:
+// the board at any move, what each move did, and Start · Back · Play ·
+// Forward · End. It opens at the final position. Only the players can open
+// it (the server answers no one else); hidden things — the other fleet, the
+// other hand — are shown, the game being over.
+export function MatchReviewPage({ gameId, source, id }: { gameId: string; source: "match" | "record"; id: string }) {
   const { t, i18n } = useTranslation();
   const phone = useMediaQuery(PHONE);
   const narrow = useMediaQuery(PHONE_ARENA);
-  const [match, setMatch] = useState<MatchReplay | null>(null);
+  const [match, setMatch] = useState<Reviewed | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    fetchMatchReplay(matchId).then(
+    const load = source === "match"
+      ? fetchMatchReplay(id).then((answer) => fromMatch(answer, t))
+      : fetchGameRecord(id).then((answer) => fromRecord(answer, t));
+    load.then(
       (answer) => {
         if (!live) return;
         if (answer.game !== gameId) setError(t("history.review.wrongGame"));
@@ -80,7 +127,7 @@ export function MatchReviewPage({ gameId, matchId }: { gameId: string; matchId: 
     return () => {
       live = false;
     };
-  }, [gameId, matchId, t]);
+  }, [gameId, source, id, t]);
 
   const replayed = useMemo(() => {
     if (!match) return null;
@@ -113,12 +160,16 @@ export function MatchReviewPage({ gameId, matchId }: { gameId: string; matchId: 
     return <GameStage className="review-stage" title={title} board={<div className="puzzle-board-wait" />} score={<p className="muted">{t("history.loading")}</p>} />;
   }
 
-  const seat = match.seat;
-  const them = match.players[otherPlayer(seat)];
-  const names: [string, string] = [seat === 0 ? t("match.you") : match.players[0].name, seat === 1 ? t("match.you") : match.players[1].name];
+  const { names } = match;
+  // At one screen the member was both sides: the board is drawn from the first's.
+  const seat: PlayerIndex = match.seat ?? 0;
   const shown = replayed.positions[replay.ply];
   const feed = replayed.events.slice(0, replay.ply).filter((event): event is GameEvent => event !== null);
-  const result = match.winner === null ? t("history.drawn") : match.winner === seat ? t("match.won") : t("match.lost", { name: them.name });
+  const result = match.winner === null
+    ? t("history.drawn")
+    : match.seat === null
+      ? t("history.sideWon", { side: names[match.winner] })
+      : match.winner === match.seat ? t("match.won") : t("match.lost", { name: names[otherPlayer(match.seat)] });
   const when = new Date(match.finishedAt).toLocaleDateString(i18n.language, { day: "numeric", month: "long", year: "numeric" });
 
   let board: React.ReactNode;
@@ -130,7 +181,7 @@ export function MatchReviewPage({ gameId, matchId }: { gameId: string; matchId: 
       lines = dotsLines(feed, seat, names, t);
       break;
     case "checkers":
-      board = <CheckersTable names={[match.players[0].name, match.players[1].name]} state={shown as CheckersState} movable={null} orientation={seat} onMove={() => undefined} />;
+      board = <CheckersTable names={match.players} state={shown as CheckersState} movable={null} orientation={seat} onMove={() => undefined} />;
       lines = feed.map((event, index) => ({ key: `move-${index}`, kind: "event", who: event.by === seat ? "you" : "them", name: names[event.by], text: String(event.notation ?? "") }));
       break;
     case "dominoes": {
@@ -174,7 +225,7 @@ export function MatchReviewPage({ gameId, matchId }: { gameId: string; matchId: 
       score={
         <div className="chess-status">
           <p className="chess-status-line is-finished">{result}</p>
-          <p className="muted chess-reason">{[t("history.review.players", { first: match.players[0].name, second: match.players[1].name }), when].join(" · ")}</p>
+          <p className="muted chess-reason">{[t("history.review.players", { first: match.players[0], second: match.players[1] }), when].join(" · ")}</p>
           <ReplayNote replay={replay} />
         </div>
       }

@@ -37,7 +37,7 @@ import {
 } from "./matches.js";
 import { crossmathMe, recordCrossmathResult } from "./crossmath.js";
 import { nextPuzzle, recordPuzzleResult, UnknownPuzzleError } from "./puzzles.js";
-import { getRecord, listReviews, saveRecord } from "./records.js";
+import { RECORD_GAMES, getRecord, listReviews, saveRecord } from "./records.js";
 import { historyFor } from "./history.js";
 import { adaptiveStrength, chessRatingOf } from "./chess-rating.js";
 import { familyStats, recordComputerResult } from "./stats.js";
@@ -141,12 +141,15 @@ const crossmathResultSchema = z.object({
 
 const crossmathId = (request: FastifyRequest) => z.string().max(16).parse((request.params as { id?: string }).id);
 
-// A finished chess game from one device, kept for review; the moves are
-// checked by replaying them (records.ts), so only their count is capped here.
+// A finished board game from one device, kept for review; the moves and
+// options are checked by replaying them (records.ts), so only their count is
+// capped here.
 const recordSchema = z.object({
-  game: z.literal("chess"),
+  game: z.enum(Object.keys(RECORD_GAMES) as [string, ...string[]]),
   key: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
   mode: z.enum(["computer", "local"]),
+  options: z.unknown().optional(),
+  seed: z.number().int().optional(),
   level: z.enum(AI_LEVELS as [AiLevel, ...AiLevel[]]).optional(),
   seat: z.union([z.literal(0), z.literal(1)]).optional(),
   moves: z.array(z.unknown()).max(1000),

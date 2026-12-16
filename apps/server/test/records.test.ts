@@ -4,6 +4,8 @@ import { openDatabase, type Db } from "../src/db.js";
 import { buildApp } from "../src/app.js";
 import { answerInvitation, createMatch, rememberMember, resign } from "../src/matches.js";
 import { getRecord, listReviews, saveRecord } from "../src/records.js";
+import { historyFor } from "../src/history.js";
+import { Dominoes, StarBattle, getGame } from "@isputnik/games-engine";
 
 const mv = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
 // Fool's mate: Black mates on move two.
@@ -55,6 +57,66 @@ describe("game records", () => {
   });
 });
 
+describe("records of the other board games", () => {
+  it("keeps Dots with its board, two at one screen, and Checkers against the computer", () => {
+    const dots = saveRecord(db, "mum", {
+      game: "dots", key: "dots-key-0001", mode: "local", options: { size: 15, targetCaptures: null },
+      moves: [{ x: 3, y: 3 }, { x: 4, y: 4 }], finish: { reason: "resigned", resigning: 0 }
+    });
+    expect(getRecord(db, "mum", dots.id)).toMatchObject({
+      game: "dots", mode: "local", seat: null, winner: 1, reason: "resigned", moveCount: 2,
+      options: { size: 15, targetCaptures: null }, seed: null
+    });
+    const checkersMove = getGame("checkers")!.legalMoves(getGame("checkers")!.createGame({}))[0];
+    const checkers = saveRecord(db, "mum", {
+      game: "checkers", key: "chk-key-0001", mode: "computer", level: "easy", seat: 0,
+      moves: [checkersMove], finish: { reason: "resigned", resigning: 1 }
+    });
+    expect(getRecord(db, "mum", checkers.id)).toMatchObject({ game: "checkers", winner: 0, options: {} });
+  });
+
+  it("keeps a Dominoes deal by its seed and a Star Battle game with both fleets", () => {
+    const seed = 12345;
+    const deal = Dominoes.createGame({ target: 101 }, seed);
+    const first = getGame("dominoes")!.legalMoves(deal)[0];
+    const dominoes = saveRecord(db, "mum", {
+      game: "dominoes", key: "dom-key-0001", mode: "computer", level: "normal", seat: 0, options: { target: 101 }, seed,
+      moves: [first], finish: { reason: "resigned", resigning: 0 }
+    });
+    expect(getRecord(db, "mum", dominoes.id)).toMatchObject({ options: { target: 101 }, seed, moveCount: 1 });
+    // Without the seed the deal cannot be dealt again.
+    expect(() => saveRecord(db, "mum", { game: "dominoes", key: "dom-key-0002", mode: "computer", level: "normal", seat: 0, moves: [first], finish: { reason: "resigned", resigning: 0 } })).toThrow(/seed/);
+
+    const fleets = [0, 1].map(() => ({ kind: "place", vessels: StarBattle.randomFleet("small", 10, Math.random) }));
+    const star = saveRecord(db, "mum", {
+      game: "starbattle", key: "star-key-0001", mode: "computer", level: "hard", seat: 0, options: { fleet: "small" },
+      moves: fleets, finish: { reason: "resigned", resigning: 1 }
+    });
+    expect(getRecord(db, "mum", star.id)).toMatchObject({ game: "starbattle", winner: 0, moveCount: 2, options: { fleet: "small" } });
+    // Star Battle on one device is always against the computer.
+    expect(() => saveRecord(db, "mum", { game: "starbattle", key: "star-key-0002", mode: "local", options: { fleet: "small" }, moves: fleets, finish: { reason: "agreed" } })).toThrow(/one screen/);
+  });
+
+  it("refuses options the game does not allow, and a game it does not keep", () => {
+    expect(() => saveRecord(db, "mum", { game: "dots", key: "dots-key-0002", mode: "local", options: { size: 7 }, moves: [], finish: { reason: "agreed" } })).toThrow(/Not a legal game/);
+    expect(() => saveRecord(db, "mum", { game: "crossmath", key: "cm-key-00001", mode: "local", moves: [], finish: { reason: "agreed" } })).toThrow(/not kept/);
+  });
+
+  it("lists a kept game in History once, to step through, in place of its result", () => {
+    db.prepare("INSERT INTO computer_results (member_id, game, game_key, level, result) VALUES ('mum', 'dots', 'dots-key-0003', 'hard', 'lost')").run();
+    db.prepare("INSERT INTO computer_results (member_id, game, game_key, level, result) VALUES ('mum', 'dots', 'dots-key-0004', 'hard', 'won')").run();
+    saveRecord(db, "mum", {
+      game: "dots", key: "dots-key-0003", mode: "computer", level: "hard", seat: 0, options: { size: 15, targetCaptures: null },
+      moves: [{ x: 3, y: 3 }], finish: { reason: "resigned", resigning: 0 }
+    });
+    const items = historyFor(db, "mum", { game: "dots" });
+    expect(items.map((item) => [item.source, item.replayable, item.result])).toEqual(
+      expect.arrayContaining([["record", true, "lost"], ["result", false, "won"]])
+    );
+    expect(items).toHaveLength(2);
+  });
+});
+
 describe("records API", () => {
   const SECRET = "s3cret-s3cret-s3cret";
   const as = (id: string, name: string, role = "member", extra: Record<string, string> = {}) => ({
@@ -93,5 +155,12 @@ describe("records API", () => {
     expect((await app.inject({ method: "POST", url: "/games/api/records", headers: as("mum", "Мама"), payload: noLevel })).statusCode).toBe(400);
     const asGuest = as("guest_abc123def456", "Alex", "guest", { "x-isputnik-guest-match": "m1234567890abcde" });
     expect((await app.inject({ method: "GET", url: "/games/api/records", headers: asGuest })).statusCode).toBe(403);
+  });
+
+  it("takes a board game other than chess, with its options, and no game it does not keep", async () => {
+    const dots = { game: "dots", key: "dots-key-0100", mode: "local", options: { size: 15, targetCaptures: null }, moves: [{ x: 1, y: 1 }], finish: { reason: "agreed" } };
+    expect((await app.inject({ method: "POST", url: "/games/api/records", headers: as("mum", "Мама"), payload: dots })).statusCode).toBe(201);
+    const other = { ...dots, game: "sputnik", key: "spk-key-0100" };
+    expect((await app.inject({ method: "POST", url: "/games/api/records", headers: as("mum", "Мама"), payload: other })).statusCode).toBe(400);
   });
 });

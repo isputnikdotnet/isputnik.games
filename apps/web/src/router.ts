@@ -10,6 +10,7 @@ export type Route =
   | { name: "history"; game: string | null }
   | { name: "review"; source: "record" | "match"; id: string }
   | { name: "matchReview"; gameId: string; matchId: string }
+  | { name: "recordReview"; gameId: string; recordId: string }
   | { name: "notFound" };
 
 const ID = /^[A-Za-z0-9_-]+$/;
@@ -38,6 +39,8 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 4 && gameId === "chess" && parts[1] === "review" && parts[2] === "m" && ID.test(parts[3])) return { name: "review", source: "match", id: parts[3] };
   // /games/<game>/review/m/<match id> — a finished online match of another game, to step through.
   if (parts.length === 4 && parts[1] === "review" && parts[2] === "m" && ID.test(parts[3])) return { name: "matchReview", gameId, matchId: parts[3] };
+  // /games/<game>/review/<id> — one played on the member's device.
+  if (parts.length === 3 && parts[1] === "review" && ID.test(parts[2])) return { name: "recordReview", gameId, recordId: parts[2] };
   // /games/<game>/m/<match id> — an online match.
   if (parts.length === 3 && parts[1] === "m" && ID.test(parts[2])) return { name: "match", gameId, matchId: parts[2] };
   return { name: "notFound" };

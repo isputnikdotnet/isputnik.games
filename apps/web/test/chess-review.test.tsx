@@ -17,7 +17,9 @@ const mv = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
 const fools: ReviewRecord = {
   source: "record", id: "rec1", game: "chess", mode: "computer", level: "hard", seat: 0, opponent: null,
   winner: 1, reason: "checkmate", moveCount: 4, finishedAt: "2026-10-20T18:00:00.000Z",
-  moves: ["f2f3", "e7e5", "g2g4", "d8h4"].map(mv)
+  moves: ["f2f3", "e7e5", "g2g4", "d8h4"].map(mv),
+  options: null,
+  seed: null
 };
 
 const square = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}(,|$)`) });
@@ -34,6 +36,7 @@ describe("routes", () => {
     expect(parseRoute("/games/chess/games")).toEqual({ name: "history", game: "chess" });
     expect(parseRoute("/games/history")).toEqual({ name: "history", game: null });
     expect(parseRoute("/games/dots/review/m/abc123")).toEqual({ name: "matchReview", gameId: "dots", matchId: "abc123" });
+    expect(parseRoute("/games/dots/review/rec456")).toEqual({ name: "recordReview", gameId: "dots", recordId: "rec456" });
     expect(parseRoute("/games/chess/review/rec1")).toEqual({ name: "review", source: "record", id: "rec1" });
     expect(parseRoute("/games/chess/review/m/abc123")).toEqual({ name: "review", source: "match", id: "abc123" });
   });

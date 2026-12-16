@@ -287,16 +287,22 @@ export interface ReviewItem {
 }
 
 export interface ReviewRecord extends ReviewItem {
+  /** Chess moves for chess; the game's own moves for the other board games. */
   moves: ChessMove[];
+  /** The game's options (null for chess) and a deal's seed (Dominoes). */
+  options: unknown;
+  seed: number | null;
 }
 
 export interface RecordInput {
-  game: "chess";
+  game: "chess" | "dots" | "checkers" | "dominoes" | "starbattle";
   key: string;
   mode: "computer" | "local";
   level?: AiLevel;
   seat?: PlayerIndex;
-  moves: ChessMove[];
+  options?: unknown;
+  seed?: number;
+  moves: unknown[];
   finish?: { reason: "agreed" | "resigned" | "timeout"; resigning?: PlayerIndex };
 }
 
