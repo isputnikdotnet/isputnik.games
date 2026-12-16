@@ -630,6 +630,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     app.setNotFoundHandler(async (request, reply) => {
       const pathname = request.url.split("?")[0];
       if (pathname.startsWith(`${API}/`)) return reply.code(404).send({ error: "Not found" });
+      // A file that is not there — a built script of another release, a picture
+      // — is a 404, never the page: the offline worker would store the page
+      // under the script's name, and the app would open blank.
+      if (isFilePath(pathname)) return reply.code(404).header("Cache-Control", "no-store").send({ error: "Not found" });
       if (pathname.startsWith(`${BASE_PATH}/`)) {
         return reply.header("Cache-Control", "no-cache").sendFile("index.html");
       }
@@ -638,4 +642,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   }
 
   return app;
+}
+
+/** A path naming a file rather than a page: under the built files' folder, or
+ *  ending in a name with an extension (pages and their ids never have one). */
+export function isFilePath(pathname: string): boolean {
+  if (pathname.startsWith(`${BASE_PATH}/static/`)) return true;
+  const last = pathname.slice(pathname.lastIndexOf("/") + 1);
+  return /\.[A-Za-z0-9]+$/.test(last);
 }

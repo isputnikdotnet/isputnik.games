@@ -29,11 +29,22 @@ async function fetchShell() {
   return res;
 }
 
+/** One built file, only if it is that file: a server running another release
+ *  (or one started before this build) may answer a name it does not have with
+ *  the page, and stored under a script's name that opens the games blank. A
+ *  failed file fails the install, and the worker already in place stays. */
+async function fetchFile(url) {
+  const res = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+  const html = (res.headers.get("content-type") ?? "").includes("text/html");
+  if (!res.ok || (html && !url.endsWith(".html"))) throw new Error(`Not the file: ${url}`);
+  return res;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.put(SCOPE, await fetchShell());
-    await cache.addAll(FILES.map((file) => SCOPE + file));
+    await Promise.all(FILES.map(async (file) => cache.put(SCOPE + file, await fetchFile(SCOPE + file))));
     await self.skipWaiting();
   })());
 });
