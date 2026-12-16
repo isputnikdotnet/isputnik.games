@@ -3,6 +3,10 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.31.1 — No blank games after an update
+
+- **The games no longer open blank after an update.** Asked for a file it did not have, the games server answered with its page, and the copy kept on the device for offline play could store that page in place of the games' code — leaving a blank screen until the browser's data was cleared. A missing file is now simply missing, and the device keeps a new copy only when every file in it is the real one.
+
 ## 0.31.0 — Every board game on this device, kept move by move
 
 - **Games on this device are kept too.** A game of Dots, Checkers, Dominoes or Star Battle against the computer, or Dots or Checkers two at one screen, is now kept with its moves when it ends, as chess games already were. It shows in Game history and opens to be played back move by move, the Dominoes deal and both Star Battle fleets included.

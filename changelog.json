@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.31.1",
+    "label": "No blank games after an update",
+    "changes": [
+      "**The games no longer open blank after an update.** Asked for a file it did not have, the games server answered with its page, and the copy kept on the device for offline play could store that page in place of the games' code — leaving a blank screen until the browser's data was cleared. A missing file is now simply missing, and the device keeps a new copy only when every file in it is the real one."
+    ]
+  },
+  {
     "version": "0.31.0",
     "label": "Every board game on this device, kept move by move",
     "changes": [

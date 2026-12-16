@@ -39,7 +39,10 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
   <Date>1797422400</Date>
   <Changes>
-### 2026.12.16 — 0.31.0 Every board game on this device, kept move by move
+### 2026.12.16 — 0.31.1 No blank games after an update
+- **The games no longer open blank after an update.** Asked for a file it did not have, the games server answered with its page, and the copy kept on the device for offline play could store that page in place of the games' code — leaving a blank screen until the browser's data was cleared. A missing file is now simply missing, and the device keeps a new copy only when every file in it is the real one.
+
+### 2026.12.15 — 0.31.0 Every board game on this device, kept move by move
 - **Games on this device are kept too.** A game of Dots, Checkers, Dominoes or Star Battle against the computer, or Dots or Checkers two at one screen, is now kept with its moves when it ends, as chess games already were. It shows in Game history and opens to be played back move by move, the Dominoes deal and both Star Battle fleets included.
 - **Older games stay as they were.** Games against the computer played before this release are still listed with their result, marked "moves not kept": their moves were never saved.
 - **A tidier playback page.** The Game history button under a playback stays on one line, with its icon.
@@ -57,9 +60,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 - **The games open with no connection on a real install.** Through isputnik.home the stored copy of the games was found for the page but not for its code and styles, so with no connection the games opened blank. They now open and play as they do online: games against the computer, two at one screen, and alone.
 - **The lobby says when the games are ready offline.** A line at its foot reads "Ready to play offline" once this device has stored the games, or that it is storing them on the first visit after a release.
 - **Chess: clearer player strips.** Each player's name sits above the pieces they have taken and their lead, the board sits in its own frame, and on a phone or tablet the table keeps clear of the notch and the status bar.
-
-### 2026.12.10 — 0.28.2 Security updates
-- **Security updates.** Two libraries the games server uses to serve its own files are updated to releases that fix reported weaknesses in how they match file patterns. Nothing changes in how the games look or play.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>
