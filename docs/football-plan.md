@@ -97,6 +97,29 @@ There is no .NET, no GPU and no outside AI service anywhere.
   2–4 play on every date. The Premier Division's 38 rounds sit on 38 of them,
   spread evenly, and rests on the other 8. A date therefore has 36 or 46
   matches. Cups, when they come, take dates of their own.
+- **Cups** (*as built, phase 5*, `football/cups.ts`): the National Cup and
+  the League Cup, every club in both.
+  - The 36 best-placed clubs (by division, then reputation) get a bye into
+    the second round; the other 56 play the first for the 28 places left, so
+    the second round has 64.
+  - Each round is drawn when the one before is played, from the world's seed;
+    the club drawn first is at home.
+  - One match a tie, with extra time and penalties; the League Cup's
+    semi-finals have two legs. Finals are at a neutral ground, the gate
+    shared.
+  - Prize money for each round won, more in the National Cup (£1.8M to its
+    winner, £800k to the runner-up) than the League Cup (£900k, £400k).
+  - Dates: each round has a midweek date of its own between two league
+    weekends (never a week with a midweek league date); the National Cup's
+    final is the Saturday after the league ends, before the playoffs. A
+    season is 64 dates: 46 league, 15 cup, 3 playoff, numbered in order
+    (`calendar.ts` keeps the list; `leagueBefore` turns a date into a
+    matchday). The transfer window and the TV payments still count league
+    rounds.
+  - Worlds saved before the cups (rules 1) are renumbered when loaded and get
+    the cups whose first round is still to come that season.
+  - When the member's club has no match on the next date, Next plays straight
+    to the day before its next match.
 - **Promotion and relegation**, the proposal's rules:
   - 3 up and 3 down between tiers 1 and 2 and between 2 and 3; 4 between 3
     and 4.

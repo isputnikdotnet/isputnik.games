@@ -11,7 +11,7 @@ import { KEY_MOMENTS, moments, stepMinutes, type Moment, type MomentKind } from 
 import { LivePitch, type Hold, type Speed } from "./Pitch";
 import { buildReplay } from "./replay";
 import { useLoad } from "./FootballPage";
-import { Crest, clubMap, useClubName } from "./parts";
+import { Crest, clubMap, useClubName, useCompetitionName } from "./parts";
 
 // One match of the member's club. Played with Watch, the page shows the half
 // on the 2D pitch as it happens (×1, ×2 or ×4, Skip to jump), stops at
@@ -64,6 +64,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
 }) {
   const { t } = useTranslation();
   const name = useClubName();
+  const competitionName = useCompetitionName();
   const [version, setVersion] = useState(0);
   const { data, error } = useLoad(() => footballApi.match(worldId, fixture), [worldId, fixture, version]);
   // The log step the pitch starts from, and the one it has reached; Infinity when not watching.
@@ -138,6 +139,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
           <strong>{home ? name(home.name) : ""}</strong>
         </div>
         <div className="fb-score-main">
+          {data.fixture && <span className="fb-eyebrow">{competitionName(data.fixture)}</span>}
           <span className="fb-score" aria-live="polite">{score[0]}–{score[1]}</span>
           <span className="muted">
             {telling ? t("football.match.minute", { minute }) : data.halftime ? t("football.match.halftime") : data.state?.phase === "finished" || data.fixture?.score ? t("football.match.fulltime") : t("football.match.notPlayed")}

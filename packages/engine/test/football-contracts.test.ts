@@ -69,7 +69,7 @@ describe("Football contracts and talks", () => {
     expect(Football.offerFee(world, target.id, low, 0).outcome).toBe("walkedOut");
     expect(() => Football.offerFee(world, target.id, asking * 2, 0)).toThrow("talksOff");
     // The winter window starts afresh.
-    world.date = 22;
+    world.date = Football.LEAGUE_AT[22];
     expect(Football.offerFee(world, target.id, asking, 0).outcome).toBe("accepted");
   });
 

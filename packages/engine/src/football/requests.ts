@@ -5,6 +5,7 @@
 // no one's leave. What is granted lasts until the budgets are set again in
 // the summer.
 import { windowKey } from "./contracts.js";
+import { SEASON_DATES } from "./calendar.js";
 import { expectedIncome, weeklyWages } from "./finance.js";
 import { leagueTable } from "./season.js";
 import { ensureObjectives } from "./board.js";
@@ -78,7 +79,7 @@ export function askBoard(world: World, kind: BudgetKind, amount: number, news: N
 
 /** Weeks of wages a sum of fees pays for, from now to the summer. */
 export function weeksLeft(world: World): number {
-  return Math.max(4, Math.round(52 * (1 - world.date / 49)));
+  return Math.max(4, Math.round(52 * (1 - world.date / SEASON_DATES)));
 }
 
 /** Moves money between the budgets: fees into weekly wages for the rest of

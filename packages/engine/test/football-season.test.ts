@@ -69,13 +69,61 @@ describe("Football calendar", () => {
     const world = Football.createWorld(3);
     const league = world.fixtures.filter((f) => f.competition === "league");
     expect(league).toHaveLength(2036);
-    for (let date = 0; date < Football.LEAGUE_DATES; date++) {
+    for (const date of Football.LEAGUE_AT) {
       const count = league.filter((f) => f.date === date).length;
       expect([36, 46]).toContain(count);
     }
+    expect(new Set(league.map((f) => f.date)).size).toBe(Football.LEAGUE_DATES);
     const premierDates = new Set(league.filter((f) => f.tier === 1).map((f) => f.date));
     expect(premierDates.size).toBe(38);
-    expect(Math.max(...premierDates)).toBeLessThan(Football.LEAGUE_DATES);
+    expect(Math.max(...premierDates)).toBeLessThanOrEqual(Football.LEAGUE_AT[45]);
+  });
+
+  it("gives each cup round a date of its own, midweek between league weekends", () => {
+    const league = new Set(Football.LEAGUE_AT);
+    for (const cup of Football.CUPS) {
+      expect(Football.CUP_DATES[cup]).toHaveLength(Football.CUP_ROUNDS[cup].length);
+      for (const date of Football.CUP_DATES[cup]) {
+        expect(league.has(date)).toBe(false);
+        expect(Football.dateKind(date)).toMatchObject({ kind: "cup", cup });
+      }
+    }
+    // Days never go backwards, and the playoffs come last.
+    for (let date = 1; date < Football.SEASON_DATES; date++) expect(Football.DATE_DAYS[date]).toBeGreaterThan(Football.DATE_DAYS[date - 1]);
+    expect(Football.PLAYOFF_DATES[2]).toBe(Football.SEASON_DATES - 1);
+  });
+
+  it("brings a world saved before the cups onto this calendar, with the cups still to come", () => {
+    const world = Football.createWorld(3);
+    const leagueDates = new Map(world.fixtures.filter((f) => f.competition === "league").map((f) => [f.id, f.date]));
+    // As rules 1 saved it: no cups, dates 0–45, three league rounds played.
+    const old = structuredClone(world);
+    old.rules = 1;
+    old.fixtures = old.fixtures.filter((f) => f.competition === "league").map((f) => ({ ...f, date: Football.LEAGUE_AT.indexOf(f.date) }));
+    delete old.cups;
+    old.date = 3;
+    expect(Football.upgradeWorld(old)).toBe(true);
+    expect(old.rules).toBe(2);
+    expect(old.date).toBe(Football.LEAGUE_AT[3]);
+    for (const f of old.fixtures.filter((g) => g.competition === "league")) expect(f.date).toBe(leagueDates.get(f.id));
+    // The League Cup's first round has gone by; the National Cup's is still to come.
+    expect(old.fixtures.some((f) => f.competition === "leagueCup")).toBe(false);
+    expect(old.fixtures.filter((f) => f.competition === "nationalCup")).toHaveLength(28);
+    expect(Football.upgradeWorld(old)).toBe(false);
+  });
+
+  it("draws both cups' first rounds: 28 ties, the 36 best-placed clubs through to the second", () => {
+    const world = Football.createWorld(3);
+    for (const cup of Football.CUPS) {
+      const first = world.fixtures.filter((f) => f.competition === cup);
+      expect(first).toHaveLength(28);
+      expect(world.cups?.[cup]?.byes).toHaveLength(36);
+      const playing = new Set(first.flatMap((f) => [f.home, f.away]));
+      expect(playing.size).toBe(56);
+      for (const id of world.cups![cup]!.byes) expect(playing.has(id)).toBe(false);
+      // The whole Premier Division waits for the second round.
+      for (const club of world.clubs.filter((c) => c.tier === 1)) expect(playing.has(club.id)).toBe(false);
+    }
   });
 });
 
@@ -111,6 +159,24 @@ describe("Football season", () => {
       const tier = Object.entries(records[0].tables).find(([, rows]) => rows.includes(row))![0];
       expect(row.played).toBe(tier === "1" ? 38 : 46);
       expect(row.won * 3 + row.drawn).toBe(row.points);
+    }
+  });
+
+  it("plays both cups to a final each season, a club in each round only while it keeps winning", () => {
+    for (const record of records) {
+      for (const cup of Football.CUPS) {
+        const result = record.cups?.[cup];
+        expect(result).toBeDefined();
+        expect(result!.winner).not.toBe(result!.runnerUp);
+      }
+    }
+    for (const cup of Football.CUPS) {
+      const fixtures = firstSeasonFixtures.filter((f) => f.competition === cup);
+      // 28 + 32 + 16 + 8 + 4 + 2 (+2 second legs in the League Cup) + 1.
+      expect(fixtures).toHaveLength(cup === "leagueCup" ? 93 : 91);
+      for (const f of fixtures) expect(f.score).not.toBeNull();
+      const won = results.flatMap((r) => r.news).filter((n) => n.kind === "cupWon" && n.cup === cup);
+      expect(won).toHaveLength(3);
     }
   });
 

@@ -24,7 +24,7 @@ describe("Football board requests", () => {
     expect(news[0]).toMatchObject({ kind: "budgetRaised", amount: ask });
     expect(() => Football.askBoard(world, "wages", 100, news)).toThrow("askedAlready");
     // The winter is another half.
-    world.date = 22;
+    world.date = Football.LEAGUE_AT[22];
     expect(Football.canAsk(world, club)).toBe(true);
     const wages = Football.askBoard(world, "wages", 1_000_000, news);
     expect(wages.outcome).toBe("partly");
@@ -37,7 +37,7 @@ describe("Football board requests", () => {
     world.career!.reputation = 1;
     expect(Football.confidenceOf(world, club)).toBeLessThan(45);
     expect(Football.askBoard(world, "transfer", 10_000, [])).toEqual({ outcome: "refused", granted: 0, reason: "confidence" });
-    world.date = 22;
+    world.date = Football.LEAGUE_AT[22];
     club.board!.warnings = 0;
     world.career!.reputation = 99;
     club.cash = 0;

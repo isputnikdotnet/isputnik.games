@@ -4,7 +4,8 @@
 // world and changes it in place, returning what happened for the server to
 // store (ledger entries, news, the fixtures played).
 import { available, pickLineup, setBudgets, squadOf } from "./ai.js";
-import { DATE_DAYS, LEAGUE_DATES, newFixture, PLAYOFF_DATES, scheduleSeason, SEASON_DATES } from "./calendar.js";
+import { DATE_DAYS, dateKind, newFixture, PLAYOFF_DATES, scheduleSeason, SEASON_DATES } from "./calendar.js";
+import { cupResults, drawCups, matchWinner, nextCupRound } from "./cups.js";
 import { newGeneration } from "./development.js";
 import { makeBids } from "./transfers.js";
 import { contractWarnings, playingTime } from "./contracts.js";
@@ -241,12 +242,14 @@ function closeDate(world: World, today: Fixture[], picked: Set<number>, result: 
   for (const club of world.clubs) if (club.cash < 0 && club.transferBan) forcedSales(world, club, result.ledger, result.news);
   if (world.date % 5 === 0) forecastWarnings(world, result.news);
   makeBids(world, result.news);
+  const played = dateKind(world.date);
+  if (played.kind === "cup") nextCupRound(world, played.cup, played.round, result.ledger, result.news);
   // Offers made in the summer last until the first match is played.
   if (world.jobOffers && !world.jobOffers.dismissed) world.jobOffers = null;
   const next = world.date + 1;
   recover(world, next < SEASON_DATES ? DATE_DAYS[next] - DATE_DAYS[world.date] : 7);
   world.date = next;
-  if (world.phase === "season" && world.date === LEAGUE_DATES) startPlayoffs(world);
+  if (world.phase === "season" && world.date === PLAYOFF_DATES[0]) startPlayoffs(world);
   else if (world.phase === "playoffs" && world.date === PLAYOFF_DATES[1]) secondLegs(world);
   else if (world.phase === "playoffs" && world.date === PLAYOFF_DATES[2]) finals(world);
   else if (world.phase === "playoffs" && world.date > PLAYOFF_DATES[2]) result.record = finishSeason(world, result.ledger, result.news);
@@ -281,11 +284,13 @@ export function takeClub(world: World, clubId: number): void {
   ensureCoaches(world);
 }
 
+/** A knockout match goes to extra time and penalties when level: a single
+ *  match, or a second leg level on aggregate. A first leg can end level. */
 function knockoutFor(world: World, fixture: Fixture): MatchInput["knockout"] | undefined {
-  if (fixture.competition !== "playoff") return undefined;
-  if (fixture.round === "final") return {};
-  if (fixture.leg !== 2) return undefined;
-  const first = world.fixtures.find((f) => f.competition === "playoff" && f.round === fixture.round && f.tier === fixture.tier && f.leg === 1);
+  if (fixture.competition === "league") return undefined;
+  if (fixture.leg === 1) return undefined;
+  if (fixture.leg !== 2) return {};
+  const first = world.fixtures.find((f) => f.competition === fixture.competition && f.season === fixture.season && f.round === fixture.round && f.leg === 1 && f.home === fixture.away && f.away === fixture.home);
   if (!first?.score) return {};
   // The first leg was played the other way round.
   return { firstLeg: [first.score[1], first.score[0]] };
@@ -378,15 +383,6 @@ export function tieWinner(world: World, tier: number, round: string): number {
   return matchWinner(second, legs.find((f) => f.leg === 1)!);
 }
 
-function matchWinner(fixture: Fixture, firstLeg?: Fixture): number {
-  const [h, a] = fixture.score!;
-  const home = h + (firstLeg?.score ? firstLeg.score[1] : 0);
-  const away = a + (firstLeg?.score ? firstLeg.score[0] : 0);
-  if (home !== away) return home > away ? fixture.home : fixture.away;
-  const pens = fixture.summary?.shootout;
-  return pens && pens[0] > pens[1] ? fixture.home : fixture.away;
-}
-
 function finals(world: World): void {
   for (const tier of [2, 3, 4] as const) {
     world.fixtures.push(newFixture(world, "playoff", tier, PLAYOFF_DATES[2], tieWinner(world, tier, "semi1"), tieWinner(world, tier, "semi2"), { round: "final" }));
@@ -418,6 +414,8 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
     record.playoffWinners[tier] = matchWinner(final);
     record.promoted[tier] = [...record.tables[tier].slice(0, AUTO_UP[tier]).map((r) => r.club), record.playoffWinners[tier]];
   }
+  const cups = cupResults(world);
+  if (Object.keys(cups).length) record.cups = cups;
   for (const tier of [1, 2, 3] as const) record.relegated[tier] = record.tables[tier].slice(-DOWN[tier]).map((r) => r.club);
   for (const tier of [2, 3, 4] as const) {
     for (const id of record.promoted[tier]) {
@@ -472,6 +470,7 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
   offerJobs(world, news);
   // Keep only what the next season needs; the record holds the rest.
   scheduleSeason(world);
+  drawCups(world, news);
   // News older than two seasons goes.
   world.news = world.news.filter((n) => n.season >= world.season - 2);
   return record;

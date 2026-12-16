@@ -1,7 +1,7 @@
 // Club money (docs/football-plan.md › Money). Every pound moves through the
 // ledger: these functions write entries and the cash balance moves with them,
 // so a club's cash is always the sum of its ledger.
-import { DATE_DAYS, LEAGUE_DATES } from "./calendar.js";
+import { DATE_DAYS, dateKind, LEAGUE_DATES, leagueBefore } from "./calendar.js";
 import { groundCapacity } from "./generate.js";
 import { crowdLimit, seatsInUse, trainingLevel } from "./ground.js";
 import type { Club, LedgerEntry, LedgerKind, News, World } from "./types.js";
@@ -11,7 +11,7 @@ export const TICKET_PRICE: Record<number, number> = { 1: 19, 2: 13, 3: 9, 4: 7 }
 export const TV_MONEY: Record<number, number> = { 1: 15_000_000, 2: 2_300_000, 3: 520_000, 4: 190_000 };
 /** Prize money shared out by final position, the top taking most. */
 export const PRIZE_POOL: Record<number, number> = { 1: 14_000_000, 2: 2_000_000, 3: 420_000, 4: 150_000 };
-/** League dates on which a TV payment arrives. */
+/** League rounds on which a TV payment arrives. */
 export const TV_DATES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45];
 const DAYS_IN_YEAR = 364;
 
@@ -64,7 +64,8 @@ export function settleDate(world: World, out: LedgerEntry[], news: News[]): void
   for (const club of world.clubs) {
     post(world, out, club, "wages", -weeklyWages(world, club.id) * (days / 7));
     post(world, out, club, "upkeep", -upkeep(club) * (days / DAYS_IN_YEAR));
-    if (world.phase === "season" && TV_DATES.includes(date)) post(world, out, club, "tv", TV_MONEY[club.tier] / TV_DATES.length);
+    const kind = dateKind(date);
+    if (world.phase === "season" && kind.kind === "league" && TV_DATES.includes(kind.round)) post(world, out, club, "tv", TV_MONEY[club.tier] / TV_DATES.length);
     boardSteps(world, club, out, news);
   }
 }
@@ -113,7 +114,7 @@ export function boardSteps(world: World, club: Club, out: LedgerEntry[], news: N
 /** A warning when the balance is forecast to go below zero before season end. */
 export function forecastWarnings(world: World, news: News[]): void {
   if (world.phase !== "season") return;
-  const left = (LEAGUE_DATES - world.date) / LEAGUE_DATES;
+  const left = (LEAGUE_DATES - leagueBefore(world.date)) / LEAGUE_DATES;
   for (const club of world.clubs) {
     const income = expectedIncome(world, club) * left;
     const costs = (weeklyWages(world, club.id) * 52 + upkeep(club)) * left * 0.83;

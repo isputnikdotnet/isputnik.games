@@ -4,6 +4,7 @@ import { CLUB_SUFFIXES, COLOURS, GROUND_PATTERNS, NATIONALITIES, REAL_TOWNS, TOW
 import { POSITION_WEIGHTS, playerLevel, weightedRating } from "./ratings.js";
 import { Rng, rngFor } from "./rng.js";
 import { scheduleSeason } from "./calendar.js";
+import { drawCups } from "./cups.js";
 import { styleTactics, setBudgets } from "./ai.js";
 import { expectedIncome, weeklyWages } from "./finance.js";
 import {
@@ -283,6 +284,7 @@ export function createWorld(seed: number): World {
   world.levelBase = meanLevel(world);
   world.levelShift = 0;
   scheduleSeason(world);
+  drawCups(world);
   return world;
 }
 

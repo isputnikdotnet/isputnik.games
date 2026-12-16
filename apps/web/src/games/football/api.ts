@@ -79,7 +79,7 @@ export interface BoardAnswer {
 export interface FixtureView {
   id: number;
   season: number;
-  competition: "league" | "playoff";
+  competition: "league" | "playoff" | Football.Cup;
   tier: number;
   date: number;
   home: number;
@@ -321,7 +321,9 @@ export interface Competitions {
   clubs: ClubRef[];
   tables: Record<number, Football.TableRow[]>;
   playoffs: FixtureView[];
-  history: { season: number; champions: Record<number, number>; promoted: Record<number, number[]>; relegated: Record<number, number[]>; playoffWinners: Record<number, number> }[];
+  /** This season's cups, every tie drawn so far. */
+  cups: Record<Football.Cup, FixtureView[]>;
+  history: { season: number; champions: Record<number, number>; promoted: Record<number, number[]>; relegated: Record<number, number[]>; playoffWinners: Record<number, number>; cups: Partial<Record<Football.Cup, { winner: number; runnerUp: number }>> }[];
 }
 
 export interface Finances {

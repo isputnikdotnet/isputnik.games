@@ -181,10 +181,18 @@ describe("football worlds", () => {
       expect(borrowed.mine.find((p) => p.id === spare.id)?.loanFrom).not.toBeNull();
       expect((await call("POST", `/worlds/${id}/transfers/release`, mum, { player: spare.id })).json()).toMatchObject({ error: "onLoan" });
     }
-    const comps = (await call("GET", `/worlds/${id}/competitions`)).json() as { tables: Record<string, { played: number }[]> };
+    const comps = (await call("GET", `/worlds/${id}/competitions`)).json() as { tables: Record<string, { played: number }[]>; cups: Record<string, { round: string; score: unknown }[]> };
     expect(comps.tables["4"]).toHaveLength(24);
-    const fixtures = (await call("GET", `/worlds/${id}/fixtures`)).json() as { fixtures: { score: unknown }[] };
-    expect(fixtures.fixtures).toHaveLength(46);
+    // Both cups drawn, the League Cup's first round already played by date 5.
+    expect(comps.cups.nationalCup.filter((f) => f.round === "r1")).toHaveLength(28);
+    const leagueCup = comps.cups.leagueCup.filter((f) => f.round === "r1");
+    expect(leagueCup).toHaveLength(28);
+    expect(leagueCup.every((f) => f.score)).toBe(true);
+    expect(comps.cups.leagueCup.filter((f) => f.round === "r2")).toHaveLength(32);
+    const fixtures = (await call("GET", `/worlds/${id}/fixtures`)).json() as { fixtures: { competition: string; score: unknown }[] };
+    expect(fixtures.fixtures.filter((f) => f.competition === "league")).toHaveLength(46);
+    // A Third Division club starts in both cups' first rounds.
+    expect(fixtures.fixtures.filter((f) => f.competition !== "league").length).toBeGreaterThanOrEqual(2);
   });
 
   it("shows the market, buys a free agent, lists and releases players", async () => {

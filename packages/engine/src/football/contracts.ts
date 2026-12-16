@@ -4,7 +4,7 @@
 // the selling club over the fee and the player over the wage, three rounds
 // each before they break the talks off until the next window.
 import { squadOf } from "./ai.js";
-import { windowOpen } from "./calendar.js";
+import { LEAGUE_AT, leagueBefore, windowOpen } from "./calendar.js";
 import { weeklyWages } from "./finance.js";
 import { TIER_LEVEL, wageFor } from "./generate.js";
 import { groupOf, marketValue, shiftOf, sign, SQUAD_FLOOR, SQUAD_MAX, worth, type Group } from "./market.js";
@@ -32,7 +32,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 /** Talks belong to a window (or, for renewals, a season): a new one starts afresh. */
 export function windowKey(world: World): string {
   if (world.phase === "finished") return `${world.season + 1}:0`;
-  return `${world.season}:${world.date < 22 ? 0 : 1}`;
+  return `${world.season}:${leagueBefore(world.date) < 22 ? 0 : 1}`;
 }
 
 /** 1–20: how much a player wants to play at the highest level he can.
@@ -341,7 +341,7 @@ export function joinDemand(world: World, player: Player, buyer: Club): Demand {
 /** The member is told twice a season, after the winter window and with two
  *  league dates left, how many contracts end with it. */
 export function contractWarnings(world: World, news: News[]): void {
-  if (world.userClub === null || world.phase !== "season" || (world.date !== 27 && world.date !== 44)) return;
+  if (world.userClub === null || world.phase !== "season" || (world.date !== LEAGUE_AT[27] && world.date !== LEAGUE_AT[44])) return;
   const ending = squadOf(world, world.userClub).filter((p) => !p.loan && p.contract.until <= world.season);
   if (ending.length) news.push({ season: world.season, date: world.date, kind: "contractEnding", club: world.userClub, amount: ending.length });
 }

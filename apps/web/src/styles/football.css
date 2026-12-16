@@ -1185,3 +1185,8 @@ td.fb-row-actions > * + * {
 .fb-stand-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
 .fb-stand-list li { display: grid; grid-template-columns: 1fr auto auto; gap: var(--space-3); padding: 4px 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
 .fb-stand-list strong { font-variant-numeric: tabular-nums; min-width: 6ch; text-align: right; }
+
+/* Cups (Competitions › a cup): the rounds, newest first, our tie marked. */
+.fb-cup-round + .fb-cup-round { margin-top: 14px; }
+.fb-cup-round h3 { margin: 10px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.fb-cup-round li.is-mine { background: var(--active); border-radius: 8px; padding-inline: 6px; }

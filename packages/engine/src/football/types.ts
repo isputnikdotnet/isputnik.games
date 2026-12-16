@@ -1,12 +1,14 @@
 import type { BoardState, Career, JobOffers } from "./board.js";
 import type { Works } from "./ground.js";
+import type { Cup } from "./calendar.js";
 // The football world as plain JSON (docs/football-plan.md). The server stores
 // it in rows; the engine reads and returns these shapes and never touches
 // storage, the DOM or Node APIs.
 
 /** Bumped by any change that alters outcomes; a world moves to a new version
  *  at its next season boundary. */
-export const FOOTBALL_RULES = 1;
+/** 2: the calendar with the cups' dates (calendar.ts › datesFromRules1). */
+export const FOOTBALL_RULES = 2;
 
 export const ATTRIBUTES = [
   "pace", "stamina", "strength",
@@ -229,7 +231,7 @@ export interface Talk {
   off?: "club" | "player";
 }
 
-export type Competition = "league" | "playoff";
+export type Competition = "league" | "playoff" | Cup;
 
 export interface Goal {
   club: number;
@@ -318,7 +320,8 @@ export type NewsKind =
   | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid"
   | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed"
   | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy"
-  | "coachHired" | "coachLeft" | "budgetRaised" | "wagesRaised" | "worksStarted" | "worksDone";
+  | "coachHired" | "coachLeft" | "budgetRaised" | "wagesRaised" | "worksStarted" | "worksDone"
+  | "cupDraw" | "cupOut" | "cupWon";
 
 export interface News {
   season: number;
@@ -328,6 +331,9 @@ export interface News {
   player?: number;
   other?: number;
   amount?: number;
+  /** Cup news: which cup, and the round. */
+  cup?: Cup;
+  round?: string;
   /** A manager it concerns (the one appointed, for a sacking). */
   manager?: number;
   /** A coach it concerns. */
@@ -342,6 +348,8 @@ export interface SeasonRecord {
   promoted: Record<number, number[]>;
   relegated: Record<number, number[]>;
   playoffWinners: Record<number, number>;
+  /** The cups' winners and runners-up (none in a season played before the cups). */
+  cups?: Partial<Record<Cup, { winner: number; runnerUp: number }>>;
   topScorers: Record<number, { player: number; club: number; goals: number }[]>;
 }
 
@@ -392,5 +400,7 @@ export interface World {
   /** Clubs offering the member a job, waiting for an answer. */
   jobOffers?: JobOffers | null;
   settings?: { jobOffers?: boolean };
+  /** This season's cups: the clubs given a bye into the second round. */
+  cups?: Partial<Record<Cup, { byes: number[] }>>;
   nextId: { player: number; manager: number; fixture: number; coach?: number };
 }

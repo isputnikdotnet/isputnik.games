@@ -126,6 +126,19 @@ export function LeagueTable({ rows, clubs, mine, tier, compact = false }: { rows
 }
 
 /** The tier's name, as the plan names the four divisions. */
+/** What a match is part of: a division's name, the playoffs, or a cup and its round. */
+export function useCompetitionName() {
+  const { t } = useTranslation();
+  const tierName = useTierName();
+  return (fixture: { competition: string; tier: number; round?: string; leg?: number }): string => {
+    if (fixture.competition === "league") return tierName(fixture.tier);
+    if (fixture.competition === "playoff") return `${tierName(fixture.tier)} · ${t("football.fixtures.playoff")}`;
+    const round = t(`football.cups.rounds.${fixture.round as "r1"}`);
+    const leg = fixture.leg ? ` · ${t("football.cups.leg", { leg: fixture.leg })}` : "";
+    return `${t(`football.cups.${fixture.competition as Football.Cup}`)} · ${round}${leg}`;
+  };
+}
+
 export function useTierName() {
   const { t } = useTranslation();
   return (tier: number) => t(`football.tiers.${tier as 1 | 2 | 3 | 4}`);

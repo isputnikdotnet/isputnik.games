@@ -1299,8 +1299,30 @@
       "3": "Second Division",
       "4": "Third Division"
     },
+    "cups": {
+      "nationalCup": "National Cup",
+      "leagueCup": "League Cup",
+      "rounds": {
+        "r1": "First round",
+        "r2": "Second round",
+        "r3": "Third round",
+        "r4": "Fourth round",
+        "qf": "Quarter-final",
+        "sf": "Semi-final",
+        "final": "Final"
+      },
+      "leg": "leg {{leg}}",
+      "notDrawn": "Not drawn yet.",
+      "noWinners": "No final played yet.",
+      "winners": "Winners",
+      "beat": "beat {{club}} in the final",
+      "weAreIn": "Your club is still in.",
+      "weAreOut": "Your club is out this season.",
+      "notIn": "Your club isn't in this round."
+    },
     "dates": {
       "league": "Matchday {{date}} of {{total}}",
+      "cup": "{{cup}} · {{round}}",
       "playoff": "Playoffs, round {{round}}",
       "summer": "Summer"
     },
@@ -1415,7 +1437,10 @@
       "budgetRaised": "The board of {{club}} adds {{amount}} to the transfer budget.",
       "wagesRaised": "The board of {{club}} adds {{amount}} a week to the wage budget.",
       "worksStarted": "{{club}} start building, at a cost of {{amount}}.",
-      "worksDone": "The building work at {{club}} is finished."
+      "worksDone": "The building work at {{club}} is finished.",
+      "cupDraw": "{{cup}}, {{round}}: {{club}} drawn against {{other}}.",
+      "cupOut": "{{cup}}, {{round}}: {{other}} knock {{club}} out.",
+      "cupWon": "{{club}} win the {{cup}}, beating {{other}} in the final."
     },
     "table": {
       "club": "Club",

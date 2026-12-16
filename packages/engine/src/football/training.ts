@@ -5,6 +5,7 @@
 // member's players only: AI clubs train as an average staff would, so the
 // world's balance is what it was.
 import { pickNationality, personName } from "./generate.js";
+import { SEASON_DATES } from "./calendar.js";
 import { post } from "./finance.js";
 import { TransferRefused } from "./refusal.js";
 import { trainingLevel } from "./ground.js";
@@ -185,7 +186,7 @@ export function hireCoach(world: World, coachId: number, news: News[]): Coach {
 
 /** What letting a coach go costs: half the wages left on his contract. */
 export function dismissCost(world: World, coach: Coach): number {
-  const left = 52 * (coach.until - world.season) + 52 * Math.max(0, 1 - world.date / 49);
+  const left = 52 * (coach.until - world.season) + 52 * Math.max(0, 1 - world.date / SEASON_DATES);
   return Math.round((coach.wage * left) / 2 / 1000) * 1000;
 }
 

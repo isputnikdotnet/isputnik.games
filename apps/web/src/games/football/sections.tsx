@@ -7,8 +7,8 @@ import { Choice } from "../../shared/Choice";
 import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
-import { footballApi, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
-import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useTierName } from "./parts";
+import { footballApi, type Competitions, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
+import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useCompetitionName, useTierName } from "./parts";
 import { GroundPicture, Stadium } from "./Stadium";
 import { useDateLabel, useLoad } from "./FootballPage";
 
@@ -25,6 +25,7 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
   const club = overview.club!;
   const next = overview.next;
   const tierName = useTierName();
+  const competitionName = useCompetitionName();
   const position = overview.table.findIndex((row) => row.club === club.id) + 1;
   return (
     <>
@@ -43,7 +44,7 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
         <h2><CalendarDays size={19} aria-hidden="true" />{t("football.club.next")}</h2>
         <div className="fb-ground-art">
           {next ? <GroundPicture stage={next.ground.stage} /> : <Stadium />}
-          <span>{next ? `${name(next.ground.name)} · ${tierName(next.tier)}` : name(club.ground.name)}</span>
+          <span>{next ? `${name(next.ground.name)} · ${competitionName(next)}` : name(club.ground.name)}</span>
         </div>
         {next ? (
           <div className="fb-next">
@@ -124,7 +125,10 @@ export function NewsLine({ item, clubs }: { item: NewsItem; clubs: Map<number, O
   return (
     <span>
       <span className="muted">{t("football.season", { season: item.season })} · </span>
-      {t(`football.news.${item.kind}`, { club: clubName, amount, count: item.amount ?? 0, player: item.playerName ?? "", other: item.otherName ? name(item.otherName) : "", manager: item.managerName ?? "" })}
+      {t(`football.news.${item.kind}`, {
+        club: clubName, amount, count: item.amount ?? 0, player: item.playerName ?? "", other: item.otherName ? name(item.otherName) : "", manager: item.managerName ?? "",
+        cup: item.cup ? t(`football.cups.${item.cup}`) : "", round: item.round ? t(`football.cups.rounds.${item.round as "r1"}`) : ""
+      })}
     </span>
   );
 }
@@ -438,6 +442,7 @@ export function TacticsSection({ worldId, version }: { worldId: string; version:
 
 export function FixturesSection({ worldId, version, clubId }: { worldId: string; version: number; clubId: number }) {
   const { t } = useTranslation();
+  const competitionName = useCompetitionName();
   const { data, error } = useLoad(() => footballApi.fixtures(worldId), [worldId, version]);
   if (error) return <MessageBox tone="error" title={t("football.fixtures.failed")}>{error}</MessageBox>;
   if (!data) return <p className="muted">{t("app.loading")}</p>;
@@ -449,7 +454,7 @@ export function FixturesSection({ worldId, version, clubId }: { worldId: string;
           const to = footballHref(worldId, "match", f.id);
           return (
             <li key={f.id} className={f.date === data.date && !f.score ? "is-next" : ""}>
-              <span className="fb-fixture-date muted">{f.competition === "playoff" ? t("football.fixtures.playoff") : t("football.fixtures.date", { date: f.date + 1 })}</span>
+              <span className="fb-fixture-date muted">{f.competition === "league" ? t("football.fixtures.date", { date: Football.leagueBefore(f.date) + 1 }) : competitionName(f)}</span>
               <span className="muted">{f.home === clubId ? t("football.homeShort") : t("football.awayShort")}</span>
               {f.score ? (
                 <a href={to} onClick={(event) => follow(event, to)}><FixtureLine fixture={f} clubs={clubs} mine={clubId} /></a>
@@ -471,20 +476,35 @@ export function CompetitionsSection({ worldId, version, clubId }: { worldId: str
   const tierName = useTierName();
   const name = useClubName();
   const { data, error } = useLoad(() => footballApi.competitions(worldId), [worldId, version]);
-  const [tier, setTier] = useState<number | null>(null);
+  const [tier, setTier] = useState<number | Football.Cup | null>(null);
   if (error) return <MessageBox tone="error" title={t("football.competitions.failed")}>{error}</MessageBox>;
   if (!data) return <p className="muted">{t("app.loading")}</p>;
   const clubs = clubMap(data.clubs);
   const mineTier = clubs.get(clubId)?.tier ?? 4;
-  const shown = tier ?? mineTier;
+  const chosen = tier ?? mineTier;
+  const tabs = (
+    <div className="chip-row" role="tablist" aria-label={t("football.competitions.tiers")}>
+      {[1, 2, 3, 4].map((each) => (
+        <Button key={each} variant="chip" selected={chosen === each} onClick={() => setTier(each)}>{tierName(each)}</Button>
+      ))}
+      {Football.CUPS.map((cup) => (
+        <Button key={cup} variant="chip" selected={chosen === cup} onClick={() => setTier(cup)}><Trophy size={13} aria-hidden="true" /> {t(`football.cups.${cup}`)}</Button>
+      ))}
+    </div>
+  );
+  if (typeof chosen === "string") {
+    return (
+      <div className="fb-competitions">
+        {tabs}
+        <CupView cup={chosen} fixtures={data.cups[chosen] ?? []} history={data.history} clubs={clubs} clubId={clubId} worldId={worldId} />
+      </div>
+    );
+  }
+  const shown = chosen;
   const playoffs = data.playoffs.filter((f) => f.tier === shown);
   return (
     <div className="fb-competitions">
-      <div className="chip-row" role="tablist" aria-label={t("football.competitions.tiers")}>
-        {[1, 2, 3, 4].map((each) => (
-          <Button key={each} variant="chip" selected={shown === each} onClick={() => setTier(each)}>{tierName(each)}</Button>
-        ))}
-      </div>
+      {tabs}
       <div className="fb-grid">
         <article className="fb-card fb-scroll">
           <h2>{tierName(shown)}</h2>
@@ -516,6 +536,81 @@ export function CompetitionsSection({ worldId, version, clubId }: { worldId: str
           </ul>
         </article>
       </div>
+    </div>
+  );
+}
+
+/** Who went through a knockout tie: the aggregate with a first leg, then the shoot-out. */
+function tieWinner(fixture: FixtureView, firstLeg?: FixtureView): number {
+  const [h, a] = fixture.score!;
+  const home = h + (firstLeg?.score ? firstLeg.score[1] : 0);
+  const away = a + (firstLeg?.score ? firstLeg.score[0] : 0);
+  if (home !== away) return home > away ? fixture.home : fixture.away;
+  return fixture.shootout && fixture.shootout[0] > fixture.shootout[1] ? fixture.home : fixture.away;
+}
+
+/** A cup this season, round by round as drawn, and its past winners. */
+function CupView({ cup, fixtures, history, clubs, clubId, worldId }: {
+  cup: Football.Cup;
+  fixtures: FixtureView[];
+  history: Competitions["history"];
+  clubs: ReturnType<typeof clubMap>;
+  clubId: number;
+  worldId: string;
+}) {
+  const { t } = useTranslation();
+  const name = useClubName();
+  const rounds = [...new Set(Football.CUP_ROUNDS[cup])];
+  const ours = fixtures.filter((f) => f.home === clubId || f.away === clubId);
+  const out = ours.some((f) => {
+    if (!f.score || f.leg === 1) return false;
+    const first = f.leg === 2 ? fixtures.find((g) => g.leg === 1 && g.home === f.away && g.away === f.home) : undefined;
+    return tieWinner(f, first) !== clubId;
+  });
+  return (
+    <div className="fb-grid">
+      <article className="fb-card">
+        <h2>{t(`football.cups.${cup}`)}</h2>
+        {fixtures.length > 0 && <p className="muted">{out ? t("football.cups.weAreOut") : ours.length ? t("football.cups.weAreIn") : t("football.cups.notIn")}</p>}
+        {[...rounds].reverse().map((round) => {
+          const ties = fixtures.filter((f) => f.round === round);
+          if (!ties.length) return null;
+          return (
+            <section key={round} className="fb-cup-round">
+              <h3>{t(`football.cups.rounds.${round as "r1"}`)}</h3>
+              <ul className="fb-list">
+                {ties.map((f) => {
+                  const to = footballHref(worldId, "match", f.id);
+                  return (
+                    <li key={f.id} className={f.home === clubId || f.away === clubId ? "is-mine" : undefined}>
+                      {f.leg ? <span className="muted">{t("football.cups.leg", { leg: f.leg })} </span> : null}
+                      {f.score ? <a href={to} onClick={(event) => follow(event, to)}><FixtureLine fixture={f} clubs={clubs} mine={clubId} /></a> : <FixtureLine fixture={f} clubs={clubs} mine={clubId} />}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+        {fixtures.length === 0 && <p className="muted">{t("football.cups.notDrawn")}</p>}
+      </article>
+      <article className="fb-card">
+        <h2>{t("football.cups.winners")}</h2>
+        {!history.some((r) => r.cups?.[cup]) && <p className="muted">{t("football.cups.noWinners")}</p>}
+        <ul className="fb-list">
+          {[...history].reverse().filter((r) => r.cups?.[cup]).map((record) => {
+            const result = record.cups[cup]!;
+            const winner = clubs.get(result.winner);
+            const runnerUp = clubs.get(result.runnerUp);
+            return (
+              <li key={record.season}>
+                <span className="muted">{t("football.season", { season: record.season })}</span>{" "}
+                <Trophy size={13} aria-hidden="true" /> {winner ? name(winner.name) : "–"} <span className="muted">{t("football.cups.beat", { club: runnerUp ? name(runnerUp.name) : "–" })}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </article>
     </div>
   );
 }

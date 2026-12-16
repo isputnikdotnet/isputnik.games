@@ -37,7 +37,15 @@ function loadRow(db: Db, owner: string, id: string): WorldRow {
 }
 
 function load(db: Db, owner: string, id: string): World {
-  return JSON.parse(loadRow(db, owner, id).state) as World;
+  return parseWorld(loadRow(db, owner, id).state);
+}
+
+/** A saved world, brought up to the engine's rules (an older one is saved so
+ *  the next time it is written). */
+function parseWorld(state: string): World {
+  const world = JSON.parse(state) as World;
+  Football.upgradeWorld(world);
+  return world;
 }
 
 function save(db: Db, id: string, world: World): void {
@@ -155,7 +163,7 @@ function worldMeta(row: WorldRow, world: World) {
 export function listWorlds(db: Db, owner: string) {
   const rows = db.prepare("SELECT * FROM football_worlds WHERE owner_id = ? ORDER BY updated_at DESC").all(owner) as WorldRow[];
   return rows.map((row) => {
-    const world = JSON.parse(row.state) as World;
+    const world = parseWorld(row.state);
     const meta = worldMeta(row, world);
     let position: number | null = null;
     if (world.userClub !== null) {
@@ -237,14 +245,14 @@ function ownClub(world: World): Club {
 
 export function overview(db: Db, owner: string, id: string) {
   const row = loadRow(db, owner, id);
-  const world = JSON.parse(row.state) as World;
+  const world = parseWorld(row.state);
   const club = world.userClub === null ? null : Football.clubById(world, world.userClub);
   const next = upcoming(world);
   const recent = club
     ? world.fixtures.filter((f) => f.score && (f.home === club.id || f.away === club.id)).sort((a, b) => b.date - a.date).slice(0, 5)
     : [];
   const news = club
-    ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
+    ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || n.kind === "cupWon" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
     world: worldMeta(row, world),
@@ -327,12 +335,15 @@ export function competitions(db: Db, owner: string, id: string) {
     clubs: clubIndex(world),
     tables,
     playoffs: world.fixtures.filter((f) => f.competition === "playoff").map(fixtureView),
+    // This season's cups, round by round as they are drawn.
+    cups: Object.fromEntries(Football.CUPS.map((cup) => [cup, world.fixtures.filter((f) => f.competition === cup).map(fixtureView)])),
     history: world.history.map((record) => ({
       season: record.season,
       champions: record.champions,
       promoted: record.promoted,
       relegated: record.relegated,
-      playoffWinners: record.playoffWinners
+      playoffWinners: record.playoffWinners,
+      cups: record.cups ?? {}
     }))
   };
 }

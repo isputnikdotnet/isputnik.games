@@ -1,38 +1,109 @@
 // The season's calendar. A season has 46 league dates, six of them midweek;
 // tiers 2–4 play on every one, the Premier Division's 38 rounds sit on 38 of
-// them spread evenly. Three playoff dates follow (two semi-final legs and a
-// final) for tiers 2–4.
+// them spread evenly. The two cups have midweek dates of their own between
+// league weekends, the National Cup's final the Saturday after the league
+// ends, and three playoff dates follow (two semi-final legs and a final) for
+// tiers 2–4. Dates are numbered in order through all of it.
 import { rngFor } from "./rng.js";
 import type { Fixture, World } from "./types.js";
 
 export const LEAGUE_DATES = 46;
-export const PLAYOFF_DATES = [46, 47, 48] as const;
-export const SEASON_DATES = 49;
+
+export type Cup = "nationalCup" | "leagueCup";
+export const CUPS: readonly Cup[] = ["nationalCup", "leagueCup"];
+/** A cup's rounds in order. The League Cup's semi-final has two legs. */
+export const CUP_ROUNDS: Record<Cup, readonly string[]> = {
+  nationalCup: ["r1", "r2", "r3", "r4", "qf", "sf", "final"],
+  leagueCup: ["r1", "r2", "r3", "r4", "qf", "sf", "sf", "final"]
+};
+/** The league date (0-based) each cup date follows: midweek in that week,
+ *  never a week that has a midweek league date. The National Cup's final
+ *  follows the last league date by a week. */
+const CUP_AFTER: Record<Cup, readonly number[]> = {
+  nationalCup: [5, 9, 15, 22, 29, 37, 45],
+  leagueCup: [1, 7, 13, 20, 27, 30, 35, 42]
+};
 
 /** League dates that fall midweek, three or four days after the one before. */
 const MIDWEEK = new Set([4, 11, 18, 25, 33, 40]);
 
-/** The day of the season (0 = the opening Saturday) each date falls on. */
-export const DATE_DAYS: readonly number[] = (() => {
-  const days: number[] = [];
+export type DateKind =
+  | { kind: "league"; round: number }
+  | { kind: "cup"; cup: Cup; round: number }
+  | { kind: "playoff"; leg: 0 | 1 | 2 };
+
+/** Every date of the season, in order, and the day (0 = the opening Saturday) it falls on. */
+const CALENDAR: readonly (DateKind & { day: number })[] = (() => {
+  const leagueDays: number[] = [];
   let day = 0;
-  for (let date = 0; date < SEASON_DATES; date++) {
-    if (date > 0) day += MIDWEEK.has(date) ? 3 : MIDWEEK.has(date - 1) ? 4 : 7;
-    days.push(day);
+  for (let round = 0; round < LEAGUE_DATES; round++) {
+    if (round > 0) day += MIDWEEK.has(round) ? 3 : MIDWEEK.has(round - 1) ? 4 : 7;
+    leagueDays.push(day);
   }
-  return days;
+  const dates: (DateKind & { day: number })[] = leagueDays.map((d, round) => ({ kind: "league" as const, round, day: d }));
+  for (const cup of CUPS) {
+    CUP_AFTER[cup].forEach((after, round) => {
+      const last = after === LEAGUE_DATES - 1;
+      dates.push({ kind: "cup", cup, round, day: leagueDays[after] + (last ? 7 : 3) });
+    });
+  }
+  dates.sort((a, b) => a.day - b.day);
+  let end = dates[dates.length - 1].day;
+  for (const leg of [0, 1, 2] as const) {
+    end += 7;
+    dates.push({ kind: "playoff", leg, day: end });
+  }
+  return dates;
 })();
 
+export const SEASON_DATES = CALENDAR.length;
+export const DATE_DAYS: readonly number[] = CALENDAR.map((d) => d.day);
+/** The date each league round is played on. */
+export const LEAGUE_AT: readonly number[] = CALENDAR.flatMap((d, date) => (d.kind === "league" ? [date] : []));
+export const PLAYOFF_DATES = CALENDAR.flatMap((d, date) => (d.kind === "playoff" ? [date] : [])) as unknown as readonly [number, number, number];
+/** The dates of each cup's rounds, in order. */
+export const CUP_DATES: Record<Cup, readonly number[]> = {
+  nationalCup: CALENDAR.flatMap((d, date) => (d.kind === "cup" && d.cup === "nationalCup" ? [date] : [])),
+  leagueCup: CALENDAR.flatMap((d, date) => (d.kind === "cup" && d.cup === "leagueCup" ? [date] : []))
+};
+
+/** What is played on a date. */
+export function dateKind(date: number): DateKind {
+  const found = CALENDAR[Math.min(Math.max(0, date), SEASON_DATES - 1)];
+  const { day: _day, ...kind } = found;
+  return kind;
+}
+
+/** League rounds played before a date: its own round for a league date. */
+export function leagueBefore(date: number): number {
+  let count = 0;
+  for (const at of LEAGUE_AT) if (at < date) count++;
+  return count;
+}
+
 export function isMidweek(date: number): boolean {
-  return MIDWEEK.has(date);
+  const kind = dateKind(date);
+  if (kind.kind === "league") return MIDWEEK.has(kind.round);
+  if (kind.kind === "cup") return CUP_AFTER[kind.cup][kind.round] !== LEAGUE_DATES - 1;
+  return false;
 }
 
 /** The transfer window: preseason (before date 0 is played), the first four
- *  dates, and five dates around the halfway point. */
+ *  league rounds, and five rounds around the halfway point (with the cup
+ *  dates among them). */
 export function windowOpen(phase: World["phase"], date: number): boolean {
   if (phase === "finished") return true;
   if (phase !== "season") return false;
-  return date < 4 || (date >= 22 && date < 27);
+  const round = leagueBefore(date);
+  return round < 4 || (round >= 22 && round < 27);
+}
+
+/** Dates in an old world's numbering (rules 1: 46 league dates, then the
+ *  three playoff dates) in this calendar's. */
+export function datesFromRules1(date: number): number {
+  if (date < LEAGUE_DATES) return LEAGUE_AT[date];
+  if (date < LEAGUE_DATES + 3) return PLAYOFF_DATES[date - LEAGUE_DATES];
+  return SEASON_DATES + (date - LEAGUE_DATES - 3);
 }
 
 /** Double round-robin: rounds of pairs [home, away],
@@ -58,9 +129,9 @@ export function roundRobin(clubs: readonly number[]): [number, number][][] {
   return [...first, ...second];
 }
 
-/** League dates a tier plays on, in order. */
+/** The dates a tier's league rounds are played on, in order. */
 export function tierDates(rounds: number): number[] {
-  return Array.from({ length: rounds }, (_, round) => Math.floor((round * LEAGUE_DATES) / rounds));
+  return Array.from({ length: rounds }, (_, round) => LEAGUE_AT[Math.floor((round * LEAGUE_DATES) / rounds)]);
 }
 
 /** Writes the season's league fixtures into the world. */

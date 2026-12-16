@@ -272,6 +272,22 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
     setBusy("play");
     setFailure(null);
     setNotice(null);
+    // No match of ours today: on to the day before the next one, in one go.
+    const ahead = overview.next && !plays && overview.next.season === world.season && overview.next.date > world.date + 1 ? overview.next.date - 1 : null;
+    if (ahead !== null) {
+      try {
+        const result = await footballApi.playTo(id, at, ahead);
+        setData(result.overview);
+        setNotice(t(result.stop === "injury" ? "football.play.stoppedInjury" : "football.play.played", { count: result.played }));
+        refresh();
+      } catch (err) {
+        setFailure((err as Error).message);
+        refresh();
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     try {
       const result = await footballApi.play(id, at, watch);
       if (result.paused) {
@@ -389,8 +405,10 @@ export function useDateLabel() {
   const { t } = useTranslation();
   return (world: Pick<Overview["world"], "date" | "phase">): string => {
     if (world.phase === "finished") return t("football.dates.summer");
-    if (world.date >= Football.LEAGUE_DATES) return t("football.dates.playoff", { round: world.date - Football.LEAGUE_DATES + 1 });
-    return t("football.dates.league", { date: world.date + 1, total: Football.LEAGUE_DATES });
+    const kind = Football.dateKind(world.date);
+    if (kind.kind === "playoff") return t("football.dates.playoff", { round: kind.leg + 1 });
+    if (kind.kind === "cup") return t("football.dates.cup", { cup: t(`football.cups.${kind.cup}`), round: t(`football.cups.rounds.${Football.CUP_ROUNDS[kind.cup][kind.round] as "r1"}`) });
+    return t("football.dates.league", { date: kind.round + 1, total: Football.LEAGUE_DATES });
   };
 }
 
