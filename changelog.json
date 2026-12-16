@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.32.0",
+    "label": "Review a game the moment it ends",
+    "changes": [
+      "**Review game, right after the game.** When a game of Dots, Checkers, Dominoes or Star Battle on this device ends, a Review game button now sits in the game-over window and beside the board, as it does for chess. It opens the game to play back move by move, without going through Game history."
+    ]
+  },
+  {
     "version": "0.31.1",
     "label": "No blank games after an update",
     "changes": [

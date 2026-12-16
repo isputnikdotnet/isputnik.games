@@ -3,6 +3,10 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.32.0 — Review a game the moment it ends
+
+- **Review game, right after the game.** When a game of Dots, Checkers, Dominoes or Star Battle on this device ends, a Review game button now sits in the game-over window and beside the board, as it does for chess. It opens the game to play back move by move, without going through Game history.
+
 ## 0.31.1 — No blank games after an update
 
 - **The games no longer open blank after an update.** Asked for a file it did not have, the games server answered with its page, and the copy kept on the device for offline play could store that page in place of the games' code — leaving a blank screen until the browser's data was cleared. A missing file is now simply missing, and the device keeps a new copy only when every file in it is the real one.
