@@ -186,9 +186,14 @@ function draw(
   c.fillRect(0, height - m(1.2), width, m(1.2));
   // Grass, mown in stripes.
   for (let i = 0; i < 12; i++) {
-    c.fillStyle = i % 2 ? "#3f8a3c" : "#46953f";
+    c.fillStyle = i % 2 ? "#286440" : "#30764a";
     c.fillRect(px(i / 12) - (i === 0 ? m(2) : 0), py(0) - m(2), m(LENGTH / 12) + (i === 0 || i === 11 ? m(2) : 0), m(WIDTH + 4));
   }
+  const lighting = c.createRadialGradient(width * .5, height * .4, 0, width * .5, height * .5, width * .65);
+  lighting.addColorStop(0, "rgba(199,242,170,.12)");
+  lighting.addColorStop(1, "rgba(0,12,22,.4)");
+  c.fillStyle = lighting;
+  c.fillRect(px(0) - m(2), py(0) - m(2), m(LENGTH + 4), m(WIDTH + 4));
   drawLines(c, px, py, m);
 
   // Players: the shape at each keyframe, eased between them.
@@ -206,10 +211,15 @@ function draw(
       const start = from.get(id) ?? target;
       const at = mixPoint(start, target, e);
       const keeper = slot === 0;
+      c.save();
+      c.shadowColor = "rgba(0,0,0,.55)";
+      c.shadowBlur = radius * .7;
+      c.shadowOffsetY = radius * .4;
       c.beginPath();
       c.arc(px(at.x), py(at.y), radius, 0, Math.PI * 2);
       c.fillStyle = keeper ? colours.keeper[side] : colours.fill[side];
       c.fill();
+      c.restore();
       c.lineWidth = Math.max(1, radius * 0.18);
       c.strokeStyle = colours.rim[side];
       c.stroke();

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Ambulance, Ban, Star } from "lucide-react";
+import { Ambulance, ArrowRight, ArrowLeftRight, Ban, CalendarDays, Landmark, Shield, Star, Trophy } from "lucide-react";
 import { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Choice } from "../../shared/Choice";
@@ -9,6 +9,7 @@ import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
 import { footballApi, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
 import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useTierName } from "./parts";
+import { Stadium } from "./Stadium";
 import { useDateLabel, useLoad } from "./FootballPage";
 
 // The pages inside a world: Club, Squad, Tactics, Fixtures, Competitions and
@@ -23,14 +24,29 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
   const clubs = useMemo(() => clubMap(overview.clubs), [overview.clubs]);
   const club = overview.club!;
   const next = overview.next;
+  const tierName = useTierName();
+  const position = overview.table.findIndex((row) => row.club === club.id) + 1;
   return (
-    <div className="fb-grid">
-      <article className="fb-card">
-        <h2>{t("football.club.next")}</h2>
+    <>
+    <div className="fb-metrics">
+      {[
+        { icon: Landmark, label: t("football.money.cash"), value: money(club.cash), bad: club.cash < 0 },
+        { icon: Trophy, label: t("football.visual.position"), value: position ? `#${position}` : "–" },
+        { icon: ArrowLeftRight, label: t("football.money.transferBudget"), value: money(club.transferBudget) },
+        { icon: Shield, label: t("football.sections.competitions"), value: tierName(club.tier) }
+      ].map(({ icon: Icon, label, value, bad }) => <div className="fb-metric" key={label}>
+        <Icon size={21} aria-hidden="true" /><div><span>{label}</span><strong className={bad ? "is-bad" : undefined}>{value}</strong></div>
+      </div>)}
+    </div>
+    <div className="fb-grid fb-overview-grid">
+      <article className="fb-card fb-match-preview">
+        <h2><CalendarDays size={19} aria-hidden="true" />{t("football.club.next")}</h2>
+        <div className="fb-ground-art"><Stadium /><span>{next ? tierName(next.tier) : name(club.ground.name)}</span></div>
         {next ? (
           <div className="fb-next">
-            <FixtureLine fixture={next} clubs={clubs} mine={club.id} />
+            <div className="fb-versus"><ClubLabel club={clubs.get(next.home)} size={46} /><span className="fb-vs">VS</span><ClubLabel club={clubs.get(next.away)} size={46} /></div>
             <p className="muted">{next.today ? t("football.club.today") : dateLabel({ date: next.date, phase: "season" })} · {next.home === club.id ? t("football.home") : t("football.away")}</p>
+            <a className="fb-prepare" href={footballHref(worldId, "tactics")} onClick={(event) => follow(event, footballHref(worldId, "tactics"))}>{t("football.visual.prepare")}<ArrowRight size={18} aria-hidden="true" /></a>
           </div>
         ) : (
           <p className="muted">{t("football.club.noNext")}</p>
@@ -47,8 +63,8 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
           ))}
         </ul>
       </article>
-      <article className="fb-card">
-        <h2>{t("football.club.table")}</h2>
+      <article className="fb-card fb-standings">
+        <h2><Trophy size={19} aria-hidden="true" />{t("football.club.table")}</h2>
         <LeagueTable rows={overview.table} clubs={clubs} mine={club.id} tier={club.tier} compact />
       </article>
       <article className="fb-card">
@@ -88,6 +104,11 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
         </ul>
       </article>
     </div>
+    <div className="fb-career-path">
+      <div><Trophy size={22} aria-hidden="true" /><strong>{t("football.visual.pyramid")}</strong></div>
+      <ol>{[4, 3, 2, 1].map((tier) => <li key={tier} className={tier === club.tier ? "is-current" : undefined} aria-current={tier === club.tier ? "step" : undefined}><span>{tierName(tier)}</span>{tier === club.tier && <small>{t("football.visual.current")}</small>}</li>)}</ol>
+    </div>
+    </>
   );
 }
 
@@ -357,6 +378,14 @@ export function TacticsSection({ worldId, version }: { worldId: string; version:
         <h2>{t("football.tactics.lineup")}</h2>
         <p className="muted">{own ? t("football.tactics.ownPick") : t("football.tactics.assistantPick")}</p>
         <div className="fb-pitch" aria-label={t("football.tactics.lineup")}>
+          <svg className="fb-pitch-markings" viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true">
+            <g fill="none" stroke="currentColor" strokeWidth=".3">
+              <path d="M2 2h64v101H2zM2 52.5h64M14 2v16h40V2M25 2v5h18V2M14 103V87h40v16M25 103v-5h18v5" />
+              <circle cx="34" cy="52.5" r="9.15" />
+              <path d="M27 18q7 7 14 0M27 87q7-7 14 0" />
+            </g>
+            <g fill="currentColor"><circle cx="34" cy="52.5" r=".5" /><circle cx="34" cy="12" r=".5" /><circle cx="34" cy="93" r=".5" /></g>
+          </svg>
           {slots.map((slot, index) => {
             const id = lineup.eleven[index];
             const current = byId.get(id);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, FastForward, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronLeft, Dumbbell, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
 import { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
@@ -13,6 +13,7 @@ import { MatchPage, tellFrom } from "./MatchPage";
 import { TransfersSection } from "./transfers";
 import { BoardSection } from "./board";
 import { TrainingSection } from "./training";
+import { Stadium } from "./Stadium";
 
 // Football Dynasty (docs/football-plan.md): the member's worlds, and inside one
 // the club's pages under a row of tabs, with Play on every page. The server
@@ -91,9 +92,11 @@ function WorldsPage() {
 
   return (
     <section className="fb-page">
-      <header className="page-head fb-head">
+      <header className="page-head fb-head fb-lobby-hero">
+        <Stadium />
         <div className="fb-head-row">
           <div>
+            <span className="fb-eyebrow">{t("football.visual.career")}</span>
             <h1>{t("games.football.name")}</h1>
             <p className="muted">{t("football.worlds.lead")}</p>
           </div>
@@ -220,6 +223,8 @@ const SECTION_KEYS = {
   board: "football.sections.board"
 } as const;
 
+const SECTION_ICONS = { club: House, squad: Users, tactics: Target, training: Dumbbell, transfers: ArrowLeftRight, fixtures: CalendarDays, competitions: Trophy, finances: Landmark, board: Shield };
+
 function WorldPage({ id, section, fixture }: { id: string; section: FootballSection; fixture: number | null }) {
   const { t } = useTranslation();
   const name = useClubName();
@@ -307,12 +312,13 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
   const finished = world.phase === "finished";
 
   return (
-    <section className="fb-page">
+    <section className="fb-page fb-career">
       <header className="fb-world-head">
         <a className="text-link" href={footballHref()} onClick={(event) => follow(event, footballHref())}><ChevronLeft size={14} aria-hidden="true" /> {t("football.world.allWorlds")}</a>
         <div className="fb-world-title">
-          <Crest crest={club.crest} size={44} />
+          <Crest crest={club.crest} size={64} />
           <div>
+            <span className="fb-eyebrow">{t("games.football.name")}</span>
             <h1>{name(club.name)}</h1>
             <p className="muted">
               {tierName(club.tier)} · {t("football.season", { season: world.season })} · {dateLabel(world)}
@@ -348,15 +354,16 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         </MessageBox>
       )}
       {failure && <MessageBox tone="error" title={t("football.play.failed")}>{failure}</MessageBox>}
-      {section !== "match" && (
-        <nav className="fb-tabs" role="tablist" aria-label={t("football.sections.label")}>
-          {FOOTBALL_SECTIONS.map((key) => (
-            <a key={key} role="tab" aria-selected={section === key} className={`fb-tab${section === key ? " is-selected" : ""}`} href={footballHref(id, key)} onClick={(event) => follow(event, footballHref(id, key))}>
-              {t(SECTION_KEYS[key])}
-            </a>
-          ))}
+      <div className="fb-workspace">
+        <nav className="fb-tabs" aria-label={t("football.sections.label")}>
+          <span className="fb-nav-label">{t("football.visual.career")}</span>
+          {FOOTBALL_SECTIONS.map((key) => {
+            const Icon = SECTION_ICONS[key];
+            return <a key={key} aria-current={section === key ? "page" : undefined} className={`fb-tab${section === key ? " is-selected" : ""}`} href={footballHref(id, key)} onClick={(event) => follow(event, footballHref(id, key))}>
+              <Icon size={18} aria-hidden="true" /> {t(SECTION_KEYS[key])}
+            </a>;
+          })}
         </nav>
-      )}
       <div className="fb-body">
         {section === "club" && <ClubSection worldId={id} overview={overview} />}
         {section === "squad" && <SquadSection worldId={id} version={version} />}
@@ -368,6 +375,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         {section === "training" && <TrainingSection worldId={id} version={version} onChanged={refresh} />}
         {section === "board" && <BoardSection worldId={id} version={version} onChanged={refresh} />}
         {section === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={club.id} onPlayed={refresh} />}
+      </div>
       </div>
     </section>
   );

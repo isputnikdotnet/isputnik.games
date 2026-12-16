@@ -1276,6 +1276,13 @@
     }
   },
   "football": {
+    "visual": {
+      "career": "Manager career",
+      "position": "League position",
+      "prepare": "Prepare for match",
+      "pyramid": "The road to the top",
+      "current": "Current division"
+    },
     "guestTitle": "Football Dynasty is for members",
     "guestBody": "A career is kept on the family's server under your own name; a guest link opens only the match it was made for.",
     "season": "Season {{season}}",
