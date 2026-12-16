@@ -197,12 +197,14 @@ class Engine {
     return this.state.sides[side].tactics.formation;
   }
 
-  /** An attribute adjusted for how tired the player is (physical ones feel it most). */
+  /** An attribute adjusted for how tired the player is (physical ones feel
+   *  it most), and a little for his mood: ±3% from a content 50. */
   attr(id: number, key: keyof Attributes, side: SideIndex): number {
     const player = this.players[id];
     const energy = this.state.sides[side].energy[id] ?? 100;
     const tiredness = key === "pace" || key === "stamina" || key === "strength" ? 0.3 : 0.12;
-    return player.attrs[key] * (1 - tiredness * (1 - energy / 100));
+    const mood = 1 + ((player.morale ?? 50) - 50) * 0.0006;
+    return player.attrs[key] * (1 - tiredness * (1 - energy / 100)) * mood;
   }
 
   /** The players on the pitch in a unit and lane (falling back to the unit, then anyone). */

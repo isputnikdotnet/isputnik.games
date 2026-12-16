@@ -41,7 +41,16 @@ export function worth(player: Player): number {
  *  releases the rest; players under contract stay. */
 export function renewContracts(world: World, rng: Rng, news: News[]): void {
   for (const club of world.clubs) {
-    const squad = squadOf(world, club.id).sort((a, b) => worth(b) - worth(a));
+    if (club.id === world.userClub) {
+      // The member renews by hand (contracts.ts); whoever wasn't renewed goes.
+      for (const player of squadOf(world, club.id)) {
+        if (player.loan || player.contract.until >= world.season) continue;
+        player.club = null;
+        news.push({ season: world.season, date: 0, kind: "contractEnded", club: club.id, player: player.id });
+      }
+      continue;
+    }
+    const squad = squadOf(world, club.id).filter((p) => !p.loan).sort((a, b) => worth(b) - worth(a));
     // What the players still under contract cost; renewals must fit beside it.
     let bill = squad.filter((p) => p.contract.until >= world.season).reduce((sum, p) => sum + p.contract.wage, 0);
     let kept = squad.length - squad.filter((p) => p.contract.until < world.season).length;
@@ -87,8 +96,23 @@ export function starterLevel(world: World, club: Club, group: Group): number {
   return top.length ? top.reduce((s, l) => s + l, 0) / top.length : 0;
 }
 
+/** A sale pays the selling club's sell-on debt, if it has one. */
+export function paySellOn(world: World, player: Player, fee: number, out: LedgerEntry[]): void {
+  const owed = player.sellOn;
+  delete player.sellOn;
+  if (!owed || fee <= 0 || player.club === null) return;
+  const from = world.clubs.find((c) => c.id === player.club);
+  const to = world.clubs.find((c) => c.id === owed.club);
+  if (!from || !to || from === to) return;
+  const share = Math.round((fee * owed.percent) / 100 / 1000) * 1000;
+  post(world, out, from, "sellOn", -share, player.id);
+  post(world, out, to, "sellOn", share, player.id);
+}
+
 export function sign(world: World, club: Club, player: Player, fee: number, out: LedgerEntry[], news: News[], wage = askingWage(world, player)): void {
   const seller = player.club === null ? null : world.clubs.find((c) => c.id === player.club) ?? null;
+  paySellOn(world, player, fee, out);
+  if (world.talks) world.talks = world.talks.filter((t) => t.player !== player.id);
   if (fee > 0) {
     post(world, out, club, "transferOut", -fee, player.id);
     if (seller) {
@@ -162,7 +186,7 @@ export function runWindow(world: World, rng: Rng, out: LedgerEntry[], news: News
       let best: { player: Player; fee: number } | null = null;
       for (const key in world.players) {
         const player = world.players[key];
-        if (player.club === club.id || groupOf(player) !== group || player.age > 31) continue;
+        if (player.club === club.id || player.loan || groupOf(player) !== group || player.age > 31) continue;
         const level = playerLevel(player);
         if (level < bar) continue;
         const seller = player.club === null ? null : world.clubs.find((c) => c.id === player.club)!;
@@ -180,7 +204,7 @@ export function runWindow(world: World, rng: Rng, out: LedgerEntry[], news: News
   }
   // Too many: release the least wanted.
   for (const club of ai) {
-    const squad = squadOf(world, club.id).sort((a, b) => worth(a) - worth(b));
+    const squad = squadOf(world, club.id).filter((p) => !p.loan).sort((a, b) => worth(a) - worth(b));
     for (let i = 0; squad.length - i > SQUAD_TRIM; i++) {
       squad[i].club = null;
       news.push({ season: world.season, date: world.date, kind: "released", club: club.id, player: squad[i].id });
@@ -192,7 +216,7 @@ export function runWindow(world: World, rng: Rng, out: LedgerEntry[], news: News
  *  back above zero: to a club that can pay, or abroad for half. */
 export function forcedSales(world: World, club: Club, out: LedgerEntry[], news: News[]): void {
   for (let guard = 0; club.cash < 0 && guard < 6; guard++) {
-    const squad = squadOf(world, club.id).filter((p) => !p.positions.GK || squadOf(world, club.id).filter((q) => q.positions.GK).length > 2);
+    const squad = squadOf(world, club.id).filter((p) => !p.loan && (!p.positions.GK || squadOf(world, club.id).filter((q) => q.positions.GK).length > 2));
     if (squad.length <= SQUAD_FLOOR) return;
     squad.sort((a, b) => marketValue(world, b) - marketValue(world, a));
     const player = squad[0];
@@ -206,6 +230,7 @@ export function forcedSales(world: World, club: Club, out: LedgerEntry[], news: 
     if (world.bids) world.bids = world.bids.filter((bid) => bid.player !== player.id);
     if (buyer) {
       const fee = Math.round((value * 0.8) / 1000) * 1000;
+      paySellOn(world, player, fee, out);
       post(world, out, buyer, "transferOut", -fee, player.id);
       buyer.transferBudget -= fee;
       post(world, out, club, "transferIn", fee, player.id);

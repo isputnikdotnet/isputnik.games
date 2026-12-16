@@ -2,7 +2,8 @@
 // (docs/football-plan.md › Transfers): a list of the players other clubs will
 // sell, each at an asking price; free agents at any time; the member's own
 // players listed at a price for AI clubs to bid on; and releasing a player for
-// half the wages left on his contract. No haggling yet: a price is a price.
+// half the wages left on his contract. The haggling of phase 3 is in
+// contracts.ts; bids below the price and counter-offers are here.
 import { squadOf } from "./ai.js";
 import { SEASON_DATES, windowOpen } from "./calendar.js";
 import { post, weeklyWages } from "./finance.js";
@@ -14,7 +15,9 @@ import type { Bid, Club, LedgerEntry, News, Player, World } from "./types.js";
 /** Why a move can't happen, for the page to say so. */
 export type TransferRefusal =
   | "windowClosed" | "ban" | "budget" | "wages" | "squadFull" | "squadFloor"
-  | "tooBig" | "tooFarDown" | "notListed" | "notYours" | "halfTime";
+  | "tooBig" | "tooFarDown" | "notListed" | "notYours" | "halfTime"
+  | "notForSale" | "unhappy" | "ambition" | "playingTime" | "talksOff" | "noFee" | "notYet"
+  | "onLoan" | "loanLimit" | "notLoanable";
 
 export class TransferRefused extends Error {
   constructor(public code: TransferRefusal) {
@@ -56,7 +59,7 @@ export function transferList(world: World): Listing[] {
       out.push({ player, club: null, fee: 0 });
       continue;
     }
-    if (player.club === world.userClub) continue;
+    if (player.club === world.userClub || player.loan) continue;
     const list = byClub.get(player.club) ?? [];
     list.push(player);
     byClub.set(player.club, list);
@@ -139,30 +142,69 @@ export function makeBids(world: World, news: News[]): void {
   for (const [id] of listed) if (world.players[id]?.club !== club.id) delete club.listed![id];
   if (open) {
     const rng = rngFor(world.seed, "bids", world.season, world.date);
-    for (const [id, price] of listed) {
-      const player = world.players[id];
-      if (!player || player.club !== club.id) continue;
-      if (price > marketValue(world, player) * OVERPRICED) continue;
+    const bidders = (player: Player, price: number) => {
       const group = groupOf(player);
       const level = playerLevel(player);
-      const bidders = world.clubs.filter((other) =>
+      return world.clubs.filter((other) =>
         other.id !== club.id &&
         !other.transferBan &&
         other.tier >= club.tier - 1 &&
-        other.transferBudget >= price &&
+        other.transferBudget >= price * 0.8 &&
         squadOf(world, other.id).length < SQUAD_MAX - 1 &&
         level >= starterLevel(world, other, group) - 0.3 &&
         askingWage(world, player) <= Math.max(other.wageBudget - weeklyWages(world, other.id), other.wageBudget * 0.06) &&
-        !live.some((bid) => bid.player === id && bid.club === other.id)
+        !live.some((bid) => bid.player === player.id && bid.club === other.id)
       );
-      if (!bidders.length || !rng.chance(0.45)) continue;
-      const bidder = rng.pick(bidders);
-      const bid: Bid = { player: id, club: bidder.id, fee: price, season: world.season, date: world.date };
+    };
+    const offer = (player: Player, bidder: Club, fee: number, max: number, approach: boolean) => {
+      const bid: Bid = { player: player.id, club: bidder.id, fee, max: Math.max(fee, Math.min(max, bidder.transferBudget)), season: world.season, date: world.date, ...(approach ? { approach } : {}) };
       live.push(bid);
-      news.push({ season: world.season, date: world.date, kind: "bid", club: club.id, player: id, other: bidder.id, amount: price });
+      news.push({ season: world.season, date: world.date, kind: "bid", club: club.id, player: player.id, other: bidder.id, amount: fee });
+    };
+    for (const [id, price] of listed) {
+      const player = world.players[id];
+      if (!player || player.club !== club.id || player.loan) continue;
+      if (price > marketValue(world, player) * OVERPRICED) continue;
+      const options = bidders(player, price);
+      if (!options.length || !rng.chance(0.45)) continue;
+      const bidder = rng.pick(options);
+      // Most open below the price, and would go to it or a little over.
+      const fee = Math.min(bidder.transferBudget, round1000(price * (0.8 + rng.next() * 0.2)));
+      offer(player, bidder, fee, round1000(price * (1 + rng.next() * 0.1)), false);
+    }
+    // Now and then a club asks about a good player who isn't for sale.
+    for (const player of squadOf(world, club.id)) {
+      if (player.loan || listed.some(([id]) => id === player.id) || !rng.chance(0.012)) continue;
+      const value = marketValue(world, player);
+      if (value < 20_000) continue;
+      const options = bidders(player, value * 1.2);
+      if (!options.length) continue;
+      const fee = round1000(value * (1.05 + rng.next() * 0.2));
+      offer(player, rng.pick(options), fee, round1000(fee * (1.1 + rng.next() * 0.15)), true);
     }
   }
   world.bids = live;
+}
+
+/** The member names a higher fee. Within what the bidder will pay, the sale
+ *  is agreed and goes through; over it, the bidder comes back once with its
+ *  most, then walks away. */
+export function counterBid(world: World, playerId: number, bidder: number, fee: number, out: LedgerEntry[], news: News[]): "sold" | "final" | "withdrawn" {
+  const bid = (world.bids ?? []).find((b) => b.player === playerId && b.club === bidder && !b.loan);
+  if (!bid) throw new TransferRefused("notListed");
+  const max = bid.max ?? bid.fee;
+  if (fee <= max) {
+    bid.fee = round1000(fee);
+    acceptBid(world, playerId, bidder, out, news);
+    return "sold";
+  }
+  if (bid.final || max <= bid.fee) {
+    declineBid(world, playerId, bidder);
+    return "withdrawn";
+  }
+  bid.fee = max;
+  bid.final = true;
+  return "final";
 }
 
 /** The member takes a bid: the player goes, the fee comes in. */

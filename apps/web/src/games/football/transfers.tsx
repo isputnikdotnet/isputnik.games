@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Choice } from "../../shared/Choice";
 import { Dialog } from "../../shared/Dialog";
@@ -8,26 +7,20 @@ import { MessageBox } from "../../shared/MessageBox";
 import { footballApi, type TransferQuery, type TransfersView } from "./api";
 import { useLoad } from "./FootballPage";
 import { ClubLabel, clubMap, money, useClubName } from "./parts";
+import { useRefusal, WONT_COME } from "./refusals";
+import { TalksDialog } from "./talks";
 
-// Transfers, phase 2's basic market (docs/football-plan.md › Transfers): buy
-// from the list other clubs keep at asking prices, sign free agents at any
-// time, put your own players on the list for AI clubs to bid on, answer the
-// bids, and release a player for half the wages left on his contract.
+// Transfers (docs/football-plan.md › Transfers): talk to a club about any
+// player it will part with, sign free agents at any time, renew your own
+// contracts, put players on the list for AI clubs to bid on, answer the bids
+// (or ask for more), and release a player for half the wages left on his
+// contract. The talks themselves are in talks.tsx.
 
 type Group = NonNullable<TransferQuery["group"]> | "all";
-type Source = "list" | "free";
+type Source = "list" | "free" | "all";
 type Age = 0 | 23 | 28;
 
-type Market = TransfersView["market"][number];
 type Mine = TransfersView["mine"][number];
-
-const KNOWN_REFUSALS = new Set(["windowClosed", "ban", "budget", "wages", "squadFull", "squadFloor", "tooBig", "tooFarDown", "notListed", "notYours", "halfTime", "priceChanged"]);
-
-/** A server refusal in words, when it is one of the rules'. */
-function useRefusal() {
-  const { t } = useTranslation();
-  return (code: string) => (KNOWN_REFUSALS.has(code) ? t(`football.transfers.refused.${code as Football.TransferRefusal | "priceChanged"}`) : code);
-}
 
 export function TransfersSection({ worldId, version, onChanged }: { worldId: string; version: number; onChanged: () => void }) {
   const { t } = useTranslation();
@@ -37,9 +30,10 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
   const [source, setSource] = useState<Source>("list");
   const [age, setAge] = useState<Age>(0);
   const [changed, setChanged] = useState(0);
-  const query: TransferQuery = { free: source === "free", ...(group === "all" ? {} : { group }), ...(age ? { maxAge: age } : {}) };
+  const query: TransferQuery = { source, ...(group === "all" ? {} : { group }), ...(age ? { maxAge: age } : {}) };
   const { data, error } = useLoad(() => footballApi.transfers(worldId, query), [worldId, version, changed, group, source, age]);
-  const [buying, setBuying] = useState<Market | null>(null);
+  const [talking, setTalking] = useState<{ id: number; kind: "join" | "renew" } | null>(null);
+  const [countering, setCountering] = useState<TransfersView["bids"][number] | null>(null);
   const [listing, setListing] = useState<Mine | null>(null);
   const [releasing, setReleasing] = useState<Mine | null>(null);
   const [accepting, setAccepting] = useState<TransfersView["bids"][number] | null>(null);
@@ -71,7 +65,8 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
   };
 
   const close = () => {
-    setBuying(null);
+    setTalking(null);
+    setCountering(null);
     setListing(null);
     setReleasing(null);
     setAccepting(null);
@@ -97,9 +92,13 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
               const bidder = clubs.get(bid.club);
               return (
                 <li key={`${bid.player}-${bid.club}`} className="fb-bid">
-                  <span>{t("football.transfers.bidLine", { club: bidder ? name(bidder.name) : "", fee: money(bid.fee), player: bid.playerName })}</span>
+                  <span>
+                    {t(bid.approach ? "football.transfers.approachLine" : "football.transfers.bidLine", { club: bidder ? name(bidder.name) : "", fee: money(bid.fee), player: bid.playerName })}
+                    {bid.final && <span className="fb-tag">{t("football.transfers.final")}</span>}
+                  </span>
                   <span className="fb-bid-actions">
                     <Button variant="secondary" disabled={busy} onClick={() => act(() => footballApi.answerBid(worldId, bid.player, bid.club, false), t("football.transfers.declined"))}>{t("football.transfers.decline")}</Button>
+                    {!bid.final && <Button variant="secondary" disabled={busy || !data.window} onClick={() => setCountering(bid)}>{t("football.transfers.counter")}</Button>}
                     <Button variant="primary" disabled={busy || !data.window} onClick={() => setAccepting(bid)}>{t("football.transfers.accept")}</Button>
                   </span>
                 </li>
@@ -112,7 +111,12 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
       <article className="fb-card">
         <h2>{t("football.transfers.market")}</h2>
         <div className="fb-filters">
-          <Choice<Source> label={t("football.transfers.source")} value={source} options={[{ value: "list", label: t("football.transfers.transferList") }, { value: "free", label: t("football.transfers.freeAgents") }]} onChange={setSource} />
+          <Choice<Source>
+            label={t("football.transfers.source")}
+            value={source}
+            options={[{ value: "list", label: t("football.transfers.transferList") }, { value: "all", label: t("football.transfers.allPlayers") }, { value: "free", label: t("football.transfers.freeAgents") }]}
+            onChange={setSource}
+          />
           <Choice<Group>
             label={t("football.transfers.position")}
             value={group}
@@ -121,7 +125,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
           />
           <Choice<Age> label={t("football.transfers.age")} value={age} options={([0, 23, 28] as Age[]).map((value) => ({ value, label: value ? t("football.transfers.ageUpTo", { age: value }) : t("football.transfers.anyAge") }))} onChange={setAge} />
         </div>
-        <p className="muted">{source === "list" ? t("football.transfers.listLead") : t("football.transfers.freeLead")}</p>
+        <p className="muted">{t(source === "list" ? "football.transfers.listLead" : source === "all" ? "football.transfers.allLead" : "football.transfers.freeLead")}</p>
         <div className="fb-scroll">
           <table className="fb-table">
             <thead>
@@ -130,8 +134,8 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                 <th>{t("football.squad.name")}</th>
                 <th className="num">{t("football.squad.age")}</th>
                 <th className="num">{t("football.squad.level")}</th>
-                {source === "list" && <th>{t("football.table.club")}</th>}
-                {source === "list" && <th className="num">{t("football.transfers.fee")}</th>}
+                {source !== "free" && <th>{t("football.table.club")}</th>}
+                {source !== "free" && <th className="num">{t("football.transfers.fee")}</th>}
                 <th className="num">{t("football.squad.wage")}</th>
                 <th />
               </tr>
@@ -141,20 +145,20 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                 <tr><td colSpan={8} className="muted">{t("football.transfers.nobody")}</td></tr>
               )}
               {data.market.map((row) => (
-                <tr key={row.id} className={row.refusal === "tooBig" || row.refusal === "tooFarDown" ? "is-faded" : ""}>
+                <tr key={row.id} className={row.refusal && WONT_COME.has(row.refusal) ? "is-faded" : ""}>
                   <td><span className={`fb-pos is-${row.position}`}>{t(`football.positions.${row.position}`)}</span></td>
                   <td>{row.first} {row.last}</td>
                   <td className="num">{row.age}</td>
                   <td className="num strong">{row.level.toFixed(1)}</td>
-                  {source === "list" && <td><ClubLabel club={row.club === null ? undefined : clubs.get(row.club)} size={16} short /></td>}
-                  {source === "list" && <td className="num">{money(row.fee)}</td>}
+                  {source !== "free" && <td><ClubLabel club={row.club === null ? undefined : clubs.get(row.club)} size={16} short /></td>}
+                  {source !== "free" && <td className="num">{row.fee === null ? "–" : money(row.fee)}</td>}
                   <td className="num">{money(row.askWage)}</td>
                   <td className="num">
                     {row.refusal ? (
                       <span className="muted fb-refusal">{refusal(row.refusal)}</span>
                     ) : (
-                      <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setBuying(row)}>
-                        {row.club === null ? t("football.transfers.sign") : t("football.transfers.buy")}
+                      <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setTalking({ id: row.id, kind: "join" })}>
+                        {row.club === null ? t("football.transfers.sign") : t("football.transfers.talk")}
                       </Button>
                     )}
                   </td>
@@ -177,6 +181,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                 <th className="num">{t("football.squad.age")}</th>
                 <th className="num">{t("football.squad.level")}</th>
                 <th className="num">{t("football.player.value")}</th>
+                <th>{t("football.player.contract")}</th>
                 <th className="num">{t("football.transfers.asking")}</th>
                 <th />
               </tr>
@@ -189,8 +194,12 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                   <td className="num">{row.age}</td>
                   <td className="num strong">{row.level.toFixed(1)}</td>
                   <td className="num">{money(row.value)}</td>
+                  <td className={row.until <= data.season ? "is-bad" : ""}>
+                    {row.until <= data.season ? t("football.transfers.ending") : t("football.transfers.until", { season: row.until })}
+                  </td>
                   <td className="num">{row.listed === null ? "–" : money(row.listed)}</td>
                   <td className="num fb-row-actions">
+                    {row.canRenew && <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setTalking({ id: row.id, kind: "renew" })}>{t("football.transfers.renew")}</Button>}
                     {row.listed === null ? (
                       <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setListing(row)}>{t("football.transfers.list")}</Button>
                     ) : (
@@ -205,31 +214,50 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
         </div>
       </article>
 
-      {buying && (
-        <Dialog
-          title={t(buying.club === null ? "football.transfers.signTitle" : "football.transfers.buyTitle", { player: `${buying.first} ${buying.last}`, club: buying.club === null ? "" : name(clubs.get(buying.club)!.name) })}
-          confirmLabel={busy ? t("football.transfers.signing") : buying.club === null ? t("football.transfers.sign") : t("football.transfers.buy")}
-          cancelLabel={t("football.cancel")}
+      {talking && (
+        <TalksDialog
+          worldId={worldId}
+          playerId={talking.id}
+          kind={talking.kind}
+          onClose={() => {
+            close();
+            // Talks move the world (tries, an agreed fee) even when nothing is signed.
+            setChanged((n) => n + 1);
+          }}
+          onDone={(message) => {
+            close();
+            setFailure(null);
+            setNotice(message);
+            setChanged((n) => n + 1);
+            onChanged();
+          }}
+        />
+      )}
+
+      {countering && (
+        <CounterDialog
+          bid={countering}
+          club={clubs.get(countering.club) ? name(clubs.get(countering.club)!.name) : ""}
           busy={busy}
           onClose={close}
-          onConfirm={async () => {
-            if (await act(() => footballApi.buy(worldId, buying.id, buying.fee), t("football.transfers.signed", { player: buying.last }))) close();
-            else close();
+          onAsk={async (fee) => {
+            const club = clubs.get(countering.club) ? name(clubs.get(countering.club)!.name) : "";
+            let outcome = "";
+            let last = fee;
+            await act(async () => {
+              const answer = await footballApi.answerBid(worldId, countering.player, countering.club, false, fee);
+              outcome = answer.outcome;
+              last = answer.fee;
+            }, "");
+            setNotice(
+              outcome === "sold" ? t("football.transfers.sold", { player: countering.playerName, fee: money(fee) })
+                : outcome === "final" ? t("football.transfers.finalNotice", { club, fee: money(last) })
+                : outcome === "withdrawn" ? t("football.transfers.withdrawnNotice", { club })
+                : null
+            );
+            close();
           }}
-        >
-          <dl className="fb-facts">
-            {buying.club !== null && (
-              <>
-                <dt>{t("football.transfers.fee")}</dt>
-                <dd>{money(buying.fee)}</dd>
-              </>
-            )}
-            <dt>{t("football.squad.wage")}</dt>
-            <dd>{t("football.money.perWeek", { amount: money(buying.askWage) })}</dd>
-            <dt>{t("football.player.contract")}</dt>
-            <dd>{t("football.transfers.twoSeasons")}</dd>
-          </dl>
-        </Dialog>
+        />
       )}
 
       {listing && <ListDialog row={listing} busy={busy} onClose={close} onList={async (price) => {
@@ -270,6 +298,30 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
         </Dialog>
       )}
     </div>
+  );
+}
+
+function CounterDialog({ bid, club, busy, onClose, onAsk }: { bid: TransfersView["bids"][number]; club: string; busy: boolean; onClose: () => void; onAsk: (fee: number) => void }) {
+  const { t } = useTranslation();
+  const [price, setPrice] = useState(String(Math.round((bid.fee * 1.15) / 1000)));
+  const value = Math.max(0, Math.round(Number(price) || 0)) * 1000;
+  return (
+    <Dialog
+      title={t("football.transfers.counterTitle", { club, player: bid.playerName })}
+      confirmLabel={t("football.transfers.counterConfirm")}
+      cancelLabel={t("football.cancel")}
+      busy={busy}
+      onClose={onClose}
+      onConfirm={() => onAsk(value)}
+    >
+      <label className="fb-price">
+        <span>{t("football.transfers.counterLabel")}</span>
+        <span className="fb-price-input">
+          £<input type="number" min={0} step={5} value={price} onChange={(event) => setPrice(event.target.value)} />k
+        </span>
+      </label>
+      <p className="muted">{t("football.transfers.counterHint", { fee: money(bid.fee) })}</p>
+    </Dialog>
   );
 }
 

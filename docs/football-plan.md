@@ -399,6 +399,40 @@ Basic transfers are in phase 2; the full market comes in phase 3.
 - scouting (attributes shown as ranges until scouted)
 - players weighing playing time and ambition
 
+*As built (phase 3, contracts and talks):*
+- Any player at another club can be talked about, not only the listed ones,
+  except a club's three best and anyone at a club with 19 or fewer. The
+  asking price is the list price, or 1.5 × his value (0.6 of that in the last
+  season of his contract).
+- A move is two talks: the fee with his club, then his wage and length with
+  him. Nobody says what they'd settle for. Each refusal comes with a counter,
+  12% over it the first time and 5% the second. A third refusal, or an offer
+  under 60% of it, ends the talks until the next window. A listed player's
+  club never counters above its list price.
+- Add-on: a sell-on share of 10, 20 or 30%. Each 10% counts as 5% of his
+  value toward the fee, and the selling club is paid that share of the next
+  fee he goes for.
+- What a player wants comes from the going wage for his level and age, the
+  part he'd have at the club (key, regular, squad or fringe), his ambition
+  (1–20, fixed per player from the world's seed), how far the division sits
+  below his level, and, for a renewal, his mood. Each season off the length
+  he'd like costs 6% more. The ambitious won't drop two divisions below their
+  level, and a young ambitious player won't sign to sit at the back of the
+  queue.
+- Renewals: in a contract's last two seasons; the length is seasons added
+  after the current ones. To stay, a player asks the going rate for his part
+  in the side and no less than he earns now, unless he has dropped down the
+  order or is past 31. The member renews by hand: whoever isn't renewed
+  leaves when the season ends, with reminders after the winter window and two
+  league dates from the end.
+- AI bids come in at 80–100% of the list price, and each bidder has a ceiling
+  a little over it. "Ask for more" within it sells; over it, the bidder comes
+  back once with its ceiling, then walks away. Now and then a club asks about
+  an unlisted player at 1.05–1.25 × his value.
+- Playing time: a player who would start on level and isn't picked loses
+  morale each date. After ten dates or so he says he is unhappy, and below 15
+  he won't renew. Morale moves a player's attributes by up to ±3% in a match.
+
 ## Stadiums
 
 Every club's ground is drawn, not photographed: an SVG built from its stands.

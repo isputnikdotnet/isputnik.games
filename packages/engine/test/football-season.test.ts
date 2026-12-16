@@ -195,6 +195,19 @@ describe("Football: the member's club", () => {
     expect(() => Football.takeClub(world, offers[1])).toThrow();
   });
 
+  it("lets the member's unrenewed contracts run out, with two reminders", () => {
+    const world = Football.createWorld(45);
+    const club = Football.clubById(world, Football.clubOffers(world)[0]);
+    Football.takeClub(world, club.id);
+    const leaving = Football.squadOf(world, club.id).filter((p) => p.contract.until === world.season).map((p) => p.id);
+    expect(leaving.length).toBeGreaterThan(0);
+    Football.playSeason(world);
+    // (The squad floor may sign one back from the free agents.)
+    for (const id of leaving) expect(world.news.some((n) => n.kind === "contractEnded" && n.player === id)).toBe(true);
+    expect(world.news.filter((n) => n.kind === "contractEnding" && n.club === club.id)).toHaveLength(2);
+    expect(Football.squadOf(world, club.id).length).toBeGreaterThanOrEqual(Football.SQUAD_FLOOR);
+  }, 60_000);
+
   it("plays the member's own line-up, filling in whoever can't play", () => {
     const world = Football.createWorld(22);
     const club = Football.clubById(world, Football.clubOffers(world)[0]);

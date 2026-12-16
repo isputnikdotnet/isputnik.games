@@ -125,15 +125,32 @@ export interface TransfersView {
   squadMax: number;
   squadFloor: number;
   transferBan: boolean;
-  market: (MarketRow & { club: number | null; fee: number; askWage: number; refusal: Football.TransferRefusal | null })[];
-  mine: (MarketRow & { listed: number | null; releaseCost: number; until: number })[];
-  bids: (Football.Bid & { playerName: string })[];
+  season: number;
+  /** `fee` is the list price; null for a player whose price is talked over. */
+  market: (MarketRow & { club: number | null; fee: number | null; askWage: number; refusal: Football.TransferRefusal | null })[];
+  mine: (MarketRow & { listed: number | null; releaseCost: number; until: number; canRenew: boolean; morale: number; loanFrom: number | null })[];
+  bids: { player: number; club: number; fee: number; final: boolean; approach: boolean; loan: boolean; playerName: string }[];
 }
 
 export interface TransferQuery {
   group?: "GK" | "D" | "M" | "A";
-  free?: boolean;
+  source?: "list" | "free" | "all";
   maxAge?: number;
+}
+
+export type TalkKind = "join" | "renew";
+
+export interface TalksView {
+  clubs: ClubRef[];
+  player: MarketRow & { club: number | null; until: number; morale: number };
+  listedFee: number | null;
+  guide: number;
+  maxYears: number;
+  sellOnShares: number[];
+  budget: number;
+  wageRoom: number;
+  blocked: Football.TransferRefusal | null;
+  talk: { feeTries: number; wageTries: number; fee: number | null; sellOn: number; off: "club" | "player" | null } | null;
 }
 
 export interface PlayerView {
@@ -257,14 +274,18 @@ export const footballApi = {
   transfers: (id: string, query: TransferQuery) => {
     const params = new URLSearchParams();
     if (query.group) params.set("group", query.group);
-    if (query.free !== undefined) params.set("free", String(query.free));
+    if (query.source) params.set("source", query.source);
     if (query.maxAge !== undefined) params.set("maxAge", String(query.maxAge));
     const search = params.toString();
     return apiFetch<TransfersView>(`${base}/${id}/transfers${search ? `?${search}` : ""}`);
   },
-  buy: (id: string, player: number, fee: number) => send<Football.Terms>(`${base}/${id}/transfers/buy`, "POST", { player, fee }),
+  talks: (id: string, player: number, kind: TalkKind) => apiFetch<TalksView>(`${base}/${id}/talks/${player}?kind=${kind}`),
+  offerFee: (id: string, player: number, fee: number, sellOn: number) => send<Football.Answer>(`${base}/${id}/talks/fee`, "POST", { player, fee, sellOn }),
+  offerTerms: (id: string, player: number, wage: number, years: number, kind: TalkKind) =>
+    send<Football.Answer>(`${base}/${id}/talks/${kind === "renew" ? "renew" : "terms"}`, "POST", { player, wage, years }),
   setListed: (id: string, player: number, price: number | null) => send<{ ok: true }>(`${base}/${id}/transfers/listed`, "PUT", { player, price }),
-  answerBid: (id: string, player: number, club: number, accept: boolean) => send<{ ok: true }>(`${base}/${id}/transfers/bids`, "POST", { player, club, accept }),
+  answerBid: (id: string, player: number, club: number, accept: boolean, counter?: number) =>
+    send<{ ok: true; outcome: "sold" | "declined" | "final" | "withdrawn"; fee: number }>(`${base}/${id}/transfers/bids`, "POST", { player, club, accept, ...(counter !== undefined ? { counter } : {}) }),
   release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),
   match: (id: string, fixture: number) => apiFetch<MatchView>(`${base}/${id}/matches/${fixture}`)
 };

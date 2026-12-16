@@ -63,6 +63,11 @@ export interface Player {
   club: number | null;
   contract: Contract;
   stats: SeasonStats;
+  /** A share of the next fee he is sold for, owed to the club that sold him. */
+  sellOn?: { club: number; percent: number };
+  /** On loan: the club that owns him, and the last season of the loan. He
+   *  plays for `club`; his wage is paid by the borrower. */
+  loan?: { from: number; until: number };
 }
 
 export type Personality = "thrifty" | "ambitious" | "youth";
@@ -147,7 +152,8 @@ export interface Club {
   board?: BoardState;
 }
 
-/** An AI club's offer for one of the member's listed players. */
+/** An AI club's offer for one of the member's players: a listed one, or an
+ *  approach for one who isn't. */
 export interface Bid {
   player: number;
   club: number;
@@ -155,6 +161,31 @@ export interface Bid {
   season: number;
   /** The date it was made; it lapses two dates later or when the window shuts. */
   date: number;
+  /** The most the bidder will pay (hidden from the member). */
+  max?: number;
+  /** The bidder has answered a counter-offer: this fee is its last word. */
+  final?: boolean;
+  /** Made for a player who isn't listed. */
+  approach?: boolean;
+  /** An offer to take him on loan until the season ends, not to buy him. */
+  loan?: boolean;
+}
+
+/** The member's talks with a player (and, for a transfer, his club). They
+ *  last while the window they began in is open, or the season for a renewal. */
+export interface Talk {
+  player: number;
+  kind: "join" | "renew" | "loan";
+  /** windowKey() when they began. */
+  key: string;
+  /** Offers turned down so far: the club's over the fee, the player's over the wage. */
+  feeTries: number;
+  wageTries: number;
+  /** The fee and sell-on share agreed with his club. */
+  fee?: number;
+  sellOn?: number;
+  /** Who broke the talks off; nothing more until the next window. */
+  off?: "club" | "player";
 }
 
 export type Competition = "league" | "playoff";
@@ -227,7 +258,8 @@ export interface TableRow {
 
 export type LedgerKind =
   | "tickets" | "tv" | "prize" | "wages" | "upkeep"
-  | "transferIn" | "transferOut" | "boardLoan" | "loanRepayment" | "release";
+  | "transferIn" | "transferOut" | "boardLoan" | "loanRepayment" | "release"
+  | "sellOn" | "scouting";
 
 export interface LedgerEntry {
   club: number;
@@ -243,7 +275,8 @@ export interface LedgerEntry {
 export type NewsKind =
   | "boardWarning" | "boardLoan" | "transferBan" | "forcedSale"
   | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid"
-  | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed";
+  | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed"
+  | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy";
 
 export interface News {
   season: number;
@@ -297,8 +330,10 @@ export interface World {
   news: News[];
   /** Set while the member's match waits at half-time. */
   paused?: PausedMatch | null;
-  /** Offers for the member's listed players, waiting for an answer. */
+  /** Offers for the member's players, waiting for an answer. */
   bids?: Bid[];
+  /** The member's talks under way (contracts.ts). */
+  talks?: Talk[];
   /** The players' mean level when the world began, and how far it has moved
    *  since (set each summer): wages and values follow the world's own level,
    *  so a decade of better players doesn't price every club out. */

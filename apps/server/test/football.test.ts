@@ -149,10 +149,25 @@ describe("football worlds", () => {
     expect(view.market.every((row) => row.club === null && row.fee === 0)).toBe(true);
     const free = view.market.find((row) => row.refusal === null)!;
     expect(free).toBeDefined();
-    // A price that has moved is refused, the right one is taken.
-    expect((await call("POST", `/worlds/${id}/transfers/buy`, mum, { player: free.id, fee: 5000 })).json()).toMatchObject({ error: "priceChanged" });
-    const bought = await call("POST", `/worlds/${id}/transfers/buy`, mum, { player: free.id, fee: 0 });
-    expect(bought.statusCode).toBe(200);
+    // A free agent is signed by agreeing his terms: the talks start from the guide and meet his counters.
+    const talk = (await call("GET", `/worlds/${id}/talks/${free.id}`)).json() as { guide: number; maxYears: number; blocked: string | null; talk: unknown };
+    expect(talk.blocked).toBeNull();
+    expect(talk.talk).toBeNull();
+    let wage = Math.round(talk.guide * 0.8);
+    let answer: { outcome: string; counter?: number } = { outcome: "countered" };
+    for (let round = 0; round < 3 && answer.outcome === "countered"; round++) {
+      const reply = await call("POST", `/worlds/${id}/talks/terms`, mum, { player: free.id, wage, years: 1 });
+      expect(reply.statusCode).toBe(200);
+      answer = reply.json();
+      if (answer.counter) wage = answer.counter;
+    }
+    expect(answer.outcome).toBe("accepted");
+    // Another club's player: no terms before the fee.
+    const all = (await call("GET", `/worlds/${id}/transfers?source=all`)).json() as typeof view;
+    const target = all.market.find((row) => row.refusal === null && row.club !== null)!;
+    expect((await call("POST", `/worlds/${id}/talks/terms`, mum, { player: target.id, wage: 1000, years: 2 })).json()).toMatchObject({ error: "noFee" });
+    const fee = (await call("POST", `/worlds/${id}/talks/fee`, mum, { player: target.id, fee: 1000, sellOn: 0 })).json() as { outcome: string };
+    expect(["rejected", "countered"]).toContain(fee.outcome);
     const after = (await call("GET", `/worlds/${id}/transfers`)).json() as typeof view;
     expect(after.squadSize).toBe(view.squadSize + 1);
     expect(after.mine.some((p) => p.id === free.id)).toBe(true);

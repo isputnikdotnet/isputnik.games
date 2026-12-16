@@ -7,6 +7,7 @@ import { available, pickLineup, setBudgets, squadOf } from "./ai.js";
 import { DATE_DAYS, LEAGUE_DATES, newFixture, PLAYOFF_DATES, scheduleSeason, SEASON_DATES } from "./calendar.js";
 import { newGeneration } from "./development.js";
 import { makeBids } from "./transfers.js";
+import { contractWarnings, playingTime } from "./contracts.js";
 import { ensureObjectives, judgeSeason, offerJobs } from "./board.js";
 import { meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
@@ -223,6 +224,8 @@ function clubsPlaying(fixtures: Fixture[]): Set<number> {
 /** The rest of a date once every match on it is played. */
 function closeDate(world: World, today: Fixture[], picked: Set<number>, result: DateResult): void {
   serveSuspensions(world, clubsPlaying(today), picked);
+  playingTime(world, clubsPlaying(today), picked, result.news);
+  contractWarnings(world, result.news);
   settleDate(world, result.ledger, result.news);
   for (const club of world.clubs) if (club.cash < 0 && club.transferBan) forcedSales(world, club, result.ledger, result.news);
   if (world.date % 5 === 0) forecastWarnings(world, result.news);

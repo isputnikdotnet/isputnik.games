@@ -125,6 +125,7 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
   app.get(`${base}/worlds/:id/transfers`, { preHandler: requireMember }, async (request) => {
     const query = z.object({
       group: z.enum(["GK", "D", "M", "A"]).optional(),
+      source: z.enum(["list", "free", "all"]).optional(),
       free: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
       maxFee: z.coerce.number().int().min(0).optional(),
       maxAge: z.coerce.number().int().min(16).max(45).optional()
@@ -132,9 +133,28 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     return football.transfers(db, owner(request), params(request).id, query);
   });
 
-  app.post(`${base}/worlds/:id/transfers/buy`, { preHandler: requireMember }, async (request) => {
-    const { player, fee } = z.object({ player: z.number().int().min(1), fee: z.number().int().min(0) }).parse(request.body ?? {});
-    return football.buyPlayer(db, owner(request), params(request).id, player, fee);
+  // Talks: the fee with his club, then his terms; or a new contract for one of the member's own.
+  app.get(`${base}/worlds/:id/talks/:player`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: intId }).parse(request.params);
+    const { kind } = z.object({ kind: z.enum(["join", "renew"]).default("join") }).parse(request.query ?? {});
+    return football.talks(db, owner(request), params(request).id, player, kind);
+  });
+
+  app.post(`${base}/worlds/:id/talks/fee`, { preHandler: requireMember }, async (request) => {
+    const { player, fee, sellOn } = z.object({ player: z.number().int().min(1), fee: z.number().int().min(0).max(1e10), sellOn: z.number().int().min(0).max(50).default(0) }).parse(request.body ?? {});
+    return football.offerFee(db, owner(request), params(request).id, player, fee, sellOn);
+  });
+
+  const termsSchema = z.object({ player: z.number().int().min(1), wage: z.number().int().min(0).max(1e8), years: z.number().int().min(1).max(5) });
+
+  app.post(`${base}/worlds/:id/talks/terms`, { preHandler: requireMember }, async (request) => {
+    const { player, wage, years } = termsSchema.parse(request.body ?? {});
+    return football.offerTerms(db, owner(request), params(request).id, player, wage, years);
+  });
+
+  app.post(`${base}/worlds/:id/talks/renew`, { preHandler: requireMember }, async (request) => {
+    const { player, wage, years } = termsSchema.parse(request.body ?? {});
+    return football.renewContract(db, owner(request), params(request).id, player, wage, years);
   });
 
   app.put(`${base}/worlds/:id/transfers/listed`, { preHandler: requireMember }, async (request) => {
@@ -143,8 +163,8 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
   });
 
   app.post(`${base}/worlds/:id/transfers/bids`, { preHandler: requireMember }, async (request) => {
-    const { player, club, accept } = z.object({ player: z.number().int().min(1), club: z.number().int().min(1), accept: z.boolean() }).parse(request.body ?? {});
-    return football.answerBid(db, owner(request), params(request).id, player, club, accept);
+    const { player, club, accept, counter } = z.object({ player: z.number().int().min(1), club: z.number().int().min(1), accept: z.boolean(), counter: z.number().int().min(0).max(1e10).optional() }).parse(request.body ?? {});
+    return football.answerBid(db, owner(request), params(request).id, player, club, accept, counter);
   });
 
   app.post(`${base}/worlds/:id/transfers/release`, { preHandler: requireMember }, async (request) => {

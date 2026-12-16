@@ -1392,7 +1392,15 @@
       "dismissed": "The board of {{club}} has dismissed you.",
       "jobOffer_one": "A club has offered you a job.",
       "jobOffer_other": "{{count}} clubs have offered you a job.",
-      "appointed": "You are the new manager of {{club}}."
+      "appointed": "You are the new manager of {{club}}.",
+      "renewed": "{{player}} signs a new contract with {{club}}.",
+      "contractEnding_one": "One contract at {{club}} ends this season: renew it on the Transfers page.",
+      "contractEnding_other": "{{count}} contracts at {{club}} end this season: renew them on the Transfers page.",
+      "contractEnded": "{{player}}'s contract with {{club}} has ended.",
+      "unhappy": "{{player}} of {{club}} is unhappy at not playing.",
+      "loanOut": "{{club}} loans {{player}} to {{other}}.",
+      "loanIn": "{{club}} takes {{player}} on loan from {{other}}.",
+      "loanBack": "{{player}} is back at {{club}} from his loan."
     },
     "table": {
       "club": "Club",
@@ -1426,7 +1434,9 @@
       "transferIn": "Players sold",
       "loanRepayment": "Loan repaid",
       "total": "Season total",
-      "release": "Players released"
+      "release": "Players released",
+      "sellOn": "Sell-on shares",
+      "scouting": "Scouting"
     },
     "squad": {
       "failed": "Unable to load the squad",
@@ -1660,8 +1670,8 @@
       "age": "Age",
       "anyAge": "Any",
       "ageUpTo": "Up to {{age}}",
-      "listLead": "Players other clubs will sell, at their asking price. A player won't drop two divisions, or join a side far below his level.",
-      "freeLead": "Players without a club, on the wage they ask. Free agents can be signed at any time.",
+      "listLead": "Players other clubs will sell, listed at a price. You can offer less: the club answers each offer.",
+      "freeLead": "Players without a club. Agree a wage and they sign; free agents can be signed at any time.",
       "fee": "Fee",
       "nobody": "Nobody fits.",
       "buy": "Buy",
@@ -1699,8 +1709,33 @@
         "notListed": "No longer for sale",
         "notYours": "Not your player",
         "halfTime": "Finish the match first",
-        "priceChanged": "The price has changed: look again"
-      }
+        "priceChanged": "The price has changed: look again",
+        "notForSale": "Not for sale",
+        "unhappy": "Unhappy at the club",
+        "ambition": "Wants a bigger club",
+        "playingTime": "Wants to play more",
+        "talksOff": "Talks broken off until the next window",
+        "noFee": "Agree the fee with his club first",
+        "notYet": "Too early to renew",
+        "onLoan": "On loan",
+        "loanLimit": "Too many on loan",
+        "notLoanable": "Can't go on loan"
+      },
+      "allPlayers": "All clubs",
+      "allLead": "Every other club's players. Make an offer: a club keeps its three best, and both the fee and his terms are talked over.",
+      "talk": "Talk",
+      "renew": "Renew",
+      "ending": "Ends this season",
+      "until": "Season {{season}}",
+      "approachLine": "{{club}} ask about {{player}} and offer {{fee}}",
+      "final": "Final offer",
+      "counter": "Ask for more",
+      "counterTitle": "Ask {{club}} for more for {{player}}?",
+      "counterHint": "They offer {{fee}}. Ask too much and they may walk away.",
+      "counterLabel": "Your price",
+      "counterConfirm": "Ask",
+      "finalNotice": "{{club}} come back with {{fee}}: their last word.",
+      "withdrawnNotice": "{{club}} have walked away."
     },
     "board": {
       "objective": "Board objective",
@@ -1757,6 +1792,51 @@
       "on": "On",
       "off": "Off",
       "jobOffersHint": "When your reputation grows past your club's, bigger clubs may offer you a job each summer. After a dismissal offers always come."
+    },
+    "talks": {
+      "titleJoin": "Talks for {{player}}",
+      "titleSign": "Sign {{player}}",
+      "titleRenew": "New contract for {{player}}",
+      "listPrice": "List price",
+      "budget": "Transfer budget",
+      "wageRoom": "Wage room",
+      "guide": "Going wage at his level",
+      "current": "Wage now",
+      "contractEnds": "Contract ends",
+      "feeStep": "The fee, with {{club}}",
+      "termsStep": "His terms",
+      "fee": "Fee",
+      "sellOn": "Sell-on share",
+      "sellOnHint": "A share of any later sale counts toward the fee now.",
+      "none": "None",
+      "offerFee": "Offer fee",
+      "offerTerms": "Offer terms",
+      "offering": "Offering…",
+      "wage": "Wage a week",
+      "years_one": "{{count}} season",
+      "years_other": "{{count}} seasons",
+      "feeAgreed": "Fee agreed: {{fee}}.",
+      "feeAgreedSellOn": "Fee agreed: {{fee}} and {{share}}% of a later sale.",
+      "roundsLeft_one": "One more refusal and they break off the talks.",
+      "roundsLeft_other": "{{count}} more refusals and they break off the talks.",
+      "club": {
+        "accepted": "{{club}} accept {{fee}}.",
+        "countered": "{{club}} want {{fee}}.",
+        "rejected": "{{club}} turn the offer down flat.",
+        "walkedOut": "{{club}} have broken off the talks until the next window."
+      },
+      "player": {
+        "accepted": "{{player}} agrees.",
+        "countered": "{{player}} asks for {{wage}} a week.",
+        "rejected": "{{player}} won't consider it.",
+        "walkedOut": "{{player}} has broken off the talks.",
+        "walkedOutReason": "{{player}} has broken off the talks: {{reason}}."
+      },
+      "signed": "{{player}} has signed",
+      "renewed": "{{player}} has signed a new contract",
+      "close": "Close",
+      "length": "Length",
+      "extend": "Seasons added"
     }
   }
 }

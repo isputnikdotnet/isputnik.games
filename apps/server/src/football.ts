@@ -565,6 +565,8 @@ export type TransferGroup = "GK" | "D" | "M" | "A";
 
 export interface TransferQuery {
   group?: TransferGroup;
+  /** The transfer list (default), the free agents, or every club's players. */
+  source?: "list" | "free" | "all";
   free?: boolean;
   maxFee?: number;
   maxAge?: number;
@@ -572,7 +574,8 @@ export interface TransferQuery {
 
 const LIST_LIMIT = 100;
 
-const standing = (refusal: Football.TransferRefusal | null) => (refusal === null ? 0 : refusal === "tooBig" || refusal === "tooFarDown" ? 2 : 1);
+const WONT_COME = new Set<Football.TransferRefusal>(["tooBig", "tooFarDown", "notForSale", "ambition", "playingTime"]);
+const standing = (refusal: Football.TransferRefusal | null) => (refusal === null ? 0 : WONT_COME.has(refusal) ? 2 : 1);
 
 /** A change to the world outside the match calendar, in one transaction: a
  *  refusal by the rules comes back as a 409 naming it. */
@@ -611,21 +614,39 @@ function rowOf(world: World, player: Player) {
   };
 }
 
+/** Players in the market the member can see: the transfer list (spare
+ *  players at a list price), the free agents, or every other club's players
+ *  (a price is talked over). */
+function marketOf(world: World, source: NonNullable<TransferQuery["source"]>): { player: Player; club: Club | null; fee: number | null }[] {
+  if (source !== "all") return Football.transferList(world).filter((l) => (source === "free" ? l.club === null : l.club !== null));
+  const listed = new Map(Football.transferList(world).filter((l) => l.club).map((l) => [l.player.id, l.fee]));
+  const clubs = new Map(world.clubs.map((c) => [c.id, c]));
+  return Object.values(world.players)
+    .filter((p) => p.club !== null && p.club !== world.userClub && !p.loan)
+    .map((p) => ({ player: p, club: clubs.get(p.club!)!, fee: listed.get(p.id) ?? null }));
+}
+
 export function transfers(db: Db, owner: string, id: string, query: TransferQuery) {
   const world = load(db, owner, id);
   const club = ownClub(world);
   const squad = Football.squadOf(world, club.id);
   const level = squad.map(Football.playerLevel).sort((a, b) => b - a).slice(0, 11);
   const clubLevel = level.reduce((a, b) => a + b, 0) / Math.max(1, level.length);
-  const listings = Football.transferList(world)
-    .filter((l) => (query.free === undefined ? true : query.free ? l.club === null : l.club !== null))
+  const source = query.source ?? (query.free ? "free" : "list");
+  const index = Football.marketIndex(world);
+  const listings = marketOf(world, source)
     .filter((l) => !query.group || Football.groupOf(l.player) === query.group)
-    .filter((l) => query.maxFee === undefined || l.fee <= query.maxFee)
+    .filter((l) => query.maxFee === undefined || (l.fee ?? 0) <= query.maxFee)
     .filter((l) => query.maxAge === undefined || l.player.age <= query.maxAge)
-    // Players the club can sign first, then those it can't afford, then those
-    // who won't come; the better before the worse in each.
-    .map((l) => ({ l, terms: Football.termsFor(world, l, club, clubLevel) }))
-    .sort((a, b) => standing(a.terms.refusal) - standing(b.terms.refusal) || Football.playerLevel(b.l.player) - Football.playerLevel(a.l.player))
+    // Players the club can talk to first, then those it can't afford, then
+    // those who won't come; the better before the worse in each.
+    .map((l) => {
+      const terms = Football.termsFor(world, { player: l.player, club: l.club, fee: l.fee ?? 0 }, club, clubLevel);
+      // A price to be talked over is only checked against the budget when offered.
+      const refusal = Football.blockedFor(world, l.player, club, index) ?? (terms.refusal === "budget" && l.fee === null ? null : terms.refusal);
+      return { l, terms, refusal };
+    })
+    .sort((a, b) => standing(a.refusal) - standing(b.refusal) || Football.playerLevel(b.l.player) - Football.playerLevel(a.l.player))
     .slice(0, LIST_LIMIT);
   const listed = club.listed ?? {};
   return {
@@ -638,21 +659,65 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
     squadMax: Football.SQUAD_MAX,
     squadFloor: Football.SQUAD_FLOOR,
     transferBan: club.transferBan,
-    market: listings.map(({ l, terms }) => ({ ...rowOf(world, l.player), club: l.club?.id ?? null, fee: terms.fee, askWage: terms.wage, refusal: terms.refusal })),
+    season: world.season,
+    market: listings.map(({ l, terms, refusal }) => ({ ...rowOf(world, l.player), club: l.club?.id ?? null, fee: l.fee, askWage: terms.wage, refusal })),
     mine: squad
-      .map((p) => ({ ...rowOf(world, p), listed: listed[p.id] ?? null, releaseCost: Football.releaseCost(world, p), until: p.contract.until }))
+      .map((p) => ({
+        ...rowOf(world, p),
+        listed: listed[p.id] ?? null,
+        releaseCost: Football.releaseCost(world, p),
+        until: p.contract.until,
+        canRenew: !p.loan && Football.canRenew(world, p),
+        morale: Math.round(p.morale),
+        loanFrom: p.loan?.from ?? null
+      }))
       .sort((a, b) => b.level - a.level),
-    bids: (world.bids ?? []).map((bid) => ({ ...bid, playerName: world.players[bid.player] ? `${world.players[bid.player].first} ${world.players[bid.player].last}` : "" }))
+    bids: (world.bids ?? []).map((bid) => ({
+      player: bid.player,
+      club: bid.club,
+      fee: bid.fee,
+      final: !!bid.final,
+      approach: !!bid.approach,
+      loan: !!bid.loan,
+      playerName: world.players[bid.player] ? `${world.players[bid.player].first} ${world.players[bid.player].last}` : ""
+    }))
   };
 }
 
-export function buyPlayer(db: Db, owner: string, id: string, playerId: number, fee: number) {
-  return transact(db, owner, id, (world, ledger, news) => {
-    const listing = Football.transferList(world).find((l) => l.player.id === playerId);
-    // The page shows a price; a price that has moved since is not the one agreed.
-    if (listing && listing.fee !== fee) throw new MatchError(409, "priceChanged");
-    return Football.buy(world, playerId, ledger, news);
-  });
+/** What the member knows going into talks with a player: never the price or
+ *  wage he'd settle for, only the list price if there is one, his value, a
+ *  guide to the going wage, and how the talks stand. */
+export function talks(db: Db, owner: string, id: string, playerId: number, kind: "join" | "renew") {
+  const world = load(db, owner, id);
+  const club = ownClub(world);
+  const found = world.players[playerId];
+  if (!found) throw new MatchError(404, "No such player");
+  const listed = Football.transferList(world).find((l) => l.player.id === playerId && l.club);
+  const talk = Football.talkFor(world, playerId, kind, false);
+  return {
+    clubs: clubIndex(world),
+    player: { ...rowOf(world, found), club: found.club, until: found.contract.until, morale: Math.round(found.morale) },
+    listedFee: listed?.fee ?? null,
+    guide: Football.wageGuide(world, found),
+    maxYears: Football.maxYears(found),
+    sellOnShares: Football.SELL_ON_SHARES,
+    budget: club.transferBudget,
+    wageRoom: Math.max(0, Math.round(club.wageBudget * 1.05) - Football.weeklyWages(world, club.id)),
+    blocked: kind === "join" ? Football.blockedFor(world, found, club) : null,
+    talk: talk ? { feeTries: talk.feeTries, wageTries: talk.wageTries, fee: talk.fee ?? null, sellOn: talk.sellOn ?? 0, off: talk.off ?? null } : null
+  };
+}
+
+export function offerFee(db: Db, owner: string, id: string, playerId: number, fee: number, sellOn: number) {
+  return transact(db, owner, id, (world) => Football.offerFee(world, playerId, fee, sellOn));
+}
+
+export function offerTerms(db: Db, owner: string, id: string, playerId: number, wage: number, years: number) {
+  return transact(db, owner, id, (world, ledger, news) => Football.offerTerms(world, playerId, wage, years, ledger, news));
+}
+
+export function renewContract(db: Db, owner: string, id: string, playerId: number, wage: number, years: number) {
+  return transact(db, owner, id, (world, _ledger, news) => Football.offerRenewal(world, playerId, wage, years, news));
 }
 
 export function listPlayer(db: Db, owner: string, id: string, playerId: number, price: number | null) {
@@ -660,12 +725,22 @@ export function listPlayer(db: Db, owner: string, id: string, playerId: number, 
   return { ok: true };
 }
 
-export function answerBid(db: Db, owner: string, id: string, playerId: number, bidder: number, accept: boolean) {
-  transact(db, owner, id, (world, ledger, news) => {
+/** Takes or turns down a bid, or names a higher fee: the bidder then buys,
+ *  comes back with its last word, or walks away. */
+export function answerBid(db: Db, owner: string, id: string, playerId: number, bidder: number, accept: boolean, counter?: number) {
+  const answer = transact(db, owner, id, (world, ledger, news) => {
+    if (counter !== undefined) {
+      const outcome = Football.counterBid(world, playerId, bidder, counter, ledger, news);
+      // The bidder's last word, when it came back with one.
+      const fee = world.bids?.find((b) => b.player === playerId && b.club === bidder)?.fee ?? counter;
+      return { outcome, fee };
+    }
+    const fee = world.bids?.find((b) => b.player === playerId && b.club === bidder)?.fee ?? 0;
     if (accept) Football.acceptBid(world, playerId, bidder, ledger, news);
     else Football.declineBid(world, playerId, bidder);
+    return { outcome: accept ? ("sold" as const) : ("declined" as const), fee };
   });
-  return { ok: true };
+  return { ok: true, ...answer };
 }
 
 export function releasePlayer(db: Db, owner: string, id: string, playerId: number) {
