@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.31.0",
+    "label": "Every board game on this device, kept move by move",
+    "changes": [
+      "**Games on this device are kept too.** A game of Dots, Checkers, Dominoes or Star Battle against the computer, or Dots or Checkers two at one screen, is now kept with its moves when it ends, as chess games already were. It shows in Game history and opens to be played back move by move, the Dominoes deal and both Star Battle fleets included.",
+      "**Older games stay as they were.** Games against the computer played before this release are still listed with their result, marked \"moves not kept\": their moves were never saved.",
+      "**A tidier playback page.** The Game history button under a playback stays on one line, with its icon."
+    ]
+  },
+  {
     "version": "0.30.0",
     "label": "Game history: every finished game, move by move",
     "changes": [

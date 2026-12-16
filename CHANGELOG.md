@@ -3,6 +3,12 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.31.0 — Every board game on this device, kept move by move
+
+- **Games on this device are kept too.** A game of Dots, Checkers, Dominoes or Star Battle against the computer, or Dots or Checkers two at one screen, is now kept with its moves when it ends, as chess games already were. It shows in Game history and opens to be played back move by move, the Dominoes deal and both Star Battle fleets included.
+- **Older games stay as they were.** Games against the computer played before this release are still listed with their result, marked "moves not kept": their moves were never saved.
+- **A tidier playback page.** The Game history button under a playback stays on one line, with its icon.
+
 ## 0.30.0 — Game history: every finished game, move by move
 
 - **Game history, for every board game.** A new History page, linked from the lobby, lists your finished games of Dots, Star Battle, Chess, Dominoes and Checkers, newest first, with a filter by game. Each row says who you played, when, whether you won, how it ended and how many moves it took; a chess game also says what it did to your rating. It replaces the chess-only My games list.

@@ -39,7 +39,12 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
   <Date>1797422400</Date>
   <Changes>
-### 2026.12.16 — 0.30.0 Game history: every finished game, move by move
+### 2026.12.16 — 0.31.0 Every board game on this device, kept move by move
+- **Games on this device are kept too.** A game of Dots, Checkers, Dominoes or Star Battle against the computer, or Dots or Checkers two at one screen, is now kept with its moves when it ends, as chess games already were. It shows in Game history and opens to be played back move by move, the Dominoes deal and both Star Battle fleets included.
+- **Older games stay as they were.** Games against the computer played before this release are still listed with their result, marked "moves not kept": their moves were never saved.
+- **A tidier playback page.** The Game history button under a playback stays on one line, with its icon.
+
+### 2026.12.15 — 0.30.0 Game history: every finished game, move by move
 - **Game history, for every board game.** A new History page, linked from the lobby, lists your finished games of Dots, Star Battle, Chess, Dominoes and Checkers, newest first, with a filter by game. Each row says who you played, when, whether you won, how it ended and how many moves it took; a chess game also says what it did to your rating. It replaces the chess-only My games list.
 - **Step through any online game.** A finished online match of Dots, Star Battle, Dominoes or Checkers now opens to be played back move by move: the board, the log, and Start, Back, Play, Forward and End, the way chess games already could. The game being over, the other side's fleet or hand is shown.
 - **Only the two players see a game.** History and its playbacks show your own games only; a guest sees just the match they were invited to. Games of Dots, Star Battle, Dominoes and Checkers against the computer are listed with their result, marked "moves not kept": their moves were never saved.
@@ -55,9 +60,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
 ### 2026.12.10 — 0.28.2 Security updates
 - **Security updates.** Two libraries the games server uses to serve its own files are updated to releases that fix reported weaknesses in how they match file patterns. Nothing changes in how the games look or play.
-
-### 2026.12.10 — 0.28.1 The Christmas theme
-- **The games wear the Christmas theme.** Someone who picks Christmas in isputnik.home now sees the games in its fir green and gold too; before, the games showed their default colours for that theme.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>
