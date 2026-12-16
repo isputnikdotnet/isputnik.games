@@ -33,7 +33,10 @@ CREATE TABLE IF NOT EXISTS matches (
   move_times    TEXT NOT NULL DEFAULT '[]',    -- JSON array: ms each move took (a game on the clock)
   turn_started_at TEXT,                        -- when the move now awaited began
   draw_offer    INTEGER,                       -- the seat offering a draw, while the offer stands
-  draw_offers   TEXT NOT NULL DEFAULT '[null,null]' -- JSON: the move count at each seat's last offer
+  draw_offers   TEXT NOT NULL DEFAULT '[null,null]', -- JSON: the move count at each seat's last offer
+  takeback_offer  INTEGER,                     -- the seat asking to take back, while the request stands
+  takeback_offers TEXT NOT NULL DEFAULT '[null,null]', -- JSON: the move count at each seat's last request
+  takebacks       TEXT NOT NULL DEFAULT '[]'   -- JSON: [{ by, toMove }] for every takeback agreed
 );
 
 CREATE INDEX IF NOT EXISTS matches_blue ON matches (blue_id, updated_at DESC);

@@ -13,7 +13,7 @@ import { localSan } from "../src/games/chess/comms";
 
 vi.mock("../src/api", async () => {
   const actual = await vi.importActual<typeof import("../src/api")>("../src/api");
-  return { ...actual, fetchMatches: vi.fn(), fetchMatch: vi.fn(), postMove: vi.fn(), createMatch: vi.fn(), fetchMembers: vi.fn(), drawMatch: vi.fn(), fetchAdaptiveStrength: vi.fn() };
+  return { ...actual, fetchMatches: vi.fn(), fetchMatch: vi.fn(), postMove: vi.fn(), createMatch: vi.fn(), fetchMembers: vi.fn(), drawMatch: vi.fn(), takebackMatch: vi.fn(), fetchAdaptiveStrength: vi.fn() };
 });
 import * as api from "../src/api";
 
@@ -350,6 +350,34 @@ describe("online chess", () => {
     expect(api.drawMatch).toHaveBeenCalledWith("m1", "offer");
     expect(await screen.findByText("You offered a draw")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take the offer back" })).toBeInTheDocument();
+  });
+
+  it("asks to take back a move, and shows the request until it is answered", async () => {
+    const after = Chess.applyMove(Chess.createGame(), { from: "e2", to: "e4" });
+    vi.mocked(api.fetchMatch).mockResolvedValue({ ...summary({ moveCount: 1, turn: 1 }), state: after, feed: [], messages: [], takeback: { offeredBy: null, canOffer: true }, takebacks: [] });
+    vi.mocked(api.takebackMatch).mockResolvedValue({ ...summary({ moveCount: 1, turn: 1 }), state: after, feed: [], messages: [], takeback: { offeredBy: 0, canOffer: false }, takebacks: [] });
+    const user = userEvent.setup();
+    withSession(<ChessMatchPage matchId="m1" />);
+    await user.click(await screen.findByRole("button", { name: "Ask to take back" }));
+    expect(api.takebackMatch).toHaveBeenCalledWith("m1", "offer");
+    expect(await screen.findByText("You asked to take back a move")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ask to take back" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Withdraw the request" })).toBeInTheDocument();
+  });
+
+  it("allows the other side's takeback, and says so in the log", async () => {
+    const start = Chess.createGame();
+    const after = Chess.applyMove(start, { from: "e2", to: "e4" });
+    // Dad (Black) has answered e4 and asks to take that reply back.
+    vi.mocked(api.fetchMatch).mockResolvedValue({ ...summary({ moveCount: 2, turn: 0 }), state: Chess.applyMove(after, { from: "e7", to: "e5" }), feed: [], messages: [], takeback: { offeredBy: 1, canOffer: false }, takebacks: [] });
+    vi.mocked(api.takebackMatch).mockResolvedValue({ ...summary({ moveCount: 1, turn: 1 }), state: after, feed: [], messages: [], takeback: { offeredBy: null, canOffer: true }, takebacks: [{ by: 1, toMove: 1 }] });
+    const user = userEvent.setup();
+    withSession(<ChessMatchPage matchId="m1" />);
+    expect(await screen.findByText("Dad asks to take back a move")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Allow the takeback" }));
+    expect(api.takebackMatch).toHaveBeenCalledWith("m1", "accept");
+    expect(await screen.findByText(/Dad took back a move\./)).toBeInTheDocument();
+    expect(screen.queryByText("Dad asks to take back a move")).toBeNull();
   });
 
   it("puts Black at the bottom for the player with Black", async () => {

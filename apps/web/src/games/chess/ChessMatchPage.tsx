@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Flag, Handshake, History, Repeat2, Settings2 } from "lucide-react";
+import { ArrowLeft, Flag, Handshake, History, Repeat2, Settings2, Undo2 } from "lucide-react";
 import { Chess, type ChessMove, type ChessState, type PlayerIndex } from "@isputnik/games-engine";
-import { ApiError, answerMatch, drawMatch, postMessage, postMove, resignMatch, type DrawAction } from "../../api";
+import { ApiError, answerMatch, drawMatch, postMessage, postMove, resignMatch, takebackMatch, type DrawAction } from "../../api";
 import { Comms } from "../../shared/Comms";
 import { withTalk, type CommsLine } from "../../shared/commsLines";
 import { Button } from "../../shared/Button";
@@ -15,7 +15,7 @@ import { matchSound, useGameSounds } from "../../shared/useGameSounds";
 import { follow, href, navigate } from "../../router";
 import { useSession } from "../../session";
 import { useMatch } from "../dots/useMatch";
-import { chessLines } from "./comms";
+import { chessLines, withTakebacks } from "./comms";
 import { chessReason } from "./ending";
 import { ChessTable } from "./ChessTable";
 import { ChessRatingLine, useChessRatingAfter } from "./RatingLine";
@@ -126,6 +126,23 @@ export function ChessMatchPage({ matchId }: { matchId: string }) {
   const theyOffer = offer?.offeredBy === theirSeat;
   const iOffer = offer?.offeredBy === mySeat;
 
+  // A takeback: asked by one side, allowed or declined by the other (a move declines it).
+  const takeback = async (action: DrawAction) => {
+    setDrawBusy(true);
+    setMoveError(null);
+    try {
+      adopt(await takebackMatch(match.id, action));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) await refresh();
+      setMoveError(err instanceof ApiError ? err.message : t("app.unavailableBody"));
+    } finally {
+      setDrawBusy(false);
+    }
+  };
+  const asked = match.status === "playing" ? match.takeback ?? null : null;
+  const theyAsk = asked?.offeredBy === theirSeat;
+  const iAsk = asked?.offeredBy === mySeat;
+
   const withdraw = async () => {
     try {
       await answerMatch(match.id, "cancel");
@@ -151,12 +168,19 @@ export function ChessMatchPage({ matchId }: { matchId: string }) {
   }
   const reason = finished ? chessReason(match.finishReason, names[match.winner === null ? state.toMove : match.winner === 0 ? 1 : 0], t, match.winner === null) : null;
 
-  const lines: CommsLine[] = withTalk(chessLines(match.feed, mySeat, names, t), match.messages, (seat) => ({ who: seat === mySeat ? "you" : "them", name: names[seat] }));
+  const lines: CommsLine[] = withTakebacks(
+    withTalk(chessLines(match.feed, mySeat, names, t), match.messages, (seat) => ({ who: seat === mySeat ? "you" : "them", name: names[seat] })),
+    match.takebacks ?? [],
+    (by) => (by === mySeat ? t("match.takeback.doneMine") : t("match.takeback.doneTheirs", { name: them.name }))
+  );
   if (finished) {
     lines.push({ key: "end", kind: "system", text: match.winner === null ? t("comms.draw") : t("comms.winner", { name: names[match.winner] }) });
   } else if (match.status === "playing") {
     if (offer?.offeredBy !== null && offer?.offeredBy !== undefined) {
       lines.push({ key: "draw", kind: "system", text: iOffer ? t("match.drawOffer.logMine") : t("match.drawOffer.logTheirs", { name: them.name }) });
+    }
+    if (asked?.offeredBy !== null && asked?.offeredBy !== undefined) {
+      lines.push({ key: "takeback", kind: "system", text: iAsk ? t("match.takeback.logMine") : t("match.takeback.logTheirs", { name: them.name }) });
     }
     lines.push({ key: "turn", kind: "system", text: myMove ? t("comms.yourMove") : t("comms.toMove", { name: them.name }) });
   }
@@ -210,6 +234,26 @@ export function ChessMatchPage({ matchId }: { matchId: string }) {
                 </span>
               </MessageBox>
             )}
+            {/* The other side asks to take back: allow it here (a move declines it too). */}
+            {theyAsk && (
+              <MessageBox tone="info" title={t("match.takeback.theirsTitle", { name: them.name })}>
+                {t("match.takeback.theirsBody")}
+                <span className="draw-offer-actions">
+                  <Button variant="primary" onClick={() => void takeback("accept")} disabled={drawBusy}>
+                    <Undo2 size={16} aria-hidden="true" /> {t("match.takeback.accept")}
+                  </Button>
+                  <Button variant="secondary" onClick={() => void takeback("decline")} disabled={drawBusy}>{t("match.takeback.decline")}</Button>
+                </span>
+              </MessageBox>
+            )}
+            {iAsk && (
+              <MessageBox tone="info" title={t("match.takeback.mineTitle")}>
+                {t("match.takeback.mineBody", { name: them.name })}
+                <span className="draw-offer-actions">
+                  <Button variant="secondary" onClick={() => void takeback("withdraw")} disabled={drawBusy}>{t("match.takeback.withdraw")}</Button>
+                </span>
+              </MessageBox>
+            )}
             {them.guest && match.createdBy === myId && <GuestLinkPanel matchId={match.id} guestName={them.name} />}
           </>
         }
@@ -225,6 +269,11 @@ export function ChessMatchPage({ matchId }: { matchId: string }) {
                 <Button variant="secondary" onClick={() => setSettingsOpen(true)}>
                   <Settings2 size={16} aria-hidden="true" /> {t("chess.settings.open")}
                 </Button>
+                {asked?.canOffer && (
+                  <Button variant="secondary" onClick={() => void takeback("offer")} disabled={drawBusy}>
+                    <Undo2 size={16} aria-hidden="true" /> {t("match.takeback.offer")}
+                  </Button>
+                )}
                 {offer?.canOffer && (
                   <Button variant="secondary" onClick={() => void draw("offer")} disabled={drawBusy}>
                     <Handshake size={16} aria-hidden="true" /> {t("match.drawOffer.offer")}

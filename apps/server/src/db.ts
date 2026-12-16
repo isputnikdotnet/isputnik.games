@@ -34,6 +34,10 @@ export function upgradeDatabase(db: Database.Database): void {
   // 0.28.0: draw offers in online chess.
   if (!columns.has("draw_offer")) db.exec("ALTER TABLE matches ADD COLUMN draw_offer INTEGER");
   if (!columns.has("draw_offers")) db.exec("ALTER TABLE matches ADD COLUMN draw_offers TEXT NOT NULL DEFAULT '[null,null]'");
+  // 0.29.0: takebacks in online chess.
+  if (!columns.has("takeback_offer")) db.exec("ALTER TABLE matches ADD COLUMN takeback_offer INTEGER");
+  if (!columns.has("takeback_offers")) db.exec("ALTER TABLE matches ADD COLUMN takeback_offers TEXT NOT NULL DEFAULT '[null,null]'");
+  if (!columns.has("takebacks")) db.exec("ALTER TABLE matches ADD COLUMN takebacks TEXT NOT NULL DEFAULT '[]'");
 }
 
 export type Db = Database.Database;

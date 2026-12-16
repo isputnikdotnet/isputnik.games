@@ -218,6 +218,20 @@
       "withdraw": "Take the offer back",
       "logMine": "You offered a draw.",
       "logTheirs": "{{name}} offers a draw."
+    },
+    "takeback": {
+      "offer": "Ask to take back",
+      "theirsTitle": "{{name}} asks to take back a move",
+      "theirsBody": "Allow it, and their last move is undone — with your reply, if you have made one. Playing a move declines it.",
+      "accept": "Allow the takeback",
+      "decline": "Decline",
+      "mineTitle": "You asked to take back a move",
+      "mineBody": "Waiting for {{name}} to answer. The request ends when either of you moves.",
+      "withdraw": "Withdraw the request",
+      "logMine": "You asked to take back a move.",
+      "logTheirs": "{{name}} asks to take back a move.",
+      "doneMine": "You took back a move.",
+      "doneTheirs": "{{name}} took back a move."
     }
   },
   "games": {

@@ -70,6 +70,12 @@ export interface MatchDetail<S extends { status: GameStatus } = { status: GameSt
   /** Draw offers (online chess, while it is played): who offered one that
    *  stands, and whether you may offer one now. */
   draw?: { offeredBy: PlayerIndex | null; canOffer: boolean };
+  /** Takeback requests (online chess, while it is played): who has asked to
+   *  take back that stands, and whether you may ask now. */
+  takeback?: { offeredBy: PlayerIndex | null; canOffer: boolean };
+  /** Every takeback agreed in the match (chess): who took back, and the move
+   *  count the game went back to. */
+  takebacks?: { by: PlayerIndex; toMove: number }[];
 }
 
 export class ApiError extends Error {
@@ -426,6 +432,11 @@ export type DrawAction = "offer" | "accept" | "decline" | "withdraw";
 /** Offers a draw, answers the other side's offer, or takes yours back. */
 export function drawMatch(id: string, action: DrawAction): Promise<MatchDetail> {
   return post<MatchDetail>(`/matches/${encodeURIComponent(id)}/draw`, { action });
+}
+
+/** Asks to take back your last move, answers the other side's request, or withdraws yours. */
+export function takebackMatch(id: string, action: DrawAction): Promise<MatchDetail> {
+  return post<MatchDetail>(`/matches/${encodeURIComponent(id)}/takeback`, { action });
 }
 
 export function resignMatch(id: string): Promise<MatchDetail> {

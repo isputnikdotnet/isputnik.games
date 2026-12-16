@@ -29,6 +29,7 @@ import {
   postMessage,
   rememberMember,
   answerDraw,
+  answerTakeback,
   resign,
   summaryFor,
   type Member
@@ -497,6 +498,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (input.action === "accept") {
       const from = opponentIn(match.players, request.identity!.id);
       note(request, "info", "match.finished", { matchId: match.id, detail: `${match.game}: a draw agreed with ${who(from)} after ${match.moveCount} moves` });
+    }
+    return match;
+  });
+
+  // A takeback request in online chess: offer (ask), accept, decline or withdraw.
+  app.post(`${API}/matches/:id/takeback`, { preHandler: requirePlayer }, async (request) => {
+    const input = drawSchema.parse(request.body ?? {});
+    const match = answerTakeback(db, request.identity!.id, matchId(request), input.action);
+    if (input.action === "accept") {
+      const from = opponentIn(match.players, request.identity!.id);
+      note(request, "info", "match.takeback", { matchId: match.id, detail: `${match.game}: let ${who(from)} take back, back to move ${match.moveCount}` });
     }
     return match;
   });

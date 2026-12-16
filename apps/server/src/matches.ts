@@ -30,6 +30,9 @@ export interface MatchRow {
   turn_started_at: string | null;
   draw_offer: number | null;
   draw_offers: string;
+  takeback_offer: number | null;
+  takeback_offers: string;
+  takebacks: string;
 }
 
 export interface Member {
@@ -84,6 +87,18 @@ export interface MatchDetail extends MatchSummary {
   /** Draw offers, in a game that has them (chess) while it is played: who has
    *  offered one that stands, and whether the asker may offer one now. */
   draw?: { offeredBy: PlayerIndex | null; canOffer: boolean };
+  /** Takeback requests, in a game that has them (chess) while it is played:
+   *  who has asked to take back that stands, and whether the asker may ask now. */
+  takeback?: { offeredBy: PlayerIndex | null; canOffer: boolean };
+  /** The takebacks agreed in this match, in order: who took back, and the move
+   *  count the game went back to. Absent in a game without them. */
+  takebacks?: Takeback[];
+}
+
+/** One agreed takeback: the seat that asked, and the move count it left. */
+export interface Takeback {
+  by: PlayerIndex;
+  toMove: number;
 }
 
 /** Moves that must be played after a seat's offer before it may offer again. */
@@ -96,6 +111,28 @@ function canOfferDraw(row: MatchRow, seat: PlayerIndex): boolean {
   if (row.status !== "playing" || !DRAWABLE.has(row.game) || row.draw_offer !== null) return false;
   const last = (JSON.parse(row.draw_offers) as (number | null)[])[seat];
   return last === null || last === undefined || row.move_count - last >= DRAW_OFFER_GAP;
+}
+
+/** Moves that must be played after a seat's takeback request before it may ask again. */
+export const TAKEBACK_GAP = 2;
+
+/** The games whose online matches take takeback requests. */
+const TAKEBACKS = new Set(["chess"]);
+
+/** How many moves a takeback asked by `seat` removes: back to that seat's own
+ *  turn — its last move, and the reply to it if one was played. 0: nothing of
+ *  its own to take back. */
+function takebackPlies(row: MatchRow, seat: PlayerIndex): number {
+  if (row.turn === null) return 0;
+  const plies = row.turn === seat ? 2 : 1;
+  return row.move_count >= plies ? plies : 0;
+}
+
+function canOfferTakeback(row: MatchRow, seat: PlayerIndex): boolean {
+  if (row.status !== "playing" || !TAKEBACKS.has(row.game) || row.takeback_offer !== null) return false;
+  if (takebackPlies(row, seat) === 0) return false;
+  const last = (JSON.parse(row.takeback_offers) as (number | null)[])[seat];
+  return last === null || last === undefined || row.move_count - last >= TAKEBACK_GAP;
 }
 
 export interface MatchClock {
@@ -238,13 +275,18 @@ function detailFor(db: Db, row: MatchRow, replayed: Replay, seat: PlayerIndex): 
   const draw = row.status === "playing" && DRAWABLE.has(row.game)
     ? { offeredBy: row.draw_offer === null ? null : (row.draw_offer as PlayerIndex), canOffer: canOfferDraw(row, seat) }
     : undefined;
+  const takeback = row.status === "playing" && TAKEBACKS.has(row.game)
+    ? { offeredBy: row.takeback_offer === null ? null : (row.takeback_offer as PlayerIndex), canOffer: canOfferTakeback(row, seat) }
+    : undefined;
   return {
     ...summarize(db, row, replayed.state),
     state: viewOf(row, replayed.state, seat),
     feed: replayed.feed,
     messages: messagesOf(db, row),
     ...(clock ? { clock } : {}),
-    ...(draw ? { draw } : {})
+    ...(draw ? { draw } : {}),
+    ...(takeback ? { takeback } : {}),
+    ...(TAKEBACKS.has(row.game) ? { takebacks: JSON.parse(row.takebacks) as Takeback[] } : {})
   };
 }
 
@@ -444,6 +486,9 @@ export function playMove(db: Db, userId: string, id: string, move: unknown, expe
     db.prepare("UPDATE matches SET move_times = ?, turn_started_at = ? WHERE id = ?").run(JSON.stringify(times), new Date(now).toISOString(), id);
     // Playing on instead of answering declines the other side's draw offer.
     if (row.draw_offer !== null && row.draw_offer !== seat) db.prepare("UPDATE matches SET draw_offer = NULL WHERE id = ?").run(id);
+    // Any move ends a takeback request: the other side's declines it, and the
+    // asker's own would change what it takes back.
+    if (row.takeback_offer !== null) db.prepare("UPDATE matches SET takeback_offer = NULL WHERE id = ?").run(id);
     if (state.status.kind === "finished") {
       db.prepare(`
         UPDATE matches SET moves = ?, move_count = ?, turn = NULL, status = 'finished', finish_reason = ?, winner = ?,
@@ -512,6 +557,64 @@ export function answerDraw(db: Db, userId: string, id: string, action: DrawActio
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), finished_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
           WHERE id = ?
         `).run(id);
+      }
+    }
+    const updated = rowOf(db, id);
+    return detailFor(db, updated, replay(db, updated), seat);
+  })();
+}
+
+/**
+ * A takeback request in an online match (chess): a player asks to take back
+ * their last move (and the reply to it, if one was played), so it is their
+ * turn again. It stands until the other side accepts or declines it, a move is
+ * played, or the asker withdraws it. Accepting removes those moves and the time
+ * they took, and the turn's clock starts again. Both sides agree to it, so the
+ * match stays rated. A side may ask again only TAKEBACK_GAP moves after its
+ * last request.
+ */
+export function answerTakeback(db: Db, userId: string, id: string, action: DrawAction): MatchDetail {
+  return db.transaction(() => {
+    const seat = seatOf(rowOf(db, id), userId);
+    const row = settle(db, rowOf(db, id));
+    if (row.status !== "playing") throw new MatchError(409, "This match is not being played");
+    if (!TAKEBACKS.has(row.game)) throw new MatchError(400, "This game has no takebacks");
+    const offer = row.takeback_offer;
+    if (action === "offer") {
+      if (offer === seat) throw new MatchError(409, "You have asked to take back already");
+      if (offer !== null) throw new MatchError(409, "The other player has asked to take back: answer it");
+      if (takebackPlies(row, seat) === 0) throw new MatchError(409, "You have no move to take back");
+      if (!canOfferTakeback(row, seat)) throw new MatchError(409, "Play a few moves before asking again");
+      const offers = JSON.parse(row.takeback_offers) as (number | null)[];
+      offers[seat] = row.move_count;
+      db.prepare("UPDATE matches SET takeback_offer = ?, takeback_offers = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
+        .run(seat, JSON.stringify(offers), id);
+    } else if (action === "withdraw") {
+      if (offer !== seat) throw new MatchError(409, "You have no takeback request to withdraw");
+      db.prepare("UPDATE matches SET takeback_offer = NULL WHERE id = ?").run(id);
+    } else {
+      if (offer === null || offer === seat) throw new MatchError(409, "There is no takeback request to answer");
+      if (action === "decline") {
+        db.prepare("UPDATE matches SET takeback_offer = NULL WHERE id = ?").run(id);
+      } else {
+        const asker = offer as PlayerIndex;
+        const plies = takebackPlies(row, asker);
+        if (plies === 0) throw new MatchError(409, "There is no move to take back");
+        const count = row.move_count - plies;
+        const moves = (JSON.parse(row.moves) as unknown[]).slice(0, count);
+        const times = (JSON.parse(row.move_times) as number[]).slice(0, count);
+        // An offer made at a move now taken back must not stall the next one.
+        const clamp = (list: (number | null)[]) => list.map((at) => (at === null ? null : Math.min(at, count)));
+        const draws = clamp(JSON.parse(row.draw_offers) as (number | null)[]);
+        const asks = clamp(JSON.parse(row.takeback_offers) as (number | null)[]);
+        asks[asker] = count;
+        const log = [...(JSON.parse(row.takebacks) as Takeback[]), { by: asker, toMove: count }];
+        db.prepare(`
+          UPDATE matches SET moves = ?, move_count = ?, move_times = ?, turn = ?, takeback_offer = NULL,
+            takeback_offers = ?, takebacks = ?, draw_offer = NULL, draw_offers = ?,
+            turn_started_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ?
+        `).run(JSON.stringify(moves), count, JSON.stringify(times), asker, JSON.stringify(asks), JSON.stringify(log), JSON.stringify(draws), id);
       }
     }
     const updated = rowOf(db, id);
