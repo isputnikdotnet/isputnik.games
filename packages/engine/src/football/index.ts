@@ -19,7 +19,7 @@ export {
 } from "./contracts.js";
 export { acceptJob, declineJobs, ensureObjectives, judge, objectiveFor, offerJobs, type BoardState, type Career, type JobOffers, type Objective, type ObjectiveKind, type Outcome, type Verdict } from "./board.js";
 export { TransferRefused, acceptBid, buy, counterBid, declineBid, release, releaseCost, setListed, termsFor, transferList, type Listing, type Terms, type TransferRefusal } from "./transfers.js";
-export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, changeMatch, finishMatch, matchAt, playDate, playSeason, resumeDate, resumeMatch, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
+export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, changeMatch, featuredFixture, finishMatch, matchAt, observe, playDate, playSeason, resumeDate, resumeMatch, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
 export { LOANS_IN, LOANS_OUT, borrow, endLoans, loanRefusal, loanedOut, setForLoan } from "./loans.js";
 export { develop, newGeneration } from "./development.js";
 export { TRAINING_MAX, aiBuild, buildDate, buildSummer, crowdLimit, defaultTraining, quote, seatsInUse, sideSeats, startWorks, trainingLevel, type Project, type Works } from "./ground.js";

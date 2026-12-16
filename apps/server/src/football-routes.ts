@@ -102,6 +102,8 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     football.resume(db, owner(request), params(request).id, resumeSchema.parse(request.body ?? {}))
   );
 
+  app.post(`${base}/worlds/:id/observe`, { preHandler: requireMember }, async (request) => football.observe(db, owner(request), params(request).id));
+
   app.post(`${base}/worlds/:id/change`, { preHandler: requireMember }, async (request) =>
     football.change(db, owner(request), params(request).id, resumeSchema.extend({ step: z.number().int().min(0) }).parse(request.body ?? {}))
   );

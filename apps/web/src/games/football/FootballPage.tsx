@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, Building2, CalendarDays, ChevronLeft, Dumbbell, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
+import { ArrowLeftRight, Building2, CalendarDays, ChevronLeft, Dumbbell, Eye, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
 import { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
@@ -111,7 +111,15 @@ function WorldsPage() {
       <ul className="fb-worlds">
         {worlds?.map((world) => (
           <li key={world.id} className="fb-world">
-            {world.club ? (
+            {world.observer ? (
+              <a className="fb-world-main" href={footballHref(world.id)} onClick={(event) => follow(event, footballHref(world.id))}>
+                <span className="fb-observer-mark" aria-hidden="true"><Eye size={20} /></span>
+                <span>
+                  <strong>{t("football.observer.title")}</strong>
+                  <span className="muted">{t("football.season", { season: world.season })} · {t("football.observer.short")}</span>
+                </span>
+              </a>
+            ) : world.club ? (
               <a className="fb-world-main" href={footballHref(world.id)} onClick={(event) => follow(event, footballHref(world.id))}>
                 <Crest crest={world.club.crest} size={36} />
                 <span>
@@ -128,7 +136,21 @@ function WorldsPage() {
                   <strong>{world.dismissed ? t("football.worlds.outOfWork") : t("football.worlds.noClub")}</strong>
                   <span className="muted">{world.dismissed ? t("football.worlds.outOfWorkLead", { season: world.season }) : t("football.worlds.noClubLead")}</span>
                 </span>
-                <Button variant="secondary" onClick={() => chooseFor(world)}>{world.dismissed ? t("football.worlds.jobOffers") : t("football.worlds.chooseClub")}</Button>
+                <span className="fb-world-actions">
+                  {!world.dismissed && (
+                    <Button variant="secondary" onClick={async () => {
+                      try {
+                        await footballApi.observe(world.id);
+                        navigate(footballHref(world.id));
+                      } catch (err) {
+                        setFailure((err as Error).message);
+                      }
+                    }}>
+                      <Eye size={14} aria-hidden="true" /> {t("football.observer.watch")}
+                    </Button>
+                  )}
+                  <Button variant="secondary" onClick={() => chooseFor(world)}>{world.dismissed ? t("football.worlds.jobOffers") : t("football.worlds.chooseClub")}</Button>
+                </span>
               </div>
             )}
             <Button variant="icon" aria-label={t("football.worlds.delete")} title={t("football.worlds.delete")} onClick={() => setDeleting(world)}>
@@ -140,7 +162,7 @@ function WorldsPage() {
       {offers && <OffersDialog worldId={offers.id} offers={offers.offers} dismissed={offers.dismissed} onClose={() => setOffers(null)} />}
       {deleting && (
         <Dialog
-          title={t("football.worlds.deleteTitle", { name: deleting.club ? name(deleting.club.name) : t("football.worlds.noClub") })}
+          title={t("football.worlds.deleteTitle", { name: deleting.club ? name(deleting.club.name) : deleting.observer ? t("football.observer.title") : t("football.worlds.noClub") })}
           danger
           confirmLabel={t("football.worlds.deleteConfirm")}
           cancelLabel={t("football.cancel")}
@@ -252,6 +274,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
   if (!overview) return <p className="app-status muted">{t("app.loading")}</p>;
   const club = overview.club;
   const world = overview.world;
+  if (!club && world.observer) return <ObserverPage id={id} section={section} fixture={fixture} overview={overview} version={version} refresh={refresh} setData={setData} />;
   if (!club) {
     return (
       <section className="fb-page">
@@ -396,6 +419,113 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         {section === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={club.id} onPlayed={refresh} />}
       </div>
       </div>
+    </section>
+  );
+}
+
+/** Observer mode: the world plays on without a club of the member's; each
+ *  date's match of the day can be watched (docs/football-plan.md › Observer mode). */
+const OBSERVER_SECTIONS = ["competitions", "fixtures"] as const;
+
+function ObserverPage({ id, section, fixture, overview, version, refresh, setData }: {
+  id: string;
+  section: FootballSection;
+  fixture: number | null;
+  overview: Overview;
+  version: number;
+  refresh: () => void;
+  setData: (value: Overview) => void;
+}) {
+  const { t } = useTranslation();
+  const name = useClubName();
+  const dateLabel = useDateLabel();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  const world = overview.world;
+  const at = { season: world.season, date: world.date };
+  const next = overview.next;
+  const today = next?.today ? next : null;
+  const finished = world.phase === "finished";
+  const clubs = new Map(overview.clubs.map((c) => [c.id, c]));
+
+  const run = async (kind: string, action: () => Promise<void>) => {
+    setBusy(kind);
+    setFailure(null);
+    try {
+      await action();
+    } catch (err) {
+      setFailure((err as Error).message);
+    } finally {
+      setBusy(null);
+      refresh();
+    }
+  };
+  const play = (watch: boolean) => run(watch ? "watch" : "play", async () => {
+    const result = await footballApi.play(id, at, false);
+    if (watch && result.featured) {
+      tellFrom.set(result.featured, 0);
+      navigate(footballHref(id, "match", result.featured));
+    }
+  });
+  const playTo = () => run("playTo", async () => {
+    const result = await footballApi.playTo(id, at, "season");
+    setData(result.overview);
+  });
+  const shown = section === "fixtures" || section === "match" ? section : "competitions";
+
+  return (
+    <section className="fb-page fb-career">
+      <header className="fb-world-head">
+        <a className="text-link" href={footballHref()} onClick={(event) => follow(event, footballHref())}><ChevronLeft size={14} aria-hidden="true" /> {t("football.world.allWorlds")}</a>
+        <div className="fb-world-title">
+          <span className="fb-observer-mark is-large" aria-hidden="true"><Eye size={32} /></span>
+          <div>
+            <span className="fb-eyebrow">{t("games.football.name")}</span>
+            <h1>{t("football.observer.title")}</h1>
+            <p className="muted">{t("football.season", { season: world.season })} · {dateLabel(world)}</p>
+            {today && (
+              <p className="muted">
+                {t("football.observer.today", { home: clubs.get(today.home) ? name(clubs.get(today.home)!.name) : "", away: clubs.get(today.away) ? name(clubs.get(today.away)!.name) : "" })}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="fb-play-bar">
+          {today && (
+            <Button variant="primary" onClick={() => play(true)} disabled={busy !== null}>
+              <Play size={16} aria-hidden="true" /> {busy === "watch" ? t("football.play.playing") : t("football.observer.watchToday")}
+            </Button>
+          )}
+          <Button variant={today ? "secondary" : "primary"} onClick={() => play(false)} disabled={busy !== null || finished}>
+            {!today && <Play size={16} aria-hidden="true" />} {busy === "play" ? t("football.play.playing") : t("football.play.next")}
+          </Button>
+          <Button variant="secondary" onClick={playTo} disabled={busy !== null || finished}>
+            <FastForward size={16} aria-hidden="true" /> {busy === "playTo" ? t("football.play.playing") : t("football.play.toSeasonEnd")}
+          </Button>
+          <Button variant="secondary" onClick={() => run("offers", async () => setOffers(await footballApi.offers(id)))} disabled={busy !== null}>
+            {t("football.observer.takeClub")}
+          </Button>
+        </div>
+      </header>
+      {failure && <MessageBox tone="error" title={t("football.play.failed")}>{failure}</MessageBox>}
+      <div className="fb-workspace">
+        <nav className="fb-tabs" aria-label={t("football.sections.label")}>
+          <span className="fb-nav-label">{t("football.observer.short")}</span>
+          {OBSERVER_SECTIONS.map((key) => {
+            const Icon = SECTION_ICONS[key];
+            return <a key={key} aria-current={shown === key ? "page" : undefined} className={`fb-tab${shown === key ? " is-selected" : ""}`} href={footballHref(id, key)} onClick={(event) => follow(event, footballHref(id, key))}>
+              <Icon size={18} aria-hidden="true" /> {t(key === "fixtures" ? "football.observer.matches" : SECTION_KEYS[key])}
+            </a>;
+          })}
+        </nav>
+        <div className="fb-body">
+          {shown === "competitions" && <CompetitionsSection worldId={id} version={version} clubId={-1} />}
+          {shown === "fixtures" && <FixturesSection worldId={id} version={version} clubId={-1} />}
+          {shown === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={-1} onPlayed={refresh} />}
+        </div>
+      </div>
+      {offers && <OffersDialog worldId={id} offers={offers} dismissed={false} onClose={() => setOffers(null)} onTaken={refresh} />}
     </section>
   );
 }

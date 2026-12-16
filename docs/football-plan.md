@@ -199,6 +199,19 @@ on minimum terms: AI clubs do it themselves, and the player is asked first.
 - The training ground no longer brings better youngsters: that is the
   academy's now. It keeps its lift to the coaches.
 
+### Observer mode
+
+*Built in phase 5.* A world without a manager can be watched instead
+(**Just watch** on the careers list). The dates play on as they would around
+a club of yours, and each date has a **match of the day**: the one between the
+best-regarded clubs of the highest division playing that day (cup and playoff
+dates too). Its log is kept like your own match's, so it can be watched on the
+2D pitch, and **Matches of the day** lists this season's. The observer sees the
+competitions and every match of the day, but no club's pages, and gets no board,
+objectives or job offers. **Take a club** at any time ends watching, with the same
+Third Division offers as a new career; an out-of-work manager has to take a job
+and cannot watch instead.
+
 ## Managers
 
 Every club has a **manager**, generated with the world. The AI uses them to

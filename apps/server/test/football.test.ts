@@ -75,6 +75,37 @@ describe("football worlds", () => {
     expect(after.world.date).toBe(1);
   });
 
+  it("lets a member watch a world without a club, and take one later", async () => {
+    await open();
+    const made = (await call("POST", "/worlds", mum, { seed: 8 })).json() as { id: string; offers: { id: number }[] };
+    const id = made.id;
+    // Nothing plays before the member chooses a club or to watch.
+    expect((await call("POST", `/worlds/${id}/play`, mum, { season: 1, date: 0 })).statusCode).toBe(409);
+    const watching = (await call("POST", `/worlds/${id}/observe`)).json() as { world: { observer: boolean }; club: null; next: { id: number; date: number } };
+    expect(watching.world.observer).toBe(true);
+    expect(watching.club).toBeNull();
+    expect(watching.next.date).toBe(0);
+    // The match of the day is kept to be watched.
+    const played = (await call("POST", `/worlds/${id}/play`, mum, { season: 1, date: 0 })).json() as { featured: number; paused: null; next: { date: number } };
+    expect(played.featured).toBe(watching.next.id);
+    expect(played.paused).toBeNull();
+    const shown = (await call("GET", `/worlds/${id}/matches/${played.featured}`)).json() as { state: { phase: string }; fixture: { score: number[] } };
+    expect(shown.state.phase).toBe("finished");
+    expect(shown.fixture.score).toHaveLength(2);
+    const ran = (await call("POST", `/worlds/${id}/play-to`, mum, { season: 1, date: 1, until: 5 })).json() as { played: number };
+    expect(ran.played).toBe(5);
+    const list = (await call("GET", `/worlds/${id}/fixtures`)).json() as { fixtures: { id: number; date: number; score: number[] | null }[] };
+    // Six played, one to come.
+    expect(list.fixtures.filter((f) => f.score)).toHaveLength(6);
+    expect(list.fixtures.filter((f) => !f.score)).toHaveLength(1);
+    expect(new Set(list.fixtures.map((f) => f.date)).size).toBe(7);
+    // Taking a club ends watching.
+    const taken = (await call("POST", `/worlds/${id}/club`, mum, { club: made.offers[0].id })).json() as { world: { observer: boolean }; club: { id: number } };
+    expect(taken.world.observer).toBe(false);
+    expect(taken.club.id).toBe(made.offers[0].id);
+    expect((await call("POST", `/worlds/${id}/observe`)).statusCode).toBe(409);
+  });
+
   it("stops the member's match at half-time and finishes it with their changes", async () => {
     await open();
     const { id } = await career(6);

@@ -455,7 +455,7 @@ export function FixturesSection({ worldId, version, clubId }: { worldId: string;
           return (
             <li key={f.id} className={f.date === data.date && !f.score ? "is-next" : ""}>
               <span className="fb-fixture-date muted">{f.competition === "league" ? t("football.fixtures.date", { date: Football.leagueBefore(f.date) + 1 }) : competitionName(f)}</span>
-              <span className="muted">{f.home === clubId ? t("football.homeShort") : t("football.awayShort")}</span>
+              <span className="muted">{clubId < 0 ? "" : f.home === clubId ? t("football.homeShort") : t("football.awayShort")}</span>
               {f.score ? (
                 <a href={to} onClick={(event) => follow(event, to)}><FixtureLine fixture={f} clubs={clubs} mine={clubId} /></a>
               ) : (
@@ -480,7 +480,8 @@ export function CompetitionsSection({ worldId, version, clubId }: { worldId: str
   if (error) return <MessageBox tone="error" title={t("football.competitions.failed")}>{error}</MessageBox>;
   if (!data) return <p className="muted">{t("app.loading")}</p>;
   const clubs = clubMap(data.clubs);
-  const mineTier = clubs.get(clubId)?.tier ?? 4;
+  // An observer starts at the top.
+  const mineTier = clubs.get(clubId)?.tier ?? 1;
   const chosen = tier ?? mineTier;
   const tabs = (
     <div className="chip-row" role="tablist" aria-label={t("football.competitions.tiers")}>

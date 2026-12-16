@@ -133,6 +133,11 @@ function fixtureView(fixture: Fixture) {
 
 /** The member's next fixture, today's if the club plays on the next date, else the next one. */
 function upcoming(world: World): Fixture | null {
+  // An observer's next match is the next match of the day.
+  if (world.userClub === null && world.observer && world.phase === "season") {
+    const date = world.fixtures.filter((f) => !f.score && f.date >= world.date).reduce((min, f) => Math.min(min, f.date), Infinity);
+    return Number.isFinite(date) ? Football.featuredFixture(world, date) : null;
+  }
   if (world.userClub === null) return null;
   const mine = world.fixtures.filter((f) => !f.score && (f.home === world.userClub || f.away === world.userClub));
   return mine.sort((a, b) => a.date - b.date)[0] ?? null;
@@ -150,6 +155,8 @@ function worldMeta(row: WorldRow, world: World) {
     /** Past half-time: the member's match is still being watched. */
     pausedSecond: !!world.paused?.second,
     club: club ? { id: club.id, name: club.name, short: club.short, crest: club.crest, tier: club.tier } : null,
+    /** Watching the world without a club (observer mode). */
+    observer: club === null && !!world.observer,
     /** Out of work after a dismissal: the next club comes from the job offers. */
     dismissed: club === null && !!world.jobOffers?.dismissed,
     /** Clubs offering the member a job while in work. */
@@ -235,9 +242,31 @@ export function chooseClub(db: Db, owner: string, id: string, clubId: number) {
   return overview(db, owner, id);
 }
 
+/** Watch the world without a club until the member takes one. */
+export function observe(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  try {
+    Football.observe(world);
+  } catch (err) {
+    throw new MatchError(409, (err as Error).message);
+  }
+  save(db, id, world);
+  return overview(db, owner, id);
+}
+
 export function deleteWorld(db: Db, owner: string, id: string) {
   loadRow(db, owner, id);
   db.prepare("DELETE FROM football_worlds WHERE id = ? AND owner_id = ?").run(id, owner);
+}
+
+/** The match of the day kept for an observer to watch, or the member's own. */
+function keptToday(world: World): Fixture | null {
+  return world.userClub === null ? (world.observer ? Football.featuredFixture(world) : null) : Football.nextFixtureOf(world, world.userClub);
+}
+
+/** A world that can be played on: the member manages a club, or watches. */
+function playable(world: World) {
+  if (world.userClub === null && !world.observer) throw new MatchError(409, "Choose a club first");
 }
 
 function ownClub(world: World): Club {
@@ -352,6 +381,17 @@ export function competitions(db: Db, owner: string, id: string) {
 
 export function fixtures(db: Db, owner: string, id: string, clubId?: number) {
   const world = load(db, owner, id);
+  if (clubId === undefined && world.userClub === null && world.observer) {
+    // An observer's fixtures: this season's matches of the day, played and to come.
+    const kept = new Set((db.prepare("SELECT fixture FROM football_match_logs WHERE world_id = ? AND season = ?").all(id, world.season) as { fixture: number }[]).map((r) => r.fixture));
+    const next = upcoming(world);
+    if (next) kept.add(next.id);
+    return {
+      clubs: clubIndex(world),
+      date: world.date,
+      fixtures: world.fixtures.filter((f) => kept.has(f.id)).sort((a, b) => a.date - b.date).map(fixtureView)
+    };
+  }
   const club = clubId ?? ownClub(world).id;
   return {
     clubs: clubIndex(world),
@@ -427,18 +467,19 @@ function expectDate(world: World, input: { season: number; date: number }) {
 export function playNext(db: Db, owner: string, id: string, input: PlayInput) {
   return db.transaction(() => {
     const world = load(db, owner, id);
-    ownClub(world);
+    playable(world);
     if (world.paused) throw new MatchError(409, "Your match is waiting at half-time", "move.refused");
     expectDate(world, input);
     const mine = Football.nextFixtureOf(world, world.userClub);
+    const kept = keptToday(world);
     const result = Football.playDate(world, {
       ...(mine && input.watch ? { pause: mine.id } : {}),
-      ...(mine ? { keep: [mine.id] } : {})
+      ...(kept ? { keep: [kept.id] } : {})
     });
     // playDate may have paused the member's match; the check above can't see that.
     const paused = pausedFixture(world);
     store(db, id, world, result, paused === null);
-    return { ...dateView(world, result), paused };
+    return { ...dateView(world, result), paused, featured: world.userClub === null && kept ? kept.id : null };
   })();
 }
 
@@ -528,7 +569,7 @@ export interface PlayToInput {
 export function playTo(db: Db, owner: string, id: string, input: PlayToInput) {
   const start = db.transaction(() => {
     const world = load(db, owner, id);
-    ownClub(world);
+    playable(world);
     if (world.paused) throw new MatchError(409, "Your match is waiting at half-time", "move.refused");
     expectDate(world, input);
     return world.season;
@@ -542,11 +583,12 @@ export function playTo(db: Db, owner: string, id: string, input: PlayToInput) {
       if (world.season !== start) return "season";
       if (typeof input.until === "number" && world.date > input.until) return "date";
       const mine = Football.nextFixtureOf(world, world.userClub);
+      const kept = keptToday(world);
       // An injured starter stops the run only when the member picks the side;
       // otherwise the assistant simply picks another.
-      const picksOwn = Boolean(ownClub(world).lineup);
+      const picksOwn = mine !== null && Boolean(ownClub(world).lineup);
       const starters = mine && picksOwn ? new Set(Football.matchSide(world, ownClub(world)).eleven) : null;
-      const result = Football.playDate(world, mine ? { keep: [mine.id] } : {});
+      const result = Football.playDate(world, kept ? { keep: [kept.id] } : {});
       store(db, id, world, result, true);
       played++;
       if (result.record) return "season";

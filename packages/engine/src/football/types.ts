@@ -405,6 +405,9 @@ export interface World {
   levelShift?: number;
   /** The member's record as a manager, across clubs (board.ts). */
   career?: Career;
+  /** The member watches the world without a club of their own (observer mode):
+   *  dates play on, and each one's match of the day can be watched. */
+  observer?: boolean;
   /** Clubs offering the member a job, waiting for an answer. */
   jobOffers?: JobOffers | null;
   settings?: { jobOffers?: boolean };

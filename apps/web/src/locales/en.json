@@ -1335,6 +1335,16 @@
       "signed": "{{player}} signs from the academy.",
       "released": "{{player}} leaves the academy."
     },
+    "observer": {
+      "title": "Watching the world",
+      "short": "Observer",
+      "watch": "Just watch",
+      "today": "Match of the day: {{home}} v {{away}}",
+      "watchToday": "Watch the match of the day",
+      "matches": "Matches of the day",
+      "takeClub": "Take a club",
+      "back": "Watching the world"
+    },
     "change": {
       "open": "Change",
       "title": "Change now",

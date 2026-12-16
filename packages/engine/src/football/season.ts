@@ -330,6 +330,23 @@ export function nextFixtureOf(world: World, club: number | null): Fixture | null
   return world.fixtures.find((f) => f.date === world.date && !f.score && (f.home === club || f.away === club)) ?? null;
 }
 
+/** The match of the day on a date: the one between the best-regarded clubs
+ *  of the highest tier playing, for an observer to watch. */
+export function featuredFixture(world: World, date = world.date): Fixture | null {
+  const today = world.fixtures.filter((f) => f.date === date);
+  if (!today.length) return null;
+  const club = (id: number) => clubById(world, id);
+  const weight = (f: Fixture) => Math.min(club(f.home).tier, club(f.away).tier) * 1000 - (club(f.home).reputation + club(f.away).reputation);
+  return today.reduce((best, f) => (weight(f) < weight(best) || (weight(f) === weight(best) && f.id < best.id) ? f : best));
+}
+
+/** Watch the world without a club (observer mode), until the member takes one. */
+export function observe(world: World): void {
+  if (world.userClub !== null) throw new Error("This world already has a manager");
+  if (world.jobOffers?.dismissed) throw new Error("A dismissed manager must take a job");
+  world.observer = true;
+}
+
 /** Clubs a new manager may take: a few from the Third Division, the less
  *  fancied ones, the same for the same world. */
 export function clubOffers(world: World, count = 4): number[] {
@@ -347,6 +364,7 @@ export function takeClub(world: World, clubId: number): void {
   club.manager = 0;
   club.lineup = null;
   world.userClub = club.id;
+  world.observer = false;
   ensureObjectives(world);
   world.career ??= { reputation: club.reputation, seasons: [], dismissals: 0 };
   ensureCoaches(world);

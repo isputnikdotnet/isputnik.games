@@ -148,11 +148,14 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   const changeable = (data.halftime || data.open) && step >= (data.changeFrom ?? 0);
   const minute = telling ? (minutes[Math.min(step, minutes.length - 1)] ?? 0) : 0;
   const back = footballHref(worldId);
-  const mine = data.state ? (data.state.sides[0].club === clubId ? 0 : 1) : data.fixture?.home === clubId ? 0 : 1;
+  // An observer has no side: -1.
+  const homeId = data.state?.sides[0].club ?? data.fixture?.home;
+  const awayId = data.state?.sides[1].club ?? data.fixture?.away;
+  const mine = homeId === clubId ? 0 : awayId === clubId ? 1 : -1;
 
   return (
     <div className="fb-match">
-      <a className="text-link" href={back} onClick={(event) => follow(event, back)}><ChevronLeft size={14} aria-hidden="true" /> {t("football.match.back")}</a>
+      <a className="text-link" href={back} onClick={(event) => follow(event, back)}><ChevronLeft size={14} aria-hidden="true" /> {clubId < 0 ? t("football.observer.back") : t("football.match.back")}</a>
       <header className="fb-scoreboard">
         <div className="fb-score-team">
           {home && <Crest crest={home.crest} size={48} />}
@@ -273,7 +276,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
               </article>
             ) : data.halftime && !telling ? (
               <ChangePanel
-                side={data.state.sides[mine]}
+                side={data.state.sides[mine as 0 | 1]}
                 people={data.people}
                 title={t("football.halftime.title")}
                 lead={t("football.halftime.lead")}

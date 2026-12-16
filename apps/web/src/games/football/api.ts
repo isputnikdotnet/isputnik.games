@@ -20,6 +20,8 @@ export interface WorldMeta {
   date: number;
   phase: Football.World["phase"];
   rules: number;
+  /** Watching the world without a club (observer mode). */
+  observer: boolean;
   paused: number | null;
   /** Past half-time: the member's match is still being watched. */
   pausedSecond: boolean;
@@ -302,6 +304,8 @@ export interface DateView {
   record: { season: number; champions: Record<number, number>; promoted: Record<number, number[]>; relegated: Record<number, number[]> } | null;
   next: { season: number; date: number };
   paused: number | null;
+  /** An observer's match of the day just played, to watch. */
+  featured?: number | null;
 }
 
 export interface MatchSideView {
@@ -367,6 +371,7 @@ export const footballApi = {
   create: () => send<{ id: string; offers: Offer[] }>(base, "POST", {}),
   offers: (id: string) => apiFetch<{ offers: Offer[] }>(`${base}/${id}/offers`).then((r) => r.offers),
   choose: (id: string, club: number) => send<Overview>(`${base}/${id}/club`, "POST", { club }),
+  observe: (id: string) => send<Overview>(`${base}/${id}/observe`, "POST", {}),
   remove: (id: string) => send<{ ok: true }>(`${base}/${id}`, "DELETE"),
   overview: (id: string) => apiFetch<Overview>(`${base}/${id}`),
   squad: (id: string) => apiFetch<SquadView>(`${base}/${id}/squad`),
