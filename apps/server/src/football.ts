@@ -147,6 +147,8 @@ function worldMeta(row: WorldRow, world: World) {
     phase: world.phase,
     rules: world.rules,
     paused: world.paused ? world.paused.fixture : null,
+    /** Past half-time: the member's match is still being watched. */
+    pausedSecond: !!world.paused?.second,
     club: club ? { id: club.id, name: club.name, short: club.short, crest: club.crest, tier: club.tier } : null,
     /** Out of work after a dismissal: the next club comes from the job offers. */
     dismissed: club === null && !!world.jobOffers?.dismissed,
@@ -446,13 +448,69 @@ export interface ResumeInput {
   changes: Football.HalfTimeChanges;
 }
 
-/** The member's half-time changes, then the rest of the match and the date. */
+/** Keeps the member's open match's log as it now stands. */
+function keepOpen(db: Db, id: string, world: World) {
+  const paused = world.paused!;
+  store(db, id, world, { season: world.season, date: world.date, fixtures: [], matches: { [paused.fixture]: paused.state as Football.MatchState }, ledger: [], news: [] }, false);
+}
+
+/** The member's half-time changes, then the second half, played but kept
+ *  open while the member watches it (finish writes it into the world). */
 export function resume(db: Db, owner: string, id: string, input: ResumeInput) {
   return db.transaction(() => {
     const world = load(db, owner, id);
-    if (!world.paused) throw new MatchError(409, "No match is waiting at half-time", "move.refused");
+    if (!world.paused || world.paused.second) throw new MatchError(409, "No match is waiting at half-time", "move.refused");
     expectDate(world, input);
-    const result = Football.resumeDate(world, input.changes);
+    Football.resumeMatch(world, input.changes);
+    keepOpen(db, id, world);
+    return { ok: true as const, paused: world.paused!.fixture };
+  })();
+}
+
+export interface ChangeInput extends ResumeInput {
+  /** The last log step the member saw before stopping the match. */
+  step: number;
+}
+
+/** A change during play: the match from that moment on is played again. */
+export function change(db: Db, owner: string, id: string, input: ChangeInput) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    if (!world.paused) throw new MatchError(409, "No match is being played", "move.refused");
+    expectDate(world, input);
+    try {
+      Football.changeMatch(world, input.step, input.changes);
+    } catch (err) {
+      throw new MatchError(409, (err as Error).message, "move.refused");
+    }
+    keepOpen(db, id, world);
+    return { ok: true as const, from: input.step + 1 };
+  })();
+}
+
+/** The member's match as it stood after a step, for the change panel. */
+export function matchNow(db: Db, owner: string, id: string, step: number) {
+  const world = load(db, owner, id);
+  if (!world.paused) throw new MatchError(409, "No match is being played", "move.refused");
+  try {
+    const state = Football.matchAt(world, step);
+    return {
+      phase: state.phase,
+      sides: state.sides.map((s) => ({ club: s.club, tactics: s.tactics, slots: s.slots, bench: s.bench, subsLeft: s.subsLeft, energy: s.energy, booked: s.booked, played: s.played }))
+    };
+  } catch (err) {
+    throw new MatchError(409, (err as Error).message, "move.refused");
+  }
+}
+
+/** The member has seen the match to the end (or skipped it): it counts now,
+ *  and the rest of the date is played. */
+export function finish(db: Db, owner: string, id: string, input: { season: number; date: number }) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    if (!world.paused?.second) throw new MatchError(409, "No match is waiting to finish", "move.refused");
+    expectDate(world, input);
+    const result = Football.finishMatch(world);
     store(db, id, world, result, true);
     return { ...dateView(world, result), paused: null };
   })();
@@ -542,7 +600,11 @@ export function match(db: Db, owner: string, id: string, fixtureId: number) {
   return {
     clubs: clubIndex(world),
     fixture: fixture ? { ...fixtureView(fixture), summary: fixture.summary } : null,
-    halftime: world.paused?.fixture === fixtureId,
+    halftime: world.paused?.fixture === fixtureId && !world.paused.second,
+    /** The member's match still being watched after half-time. */
+    open: world.paused?.fixture === fixtureId && !!world.paused.second,
+    /** Changes may be made after this log step (the last change, or kick-off). */
+    changeFrom: world.paused?.fixture === fixtureId ? Math.max(0, ((world.paused.base as Football.MatchState | undefined)?.log.length ?? 1) - 1) : null,
     starred: row ? row.starred === 1 : false,
     state: state && {
       phase: state.phase,

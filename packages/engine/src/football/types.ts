@@ -364,6 +364,12 @@ export interface PausedMatch {
   state: unknown;
   /** Players in either eleven on the date, for serving suspensions. */
   picked: number[];
+  /** The match as it stood at the member's last change (kick-off, half-time
+   *  or a change during play): a later change replays from here. */
+  base?: unknown;
+  /** Past half-time: the state runs to the final whistle, and the match is
+   *  written into the world when the member has seen it (finishMatch). */
+  second?: boolean;
 }
 
 export interface World {

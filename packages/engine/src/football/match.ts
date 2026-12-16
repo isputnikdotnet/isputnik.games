@@ -80,6 +80,9 @@ export interface MatchState {
   rng: number;
   /** Seconds since kick-off of the period in play. */
   clock: number;
+  /** Where the period in play ends, stoppage time included: drawn when it
+   *  starts, so a period played in pieces ends where one straight run would. */
+  end?: number;
   /** 1 first half, 2 second, 3 and 4 extra time. */
   period: number;
   phase: MatchPhase;
@@ -660,7 +663,7 @@ class Engine {
 
 /** Plays the current period to its end: the first half stops at half-time,
  *  the second at full time (or extra time in a level knockout tie). */
-export function playPeriod(state: MatchState, players: Record<number, Player>): MatchState {
+export function playPeriod(state: MatchState, players: Record<number, Player>, stopAfter?: number): MatchState {
   if (state.phase === "halftime") resume(state);
   if (state.phase === "fulltime-et") {
     state.phase = "extra";
@@ -670,14 +673,24 @@ export function playPeriod(state: MatchState, players: Record<number, Player>): 
     state.log.push([0, state.kickedOff, 2, 1, ACTION.period, 0, 0, 3, 0, 0]);
   }
   const engine = new Engine(state, players);
-  const length = state.period <= 2 ? HALF : EXTRA_HALF;
-  const stoppage = state.period <= 2 ? 60 + engine.rng.next() * (state.period === 1 ? 120 : 240) : 30 + engine.rng.next() * 90;
-  while (state.clock < length + stoppage) {
+  if (state.end === undefined) {
+    const length = state.period <= 2 ? HALF : EXTRA_HALF;
+    const stoppage = state.period <= 2 ? 60 + engine.rng.next() * (state.period === 1 ? 120 : 240) : 30 + engine.rng.next() * 90;
+    state.end = length + stoppage;
+  }
+  while (state.clock < state.end) {
+    // A change during play: stop once the log is past the step asked for
+    // (in normal time only); the next call carries on from here.
+    if (stopAfter !== undefined && state.period <= 2 && state.log.length > stopAfter) {
+      engine.save();
+      return state;
+    }
     engine.step();
     engine.autoSubs(0);
     engine.autoSubs(1);
   }
   engine.save();
+  state.end = undefined;
   endPeriod(state, engine);
   return state;
 }
@@ -773,6 +786,13 @@ function players(engine: Engine, id: number, key: keyof Attributes) {
 /** A manager's changes at half-time. Invalid substitutions are skipped. */
 export function applyHalfTime(state: MatchState, players: Record<number, Player>, side: SideIndex, changes: HalfTimeChanges): MatchState {
   if (state.phase !== "halftime" && state.phase !== "fulltime-et") throw new Error("Changes are made at half-time or before extra time");
+  return applyChanges(state, players, side, changes);
+}
+
+/** A manager's changes at any point of the match: tactics, and substitutions
+ *  while there are some left. Invalid substitutions are skipped. */
+export function applyChanges(state: MatchState, players: Record<number, Player>, side: SideIndex, changes: HalfTimeChanges): MatchState {
+  if (state.phase === "finished" || state.phase === "penalties") throw new Error("The match is over");
   const st = state.sides[side];
   if (changes.tactics) st.tactics = { ...st.tactics, ...changes.tactics };
   const engine = new Engine(state, players);

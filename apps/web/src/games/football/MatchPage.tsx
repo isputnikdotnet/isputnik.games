@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, FastForward, Pause, Play } from "lucide-react";
+import { ChevronLeft, FastForward, Pause, Play, SlidersHorizontal } from "lucide-react";
 import type { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Choice } from "../../shared/Choice";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
-import { footballApi, type MatchView } from "./api";
+import { footballApi, type MatchSideView, type MatchView } from "./api";
 import { KEY_MOMENTS, moments, stepMinutes, type Moment, type MomentKind } from "./commentary";
 import { LivePitch, type Hold, type Speed } from "./Pitch";
 import { buildReplay } from "./replay";
@@ -74,6 +74,9 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   const [playing, setPlaying] = useState(true);
   const [highlightsOnly, setHighlightsOnly] = useState(savedHighlights);
   const [all, setAll] = useState(false);
+  // The log step the member stopped the match at to change something.
+  const [changing, setChanging] = useState<number | null>(null);
+  const [finishing, setFinishing] = useState<string | null>(null);
 
   const list = useMemo(() => (data?.state ? moments(data.state.log, data.state.phase === "finished") : []), [data]);
   const minutes = useMemo(() => (data?.state ? stepMinutes(data.state.log) : []), [data]);
@@ -108,10 +111,23 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
     setStep(start);
     setPlaying(true);
   };
+  /** The member's match seen to the end (or skipped): it counts now. */
+  const finishMatch = async () => {
+    setFinishing(null);
+    try {
+      await footballApi.finish(worldId, at);
+      setVersion((v) => v + 1);
+      onPlayed();
+    } catch (err) {
+      setFinishing((err as Error).message);
+    }
+  };
   const stopWatching = () => {
     tellFrom.delete(fixture);
     setFrom(Infinity);
     setStep(Infinity);
+    setChanging(null);
+    if (data?.open) void finishMatch();
   };
 
   if (error) return <MessageBox tone="error" title={t("football.match.failed")}>{error}</MessageBox>;
@@ -123,9 +139,13 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   const telling = Number.isFinite(from);
   // After half-time the page waits for the second half's log before showing it.
   const ready = telling && !!replay && !!data.state && from < data.state.log.length;
-  const visible = list.filter((m) => m.index <= step && (all || KEY_MOMENTS.has(m.kind)));
-  const lastShown = list.filter((m) => m.index <= step).pop();
-  const score: [number, number] = telling ? (lastShown?.score ?? [0, 0]) : (data.state?.score ?? data.fixture?.score ?? [0, 0]);
+  // An open match not being watched shows only what the member has seen: up to the last change.
+  const seen = telling ? step : data.open ? (data.changeFrom ?? 0) : Infinity;
+  const visible = list.filter((m) => m.index <= seen && (all || KEY_MOMENTS.has(m.kind)));
+  const lastShown = list.filter((m) => m.index <= seen).pop();
+  const score: [number, number] = telling || data.open ? (lastShown?.score ?? [0, 0]) : (data.state?.score ?? data.fixture?.score ?? [0, 0]);
+  // The member's own match, still open: it can be changed from the last change on.
+  const changeable = (data.halftime || data.open) && step >= (data.changeFrom ?? 0);
   const minute = telling ? (minutes[Math.min(step, minutes.length - 1)] ?? 0) : 0;
   const back = footballHref(worldId);
   const mine = data.state ? (data.state.sides[0].club === clubId ? 0 : 1) : data.fixture?.home === clubId ? 0 : 1;
@@ -142,7 +162,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
           {data.fixture && <span className="fb-eyebrow">{competitionName(data.fixture)}</span>}
           <span className="fb-score" aria-live="polite">{score[0]}–{score[1]}</span>
           <span className="muted">
-            {telling ? t("football.match.minute", { minute }) : data.halftime ? t("football.match.halftime") : data.state?.phase === "finished" || data.fixture?.score ? t("football.match.fulltime") : t("football.match.notPlayed")}
+            {telling ? t("football.match.minute", { minute }) : data.halftime ? t("football.match.halftime") : data.open ? t("football.match.minute", { minute: minutes[Math.min(data.changeFrom ?? 0, minutes.length - 1)] ?? 0 }) : data.state?.phase === "finished" || data.fixture?.score ? t("football.match.fulltime") : t("football.match.notPlayed")}
           </span>
           {data.fixture?.shootout && <span className="muted">{t("football.match.shootout", { score: `${data.fixture.shootout[0]}–${data.fixture.shootout[1]}` })}</span>}
         </div>
@@ -180,6 +200,14 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
                 <Button key={value} variant="chip" selected={speed === value} onClick={() => setSpeed(value)}>×{value}</Button>
               ))}
             </div>
+            {changeable && changing === null && (
+              <Button variant="secondary" onClick={() => {
+                setPlaying(false);
+                setChanging(step);
+              }}>
+                <SlidersHorizontal size={14} aria-hidden="true" /> {t("football.change.open")}
+              </Button>
+            )}
             <Button variant="chip" selected={highlightsOnly} onClick={() => setHighlightsOnly(!highlightsOnly)} title={t("football.match.highlightsHint")}>
               {t("football.match.highlights")}
             </Button>
@@ -197,7 +225,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
               <h2>{t("football.match.commentary")}</h2>
               <div className="fb-card-tools">
                 <Button variant="chip" selected={all} onClick={() => setAll(!all)}>{t("football.match.everything")}</Button>
-                {!telling && data.state.log.length > 0 && (
+                {!telling && !data.open && data.state.log.length > 0 && (
                   <Button variant="secondary" onClick={() => watch(0)}>
                     <Play size={14} aria-hidden="true" /> {t("football.match.watch")}
                   </Button>
@@ -211,14 +239,56 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
             </ol>
           </article>
           <aside className="fb-match-side">
-            {data.halftime && !telling ? (
-              <HalfTime data={data} mine={mine as 0 | 1} worldId={worldId} at={at} onDone={() => {
-                const secondHalf = data.state!.log.length;
-                tellFrom.set(fixture, secondHalf);
-                watch(secondHalf);
-                setVersion((v) => v + 1);
-                onPlayed();
-              }} />
+            {changing !== null && telling ? (
+              <LiveChange
+                worldId={worldId}
+                at={at}
+                step={changing}
+                mine={mine as 0 | 1}
+                people={data.people}
+                onCancel={() => {
+                  setChanging(null);
+                  setPlaying(true);
+                }}
+                onDone={(next) => {
+                  setChanging(null);
+                  tellFrom.set(fixture, next);
+                  watch(next);
+                  setVersion((v) => v + 1);
+                }}
+              />
+            ) : data.open && !telling ? (
+              <article className="fb-card">
+                <h2>{t("football.change.stillOn")}</h2>
+                <p className="muted">{t("football.change.stillOnLead")}</p>
+                {finishing && <MessageBox tone="error" title={t("football.change.finishFailed")}>{finishing}</MessageBox>}
+                <div className="fb-actions">
+                  <Button variant="secondary" onClick={() => void finishMatch()}>
+                    <FastForward size={14} aria-hidden="true" /> {t("football.change.toFullTime")}
+                  </Button>
+                  <Button variant="primary" onClick={() => watch((data.changeFrom ?? 0) + 1)}>
+                    <Play size={14} aria-hidden="true" /> {t("football.change.watchOn")}
+                  </Button>
+                </div>
+              </article>
+            ) : data.halftime && !telling ? (
+              <ChangePanel
+                side={data.state.sides[mine]}
+                people={data.people}
+                title={t("football.halftime.title")}
+                lead={t("football.halftime.lead")}
+                action={t("football.halftime.continue")}
+                busyLabel={t("football.halftime.playing")}
+                failedTitle={t("football.halftime.failed")}
+                onApply={async (changes) => {
+                  await footballApi.resume(worldId, at, changes);
+                  const secondHalf = data.state!.log.length;
+                  tellFrom.set(fixture, secondHalf);
+                  watch(secondHalf);
+                  setVersion((v) => v + 1);
+                  onPlayed();
+                }}
+              />
             ) : (
               !telling && data.summary && <Report data={data} />
             )}
@@ -249,15 +319,20 @@ function MomentLine({ moment, data, mine }: { moment: Moment; data: MatchView; m
   );
 }
 
-function HalfTime({ data, mine, worldId, at, onDone }: {
-  data: MatchView;
-  mine: 0 | 1;
-  worldId: string;
-  at: { season: number; date: number };
-  onDone: () => void;
+/** The member's changes: tactics and substitutions, from the side as it
+ *  stands at half-time or at the moment the match was stopped. */
+function ChangePanel({ side, people, title, lead, action, busyLabel, failedTitle, onApply, onCancel }: {
+  side: MatchSideView;
+  people: MatchView["people"];
+  title: string;
+  lead: string;
+  action: string;
+  busyLabel: string;
+  failedTitle: string;
+  onApply: (changes: Football.HalfTimeChanges) => Promise<void>;
+  onCancel?: () => void;
 }) {
   const { t } = useTranslation();
-  const side = data.state!.sides[mine];
   const [mentality, setMentality] = useState(side.tactics.mentality);
   const [tempo, setTempo] = useState(side.tactics.tempo as Scale);
   const [pressing, setPressing] = useState(side.tactics.pressing as Scale);
@@ -266,7 +341,7 @@ function HalfTime({ data, mine, worldId, at, onDone }: {
   const [on, setOn] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const person = (id: number) => data.people[id];
+  const person = (id: number) => people[id];
   const label = (id: number) => (person(id) ? `${t(`football.positions.${person(id).position as Football.Position}`)} · ${person(id).last}` : String(id));
   const onPitch = side.slots.filter((id) => id && !subs.some(([o]) => o === id));
   const onBench = side.bench.filter((id) => !subs.some(([, n]) => n === id));
@@ -275,8 +350,7 @@ function HalfTime({ data, mine, worldId, at, onDone }: {
     setBusy(true);
     setError(null);
     try {
-      await footballApi.resume(worldId, at, { tactics: { mentality, tempo, pressing }, subs });
-      onDone();
+      await onApply({ tactics: { mentality, tempo, pressing }, subs });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -285,8 +359,8 @@ function HalfTime({ data, mine, worldId, at, onDone }: {
 
   return (
     <article className="fb-card fb-halftime">
-      <h2>{t("football.halftime.title")}</h2>
-      <p className="muted">{t("football.halftime.lead")}</p>
+      <h2>{title}</h2>
+      <p className="muted">{lead}</p>
       <Choice<Football.Tactics["mentality"]>
         label={t("football.tactics.mentality")}
         value={mentality}
@@ -333,11 +407,47 @@ function HalfTime({ data, mine, worldId, at, onDone }: {
           ))}
         </ul>
       )}
-      {error && <MessageBox tone="error" title={t("football.halftime.failed")}>{error}</MessageBox>}
-      <Button variant="primary" onClick={go} disabled={busy}>
-        <Play size={16} aria-hidden="true" /> {busy ? t("football.halftime.playing") : t("football.halftime.continue")}
-      </Button>
+      {error && <MessageBox tone="error" title={failedTitle}>{error}</MessageBox>}
+      <div className="fb-actions">
+        {onCancel && <Button variant="secondary" onClick={onCancel} disabled={busy}>{t("football.change.cancel")}</Button>}
+        <Button variant="primary" onClick={go} disabled={busy}>
+          <Play size={16} aria-hidden="true" /> {busy ? busyLabel : action}
+        </Button>
+      </div>
     </article>
+  );
+}
+
+/** A change during play: the side as it stood at that step, then the match
+ *  from there played again with the change. */
+function LiveChange({ worldId, at, step, mine, people, onDone, onCancel }: {
+  worldId: string;
+  at: { season: number; date: number };
+  step: number;
+  mine: 0 | 1;
+  people: MatchView["people"];
+  onDone: (from: number) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const { data, error } = useLoad(() => footballApi.matchNow(worldId, step), [worldId, step]);
+  if (error) return <MessageBox tone="error" title={t("football.change.failed")}>{error}</MessageBox>;
+  if (!data) return <p className="muted">{t("app.loading")}</p>;
+  return (
+    <ChangePanel
+      side={data.sides[mine]}
+      people={people}
+      title={t("football.change.title")}
+      lead={t("football.change.lead")}
+      action={t("football.change.apply")}
+      busyLabel={t("football.halftime.playing")}
+      failedTitle={t("football.change.failed")}
+      onApply={async (changes) => {
+        const result = await footballApi.change(worldId, at, step, changes);
+        onDone(result.from);
+      }}
+      onCancel={onCancel}
+    />
   );
 }
 

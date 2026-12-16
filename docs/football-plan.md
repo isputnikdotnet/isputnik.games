@@ -274,9 +274,19 @@ A match is simulated **in two segments**:
 
 The first half's log is already written and never redone, so the log stays the
 single authority. A club that makes no changes gets the same result as one
-straight run. Changes at any minute ("pause and change") use the same
-mechanism with more segments, later. Without them, playback could only ever be
-read-only.
+straight run. Without them, playback could only ever be read-only.
+
+**Changes at any minute** (built in phase 5). While you watch your own match in
+normal time, **Change** stops it at the minute on the pitch. The match is kept
+as it stood at your last change (kick-off, half-time or an earlier change), is
+played again from there up to that minute, which comes out the same because a
+period's stoppage time is drawn once and kept in the state, and then your change
+is made and it plays on. So nothing you have seen changes, and a stop with
+nothing changed gives the very match you would have had. After half-time the
+second half is played but kept open: it counts, and the rest of the date is
+played, only once you have seen it to the end or chosen **To full time**. Leave
+the page and the club page offers **Back to your match**; the match page then
+shows it only up to your last change. Not in extra time.
 
 Matches you don't watch (every other match, and your own with **Skip**) take
 both halves at once, with each manager's half-time decision made by rule.

@@ -102,6 +102,19 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     football.resume(db, owner(request), params(request).id, resumeSchema.parse(request.body ?? {}))
   );
 
+  app.post(`${base}/worlds/:id/change`, { preHandler: requireMember }, async (request) =>
+    football.change(db, owner(request), params(request).id, resumeSchema.extend({ step: z.number().int().min(0) }).parse(request.body ?? {}))
+  );
+
+  app.get(`${base}/worlds/:id/match-now`, { preHandler: requireMember }, async (request) => {
+    const { step } = z.object({ step: z.coerce.number().int().min(0) }).parse(request.query);
+    return football.matchNow(db, owner(request), params(request).id, step);
+  });
+
+  app.post(`${base}/worlds/:id/finish`, { preHandler: requireMember }, async (request) =>
+    football.finish(db, owner(request), params(request).id, z.object(dateSchema).parse(request.body ?? {}))
+  );
+
   app.post(`${base}/worlds/:id/play-to`, { preHandler: requireMember }, async (request) =>
     football.playTo(db, owner(request), params(request).id, playToSchema.parse(request.body ?? {}))
   );

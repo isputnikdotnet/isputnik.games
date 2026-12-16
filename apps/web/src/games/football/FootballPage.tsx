@@ -346,7 +346,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         <div className="fb-play-bar" hidden={paused !== null && section === "match"}>
           {paused ? (
             <Button variant="primary" onClick={() => navigate(footballHref(id, "match", paused))}>
-              <Play size={16} aria-hidden="true" /> {t("football.play.toHalfTime")}
+              <Play size={16} aria-hidden="true" /> {world.pausedSecond ? t("football.play.toMatch") : t("football.play.toHalfTime")}
             </Button>
           ) : (
             <>

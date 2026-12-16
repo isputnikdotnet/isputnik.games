@@ -17,7 +17,7 @@ import { ensureObjectives, judgeSeason, offerJobs } from "./board.js";
 import { groundCapacity, meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
 import { fillSquadFloor, forcedSales, renewContracts, runWindow } from "./market.js";
-import { ACTION, aiHalfTime, applyHalfTime, playMatch, playPeriod, startMatch, summarize, type HalfTimeChanges, type MatchInput, type MatchSide, type MatchState, type SideIndex } from "./match.js";
+import { ACTION, aiHalfTime, applyChanges, applyHalfTime, playMatch, playPeriod, startMatch, summarize, type HalfTimeChanges, type MatchInput, type MatchSide, type MatchState, type SideIndex } from "./match.js";
 import { rngFor } from "./rng.js";
 import { FOOTBALL_RULES, type Club, type Fixture, type LedgerEntry, type News, type Player, type SeasonRecord, type TableRow, type World } from "./types.js";
 
@@ -183,8 +183,9 @@ export function playDate(world: World, options: PlayOptions = {}): DateResult {
     for (const id of [...input.home.eleven, ...input.away.eleven]) picked.add(id);
     if (fixture.id === options.pause) {
       const state = startMatch(input);
+      const base = copy(state);
       playPeriod(state, input.players);
-      world.paused = { fixture: fixture.id, state, picked: [] };
+      world.paused = { fixture: fixture.id, state, base, picked: [] };
       result.matches[fixture.id] = state;
       continue;
     }
@@ -202,26 +203,90 @@ export function playDate(world: World, options: PlayOptions = {}): DateResult {
   return result;
 }
 
-/** The member's changes at half-time, then the second half (and extra time),
- *  then the rest of the date. The other side's manager decides by rule. */
-export function resumeDate(world: World, changes: HalfTimeChanges = {}): DateResult {
+/** A match state is plain JSON. */
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+/** The member's open match: its fixture, the players it reads and the side that is theirs. */
+function openMatch(world: World) {
   const paused = world.paused;
-  if (!paused) throw new Error("No match is waiting at half-time");
+  if (!paused) throw new Error("No match is waiting");
   const fixture = world.fixtures.find((f) => f.id === paused.fixture)!;
   const state = paused.state as MatchState;
   const players: Record<number, Player> = {};
   for (const side of state.sides) for (const id of [...side.slots, ...side.bench, ...side.played]) if (id && world.players[id]) players[id] = world.players[id];
   const mine: SideIndex = fixture.home === world.userClub ? 0 : 1;
+  return { paused, fixture, state, players, mine };
+}
+
+/** Plays an open match on from a state to its next stop: half-time in the
+ *  first half, otherwise the final whistle (extra time and penalties too). */
+function playToStop(state: MatchState, players: Record<number, Player>): void {
+  const first = state.period === 1 && state.phase === "first";
+  playPeriod(state, players);
+  if (first) return;
+  if (state.phase === "fulltime-et") playPeriod(state, players);
+}
+
+/** The member's changes at half-time; the other side's manager decides by
+ *  rule. The second half (and extra time) is played, but the match stays
+ *  open until the member has seen it (finishMatch). */
+export function resumeMatch(world: World, changes: HalfTimeChanges = {}): MatchState {
+  const { paused, state, players, mine } = openMatch(world);
+  if (paused.second || state.phase !== "halftime") throw new Error("The match isn't at half-time");
   applyHalfTime(state, players, mine, changes);
   applyHalfTime(state, players, (1 - mine) as SideIndex, aiHalfTime(state, players, (1 - mine) as SideIndex));
-  playPeriod(state, players);
-  if (state.phase === "fulltime-et") playPeriod(state, players);
+  paused.base = copy(state);
+  playToStop(state, players);
+  paused.second = true;
+  return state;
+}
+
+/** The member changes something during play, after log step `step` (a step
+ *  they have seen): the match is played again from the last change up to
+ *  there, which comes out the same, the change is made, and it plays on to
+ *  its next stop. Not in extra time. */
+export function changeMatch(world: World, step: number, changes: HalfTimeChanges): MatchState {
+  const { paused, players, mine } = openMatch(world);
+  const base = copy(paused.base) as MatchState | undefined;
+  if (!base) throw new Error("This match can't be changed now");
+  if (step < base.log.length - 1) throw new Error("That moment is before your last change");
+  // Up to the moment: a match at half-time first starts its second half.
+  playPeriod(base, players, step);
+  if (base.phase === "finished" || base.period > 2 || base.log.length <= step) throw new Error("That moment is past");
+  applyChanges(base, players, mine, changes);
+  paused.base = copy(base);
+  playToStop(base, players);
+  paused.state = base;
+  return base;
+}
+
+/** The member's open match as it stood after log step `step`, for the
+ *  change panel: who is on, their energy, the tactics, the changes left. */
+export function matchAt(world: World, step: number): MatchState {
+  const { paused, players } = openMatch(world);
+  const state = copy(paused.base) as MatchState | undefined;
+  if (!state) throw new Error("This match can't be changed now");
+  if (step >= state.log.length - 1) playPeriod(state, players, step);
+  return state;
+}
+
+/** Writes the member's match into the world once it is over, and plays the
+ *  rest of the date. */
+export function finishMatch(world: World): DateResult {
+  const { paused, fixture, state } = openMatch(world);
+  if (!paused.second || state.phase !== "finished") throw new Error("The match isn't over");
   const result: DateResult = { season: world.season, date: world.date, fixtures: [fixture], matches: { [fixture.id]: state }, ledger: [], news: [] };
   applyMatch(world, fixture, state, result.ledger);
   world.paused = null;
   const today = world.fixtures.filter((f) => f.date === world.date);
   closeDate(world, today, new Set(paused.picked), result);
   return result;
+}
+
+/** Half-time changes, the second half, and the rest of the date in one go. */
+export function resumeDate(world: World, changes: HalfTimeChanges = {}): DateResult {
+  resumeMatch(world, changes);
+  return finishMatch(world);
 }
 
 function clubsPlaying(fixtures: Fixture[]): Set<number> {

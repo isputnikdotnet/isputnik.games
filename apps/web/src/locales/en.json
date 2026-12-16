@@ -1335,6 +1335,19 @@
       "signed": "{{player}} signs from the academy.",
       "released": "{{player}} leaves the academy."
     },
+    "change": {
+      "open": "Change",
+      "title": "Change now",
+      "lead": "The match stops here. Change the approach or bring someone on; the rest of the match is played from this moment.",
+      "apply": "Play on",
+      "cancel": "Back to the match",
+      "failed": "Unable to make the change",
+      "stillOn": "Your match is still on",
+      "stillOnLead": "It counts once you've seen it to the end. Watch on from your last change, or go straight to the full-time result.",
+      "watchOn": "Watch on",
+      "toFullTime": "To full time",
+      "finishFailed": "Unable to finish the match"
+    },
     "dates": {
       "league": "Matchday {{date}} of {{total}}",
       "cup": "{{cup}} · {{round}}",
@@ -1398,6 +1411,7 @@
       "result": "Result only",
       "toSeasonEnd": "To season end",
       "toHalfTime": "Back to half-time",
+      "toMatch": "Back to your match",
       "playing": "Playing…",
       "failed": "Unable to play the date",
       "won": "Won {{score}}",

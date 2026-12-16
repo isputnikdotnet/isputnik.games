@@ -21,6 +21,8 @@ export interface WorldMeta {
   phase: Football.World["phase"];
   rules: number;
   paused: number | null;
+  /** Past half-time: the member's match is still being watched. */
+  pausedSecond: boolean;
   club: ClubRef | null;
   dismissed: boolean;
   jobOffers: number;
@@ -317,6 +319,10 @@ export interface MatchView {
   clubs: ClubRef[];
   fixture: (FixtureView & { summary?: Football.MatchSummary }) | null;
   halftime: boolean;
+  /** The member's match after half-time, still being watched: not yet counted. */
+  open: boolean;
+  /** Changes may be made after this log step; null for a match that isn't open. */
+  changeFrom: number | null;
   starred: boolean;
   state: {
     phase: Football.MatchPhase;
@@ -386,7 +392,11 @@ export const footballApi = {
   setJobOffers: (id: string, on: boolean) => send<{ ok: true }>(`${base}/${id}/board/settings`, "PUT", { jobOffers: on }),
   play: (id: string, at: { season: number; date: number }, watch: boolean) => send<DateView>(`${base}/${id}/play`, "POST", { ...at, watch }),
   resume: (id: string, at: { season: number; date: number }, changes: Football.HalfTimeChanges) =>
-    send<DateView>(`${base}/${id}/resume`, "POST", { ...at, changes }),
+    send<{ ok: true; paused: number }>(`${base}/${id}/resume`, "POST", { ...at, changes }),
+  change: (id: string, at: { season: number; date: number }, step: number, changes: Football.HalfTimeChanges) =>
+    send<{ ok: true; from: number }>(`${base}/${id}/change`, "POST", { ...at, step, changes }),
+  matchNow: (id: string, step: number) => apiFetch<{ phase: Football.MatchPhase; sides: [MatchSideView, MatchSideView] }>(`${base}/${id}/match-now?step=${step}`),
+  finish: (id: string, at: { season: number; date: number }) => send<DateView>(`${base}/${id}/finish`, "POST", at),
   playTo: (id: string, at: { season: number; date: number }, until: "season" | number) =>
     send<{ played: number; stop: string | null; overview: Overview }>(`${base}/${id}/play-to`, "POST", { ...at, until }),
   transfers: (id: string, query: TransferQuery) => {

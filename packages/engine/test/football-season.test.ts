@@ -332,6 +332,45 @@ describe("Football: the member's club", () => {
     const other = stored.fixtures.find((f) => f.score && f.home !== clubId && f.away !== clubId)!;
     expect(other.summary!.ratings).toEqual({});
   });
+
+  it("lets the member change things at any minute: nothing changed plays the same, a change keeps what came before", () => {
+    const start = () => {
+      const world = Football.createWorld(23);
+      const clubId = Football.clubOffers(world)[0];
+      Football.takeClub(world, clubId);
+      const fixture = Football.nextFixtureOf(world, clubId)!;
+      Football.playDate(world, { pause: fixture.id });
+      return { world, fixture, mine: fixture.home === clubId ? 0 : 1 };
+    };
+    const logOf = (world: Football.World) => (world.paused!.state as Football.MatchState).log;
+    // Straight through.
+    const plain = start();
+    Football.resumeMatch(plain.world, {});
+    const straight = JSON.stringify(logOf(plain.world));
+    // Stopping twice with nothing changed: the same match.
+    const still = start();
+    Football.changeMatch(still.world, 40, {});
+    Football.resumeMatch(still.world, {});
+    const secondHalf = logOf(still.world).findIndex((step, index) => index > 40 && step[4] === Football.ACTION.period);
+    Football.changeMatch(still.world, secondHalf + 30, {});
+    expect(JSON.stringify(logOf(still.world))).toBe(straight);
+    // A change in the first half: the same up to it, then a different match.
+    const changed = start();
+    const before = logOf(changed.world).slice(0, 41);
+    Football.changeMatch(changed.world, 40, { tactics: { mentality: 2, pressing: 2 } });
+    const after = logOf(changed.world);
+    expect(JSON.stringify(after.slice(0, 41))).toBe(JSON.stringify(before));
+    expect(JSON.stringify(after)).not.toBe(JSON.stringify(logOf(plain.world).slice(0, after.length)));
+    expect((changed.world.paused!.state as Football.MatchState).sides[changed.mine].tactics.mentality).toBe(2);
+    // Not before the last change, not after the half is over, and not finished before it is.
+    expect(() => Football.changeMatch(changed.world, 10, {})).toThrow();
+    expect(() => Football.finishMatch(changed.world)).toThrow();
+    Football.resumeMatch(changed.world, {});
+    expect(() => Football.changeMatch(changed.world, 999_999, {})).toThrow();
+    const result = Football.finishMatch(changed.world);
+    expect(changed.world.paused).toBeNull();
+    expect(result.fixtures[0].score).not.toBeNull();
+  });
 });
 
 // Thirty seasons take a few minutes: run with FOOTBALL_LONG=1 (npm run test:football-long).

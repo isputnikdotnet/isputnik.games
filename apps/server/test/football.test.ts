@@ -92,14 +92,26 @@ describe("football worlds", () => {
     expect(half.halftime).toBe(true);
     expect(half.state.phase).toBe("halftime");
     expect(Object.keys(half.people).length).toBeGreaterThanOrEqual(22);
+    // A change during the first half: the match from then on is played again.
+    const now = (await call("GET", `/worlds/${id}/match-now?step=20`)).json() as { phase: string; sides: { subsLeft: number }[] };
+    expect(now.phase).toBe("first");
+    expect(now.sides[0].subsLeft).toBe(5);
+    const changed = await call("POST", `/worlds/${id}/change`, mum, { season: 1, date: 0, step: 20, changes: { tactics: { pressing: 2 } } });
+    expect(changed.json()).toMatchObject({ ok: true, from: 21 });
+    expect((await call("POST", `/worlds/${id}/change`, mum, { season: 1, date: 0, step: 5, changes: {} })).statusCode).toBe(409);
     const resumed = await call("POST", `/worlds/${id}/resume`, mum, { season: 1, date: 0, changes: { tactics: { mentality: 2 } } });
     expect(resumed.statusCode).toBe(200);
-    expect(resumed.json()).toMatchObject({ paused: null, next: { date: 1 } });
-    const full = (await call("GET", `/worlds/${id}/matches/${body.paused}`)).json() as { halftime: boolean; state: { phase: string }; fixture: { score: number[] } };
-    expect(full.halftime).toBe(false);
-    expect(full.state.phase).toBe("finished");
-    expect(full.fixture.score).toHaveLength(2);
+    expect(resumed.json()).toMatchObject({ paused: body.paused });
+    // Played, but open while the member watches: nothing is written yet.
+    const watching = (await call("GET", `/worlds/${id}/matches/${body.paused}`)).json() as { halftime: boolean; open: boolean; state: { phase: string }; fixture: { score: unknown } };
+    expect(watching).toMatchObject({ halftime: false, open: true, state: { phase: "finished" }, fixture: { score: null } });
     expect((await call("POST", `/worlds/${id}/resume`, mum, { season: 1, date: 0 })).statusCode).toBe(409);
+    const finished = await call("POST", `/worlds/${id}/finish`, mum, { season: 1, date: 0 });
+    expect(finished.json()).toMatchObject({ paused: null, next: { date: 1 } });
+    const full = (await call("GET", `/worlds/${id}/matches/${body.paused}`)).json() as { halftime: boolean; open: boolean; state: { phase: string }; fixture: { score: number[] } };
+    expect(full).toMatchObject({ halftime: false, open: false, state: { phase: "finished" } });
+    expect(full.fixture.score).toHaveLength(2);
+    expect((await call("POST", `/worlds/${id}/finish`, mum, { season: 1, date: 0 })).statusCode).toBe(409);
   });
 
   it("saves the member's tactics and line-up, refusing players from elsewhere", async () => {
