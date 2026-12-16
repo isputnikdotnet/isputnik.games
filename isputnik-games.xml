@@ -39,7 +39,12 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
   <Date>1797422400</Date>
   <Changes>
-### 2026.12.16 — 0.29.0 Take back a move in online chess
+### 2026.12.16 — 0.30.0 Game history: every finished game, move by move
+- **Game history, for every board game.** A new History page, linked from the lobby, lists your finished games of Dots, Star Battle, Chess, Dominoes and Checkers, newest first, with a filter by game. Each row says who you played, when, whether you won, how it ended and how many moves it took; a chess game also says what it did to your rating. It replaces the chess-only My games list.
+- **Step through any online game.** A finished online match of Dots, Star Battle, Dominoes or Checkers now opens to be played back move by move: the board, the log, and Start, Back, Play, Forward and End, the way chess games already could. The game being over, the other side's fleet or hand is shown.
+- **Only the two players see a game.** History and its playbacks show your own games only; a guest sees just the match they were invited to. Games of Dots, Star Battle, Dominoes and Checkers against the computer are listed with their result, marked "moves not kept": their moves were never saved.
+
+### 2026.12.15 — 0.29.0 Take back a move in online chess
 - **Take back a move in a game with someone else.** In an online chess match, "Ask to take back" undoes your last move — and their reply, if they have already answered — once the other player allows it. They see the request with Allow and Decline; playing a move declines it too, and you can withdraw it. One request at a time, and two moves before asking again.
 - **Fair to both sides.** A takeback happens only when both players agree, so the game still counts for ratings and the family board. The game's log says who took back a move, the time those moves took is given back on the clock, and a standing draw offer is cleared.
 
@@ -53,14 +58,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
 ### 2026.12.10 — 0.28.1 The Christmas theme
 - **The games wear the Christmas theme.** Someone who picks Christmas in isputnik.home now sees the games in its fir green and gold too; before, the games showed their default colours for that theme.
-
-### 2026.11.12 — 0.28.0 A chess computer that learns your level, a coach, draw offers and saved games
-- **A computer that plays at your level.** Besides Easy, Normal and Hard, the chess computer can be set anywhere from 0 to 100 (Custom, with the rating it plays like), or left to adapt: Adaptive plays at your own chess rating, so each game is about even. It starts from your puzzle rating until you have a few rated games, follows you as you play — win and the next game is harder, lose and it eases off — and "Play again" checks where you stand. A game at a strength counts for your rating against that strength.
-- **A coach on game review.** When you look back over a finished game, the computer weighs every move against the best one it can find and marks the slips: ?! an inaccuracy, ? a mistake, ?? a blunder. Each side gets a count, the move on screen gets a word ("You played Be2; b5 was a little stronger"), and "Show the better move" puts the board back a move with that move marked.
-- **Offer a draw online.** In an online chess game either player can offer a draw; the other accepts, declines, or plays on, which declines it. An offer stands until it is answered or taken back, and the same player can offer again after a couple of moves.
-- **Save a game and come back to it.** "Save and leave" puts a game against the computer or at one screen aside, and the chess page lists the saved ones to continue or delete — several at once, kept on the device. A game on the clock does not lose time while it is saved.
-- **Your games are easier to find.** "My chess games" is on the games page, and the window at the end of a game has a Review button.
-- **Fix:** hovering the chosen option in a row of choices made its label disappear in the light themes.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>

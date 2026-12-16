@@ -3,6 +3,12 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.30.0 — Game history: every finished game, move by move
+
+- **Game history, for every board game.** A new History page, linked from the lobby, lists your finished games of Dots, Star Battle, Chess, Dominoes and Checkers, newest first, with a filter by game. Each row says who you played, when, whether you won, how it ended and how many moves it took; a chess game also says what it did to your rating. It replaces the chess-only My games list.
+- **Step through any online game.** A finished online match of Dots, Star Battle, Dominoes or Checkers now opens to be played back move by move: the board, the log, and Start, Back, Play, Forward and End, the way chess games already could. The game being over, the other side's fleet or hand is shown.
+- **Only the two players see a game.** History and its playbacks show your own games only; a guest sees just the match they were invited to. Games of Dots, Star Battle, Dominoes and Checkers against the computer are listed with their result, marked "moves not kept": their moves were never saved.
+
 ## 0.29.0 — Take back a move in online chess
 
 - **Take back a move in a game with someone else.** In an online chess match, "Ask to take back" undoes your last move — and their reply, if they have already answered — once the other player allows it. They see the request with Allow and Decline; playing a move declines it too, and you can withdraw it. One request at a time, and two moves before asking again.
