@@ -127,8 +127,10 @@ export interface TransfersView {
   transferBan: boolean;
   season: number;
   /** `fee` is the list price; null for a player whose price is talked over. */
-  market: (MarketRow & { club: number | null; fee: number | null; askWage: number; refusal: Football.TransferRefusal | null })[];
-  mine: (MarketRow & { listed: number | null; releaseCost: number; until: number; canRenew: boolean; morale: number; loanFrom: number | null })[];
+  market: (MarketRow & { club: number | null; fee: number | null; askWage: number; refusal: Football.TransferRefusal | null; loanRefusal: Football.TransferRefusal | null })[];
+  mine: (MarketRow & { listed: number | null; releaseCost: number; until: number; canRenew: boolean; morale: number; loanFrom: number | null; forLoan: boolean })[];
+  loans: { in: number; out: number; maxIn: number; maxOut: number };
+  loanedOut: (MarketRow & { club: number | null; until: number; canRenew: boolean })[];
   bids: { player: number; club: number; fee: number; final: boolean; approach: boolean; loan: boolean; playerName: string }[];
 }
 
@@ -286,6 +288,8 @@ export const footballApi = {
   setListed: (id: string, player: number, price: number | null) => send<{ ok: true }>(`${base}/${id}/transfers/listed`, "PUT", { player, price }),
   answerBid: (id: string, player: number, club: number, accept: boolean, counter?: number) =>
     send<{ ok: true; outcome: "sold" | "declined" | "final" | "withdrawn"; fee: number }>(`${base}/${id}/transfers/bids`, "POST", { player, club, accept, ...(counter !== undefined ? { counter } : {}) }),
+  borrow: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/loans/borrow`, "POST", { player }),
+  offerForLoan: (id: string, player: number, on: boolean) => send<{ ok: true }>(`${base}/${id}/loans/offered`, "PUT", { player, on }),
   release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),
   match: (id: string, fixture: number) => apiFetch<MatchView>(`${base}/${id}/matches/${fixture}`)
 };

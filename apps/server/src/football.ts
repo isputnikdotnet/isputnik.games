@@ -660,7 +660,22 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
     squadFloor: Football.SQUAD_FLOOR,
     transferBan: club.transferBan,
     season: world.season,
-    market: listings.map(({ l, terms, refusal }) => ({ ...rowOf(world, l.player), club: l.club?.id ?? null, fee: l.fee, askWage: terms.wage, refusal })),
+    market: listings.map(({ l, terms, refusal }) => ({
+      ...rowOf(world, l.player),
+      club: l.club?.id ?? null,
+      fee: l.fee,
+      askWage: terms.wage,
+      refusal,
+      // Spare players can be borrowed instead; null when he can be.
+      loanRefusal: l.club ? Football.loanRefusal(world, l.player, club) : "notLoanable"
+    })),
+    loans: {
+      in: squad.filter((p) => p.loan).length,
+      out: Football.loanedOut(world, club.id).length,
+      maxIn: Football.LOANS_IN,
+      maxOut: Football.LOANS_OUT
+    },
+    loanedOut: Football.loanedOut(world, club.id).map((p) => ({ ...rowOf(world, p), club: p.club, until: p.contract.until, canRenew: Football.canRenew(world, p) })),
     mine: squad
       .map((p) => ({
         ...rowOf(world, p),
@@ -669,7 +684,8 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
         until: p.contract.until,
         canRenew: !p.loan && Football.canRenew(world, p),
         morale: Math.round(p.morale),
-        loanFrom: p.loan?.from ?? null
+        loanFrom: p.loan?.from ?? null,
+        forLoan: (club.forLoan ?? []).includes(p.id)
       }))
       .sort((a, b) => b.level - a.level),
     bids: (world.bids ?? []).map((bid) => ({
@@ -714,6 +730,16 @@ export function offerFee(db: Db, owner: string, id: string, playerId: number, fe
 
 export function offerTerms(db: Db, owner: string, id: string, playerId: number, wage: number, years: number) {
   return transact(db, owner, id, (world, ledger, news) => Football.offerTerms(world, playerId, wage, years, ledger, news));
+}
+
+export function borrowPlayer(db: Db, owner: string, id: string, playerId: number) {
+  transact(db, owner, id, (world, _ledger, news) => Football.borrow(world, playerId, news));
+  return { ok: true as const };
+}
+
+export function offerForLoan(db: Db, owner: string, id: string, playerId: number, on: boolean) {
+  transact(db, owner, id, (world) => Football.setForLoan(world, playerId, on));
+  return { ok: true as const };
 }
 
 export function renewContract(db: Db, owner: string, id: string, playerId: number, wage: number, years: number) {

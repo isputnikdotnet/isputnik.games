@@ -11,20 +11,10 @@ import { SQUAD_FLOOR, SQUAD_MAX, askingWage, groupOf, marketValue, sign, starter
 import { playerLevel } from "./ratings.js";
 import { rngFor } from "./rng.js";
 import type { Bid, Club, LedgerEntry, News, Player, World } from "./types.js";
+import { TransferRefused, type TransferRefusal } from "./refusal.js";
+import { acceptLoan, loanOffers } from "./loans.js";
 
-/** Why a move can't happen, for the page to say so. */
-export type TransferRefusal =
-  | "windowClosed" | "ban" | "budget" | "wages" | "squadFull" | "squadFloor"
-  | "tooBig" | "tooFarDown" | "notListed" | "notYours" | "halfTime"
-  | "notForSale" | "unhappy" | "ambition" | "playingTime" | "talksOff" | "noFee" | "notYet"
-  | "onLoan" | "loanLimit" | "notLoanable";
-
-export class TransferRefused extends Error {
-  constructor(public code: TransferRefusal) {
-    super(code);
-    this.name = "TransferRefused";
-  }
-}
+export { TransferRefused, type TransferRefusal } from "./refusal.js";
 
 /** A club keeps its best this many; the rest of a big enough squad is for sale. */
 const CORE = 14;
@@ -123,6 +113,7 @@ export function buy(world: World, playerId: number, out: LedgerEntry[], news: Ne
 export function setListed(world: World, playerId: number, price: number | null): void {
   const club = memberClub(world);
   if (world.players[playerId]?.club !== club.id) throw new TransferRefused("notYours");
+  if (world.players[playerId].loan) throw new TransferRefused("onLoan");
   club.listed = { ...(club.listed ?? {}) };
   if (price === null) delete club.listed[playerId];
   else club.listed[playerId] = round1000(Math.max(0, price));
@@ -172,9 +163,10 @@ export function makeBids(world: World, news: News[]): void {
       const fee = Math.min(bidder.transferBudget, round1000(price * (0.8 + rng.next() * 0.2)));
       offer(player, bidder, fee, round1000(price * (1 + rng.next() * 0.1)), false);
     }
+    loanOffers(world, club, live, rng, news);
     // Now and then a club asks about a good player who isn't for sale.
     for (const player of squadOf(world, club.id)) {
-      if (player.loan || listed.some(([id]) => id === player.id) || !rng.chance(0.012)) continue;
+      if (player.loan || listed.some(([id]) => id === player.id) || (club.forLoan ?? []).includes(player.id) || !rng.chance(0.012)) continue;
       const value = marketValue(world, player);
       if (value < 20_000) continue;
       const options = bidders(player, value * 1.2);
@@ -215,6 +207,10 @@ export function acceptBid(world: World, playerId: number, bidder: number, out: L
   const bid = (world.bids ?? []).find((b) => b.player === playerId && b.club === bidder);
   const player = world.players[playerId];
   if (!bid || !player || player.club !== club.id) throw new TransferRefused("notListed");
+  if (bid.loan) {
+    acceptLoan(world, bid, news);
+    return bid;
+  }
   if (squadOf(world, club.id).length <= SQUAD_FLOOR) throw new TransferRefused("squadFloor");
   const buyer = world.clubs.find((c) => c.id === bidder)!;
   // From the buyer's side it is a signing like any other.
@@ -237,6 +233,7 @@ export function release(world: World, playerId: number, out: LedgerEntry[], news
   const club = memberClub(world);
   const player = world.players[playerId];
   if (!player || player.club !== club.id) throw new TransferRefused("notYours");
+  if (player.loan) throw new TransferRefused("onLoan");
   if (world.paused) throw new TransferRefused("halfTime");
   if (squadOf(world, club.id).length <= SQUAD_FLOOR) throw new TransferRefused("squadFloor");
   const cost = releaseCost(world, player);

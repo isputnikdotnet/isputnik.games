@@ -10,7 +10,8 @@ import { TIER_LEVEL, wageFor } from "./generate.js";
 import { groupOf, marketValue, shiftOf, sign, SQUAD_FLOOR, SQUAD_MAX, worth, type Group } from "./market.js";
 import { playerLevel } from "./ratings.js";
 import { rngFor } from "./rng.js";
-import { TransferRefused, transferList, type TransferRefusal } from "./transfers.js";
+import { TransferRefused, type TransferRefusal } from "./refusal.js";
+import { transferList } from "./transfers.js";
 import type { Club, LedgerEntry, News, Player, Talk, World } from "./types.js";
 
 export type Role = "key" | "regular" | "squad" | "fringe";
@@ -173,7 +174,9 @@ export function wageGuide(world: World, player: Player): number {
 export function offerRenewal(world: World, playerId: number, wage: number, years: number, news: News[]): Answer {
   const club = memberClub(world);
   const player = world.players[playerId];
-  if (!player || player.club !== club.id || player.loan) throw new TransferRefused("notYours");
+  // His own, at the club or lent out; not one borrowed.
+  const own = player && (player.loan ? player.loan.from === club.id : player.club === club.id);
+  if (!player || !own) throw new TransferRefused("notYours");
   if (world.paused) throw new TransferRefused("halfTime");
   if (!canRenew(world, player)) throw new TransferRefused("notYet");
   years = clamp(Math.round(years), 1, maxYears(player));

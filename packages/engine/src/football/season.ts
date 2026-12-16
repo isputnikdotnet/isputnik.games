@@ -8,6 +8,7 @@ import { DATE_DAYS, LEAGUE_DATES, newFixture, PLAYOFF_DATES, scheduleSeason, SEA
 import { newGeneration } from "./development.js";
 import { makeBids } from "./transfers.js";
 import { contractWarnings, playingTime } from "./contracts.js";
+import { endLoans } from "./loans.js";
 import { ensureObjectives, judgeSeason, offerJobs } from "./board.js";
 import { meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
@@ -428,6 +429,7 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
   judgeSeason(world, record, news);
   settleOffseason(world, ledger, news);
   world.history.push(record);
+  endLoans(world, news);
 
   // The next season.
   const rng = rngFor(world.seed, "summer", world.season);

@@ -433,6 +433,21 @@ Basic transfers are in phase 2; the full market comes in phase 3.
   morale each date. After ten dates or so he says he is unhappy, and below 15
   he won't renew. Morale moves a player's attributes by up to ±3% in a match.
 
+*As built (phase 3, loans):*
+- A loan runs to the end of the season; the borrower pays the whole wage.
+  Nothing else changes hands, and the player comes home in the summer.
+- The member may borrow up to four players, in an open window, from beyond a
+  club's best fourteen at a club with more than 20, never two divisions
+  down. The player must be within 1.5 of the member's starters in his group
+  (he goes to play), and his wage must fit.
+- The member may offer players for loan, up to six out at once. After each
+  date of an open window, a club in the same division or lower that would
+  play him and can pay him may ask (a youngster up to 21 is taken to bring on,
+  within 2.5 of its starters; an older one within 1.5). Lent players can
+  still be renewed while away.
+- Borrowed players can't be sold, listed, released or renewed by the
+  borrower. AI clubs don't lend to each other.
+
 ## Stadiums
 
 Every club's ground is drawn, not photographed: an SVG built from its stands.

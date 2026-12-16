@@ -130,6 +130,16 @@ describe("football worlds", () => {
     if (body.stop === "date") expect(body.overview.world.date).toBe(6);
     const money = (await call("GET", `/worlds/${id}/finances`)).json() as { opening: number; cash: number; byKind: { amount: number }[] };
     expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
+    // Borrowing a spare player until the season ends.
+    const list = (await call("GET", `/worlds/${id}/transfers?source=list`)).json() as { market: { id: number; loanRefusal: string | null }[] };
+    const spare = list.market.find((row) => row.loanRefusal === null);
+    if (spare) {
+      expect((await call("POST", `/worlds/${id}/loans/borrow`, mum, { player: spare.id })).statusCode).toBe(200);
+      const borrowed = (await call("GET", `/worlds/${id}/transfers`)).json() as { loans: { in: number }; mine: { id: number; loanFrom: number | null }[] };
+      expect(borrowed.loans.in).toBe(1);
+      expect(borrowed.mine.find((p) => p.id === spare.id)?.loanFrom).not.toBeNull();
+      expect((await call("POST", `/worlds/${id}/transfers/release`, mum, { player: spare.id })).json()).toMatchObject({ error: "onLoan" });
+    }
     const comps = (await call("GET", `/worlds/${id}/competitions`)).json() as { tables: Record<string, { played: number }[]> };
     expect(comps.tables["4"]).toHaveLength(24);
     const fixtures = (await call("GET", `/worlds/${id}/fixtures`)).json() as { fixtures: { score: unknown }[] };

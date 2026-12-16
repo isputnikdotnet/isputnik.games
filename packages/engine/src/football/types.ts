@@ -148,6 +148,8 @@ export interface Club {
   lineup?: { eleven: number[]; bench: number[] } | null;
   /** The member's players on the transfer list: player id → asking price. */
   listed?: Record<number, number>;
+  /** The member's players offered for loan. */
+  forLoan?: number[];
   /** This season's objective and the warnings so far (board.ts). */
   board?: BoardState;
 }
