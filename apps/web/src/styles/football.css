@@ -708,6 +708,59 @@ a.fb-world-main:hover strong {
   vector-effect: non-scaling-stroke;
 }
 
+/* ── The 2D view ─────────────────────────────────────────────────────── */
+
+.fb-live {
+  display: grid;
+  /* The canvas's pixel width must not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.fb-live-pitch {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  /* Never taller than about half the screen, so the commentary stays in sight. */
+  max-width: min(960px, calc(52vh * 115 / 78));
+  margin: 0 auto;
+}
+
+.fb-live-pitch canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.fb-live-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(10, 14, 12, 0.78);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fb-live-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.fb-speeds {
+  display: flex;
+  gap: var(--space-1);
+}
+
 /* ── Transfers ───────────────────────────────────────────────────────── */
 
 .fb-transfers {
@@ -792,6 +845,12 @@ a.fb-world-main:hover strong {
 /* ── Phone ───────────────────────────────────────────────────────────── */
 
 @media (max-width: 740px) {
+  .fb-live-caption {
+    bottom: 6%;
+    padding: 3px 10px;
+    font-size: var(--text-sm);
+  }
+
   .fb-grid {
     grid-template-columns: 1fr;
   }

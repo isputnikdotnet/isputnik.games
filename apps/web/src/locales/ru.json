@@ -1638,7 +1638,14 @@
       "attendance_one": "Зрителей: {{count}}",
       "attendance_few": "Зрителей: {{count}}",
       "attendance_many": "Зрителей: {{count}}",
-      "attendance_other": "Зрителей: {{count}}"
+      "attendance_other": "Зрителей: {{count}}",
+      "live": "Матч в прямом эфире",
+      "pitch": "Поле, на котором идёт матч",
+      "pause": "Пауза",
+      "resume": "Продолжить",
+      "speed": "Скорость",
+      "watch": "Смотреть",
+      "toHalftime": "К перерыву"
     },
     "stats": {
       "possession": "Владение",

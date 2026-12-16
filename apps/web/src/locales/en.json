@@ -1561,7 +1561,14 @@
       "stats": "Statistics",
       "ratings": "Ratings",
       "attendance_one": "Attendance {{count}}",
-      "attendance_other": "Attendance {{count}}"
+      "attendance_other": "Attendance {{count}}",
+      "live": "Live match",
+      "pitch": "The pitch, showing the match as it is played",
+      "pause": "Pause",
+      "resume": "Play",
+      "speed": "Speed",
+      "watch": "Watch",
+      "toHalftime": "To half-time"
     },
     "stats": {
       "possession": "Possession",

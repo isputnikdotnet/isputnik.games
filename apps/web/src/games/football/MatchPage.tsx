@@ -1,26 +1,43 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, FastForward, Play } from "lucide-react";
+import { ChevronLeft, FastForward, Pause, Play } from "lucide-react";
 import type { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Choice } from "../../shared/Choice";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
 import { footballApi, type MatchView } from "./api";
-import { KEY_MOMENTS, moments, type Moment } from "./commentary";
+import { KEY_MOMENTS, moments, stepMinutes, type Moment, type MomentKind } from "./commentary";
+import { LivePitch, type Hold, type Speed } from "./Pitch";
+import { buildReplay } from "./replay";
 import { useLoad } from "./FootballPage";
 import { Crest, clubMap, useClubName } from "./parts";
 
-// One match of the member's club. Played with Watch, the page tells the half
-// as it happens (a minute every quarter of a second, Skip to jump), stops at
-// half-time for the member's changes, and tells the second half after
+// One match of the member's club. Played with Watch, the page shows the half
+// on the 2D pitch as it happens (×1, ×2 or ×4, Skip to jump), stops at
+// half-time for the member's changes, and shows the second half after
 // Continue. A finished match shows the whole story, the statistics and the
-// ratings (docs/football-plan.md › Half-time segments).
+// ratings, and can be watched again (docs/football-plan.md › The 2D view).
 
-/** Matches to tell as they happen when their page opens, and from which minute. */
+/** Matches to show as they happen when their page opens, and from which log step. */
 export const tellFrom = new Map<number, number>();
 
-const MINUTE_MS = 250;
+/** How long the pitch stops on a moment, in real milliseconds. */
+const HOLD_MS: Partial<Record<MomentKind, number>> = {
+  goal: 2600, penaltyGoal: 2600, red: 1800, yellow: 1100, sub: 1100, injury: 1300, penaltyMissed: 1500,
+  halftime: 1400, saved: 700, shootoutScored: 900, shootoutMissed: 900
+};
+
+const SPEED_KEY = "football.speed";
+
+function savedSpeed(): Speed {
+  try {
+    const value = Number(localStorage.getItem(SPEED_KEY));
+    return value === 1 || value === 2 || value === 4 ? value : 2;
+  } catch {
+    return 2;
+  }
+}
 
 type Scale = 0 | 1 | 2;
 
@@ -35,23 +52,48 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   const name = useClubName();
   const [version, setVersion] = useState(0);
   const { data, error } = useLoad(() => footballApi.match(worldId, fixture), [worldId, fixture, version]);
-  const [shown, setShown] = useState<number>(() => (tellFrom.has(fixture) ? tellFrom.get(fixture)! : Infinity));
+  // The log step the pitch starts from, and the one it has reached; Infinity when not watching.
+  const [from, setFrom] = useState<number>(() => (tellFrom.has(fixture) ? tellFrom.get(fixture)! : Infinity));
+  const [step, setStep] = useState(from);
+  const [speed, setSpeed] = useState<Speed>(savedSpeed);
+  const [playing, setPlaying] = useState(true);
   const [all, setAll] = useState(false);
 
   const list = useMemo(() => (data?.state ? moments(data.state.log, data.state.phase === "finished") : []), [data]);
-  const end = list.length ? list[list.length - 1].minute : 0;
-
-  // Telling the match: the minute moves on until the last moment is out.
-  useEffect(() => {
-    if (!Number.isFinite(shown) || !data?.state) return;
-    if (shown >= end) {
-      tellFrom.delete(fixture);
-      setShown(Infinity);
-      return;
+  const minutes = useMemo(() => (data?.state ? stepMinutes(data.state.log) : []), [data]);
+  const replay = useMemo(() => {
+    if (!data?.state) return null;
+    const people = data.people;
+    return buildReplay(data.state.log, data.state.sides, (id) => people[id]?.position);
+  }, [data]);
+  const holds = useMemo(() => {
+    const map = new Map<number, Hold>();
+    if (!data) return map;
+    for (const moment of list) {
+      const ms = HOLD_MS[moment.kind];
+      if (ms && !map.has(moment.index)) map.set(moment.index, { ms, caption: <MomentText moment={moment} data={data} /> });
     }
-    const timer = window.setTimeout(() => setShown((m) => m + 1), MINUTE_MS);
-    return () => window.clearTimeout(timer);
-  }, [shown, end, data, fixture]);
+    return map;
+  }, [list, data]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SPEED_KEY, String(speed));
+    } catch {
+      // Private browsing: the choice lasts the page.
+    }
+  }, [speed]);
+
+  const watch = (start: number) => {
+    setFrom(start);
+    setStep(start);
+    setPlaying(true);
+  };
+  const stopWatching = () => {
+    tellFrom.delete(fixture);
+    setFrom(Infinity);
+    setStep(Infinity);
+  };
 
   if (error) return <MessageBox tone="error" title={t("football.match.failed")}>{error}</MessageBox>;
   if (!data) return <p className="muted">{t("app.loading")}</p>;
@@ -59,10 +101,13 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   const clubs = clubMap(data.clubs);
   const home = clubs.get(data.fixture?.home ?? data.state?.sides[0].club ?? 0);
   const away = clubs.get(data.fixture?.away ?? data.state?.sides[1].club ?? 0);
-  const telling = Number.isFinite(shown);
-  const visible = list.filter((m) => m.minute <= shown && (all || KEY_MOMENTS.has(m.kind)));
-  const lastShown = list.filter((m) => m.minute <= shown).pop();
+  const telling = Number.isFinite(from);
+  // After half-time the page waits for the second half's log before showing it.
+  const ready = telling && !!replay && !!data.state && from < data.state.log.length;
+  const visible = list.filter((m) => m.index <= step && (all || KEY_MOMENTS.has(m.kind)));
+  const lastShown = list.filter((m) => m.index <= step).pop();
   const score: [number, number] = telling ? (lastShown?.score ?? [0, 0]) : (data.state?.score ?? data.fixture?.score ?? [0, 0]);
+  const minute = telling ? (minutes[Math.min(step, minutes.length - 1)] ?? 0) : 0;
   const back = footballHref(worldId);
   const mine = data.state ? (data.state.sides[0].club === clubId ? 0 : 1) : data.fixture?.home === clubId ? 0 : 1;
 
@@ -77,7 +122,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
         <div className="fb-score-main">
           <span className="fb-score" aria-live="polite">{score[0]}–{score[1]}</span>
           <span className="muted">
-            {telling ? t("football.match.minute", { minute: Math.min(shown, end) }) : data.halftime ? t("football.match.halftime") : data.state?.phase === "finished" || data.fixture?.score ? t("football.match.fulltime") : t("football.match.notPlayed")}
+            {telling ? t("football.match.minute", { minute }) : data.halftime ? t("football.match.halftime") : data.state?.phase === "finished" || data.fixture?.score ? t("football.match.fulltime") : t("football.match.notPlayed")}
           </span>
           {data.fixture?.shootout && <span className="muted">{t("football.match.shootout", { score: `${data.fixture.shootout[0]}–${data.fixture.shootout[1]}` })}</span>}
         </div>
@@ -90,6 +135,35 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
       {!data.state && data.fixture?.score && <MessageBox tone="info" title={t("football.match.noLogTitle")}>{t("football.match.noLogBody")}</MessageBox>}
       {!data.state && !data.fixture?.score && <MessageBox tone="info" title={t("football.match.notPlayed")}>{t("football.match.notPlayedBody")}</MessageBox>}
 
+      {ready && home && away && (
+        <section className="fb-live" aria-label={t("football.match.live")}>
+          <LivePitch
+            replay={replay!}
+            from={from}
+            speed={speed}
+            playing={playing}
+            holds={holds}
+            home={home.crest}
+            away={away.crest}
+            onStep={setStep}
+            onEnd={stopWatching}
+          />
+          <div className="fb-live-bar">
+            <Button variant="icon" onClick={() => setPlaying(!playing)} aria-label={playing ? t("football.match.pause") : t("football.match.resume")} title={playing ? t("football.match.pause") : t("football.match.resume")}>
+              {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+            </Button>
+            <div className="fb-speeds" role="group" aria-label={t("football.match.speed")}>
+              {([1, 2, 4] as Speed[]).map((value) => (
+                <Button key={value} variant="chip" selected={speed === value} onClick={() => setSpeed(value)}>×{value}</Button>
+              ))}
+            </div>
+            <Button variant="secondary" onClick={stopWatching}>
+              <FastForward size={14} aria-hidden="true" /> {data.halftime ? t("football.match.toHalftime") : t("football.match.skip")}
+            </Button>
+          </div>
+        </section>
+      )}
+
       {data.state && (
         <div className="fb-match-grid">
           <article className="fb-card fb-commentary">
@@ -97,9 +171,9 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
               <h2>{t("football.match.commentary")}</h2>
               <div className="fb-card-tools">
                 <Button variant="chip" selected={all} onClick={() => setAll(!all)}>{t("football.match.everything")}</Button>
-                {telling && (
-                  <Button variant="secondary" onClick={() => setShown(end)}>
-                    <FastForward size={14} aria-hidden="true" /> {t("football.match.skip")}
+                {!telling && data.state.log.length > 0 && (
+                  <Button variant="secondary" onClick={() => watch(0)}>
+                    <Play size={14} aria-hidden="true" /> {t("football.match.watch")}
                   </Button>
                 )}
               </div>
@@ -113,8 +187,9 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
           <aside className="fb-match-side">
             {data.halftime && !telling ? (
               <HalfTime data={data} mine={mine as 0 | 1} worldId={worldId} at={at} onDone={() => {
-                tellFrom.set(fixture, 46);
-                setShown(46);
+                const secondHalf = data.state!.log.length;
+                tellFrom.set(fixture, secondHalf);
+                watch(secondHalf);
                 setVersion((v) => v + 1);
                 onPlayed();
               }} />
@@ -128,17 +203,21 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   );
 }
 
-function MomentLine({ moment, data, mine }: { moment: Moment; data: MatchView; mine: number }) {
+function MomentText({ moment, data }: { moment: Moment; data: MatchView }) {
   const { t } = useTranslation();
   const name = useClubName();
   const person = (id: number) => (data.people[id] ? data.people[id].last : "");
   const club = data.clubs.find((c) => c.id === data.state!.sides[moment.side].club);
+  return <>{t(`football.moments.${moment.kind}`, { player: person(moment.player), other: person(moment.other), team: club ? name(club.name) : "", score: `${moment.score[0]}–${moment.score[1]}` })}</>;
+}
+
+function MomentLine({ moment, data, mine }: { moment: Moment; data: MatchView; mine: number }) {
   const big = moment.kind === "goal" || moment.kind === "penaltyGoal" || moment.kind === "red";
   return (
     <li className={`fb-moment is-${moment.kind}${moment.side === mine ? " is-ours" : " is-theirs"}${big ? " is-big" : ""}`}>
       <span className="fb-moment-minute">{moment.minute}′</span>
       <span>
-        {t(`football.moments.${moment.kind}`, { player: person(moment.player), other: person(moment.other), team: club ? name(club.name) : "", score: `${moment.score[0]}–${moment.score[1]}` })}
+        <MomentText moment={moment} data={data} />
       </span>
     </li>
   );

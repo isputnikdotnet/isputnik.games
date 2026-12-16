@@ -10,6 +10,8 @@ export type MomentKind =
 
 export interface Moment {
   minute: number;
+  /** The log step it comes from (the log's length for the final whistle). */
+  index: number;
   side: 0 | 1;
   kind: MomentKind;
   player: number;
@@ -21,6 +23,23 @@ export interface Moment {
 }
 
 const OFFSET = [0, 0, 45, 90, 105];
+
+/** The minute on the clock for a second of a period, stoppage time capped. */
+function minuteOf(period: number, second: number): number {
+  return Math.min(OFFSET[period] + Math.floor(second / 60) + 1, period <= 2 ? OFFSET[period] + 45 + 9 : OFFSET[period] + 15 + 5);
+}
+
+/** The minute on the clock at every step of a log. */
+export function stepMinutes(log: Football.Step[]): number[] {
+  let period = 1;
+  return log.map(([second, , , , action, , , outcome]) => {
+    if (action === ACTION.period) {
+      period = outcome;
+      return OFFSET[outcome] ?? 0;
+    }
+    return minuteOf(period, second);
+  });
+}
 const { ACTION, SHOT } = Football;
 
 export function moments(log: Football.Step[], finished: boolean): Moment[] {
@@ -28,24 +47,24 @@ export function moments(log: Football.Step[], finished: boolean): Moment[] {
   const score: [number, number] = [0, 0];
   let period = 1;
   let lastMinute = 0;
-  for (const step of log) {
+  log.forEach((step, index) => {
     const [second, side, , , action, player, other, outcome, , xg100] = step;
     const s = side as 0 | 1;
     if (action === ACTION.period) {
       period = outcome;
       const kind: MomentKind = outcome === 1 ? "kickoff" : outcome === 2 ? "secondHalf" : outcome === 3 ? "extraTime" : "extraSecond";
-      if (outcome === 2) out.push({ minute: 45, side: s, kind: "halftime", player: 0, other: 0, xg: 0, score: [...score] });
-      out.push({ minute: OFFSET[outcome] ?? 0, side: s, kind, player: 0, other: 0, xg: 0, score: [...score] });
-      continue;
+      if (outcome === 2) out.push({ minute: 45, index, side: s, kind: "halftime", player: 0, other: 0, xg: 0, score: [...score] });
+      out.push({ minute: OFFSET[outcome] ?? 0, index, side: s, kind, player: 0, other: 0, xg: 0, score: [...score] });
+      return;
     }
-    const minute = Math.min(OFFSET[period] + Math.floor(second / 60) + 1, period <= 2 ? OFFSET[period] + 45 + 9 : OFFSET[period] + 15 + 5);
+    const minute = minuteOf(period, second);
     lastMinute = Math.max(lastMinute, minute);
-    const at = (kind: MomentKind, extra: Partial<Moment> = {}) => out.push({ minute, side: s, kind, player, other, xg: xg100 / 100, score: [...score], ...extra });
+    const at = (kind: MomentKind, extra: Partial<Moment> = {}) => out.push({ minute, index, side: s, kind, player, other, xg: xg100 / 100, score: [...score], ...extra });
     if (action === ACTION.shot) {
       if (xg100 < 0) {
         // A kick in a shoot-out: not part of the score.
         at(outcome === SHOT.goal ? "shootoutScored" : "shootoutMissed");
-        continue;
+        return;
       }
       if (outcome === SHOT.goal) {
         score[s]++;
@@ -59,8 +78,8 @@ export function moments(log: Football.Step[], finished: boolean): Moment[] {
     else if (action === ACTION.sub) at("sub");
     else if (action === ACTION.injury) at("injury");
     else if (action === ACTION.setPiece && outcome === 2) at("corner");
-  }
-  if (finished) out.push({ minute: Math.max(lastMinute, 90), side: 0, kind: "fulltime", player: 0, other: 0, xg: 0, score: [...score] });
+  });
+  if (finished) out.push({ minute: Math.max(lastMinute, 90), index: log.length, side: 0, kind: "fulltime", player: 0, other: 0, xg: 0, score: [...score] });
   return out;
 }
 

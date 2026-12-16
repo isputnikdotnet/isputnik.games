@@ -22,8 +22,9 @@ your careers, club offers, Club, Squad, Tactics with your own line-up,
 Fixtures, Competitions, Finances, and the match page with commentary told
 minute by minute, the half-time talk and the full-time report); the lobby card;
 English and Russian. Basic transfers followed the same day (Transfers page,
-`packages/engine/src/football/transfers.ts`). Still owed in phase 2: the 2D view,
-and the board's messages as a page of their own (they show in News).
+`packages/engine/src/football/transfers.ts`), then the 2D view
+(`apps/web/src/games/football/replay.ts` and `Pitch.tsx`). Still owed in
+phase 2: the board's messages as a page of their own (they show in News).
 
 This plan replaces `newgameproposal/isputnik-football-dynasty-proposal.md`. It
 takes in the design and technical review of 16 December 2026
@@ -458,6 +459,22 @@ The 2D view is a **replay of the log**, never a second simulation:
 It is Canvas 2D, about 60 frames a second where the device allows and fewer on
 old phones. The pitch's surround is the home ground's colours. Highlights mode
 (shots, goals and cards only) comes in phase 4.
+
+*As built (phase 2):*
+- No engine change: the log's zone, lane and hint place the ball, and the
+  formation slots' depth and across place the players. The kick-off line-ups
+  are read back from the final ones through the log's subs, red cards and
+  injuries, so no saved log needed rewriting.
+- Each step is one keyframe (two for a penalty: the spot, then the shot). Time
+  runs across the periods end to end, so stoppage time never runs backwards.
+  Ends swap each period; a shoot-out is all at one end.
+- Shirt numbers: the starting eleven 1–11 in slot order, substitutes 12 on.
+  An away side whose colours clash with the home side's or the grass wears its
+  second colour, or white or black; keepers get a colour of their own.
+- ×1, ×2 (the default, remembered per browser) and ×4, pause, and Skip (To
+  half-time when the match stops there). Goals, cards, changes, injuries and
+  half-time stop the pitch briefly with their line over it. A played match can
+  be watched again from the commentary.
 
 ## Branding
 
