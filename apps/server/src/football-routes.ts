@@ -106,6 +106,37 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     football.playTo(db, owner(request), params(request).id, playToSchema.parse(request.body ?? {}))
   );
 
+  // Transfers: the market, and the member's buying, listing, bids and releases.
+  app.get(`${base}/worlds/:id/transfers`, { preHandler: requireMember }, async (request) => {
+    const query = z.object({
+      group: z.enum(["GK", "D", "M", "A"]).optional(),
+      free: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+      maxFee: z.coerce.number().int().min(0).optional(),
+      maxAge: z.coerce.number().int().min(16).max(45).optional()
+    }).parse(request.query ?? {});
+    return football.transfers(db, owner(request), params(request).id, query);
+  });
+
+  app.post(`${base}/worlds/:id/transfers/buy`, { preHandler: requireMember }, async (request) => {
+    const { player, fee } = z.object({ player: z.number().int().min(1), fee: z.number().int().min(0) }).parse(request.body ?? {});
+    return football.buyPlayer(db, owner(request), params(request).id, player, fee);
+  });
+
+  app.put(`${base}/worlds/:id/transfers/listed`, { preHandler: requireMember }, async (request) => {
+    const { player, price } = z.object({ player: z.number().int().min(1), price: z.number().int().min(0).max(1e9).nullable() }).parse(request.body ?? {});
+    return football.listPlayer(db, owner(request), params(request).id, player, price);
+  });
+
+  app.post(`${base}/worlds/:id/transfers/bids`, { preHandler: requireMember }, async (request) => {
+    const { player, club, accept } = z.object({ player: z.number().int().min(1), club: z.number().int().min(1), accept: z.boolean() }).parse(request.body ?? {});
+    return football.answerBid(db, owner(request), params(request).id, player, club, accept);
+  });
+
+  app.post(`${base}/worlds/:id/transfers/release`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.releasePlayer(db, owner(request), params(request).id, player);
+  });
+
   app.get(`${base}/worlds/:id/matches/:fixture`, { preHandler: requireMember }, async (request) => {
     const { fixture } = z.object({ fixture: intId }).parse(request.params);
     return football.match(db, owner(request), params(request).id, fixture);

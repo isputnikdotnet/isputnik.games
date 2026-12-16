@@ -140,6 +140,18 @@ export interface Club {
    *  manager pick (always, for an AI club). Missing or unavailable players are
    *  filled in by the manager's pick. */
   lineup?: { eleven: number[]; bench: number[] } | null;
+  /** The member's players on the transfer list: player id → asking price. */
+  listed?: Record<number, number>;
+}
+
+/** An AI club's offer for one of the member's listed players. */
+export interface Bid {
+  player: number;
+  club: number;
+  fee: number;
+  season: number;
+  /** The date it was made; it lapses two dates later or when the window shuts. */
+  date: number;
 }
 
 export type Competition = "league" | "playoff";
@@ -212,7 +224,7 @@ export interface TableRow {
 
 export type LedgerKind =
   | "tickets" | "tv" | "prize" | "wages" | "upkeep"
-  | "transferIn" | "transferOut" | "boardLoan" | "loanRepayment";
+  | "transferIn" | "transferOut" | "boardLoan" | "loanRepayment" | "release";
 
 export interface LedgerEntry {
   club: number;
@@ -227,7 +239,7 @@ export interface LedgerEntry {
 
 export type NewsKind =
   | "boardWarning" | "boardLoan" | "transferBan" | "forcedSale"
-  | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion";
+  | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid";
 
 export interface News {
   season: number;
@@ -279,6 +291,8 @@ export interface World {
   news: News[];
   /** Set while the member's match waits at half-time. */
   paused?: PausedMatch | null;
+  /** Offers for the member's listed players, waiting for an answer. */
+  bids?: Bid[];
   /** The players' mean level when the world began, and how far it has moved
    *  since (set each summer): wages and values follow the world's own level,
    *  so a decade of better players doesn't price every club out. */

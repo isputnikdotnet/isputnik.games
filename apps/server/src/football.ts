@@ -206,7 +206,7 @@ export function overview(db: Db, owner: string, id: string) {
     ? world.fixtures.filter((f) => f.score && (f.home === club.id || f.away === club.id)).sort((a, b) => b.date - a.date).slice(0, 5)
     : [];
   const news = club
-    ? world.news.filter((n) => n.club === club.id || n.kind === "champion" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
+    ? world.news.filter((n) => n.club === club.id || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
     world: worldMeta(row, world),
@@ -230,8 +230,15 @@ export function overview(db: Db, owner: string, id: string) {
     next: next && { ...fixtureView(next), today: next.date === world.date },
     recent: recent.map(fixtureView),
     table: club ? Football.leagueTable(world, club.tier) : [],
-    news
+    news: news.map((item) => newsView(world, item))
   };
+}
+
+/** A news item with the names it mentions, for the page to say them. */
+function newsView(world: World, item: Football.News) {
+  const player = item.player !== undefined ? world.players[item.player] : undefined;
+  const other = item.other !== undefined ? world.clubs.find((c) => c.id === item.other) : undefined;
+  return { ...item, playerName: player ? `${player.first} ${player.last}` : null, otherName: other?.name ?? null };
 }
 
 export function squad(db: Db, owner: string, id: string) {
@@ -317,9 +324,13 @@ export interface PlayInput {
   watch: boolean;
 }
 
+function insertLedger(db: Db, id: string, entries: Football.LedgerEntry[]) {
+  const insert = db.prepare("INSERT INTO football_ledger (world_id, club, season, date, kind, amount, ref) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  for (const e of entries) insert.run(id, e.club, e.season, e.date, e.kind, e.amount, e.ref ?? null);
+}
+
 function store(db: Db, id: string, world: World, result: Football.DateResult, closed: boolean) {
-  const insertLedger = db.prepare("INSERT INTO football_ledger (world_id, club, season, date, kind, amount, ref) VALUES (?, ?, ?, ?, ?, ?, ?)");
-  for (const e of result.ledger) insertLedger.run(id, e.club, e.season, e.date, e.kind, e.amount, e.ref ?? null);
+  insertLedger(db, id, result.ledger);
   const keepLog = db.prepare(`
     INSERT INTO football_match_logs (world_id, fixture, season, state) VALUES (?, ?, ?, ?)
     ON CONFLICT (world_id, fixture) DO UPDATE SET state = excluded.state
@@ -508,4 +519,118 @@ export function finances(db: Db, owner: string, id: string) {
     byKind: rows,
     movements: balance
   };
+}
+
+// ── Transfers (docs/football-plan.md › Transfers, phase 2) ────────────────
+
+export type TransferGroup = "GK" | "D" | "M" | "A";
+
+export interface TransferQuery {
+  group?: TransferGroup;
+  free?: boolean;
+  maxFee?: number;
+  maxAge?: number;
+}
+
+const LIST_LIMIT = 100;
+
+const standing = (refusal: Football.TransferRefusal | null) => (refusal === null ? 0 : refusal === "tooBig" || refusal === "tooFarDown" ? 2 : 1);
+
+/** A change to the world outside the match calendar, in one transaction: a
+ *  refusal by the rules comes back as a 409 naming it. */
+function transact<T>(db: Db, owner: string, id: string, change: (world: World, ledger: Football.LedgerEntry[], news: Football.News[]) => T): T {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    ownClub(world);
+    const ledger: Football.LedgerEntry[] = [];
+    const news: Football.News[] = [];
+    let answer: T;
+    try {
+      answer = change(world, ledger, news);
+    } catch (err) {
+      if (err instanceof Football.TransferRefused) throw new MatchError(409, err.code);
+      throw err;
+    }
+    world.news.push(...news);
+    insertLedger(db, id, ledger);
+    save(db, id, world);
+    return answer;
+  })();
+}
+
+function rowOf(world: World, player: Player) {
+  const best = Football.bestPosition(player);
+  return {
+    id: player.id,
+    first: player.first,
+    last: player.last,
+    age: player.age,
+    nationality: player.nationality,
+    position: best.position,
+    level: round1(best.rating),
+    value: Football.marketValue(world, player),
+    wage: player.contract.wage
+  };
+}
+
+export function transfers(db: Db, owner: string, id: string, query: TransferQuery) {
+  const world = load(db, owner, id);
+  const club = ownClub(world);
+  const squad = Football.squadOf(world, club.id);
+  const level = squad.map(Football.playerLevel).sort((a, b) => b - a).slice(0, 11);
+  const clubLevel = level.reduce((a, b) => a + b, 0) / Math.max(1, level.length);
+  const listings = Football.transferList(world)
+    .filter((l) => (query.free === undefined ? true : query.free ? l.club === null : l.club !== null))
+    .filter((l) => !query.group || Football.groupOf(l.player) === query.group)
+    .filter((l) => query.maxFee === undefined || l.fee <= query.maxFee)
+    .filter((l) => query.maxAge === undefined || l.player.age <= query.maxAge)
+    // Players the club can sign first, then those it can't afford, then those
+    // who won't come; the better before the worse in each.
+    .map((l) => ({ l, terms: Football.termsFor(world, l, club, clubLevel) }))
+    .sort((a, b) => standing(a.terms.refusal) - standing(b.terms.refusal) || Football.playerLevel(b.l.player) - Football.playerLevel(a.l.player))
+    .slice(0, LIST_LIMIT);
+  const listed = club.listed ?? {};
+  return {
+    clubs: clubIndex(world),
+    window: Football.windowOpen(world.phase, world.date),
+    budget: club.transferBudget,
+    wages: Football.weeklyWages(world, club.id),
+    wageBudget: club.wageBudget,
+    squadSize: squad.length,
+    squadMax: Football.SQUAD_MAX,
+    squadFloor: Football.SQUAD_FLOOR,
+    transferBan: club.transferBan,
+    market: listings.map(({ l, terms }) => ({ ...rowOf(world, l.player), club: l.club?.id ?? null, fee: terms.fee, askWage: terms.wage, refusal: terms.refusal })),
+    mine: squad
+      .map((p) => ({ ...rowOf(world, p), listed: listed[p.id] ?? null, releaseCost: Football.releaseCost(world, p), until: p.contract.until }))
+      .sort((a, b) => b.level - a.level),
+    bids: (world.bids ?? []).map((bid) => ({ ...bid, playerName: world.players[bid.player] ? `${world.players[bid.player].first} ${world.players[bid.player].last}` : "" }))
+  };
+}
+
+export function buyPlayer(db: Db, owner: string, id: string, playerId: number, fee: number) {
+  return transact(db, owner, id, (world, ledger, news) => {
+    const listing = Football.transferList(world).find((l) => l.player.id === playerId);
+    // The page shows a price; a price that has moved since is not the one agreed.
+    if (listing && listing.fee !== fee) throw new MatchError(409, "priceChanged");
+    return Football.buy(world, playerId, ledger, news);
+  });
+}
+
+export function listPlayer(db: Db, owner: string, id: string, playerId: number, price: number | null) {
+  transact(db, owner, id, (world) => Football.setListed(world, playerId, price));
+  return { ok: true };
+}
+
+export function answerBid(db: Db, owner: string, id: string, playerId: number, bidder: number, accept: boolean) {
+  transact(db, owner, id, (world, ledger, news) => {
+    if (accept) Football.acceptBid(world, playerId, bidder, ledger, news);
+    else Football.declineBid(world, playerId, bidder);
+  });
+  return { ok: true };
+}
+
+export function releasePlayer(db: Db, owner: string, id: string, playerId: number) {
+  const cost = transact(db, owner, id, (world, ledger, news) => Football.release(world, playerId, ledger, news));
+  return { cost };
 }

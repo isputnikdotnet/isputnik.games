@@ -135,4 +135,41 @@ describe("football worlds", () => {
     const fixtures = (await call("GET", `/worlds/${id}/fixtures`)).json() as { fixtures: { score: unknown }[] };
     expect(fixtures.fixtures).toHaveLength(46);
   });
+
+  it("shows the market, buys a free agent, lists and releases players", async () => {
+    await open();
+    const { id } = await career(9);
+    const view = (await call("GET", `/worlds/${id}/transfers?free=true`)).json() as {
+      window: boolean;
+      market: { id: number; fee: number; refusal: string | null; club: number | null }[];
+      mine: { id: number; listed: number | null; releaseCost: number }[];
+      squadSize: number;
+    };
+    expect(view.window).toBe(true);
+    expect(view.market.every((row) => row.club === null && row.fee === 0)).toBe(true);
+    const free = view.market.find((row) => row.refusal === null)!;
+    expect(free).toBeDefined();
+    // A price that has moved is refused, the right one is taken.
+    expect((await call("POST", `/worlds/${id}/transfers/buy`, mum, { player: free.id, fee: 5000 })).json()).toMatchObject({ error: "priceChanged" });
+    const bought = await call("POST", `/worlds/${id}/transfers/buy`, mum, { player: free.id, fee: 0 });
+    expect(bought.statusCode).toBe(200);
+    const after = (await call("GET", `/worlds/${id}/transfers`)).json() as typeof view;
+    expect(after.squadSize).toBe(view.squadSize + 1);
+    expect(after.mine.some((p) => p.id === free.id)).toBe(true);
+    // Listing, then taking him off again.
+    const mine = after.mine[3];
+    expect((await call("PUT", `/worlds/${id}/transfers/listed`, mum, { player: mine.id, price: 120000 })).statusCode).toBe(200);
+    const listed = (await call("GET", `/worlds/${id}/transfers`)).json() as typeof view;
+    expect(listed.mine.find((p) => p.id === mine.id)!.listed).toBe(120000);
+    // Someone else's player can't be listed.
+    const stranger = (await call("GET", `/worlds/${id}/transfers?free=false`)).json() as typeof view;
+    expect((await call("PUT", `/worlds/${id}/transfers/listed`, mum, { player: stranger.market[0].id, price: 1000 })).json()).toMatchObject({ error: "notYours" });
+    // Release, and the cost lands in the ledger.
+    const gone = listed.mine[listed.mine.length - 1];
+    const released = (await call("POST", `/worlds/${id}/transfers/release`, mum, { player: gone.id })).json() as { cost: number };
+    expect(released.cost).toBe(gone.releaseCost);
+    const money = (await call("GET", `/worlds/${id}/finances`)).json() as { opening: number; cash: number; byKind: { kind: string; amount: number }[] };
+    expect(money.byKind.find((row) => row.kind === "release")?.amount).toBe(-gone.releaseCost);
+    expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
+  });
 });

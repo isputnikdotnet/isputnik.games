@@ -21,9 +21,9 @@ with the date guards and the half-time pause; the web pages (`apps/web/src/games
 your careers, club offers, Club, Squad, Tactics with your own line-up,
 Fixtures, Competitions, Finances, and the match page with commentary told
 minute by minute, the half-time talk and the full-time report); the lobby card;
-English and Russian. Still owed in phase 2: buying and selling players from the
-Transfers page (the AI market runs, the member's side of it doesn't yet), the
-2D view, and the board's messages as a page of their own (they show in News).
+English and Russian. Basic transfers followed the same day (Transfers page,
+`packages/engine/src/football/transfers.ts`). Still owed in phase 2: the 2D view,
+and the board's messages as a page of their own (they show in News).
 
 This plan replaces `newgameproposal/isputnik-football-dynasty-proposal.md`. It
 takes in the design and technical review of 16 December 2026
@@ -351,6 +351,23 @@ Basic transfers are in phase 2; the full market comes in phase 3.
   need and can afford.
 - Free agents at any time, on the wage they ask.
 - AI clubs fill weak positions and sell surplus under the same rules.
+
+*As built (phase 2):*
+- The list is every player beyond a selling club's best fourteen, at clubs
+  with 21 or more, at 1.1 × his value. Free agents ask no fee.
+- A player won't drop two divisions, or join a side whose best eleven is more
+  than 2.5 below his level; one division down, he asks a fifth more in wages.
+  The fee must fit the transfer budget, the wage 105% of the wage budget, and
+  the squad its 28.
+- Listing: AI clubs that would start the player, can pay, and are no more than
+  one division above bid at the asking price, after each date of an open
+  window; a price over 1.3 × his value draws none. Bids lapse after two dates
+  or when the window shuts. Half of any fee received goes back into the
+  transfer budget.
+- Releasing a player costs half the wages left on his contract. Neither a sale
+  nor a release may take the squad below 18.
+- The summer window's AI business (filling gaps, buying, trimming to 26) no
+  longer touches the member's club; only the squad floor is kept for it.
 
 **Phase 3 (full):**
 - negotiation (bids, counter-offers, add-ons, wage talks)

@@ -708,6 +708,87 @@ a.fb-world-main:hover strong {
   vector-effect: non-scaling-stroke;
 }
 
+/* ── Transfers ───────────────────────────────────────────────────────── */
+
+.fb-transfers {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.fb-transfer-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  font-size: var(--text-md);
+}
+
+.fb-window {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--muted);
+}
+
+.fb-window.is-open {
+  background: color-mix(in srgb, var(--success) 22%, var(--surface-raised));
+  color: var(--ink);
+}
+
+.fb-filters {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.fb-row-button {
+  min-height: 28px;
+  padding: 2px 10px;
+  font-size: var(--text-sm);
+}
+
+.fb-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.fb-refusal {
+  font-size: var(--text-xs);
+}
+
+.fb-table tr.is-faded td {
+  opacity: 0.55;
+}
+
+.fb-bid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fb-bid-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.fb-price {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.fb-price-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fb-price-input input {
+  width: 9em;
+}
+
 /* ── Phone ───────────────────────────────────────────────────────────── */
 
 @media (max-width: 740px) {

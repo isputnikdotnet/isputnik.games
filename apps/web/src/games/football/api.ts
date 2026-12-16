@@ -73,7 +73,42 @@ export interface Overview {
   next: (FixtureView & { today: boolean }) | null;
   recent: FixtureView[];
   table: Football.TableRow[];
-  news: Football.News[];
+  news: NewsItem[];
+}
+
+export type NewsItem = Football.News & { playerName: string | null; otherName: Name | null };
+
+export interface MarketRow {
+  id: number;
+  first: string;
+  last: string;
+  age: number;
+  nationality: string;
+  position: Football.Position;
+  level: number;
+  value: number;
+  wage: number;
+}
+
+export interface TransfersView {
+  clubs: ClubRef[];
+  window: boolean;
+  budget: number;
+  wages: number;
+  wageBudget: number;
+  squadSize: number;
+  squadMax: number;
+  squadFloor: number;
+  transferBan: boolean;
+  market: (MarketRow & { club: number | null; fee: number; askWage: number; refusal: Football.TransferRefusal | null })[];
+  mine: (MarketRow & { listed: number | null; releaseCost: number; until: number })[];
+  bids: (Football.Bid & { playerName: string })[];
+}
+
+export interface TransferQuery {
+  group?: "GK" | "D" | "M" | "A";
+  free?: boolean;
+  maxAge?: number;
 }
 
 export interface PlayerView {
@@ -190,5 +225,17 @@ export const footballApi = {
     send<DateView>(`${base}/${id}/resume`, "POST", { ...at, changes }),
   playTo: (id: string, at: { season: number; date: number }, until: "season" | number) =>
     send<{ played: number; stop: string | null; overview: Overview }>(`${base}/${id}/play-to`, "POST", { ...at, until }),
+  transfers: (id: string, query: TransferQuery) => {
+    const params = new URLSearchParams();
+    if (query.group) params.set("group", query.group);
+    if (query.free !== undefined) params.set("free", String(query.free));
+    if (query.maxAge !== undefined) params.set("maxAge", String(query.maxAge));
+    const search = params.toString();
+    return apiFetch<TransfersView>(`${base}/${id}/transfers${search ? `?${search}` : ""}`);
+  },
+  buy: (id: string, player: number, fee: number) => send<Football.Terms>(`${base}/${id}/transfers/buy`, "POST", { player, fee }),
+  setListed: (id: string, player: number, price: number | null) => send<{ ok: true }>(`${base}/${id}/transfers/listed`, "PUT", { player, price }),
+  answerBid: (id: string, player: number, club: number, accept: boolean) => send<{ ok: true }>(`${base}/${id}/transfers/bids`, "POST", { player, club, accept }),
+  release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),
   match: (id: string, fixture: number) => apiFetch<MatchView>(`${base}/${id}/matches/${fixture}`)
 };

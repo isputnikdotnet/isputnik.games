@@ -10,6 +10,7 @@ export {
 } from "./match.js";
 export { available, pickLineup, setBudgets, squadOf, styleTactics } from "./ai.js";
 export { attendance, expectedIncome, prizeMoney, weeklyWages, TICKET_PRICE, TV_MONEY } from "./finance.js";
-export { SQUAD_FLOOR, marketValue } from "./market.js";
+export { SQUAD_FLOOR, SQUAD_MAX, askingWage, groupOf, marketValue } from "./market.js";
+export { TransferRefused, acceptBid, buy, declineBid, release, releaseCost, setListed, termsFor, transferList, type Listing, type Terms, type TransferRefusal } from "./transfers.js";
 export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, playDate, playSeason, resumeDate, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
 export { Rng, deriveSeed, rngFor } from "./rng.js";

@@ -7,7 +7,7 @@ import { Choice } from "../../shared/Choice";
 import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
-import { footballApi, type FixtureView, type Lineup, type Overview, type PlayerView, type SquadView } from "./api";
+import { footballApi, type FixtureView, type Lineup, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
 import { ClubLabel, LeagueTable, clubMap, money, useClubName, useTierName } from "./parts";
 import { useDateLabel, useLoad } from "./FootballPage";
 
@@ -86,7 +86,7 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
   );
 }
 
-function NewsLine({ item, clubs }: { item: Football.News; clubs: Map<number, Overview["clubs"][number]> }) {
+function NewsLine({ item, clubs }: { item: NewsItem; clubs: Map<number, Overview["clubs"][number]> }) {
   const { t } = useTranslation();
   const name = useClubName();
   const club = clubs.get(item.club);
@@ -95,7 +95,7 @@ function NewsLine({ item, clubs }: { item: Football.News; clubs: Map<number, Ove
   return (
     <span>
       <span className="muted">{t("football.season", { season: item.season })} · </span>
-      {t(`football.news.${item.kind}`, { club: clubName, amount })}
+      {t(`football.news.${item.kind}`, { club: clubName, amount, player: item.playerName ?? "", other: item.otherName ? name(item.otherName) : "" })}
     </span>
   );
 }
@@ -460,7 +460,7 @@ export function CompetitionsSection({ worldId, version, clubId }: { worldId: str
 
 // ── Finances ────────────────────────────────────────────────────────────
 
-const LEDGER_KINDS = ["tickets", "tv", "prize", "transferOut", "boardLoan", "wages", "upkeep", "transferIn", "loanRepayment"] as const;
+const LEDGER_KINDS = ["tickets", "tv", "prize", "transferIn", "boardLoan", "wages", "upkeep", "transferOut", "release", "loanRepayment"] as const;
 
 export function FinancesSection({ worldId, version }: { worldId: string; version: number }) {
   const { t } = useTranslation();

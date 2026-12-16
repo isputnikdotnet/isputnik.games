@@ -13,11 +13,11 @@ import type { Club, LedgerEntry, News, Player, Position, World } from "./types.j
 /** A club never plays with fewer than this many, two of them keepers. */
 export const SQUAD_FLOOR = 18;
 export const SQUAD_TARGET = 24;
-const SQUAD_MAX = 28;
+export const SQUAD_MAX = 28;
 /** Where a squad is trimmed back to at the end of the window. */
 const SQUAD_TRIM = 26;
 
-type Group = "GK" | "D" | "M" | "A";
+export type Group = "GK" | "D" | "M" | "A";
 const GROUP: Record<Position, Group> = { GK: "GK", CB: "D", FB: "D", DM: "M", CM: "M", WM: "M", AM: "M", W: "A", ST: "A" };
 const GROUP_MIN: Record<Group, number> = { GK: 3, D: 7, M: 7, A: 5 };
 
@@ -30,7 +30,7 @@ export function marketValue(world: World, player: Player): number {
 }
 
 /** How much a club wants a player: level now, plus growth to come for the young. */
-function worth(player: Player): number {
+export function worth(player: Player): number {
   const level = playerLevel(player);
   const growth = player.age < 23 ? (player.potential - level) * 0.4 : 0;
   const age = player.age > 31 ? -(player.age - 31) * 0.4 : 0;
@@ -70,7 +70,7 @@ export function askingWage(world: World, player: Player): number {
   return Math.max(player.contract.wage, wageFor(playerLevel(player), player.age, shiftOf(world)));
 }
 
-function needs(world: World, club: Club): Group[] {
+export function needs(world: World, club: Club): Group[] {
   const squad = squadOf(world, club.id);
   const count: Record<Group, number> = { GK: 0, D: 0, M: 0, A: 0 };
   for (const player of squad) count[groupOf(player)]++;
@@ -80,23 +80,29 @@ function needs(world: World, club: Club): Group[] {
 }
 
 /** The level of a club's regular starters in a group (the mean of its best). */
-function starterLevel(world: World, club: Club, group: Group): number {
+export function starterLevel(world: World, club: Club, group: Group): number {
   const levels = squadOf(world, club.id).filter((p) => groupOf(p) === group).map(playerLevel).sort((a, b) => b - a);
   const take = { GK: 1, D: 4, M: 4, A: 2 }[group];
   const top = levels.slice(0, take);
   return top.length ? top.reduce((s, l) => s + l, 0) / top.length : 0;
 }
 
-function sign(world: World, club: Club, player: Player, fee: number, out: LedgerEntry[], news: News[]): void {
+export function sign(world: World, club: Club, player: Player, fee: number, out: LedgerEntry[], news: News[], wage = askingWage(world, player)): void {
   const seller = player.club === null ? null : world.clubs.find((c) => c.id === player.club) ?? null;
   if (fee > 0) {
     post(world, out, club, "transferOut", -fee, player.id);
-    if (seller) post(world, out, seller, "transferIn", fee, player.id);
+    if (seller) {
+      post(world, out, seller, "transferIn", fee, player.id);
+      // Half of what a sale brings may be spent again.
+      if (!seller.transferBan && seller.boardLoan === 0) seller.transferBudget += Math.round(fee / 2000) * 1000;
+    }
     club.transferBudget = Math.max(0, club.transferBudget - fee);
   }
   news.push({ season: world.season, date: world.date, kind: seller ? "transfer" : "freeAgent", club: club.id, player: player.id, ...(seller ? { other: seller.id } : {}), ...(fee ? { amount: fee } : {}) });
+  if (seller?.listed) delete seller.listed[player.id];
+  if (world.bids) world.bids = world.bids.filter((bid) => bid.player !== player.id);
   player.club = club.id;
-  player.contract = { wage: askingWage(world, player), until: world.season + 2 };
+  player.contract = { wage, until: world.season + 2 };
 }
 
 /** Free agents to bring a squad up to the floor, two keepers included. Run
@@ -127,8 +133,11 @@ export function freeAgents(world: World): Player[] {
  *  a player or two who would start, within budget. */
 export function runWindow(world: World, rng: Rng, out: LedgerEntry[], news: News[]): void {
   const clubs = rng.shuffle([...world.clubs]);
+  // The member's club does its own business (transfers.ts); only the squad
+  // floor is kept for it, before every date.
+  const ai = clubs.filter((club) => club.id !== world.userClub);
   // Gaps first, from the free agents.
-  for (const club of clubs) {
+  for (const club of ai) {
     for (const group of needs(world, club)) {
       const options = freeAgents(world).filter((p) => groupOf(p) === group).sort((a, b) => worth(b) - worth(a));
       const affordable = options.find((p) => askingWage(world, p) <= Math.max(club.wageBudget * 0.08, 200)) ?? options[options.length - 1];
@@ -142,7 +151,7 @@ export function runWindow(world: World, rng: Rng, out: LedgerEntry[], news: News
     const owner = world.players[key].club;
     if (owner !== null) sizes.set(owner, (sizes.get(owner) ?? 0) + 1);
   }
-  for (const club of clubs) {
+  for (const club of ai) {
     if (club.transferBan) continue;
     const buys = club.personality === "ambitious" ? 3 : 2;
     for (let n = 0; n < buys; n++) {
@@ -170,7 +179,7 @@ export function runWindow(world: World, rng: Rng, out: LedgerEntry[], news: News
     }
   }
   // Too many: release the least wanted.
-  for (const club of clubs) {
+  for (const club of ai) {
     const squad = squadOf(world, club.id).sort((a, b) => worth(a) - worth(b));
     for (let i = 0; squad.length - i > SQUAD_TRIM; i++) {
       squad[i].club = null;
@@ -193,6 +202,8 @@ export function forcedSales(world: World, club: Club, out: LedgerEntry[], news: 
       .filter((c) => c.id !== club.id && !c.transferBan && c.transferBudget >= value * 0.8 && squadOf(world, c.id).length < SQUAD_MAX)
       .sort((a, b) => b.transferBudget - a.transferBudget)[0];
     news.push({ season: world.season, date: world.date, kind: "forcedSale", club: club.id, player: player.id, ...(buyer ? { other: buyer.id } : {}) });
+    if (club.listed) delete club.listed[player.id];
+    if (world.bids) world.bids = world.bids.filter((bid) => bid.player !== player.id);
     if (buyer) {
       const fee = Math.round((value * 0.8) / 1000) * 1000;
       post(world, out, buyer, "transferOut", -fee, player.id);

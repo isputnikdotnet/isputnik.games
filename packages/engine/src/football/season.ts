@@ -6,6 +6,7 @@
 import { available, pickLineup, setBudgets, squadOf } from "./ai.js";
 import { DATE_DAYS, LEAGUE_DATES, newFixture, PLAYOFF_DATES, scheduleSeason, SEASON_DATES } from "./calendar.js";
 import { newGeneration } from "./development.js";
+import { makeBids } from "./transfers.js";
 import { meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
 import { fillSquadFloor, forcedSales, renewContracts, runWindow } from "./market.js";
@@ -224,6 +225,7 @@ function closeDate(world: World, today: Fixture[], picked: Set<number>, result: 
   settleDate(world, result.ledger, result.news);
   for (const club of world.clubs) if (club.cash < 0 && club.transferBan) forcedSales(world, club, result.ledger, result.news);
   if (world.date % 5 === 0) forecastWarnings(world, result.news);
+  makeBids(world, result.news);
   const next = world.date + 1;
   recover(world, next < SEASON_DATES ? DATE_DAYS[next] - DATE_DAYS[world.date] : 7);
   world.date = next;

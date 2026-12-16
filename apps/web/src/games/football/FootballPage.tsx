@@ -10,6 +10,7 @@ import { footballApi, type Offer, type Overview, type WorldMeta } from "./api";
 import { Crest, money, useClubName, useTierName } from "./parts";
 import { ClubSection, CompetitionsSection, FinancesSection, FixturesSection, SquadSection, TacticsSection } from "./sections";
 import { MatchPage, tellFrom } from "./MatchPage";
+import { TransfersSection } from "./transfers";
 
 // Football Dynasty (docs/football-plan.md): the member's worlds, and inside one
 // the club's pages under a row of tabs, with Play on every page. The server
@@ -206,6 +207,7 @@ const SECTION_KEYS = {
   club: "football.sections.club",
   squad: "football.sections.squad",
   tactics: "football.sections.tactics",
+  transfers: "football.sections.transfers",
   fixtures: "football.sections.fixtures",
   competitions: "football.sections.competitions",
   finances: "football.sections.finances"
@@ -345,6 +347,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         {section === "tactics" && <TacticsSection worldId={id} version={version} />}
         {section === "fixtures" && <FixturesSection worldId={id} version={version} clubId={club.id} />}
         {section === "competitions" && <CompetitionsSection worldId={id} version={version} clubId={club.id} />}
+        {section === "transfers" && <TransfersSection worldId={id} version={version} onChanged={refresh} />}
         {section === "finances" && <FinancesSection worldId={id} version={version} />}
         {section === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={club.id} onPlayed={refresh} />}
       </div>
