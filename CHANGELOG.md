@@ -3,6 +3,11 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.29.0 — Take back a move in online chess
+
+- **Take back a move in a game with someone else.** In an online chess match, "Ask to take back" undoes your last move — and their reply, if they have already answered — once the other player allows it. They see the request with Allow and Decline; playing a move declines it too, and you can withdraw it. One request at a time, and two moves before asking again.
+- **Fair to both sides.** A takeback happens only when both players agree, so the game still counts for ratings and the family board. The game's log says who took back a move, the time those moves took is given back on the clock, and a standing draw offer is cleared.
+
 ## 0.28.3 — Offline play behind home, a roomier chess table
 
 - **The games open with no connection on a real install.** Through isputnik.home the stored copy of the games was found for the page but not for its code and styles, so with no connection the games opened blank. They now open and play as they do online: games against the computer, two at one screen, and alone.

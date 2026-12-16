@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.29.0",
+    "label": "Take back a move in online chess",
+    "changes": [
+      "**Take back a move in a game with someone else.** In an online chess match, \"Ask to take back\" undoes your last move — and their reply, if they have already answered — once the other player allows it. They see the request with Allow and Decline; playing a move declines it too, and you can withdraw it. One request at a time, and two moves before asking again.",
+      "**Fair to both sides.** A takeback happens only when both players agree, so the game still counts for ratings and the family board. The game's log says who took back a move, the time those moves took is given back on the clock, and a standing draw offer is cleared."
+    ]
+  },
+  {
     "version": "0.28.3",
     "label": "Offline play behind home, a roomier chess table",
     "changes": [
