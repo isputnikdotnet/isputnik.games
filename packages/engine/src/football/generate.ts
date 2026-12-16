@@ -42,7 +42,7 @@ const RELATED: Record<Position, Position[]> = {
   ST: ["W", "AM"]
 };
 
-const STAND_CAPACITY = [0, 1800, 3500, 9000, 17000];
+export const STAND_CAPACITY = [0, 1800, 3500, 9000, 17000];
 
 export function pickNationality(rng: Rng): string {
   const codes = Object.keys(NATIONALITIES);

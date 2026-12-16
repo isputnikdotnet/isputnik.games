@@ -7,6 +7,7 @@
 import { pickNationality, personName } from "./generate.js";
 import { post } from "./finance.js";
 import { TransferRefused } from "./refusal.js";
+import { trainingLevel } from "./ground.js";
 import { rngFor, type Rng } from "./rng.js";
 import type { Attribute, Club, Coach, LedgerEntry, News, Training, World } from "./types.js";
 
@@ -112,7 +113,9 @@ export function coachingOf(world: World, clubId: number): Coaching {
     return { development: AVERAGE, fitness: AVERAGE, discipline: AVERAGE, motivation: AVERAGE, training: DEFAULT_TRAINING };
   }
   const staff = staffOf(world, clubId);
-  const best = (skill: CoachSkill) => (staff.length ? Math.max(...staff.map((c) => c[skill])) : 4);
+  // The training ground lifts (or holds back) every coach: level 2 is plain.
+  const facilities = club ? trainingLevel(club) - 2 : 0;
+  const best = (skill: CoachSkill) => Math.max(1, Math.min(20, (staff.length ? Math.max(...staff.map((c) => c[skill])) : 4) + facilities));
   return {
     development: best("development"),
     fitness: best("fitness"),

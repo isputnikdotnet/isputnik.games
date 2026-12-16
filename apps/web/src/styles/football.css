@@ -1166,3 +1166,22 @@ td.fb-row-actions > * + * {
   .fb-fixtures li { grid-template-columns: 1fr auto; padding: 10px 6px; border-bottom: 1px solid var(--line); }
   .fb-fixtures li > :last-child { grid-column: 1 / -1; }
 }
+
+/* ── Ground ──────────────────────────────────────────────────────────── */
+
+.fb-ground-hero { position: relative; overflow: hidden; padding: 0; min-height: 240px; isolation: isolate; }
+.fb-ground-hero > .fb-stadium { position: absolute; inset: 0; z-index: -2; height: 100%; object-fit: cover; }
+.fb-ground-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #08141af0, #08141a10 70%); }
+.fb-ground-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--space-4) var(--space-5); color: #f1f6f8; }
+.fb-ground-caption h2 { margin: 0; font-size: clamp(20px, 2.2vw, 30px); letter-spacing: -.02em; }
+.fb-ground-caption p { margin: 4px 0 0; color: #c9d7dd; }
+.fb-stadium-photo { object-fit: cover; }
+.fb-ground-art .fb-stadium-photo { aspect-ratio: 2.6; }
+.fb-plan { display: block; width: 100%; max-width: 360px; margin: 0 auto var(--space-3); --fb-stand-roof: #6f8b99; --fb-stand-open: #3b5160; }
+.fb-plan-pitch { fill: #2b6b46; }
+.fb-plan-line { fill: none; stroke: #9fcfae; stroke-opacity: .6; stroke-width: .8; }
+.fb-plan-stand.is-building { fill: none; stroke: var(--mint); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.fb-plan-light { fill: #e6fbff; }
+.fb-stand-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
+.fb-stand-list li { display: grid; grid-template-columns: 1fr auto auto; gap: var(--space-3); padding: 4px 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
+.fb-stand-list strong { font-variant-numeric: tabular-nums; min-width: 6ch; text-align: right; }

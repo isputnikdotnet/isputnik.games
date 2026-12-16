@@ -762,6 +762,55 @@ export function scoutPlayer(db: Db, owner: string, id: string, playerId: number)
   });
 }
 
+// ── Ground ──────────────────────────────────────────────────────────────────
+
+/** How a ground looks, for its picture: 1 a local ground … 5 a bowl. */
+function stageOf(capacity: number): 1 | 2 | 3 | 4 | 5 {
+  return capacity < 8000 ? 1 : capacity < 15000 ? 2 : capacity < 25000 ? 3 : capacity < 40000 ? 4 : 5;
+}
+
+const PROJECTS: Football.Project[] = [
+  { kind: "stand", side: 0 }, { kind: "stand", side: 1 }, { kind: "stand", side: 2 }, { kind: "stand", side: 3 },
+  { kind: "roof", side: 0 }, { kind: "roof", side: 1 }, { kind: "roof", side: 2 }, { kind: "roof", side: 3 },
+  { kind: "floodlights" }, { kind: "training" }
+];
+
+/** The Ground page: the stands, the crowds, what is being built, and what could be. */
+export function ground(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  const club = ownClub(world);
+  const capacity = Math.round(Football.groundCapacity(club.ground));
+  const home = world.fixtures.filter((f) => f.season === world.season && f.home === club.id && f.summary);
+  const crowds = home.map((f) => f.summary!.attendance);
+  return {
+    name: club.ground.name,
+    stands: club.ground.stands.map((stand, side) => ({ ...stand, seats: Football.sideSeats(club.ground, side) })),
+    floodlights: club.ground.floodlights,
+    capacity,
+    inUse: Football.seatsInUse(club),
+    stage: stageOf(capacity),
+    crowdLimit: Football.crowdLimit(club.reputation),
+    averageCrowd: crowds.length ? Math.round(crowds.reduce((a, b) => a + b, 0) / crowds.length) : null,
+    reputation: club.reputation,
+    trainingGround: Football.trainingLevel(club),
+    trainingMax: Football.TRAINING_MAX,
+    works: club.works ?? null,
+    cash: club.cash,
+    upkeep: Football.upkeep(club),
+    projects: PROJECTS.map((project) => {
+      const price = Football.quote(club, project);
+      if (!price) return null;
+      const added = project.kind === "stand" ? Football.sideSeats(club.ground, project.side, price.size) - Football.sideSeats(club.ground, project.side) : 0;
+      return { project, ...price, added };
+    }).filter((p) => p !== null)
+  };
+}
+
+export function build(db: Db, owner: string, id: string, project: Football.Project) {
+  transact(db, owner, id, (world, ledger, news) => Football.startWorks(world, ownClub(world), project, ledger, news));
+  return { ok: true as const };
+}
+
 // ── Training ────────────────────────────────────────────────────────────────
 
 function coachView(world: World, coach: Football.Coach) {
@@ -809,6 +858,7 @@ export function training(db: Db, owner: string, id: string) {
     },
     wages: Football.weeklyWages(world, club.id),
     wageBudget: club.wageBudget,
+    trainingGround: { level: Football.trainingLevel(club), max: Football.TRAINING_MAX, bonus: Football.trainingLevel(club) - 2 },
     staff: Football.staffOf(world, club.id).map((c) => coachView(world, c)),
     free: Football.freeCoaches(world)
       .sort((a, b) => b.wage - a.wage)
@@ -899,6 +949,8 @@ export function board(db: Db, owner: string, id: string) {
   return {
     clubs: clubIndex(world),
     clubReputation: club.reputation,
+    reputationMove: club.reputationMove ?? null,
+    crowdLimit: Football.crowdLimit(club.reputation),
     board: boardOf(world, club),
     career: { reputation: career.reputation, dismissals: career.dismissals, seasons: [...career.seasons].reverse() },
     offers: world.jobOffers && !world.jobOffers.dismissed ? offersView(world, world.jobOffers.clubs) : [],

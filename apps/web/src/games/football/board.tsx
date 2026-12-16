@@ -97,6 +97,31 @@ export function BoardSection({ worldId, version, onChanged }: { worldId: string;
       </article>
 
       <article className="fb-card">
+        <h2>{t("football.board.name")}</h2>
+        <dl className="fb-facts">
+          <dt>{t("football.board.clubRep")}</dt>
+          <dd>
+            {data.clubReputation}
+            {data.reputationMove && data.reputationMove.to !== data.reputationMove.from && (
+              <span className={data.reputationMove.to > data.reputationMove.from ? "is-good" : "is-bad"}> {data.reputationMove.to > data.reputationMove.from ? "▲" : "▼"} {Math.abs(data.reputationMove.to - data.reputationMove.from)}</span>
+            )}
+          </dd>
+          {data.reputationMove && (
+            <>
+              <dt>{t("football.board.moveDivision")}</dt>
+              <dd>{signed(data.reputationMove.division)}</dd>
+              <dt>{t("football.board.moveFinish")}</dt>
+              <dd>{signed(data.reputationMove.finish)}</dd>
+              <dt>{t("football.board.moveGround")}</dt>
+              <dd>{signed(data.reputationMove.ground)}</dd>
+            </>
+          )}
+        </dl>
+        <p className="muted">{data.reputationMove ? t("football.board.nameLead", { season: data.reputationMove.season }) : t("football.board.nameFirst")}</p>
+        <p className="muted">{t("football.board.nameDoes", { crowd: data.crowdLimit.toLocaleString() })}</p>
+      </article>
+
+      <article className="fb-card">
         <h2>{t("football.board.messages")}</h2>
         {data.messages.length === 0 ? (
           <p className="muted">{t("football.board.noMessages")}</p>
@@ -274,4 +299,10 @@ function MoneyDialog({ mode, kind, weeks, busy, failure, onKind, onClose, onSend
       </p>
     </Dialog>
   );
+}
+
+/** A change in a reputation, with its sign: "+1.2", "−0.4", "0". */
+function signed(n: number): string {
+  if (n === 0) return "0";
+  return `${n > 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
 }

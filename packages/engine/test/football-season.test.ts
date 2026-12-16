@@ -114,6 +114,15 @@ describe("Football season", () => {
     }
   });
 
+  it("records how each club's reputation moved, and why", () => {
+    for (const club of world.clubs) {
+      const move = club.reputationMove!;
+      expect(move.season).toBe(3);
+      expect(move.to).toBe(club.reputation);
+      expect(Math.abs(move.from + move.division + move.finish + move.ground - move.to)).toBeLessThanOrEqual(0.7);
+    }
+  });
+
   it("moves the right number of clubs up and down and keeps the tiers' sizes", () => {
     for (const record of records) {
       expect(record.promoted[2]).toHaveLength(3);
@@ -271,6 +280,12 @@ describe.runIf(process.env.FOOTBALL_LONG === "1")("Football over thirty seasons"
       return means.reduce((a, b) => a + b, 0) / means.length;
     });
     const start = tierLevel();
+    // Grounds grow only as names do: the mean capacity by division, start and end.
+    const capacity = () => [1, 2, 3, 4].map((tier) => {
+      const clubs = world.clubs.filter((c) => c.tier === tier);
+      return Math.round(clubs.reduce((sum, c) => sum + Football.groundCapacity(c.ground), 0) / clubs.length / 100) / 10;
+    });
+    const startCapacity = capacity();
     const startPlayers = Object.keys(world.players).length;
     const sackings: number[] = [];
     for (let season = 0; season < 30; season++) {
@@ -294,7 +309,7 @@ describe.runIf(process.env.FOOTBALL_LONG === "1")("Football over thirty seasons"
     expect(sackings.reduce((x, y) => x + y, 0)).toBeGreaterThan(10);
     const end = tierLevel();
     // For balancing: how far each tier moved, and the sackings each season.
-    console.log(`level drift ${end.map((v, i) => (v - start[i]).toFixed(2)).join(" ")} · sackings ${sackings.join(" ")}`);
+    console.log(`level drift ${end.map((v, i) => (v - start[i]).toFixed(2)).join(" ")} · sackings ${sackings.join(" ")} · grounds (k) ${startCapacity.join("/")} → ${capacity().join("/")}`);
     for (let tier = 0; tier < 4; tier++) expect(Math.abs(end[tier] - start[tier])).toBeLessThan(1.5);
     for (let tier = 1; tier < 4; tier++) expect(end[tier - 1] - end[tier]).toBeGreaterThan(0.7);
     // Most clubs pay their way: no more than a third owe the board.

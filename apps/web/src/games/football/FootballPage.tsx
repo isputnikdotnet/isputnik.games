@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, CalendarDays, ChevronLeft, Dumbbell, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
+import { ArrowLeftRight, Building2, CalendarDays, ChevronLeft, Dumbbell, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
 import { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
@@ -13,6 +13,7 @@ import { MatchPage, tellFrom } from "./MatchPage";
 import { TransfersSection } from "./transfers";
 import { BoardSection } from "./board";
 import { TrainingSection } from "./training";
+import { GroundSection } from "./ground";
 import { Stadium } from "./Stadium";
 
 // Football Dynasty (docs/football-plan.md): the member's worlds, and inside one
@@ -220,10 +221,11 @@ const SECTION_KEYS = {
   fixtures: "football.sections.fixtures",
   competitions: "football.sections.competitions",
   finances: "football.sections.finances",
+  ground: "football.sections.ground",
   board: "football.sections.board"
 } as const;
 
-const SECTION_ICONS = { club: House, squad: Users, tactics: Target, training: Dumbbell, transfers: ArrowLeftRight, fixtures: CalendarDays, competitions: Trophy, finances: Landmark, board: Shield };
+const SECTION_ICONS = { club: House, squad: Users, tactics: Target, training: Dumbbell, transfers: ArrowLeftRight, fixtures: CalendarDays, competitions: Trophy, finances: Landmark, ground: Building2, board: Shield };
 
 function WorldPage({ id, section, fixture }: { id: string; section: FootballSection; fixture: number | null }) {
   const { t } = useTranslation();
@@ -372,6 +374,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         {section === "competitions" && <CompetitionsSection worldId={id} version={version} clubId={club.id} />}
         {section === "transfers" && <TransfersSection worldId={id} version={version} onChanged={refresh} />}
         {section === "finances" && <FinancesSection worldId={id} version={version} />}
+        {section === "ground" && <GroundSection worldId={id} version={version} onChanged={refresh} />}
         {section === "training" && <TrainingSection worldId={id} version={version} onChanged={refresh} />}
         {section === "board" && <BoardSection worldId={id} version={version} onChanged={refresh} />}
         {section === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={club.id} onPlayed={refresh} />}

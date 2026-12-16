@@ -9,7 +9,7 @@ export {
   type ActionKind, type HalfTimeChanges, type Hint, type MatchInput, type MatchPhase, type MatchSide, type MatchState, type SideIndex, type Step
 } from "./match.js";
 export { available, pickLineup, setBudgets, squadOf, styleTactics } from "./ai.js";
-export { attendance, expectedIncome, prizeMoney, weeklyWages, TICKET_PRICE, TV_MONEY } from "./finance.js";
+export { attendance, expectedIncome, prizeMoney, upkeep, weeklyWages, TICKET_PRICE, TV_MONEY } from "./finance.js";
 export { SQUAD_FLOOR, SQUAD_MAX, askingWage, groupOf, marketValue, paySellOn } from "./market.js";
 export {
   SELL_ON_SHARES, ambitionOf, askingPrice, blockedFor, canRenew, demandFor, haggle, joinDemand, marketIndex, maxYears, naturalTier, offerFee, offerRenewal, offerTerms,
@@ -19,7 +19,8 @@ export { acceptJob, declineJobs, ensureObjectives, judge, objectiveFor, offerJob
 export { TransferRefused, acceptBid, buy, counterBid, declineBid, release, releaseCost, setListed, termsFor, transferList, type Listing, type Terms, type TransferRefusal } from "./transfers.js";
 export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, playDate, playSeason, resumeDate, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
 export { LOANS_IN, LOANS_OUT, borrow, endLoans, loanRefusal, loanedOut, setForLoan } from "./loans.js";
-export { develop } from "./development.js";
+export { develop, newGeneration } from "./development.js";
+export { TRAINING_MAX, aiBuild, buildDate, buildSummer, crowdLimit, defaultTraining, quote, seatsInUse, sideSeats, startWorks, trainingLevel, type Project, type Works } from "./ground.js";
 export { askBoard, canAsk, confidenceOf, headroom, moveBudget, outlookOf, weeksLeft, type BoardAnswer, type BudgetKind, type Outlook } from "./requests.js";
 export { SCOUT_COST, estimate, isKnown, scout, type Estimate } from "./scouting.js";
 export {

@@ -1352,7 +1352,8 @@
       "finances": "Finances",
       "transfers": "Transfers",
       "board": "Board",
-      "training": "Training"
+      "training": "Training",
+      "ground": "Ground"
     },
     "play": {
       "playMatch": "Play match",
@@ -1412,7 +1413,9 @@
       "coachHired": "{{club}} take on coach {{manager}}.",
       "coachLeft": "Coach {{manager}} leaves {{club}}.",
       "budgetRaised": "The board of {{club}} adds {{amount}} to the transfer budget.",
-      "wagesRaised": "The board of {{club}} adds {{amount}} a week to the wage budget."
+      "wagesRaised": "The board of {{club}} adds {{amount}} a week to the wage budget.",
+      "worksStarted": "{{club}} start building, at a cost of {{amount}}.",
+      "worksDone": "The building work at {{club}} is finished."
     },
     "table": {
       "club": "Club",
@@ -1448,7 +1451,8 @@
       "total": "Season total",
       "release": "Players released",
       "sellOn": "Sell-on shares",
-      "scouting": "Scouting"
+      "scouting": "Scouting",
+      "construction": "Building"
     },
     "squad": {
       "failed": "Unable to load the squad",
@@ -1740,7 +1744,9 @@
         "staffFull": "Your staff is full",
         "coachNotYet": "Not until his last season",
         "askedAlready": "You have asked the board already this half of the season",
-        "noCash": "The bank doesn't hold that much"
+        "noCash": "The bank doesn't hold that much",
+        "building": "Something is being built already",
+        "cantBuild": "That can't be built"
       },
       "allPlayers": "All clubs",
       "allLead": "Every other club's players. Make an offer: a club keeps its three best, and both the fee and his terms are talked over.",
@@ -1870,7 +1876,15 @@
         "partly": "The board can find {{amount}}, not all you asked",
         "refused_cash": "The board says no: the money isn't there",
         "refused_confidence": "The board says no: it wants results first"
-      }
+      },
+      "name": "The club's name",
+      "clubRep": "Reputation",
+      "moveDivision": "Pull of the division",
+      "moveFinish": "Where you finished",
+      "moveGround": "The ground",
+      "nameLead": "How it moved after season {{season}}. It drifts toward what the division expects, rises with a high finish, and a big ground lends it a little weight.",
+      "nameFirst": "It moves each summer: toward what the division expects, up with a high finish, and a little toward what the ground stands for.",
+      "nameDoes": "It decides the crowds (up to {{crowd}} now), the players who will join, the board's objective, and which clubs want you."
     },
     "talks": {
       "titleJoin": "Talks for {{player}}",
@@ -1988,7 +2002,76 @@
       "freeFull_one": "Your staff is full ({{count}}). Dismiss a coach to make room.",
       "freeFull_other": "Your staff is full ({{count}}). Dismiss a coach to make room.",
       "hire": "Hire",
-      "hired": "{{coach}} joins your staff"
+      "hired": "{{coach}} joins your staff",
+      "facilities_one": "Training ground: level {{level}} of {{max}}, adding {{count}} to every coach's skills and bringing better youngsters through.",
+      "facilities_other": "Training ground: level {{level}} of {{max}}, adding {{count}} to every coach's skills and bringing better youngsters through.",
+      "facilities_zero": "Training ground: level {{level}} of {{max}}, a plain one.",
+      "buildUp": "Build it up on the Ground page."
+    },
+    "ground": {
+      "failed": "Unable to load the ground",
+      "crowds": "Crowds",
+      "capacity": "Capacity",
+      "inUse": "{{seats}} in use while building",
+      "average": "Average crowd this season",
+      "limit": "Your name draws up to",
+      "upkeep": "Upkeep a season",
+      "trainingGround": "Training ground",
+      "level": "Level {{level}} of {{max}}",
+      "limitHint": "A bigger ground fills only as far as the club's name will draw. Win, and the crowds grow.",
+      "limitHintFull": "The ground already holds more than the club's name will draw: win to fill it before building more.",
+      "plan": "The ground from above",
+      "open": "open",
+      "lights": "Floodlights.",
+      "noLights": "No floodlights.",
+      "sides": {
+        "0": "Main stand",
+        "1": "Opposite stand",
+        "2": "North end",
+        "3": "South end"
+      },
+      "sizes": {
+        "0": "Nothing",
+        "1": "Terrace",
+        "2": "Small stand",
+        "3": "Large stand",
+        "4": "Two tiers"
+      },
+      "stages": {
+        "1": "Local ground",
+        "2": "Town ground",
+        "3": "City stadium",
+        "4": "Big stadium",
+        "5": "Bowl"
+      },
+      "capacityLine_one": "{{seats}} seat",
+      "capacityLine_other": "{{seats}} seats",
+      "building": "Building",
+      "buildLead": "One project at a time, paid now from the bank ({{cash}}). Promotion never builds anything by itself.",
+      "buildFailed": "Unable to start building",
+      "underWay": "Building: {{what}}",
+      "datesLeft_one": "{{count}} more date.",
+      "datesLeft_other": "{{count}} more dates.",
+      "halfSide": "While a stand is rebuilt, that side holds half its crowd.",
+      "project": "Project",
+      "adds": "Seats",
+      "cost": "Cost",
+      "takes": "Takes",
+      "dates_one": "{{count}} date",
+      "dates_other": "{{count}} dates",
+      "build": "Build",
+      "projects": {
+        "stand": "{{side}}: {{size}}",
+        "roof": "{{side}}: a roof",
+        "floodlights": "Floodlights",
+        "training": "Training ground, level {{level}}"
+      },
+      "buildTitle": "Build: {{what}}?",
+      "buildConfirm": "Build for {{cost}}",
+      "building_": "Starting…",
+      "buildBody_one": "It costs {{cost}}, paid now, and takes {{count}} date. Work left at the end of the season is finished in the summer.",
+      "buildBody_other": "It costs {{cost}}, paid now, and takes {{count}} dates. Work left at the end of the season is finished in the summer.",
+      "started": "Work has started: {{what}}"
     }
   }
 }

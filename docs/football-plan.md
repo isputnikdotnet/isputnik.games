@@ -498,6 +498,43 @@ a number of dates, and while it lasts capacity drops on that side. Promotion
 never changes the ground by itself: a newly promoted club keeps its modest
 ground until it pays to grow it. AI clubs build by personality and money.
 
+*As built (phase 4, the ground):*
+- One project at a time, paid from the bank when it starts:
+  - one size up on a side, at £600 a new seat plus £60k, taking 3 + 3 × the
+    new size in dates; a new stand is roofed from a small stand up;
+  - a roof, at £40 a seat plus £30k, taking 4 dates;
+  - floodlights, £250k, taking 3 dates;
+  - the next training-ground level, £250k / £800k / £2M / £5M for levels
+    2–5, taking 8 dates.
+- While a stand is rebuilt, its side holds half. Work left at the end of the
+  season is finished in the summer.
+- The crowd is the seats in use filled as before, up to what the club's name
+  draws: 66 × reputation^1.55 (about 11k at 28, 33k at 55, 53k at 75). A
+  bigger ground pays once the name can fill it. The Ground page shows both.
+- Reputation drifts a little (at most ±1 a season) toward what the ground
+  stands for.
+- Upkeep is £5k + £10k a training-ground level + £14 a seat a season. The
+  division's usual training ground (level 2 below the Second Division, 3 in
+  it, 4 in the Premier) keeps upkeep where it was. Each level above 2 adds a
+  point to every one of the member's coaching skills.
+- The member's training ground also brings better youngsters through: each
+  level above 2 adds 0.4 to their level and 0.5 to their potential, and from
+  level 4 one more comes through each summer. The Training page says so.
+- Each summer a club's reputation moves by three parts:
+  - the pull of its division (15% of the gap to the division's usual name);
+  - where it finished (±3 from top to bottom);
+  - the ground (at most ±1).
+  The Board page's "The club's name" card shows last summer's move part by
+  part, and what the name decides: crowds, the players who will join, the
+  board's objective, and the clubs that want the manager.
+- AI clubs build a side, smallest first, when the name draws 30% more than
+  the ground holds and the bank holds three times the cost. The chance is 25%
+  a summer for ambitious boards, 12% for others and 5% for thrifty ones.
+- Pictures: one photo for each of five stages by capacity (under 8k local
+  ground, 15k town ground, 25k city stadium, 40k big stadium, then a bowl).
+  The drawn stadium stands in for any photo not yet made. The plan view is
+  drawn from the stands.
+
 ## Interface
 
 The platform's own look:

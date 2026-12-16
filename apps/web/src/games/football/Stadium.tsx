@@ -44,3 +44,18 @@ export function Stadium() {
     </svg>
   );
 }
+
+// Photos of grounds by stage (grounds/stage-1.webp … stage-5.webp), when
+// they are there; the drawn stadium stands in for any that are missing.
+const PHOTOS = import.meta.glob<string>("./grounds/stage-*.{webp,jpg}", { eager: true, query: "?url", import: "default" });
+
+export function groundPhoto(stage: number): string | null {
+  const key = Object.keys(PHOTOS).find((path) => path.includes(`stage-${stage}.`));
+  return key ? PHOTOS[key] : null;
+}
+
+/** A ground's picture: its stage's photo, or the drawing. Decorative. */
+export function GroundPicture({ stage }: { stage: 1 | 2 | 3 | 4 | 5 }) {
+  const photo = groundPhoto(stage);
+  return photo ? <img className="fb-stadium fb-stadium-photo" src={photo} alt="" aria-hidden="true" /> : <Stadium />;
+}

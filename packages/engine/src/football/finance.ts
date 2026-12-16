@@ -3,6 +3,7 @@
 // so a club's cash is always the sum of its ledger.
 import { DATE_DAYS, LEAGUE_DATES } from "./calendar.js";
 import { groundCapacity } from "./generate.js";
+import { crowdLimit, seatsInUse, trainingLevel } from "./ground.js";
 import type { Club, LedgerEntry, LedgerKind, News, World } from "./types.js";
 
 export const TICKET_PRICE: Record<number, number> = { 1: 19, 2: 13, 3: 9, 4: 7 };
@@ -34,21 +35,23 @@ export function weeklyWages(world: World, clubId: number): number {
   return sum;
 }
 
+/** The crowd at a match: the ground's seats in use, filled by both clubs'
+ *  names, up to what the home club's name can draw (ground.ts). */
 export function attendance(_world: World, home: Club, away: Club): number {
-  const capacity = groundCapacity(home.ground);
   const fill = Math.min(1, Math.max(0.2, 0.33 + home.reputation / 135 + away.reputation / 500));
-  return Math.round(capacity * fill);
+  return Math.round(Math.min(seatsInUse(home) * fill, crowdLimit(home.reputation)));
 }
 
-/** Upkeep of a ground for a whole season. */
+/** Upkeep of a ground and training ground for a whole season. */
 export function upkeep(club: Club): number {
-  return 25_000 + groundCapacity(club.ground) * 14;
+  return 5_000 + 10_000 * trainingLevel(club) + groundCapacity(club.ground) * 14;
 }
 
 /** What the board expects a club to earn in a season, for budgets and the forecast. */
 export function expectedIncome(_world: World, club: Club): number {
   const homeGames = club.tier === 1 ? 19 : 23;
-  const gate = groundCapacity(club.ground) * Math.min(1, 0.33 + club.reputation / 135 + 0.08) * TICKET_PRICE[club.tier] * homeGames;
+  const crowd = Math.min(groundCapacity(club.ground) * Math.min(1, 0.33 + club.reputation / 135 + 0.08), crowdLimit(club.reputation));
+  const gate = crowd * TICKET_PRICE[club.tier] * homeGames;
   const tableShare = PRIZE_POOL[club.tier] / (club.tier === 1 ? 20 : 24);
   return gate + TV_MONEY[club.tier] + tableShare;
 }

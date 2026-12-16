@@ -18,6 +18,9 @@ export default defineConfig({
   plugins: [resolveJsAsTs],
   test: {
     environment: "node",
-    include: ["test/**/*.test.ts"]
+    include: ["test/**/*.test.ts"],
+    // The engine's tests are CPU-bound (AI searches, whole seasons) and run in
+    // parallel: under that load a 2-second test can pass the default 5s.
+    testTimeout: 20_000
   }
 });

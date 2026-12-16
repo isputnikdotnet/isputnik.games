@@ -1,4 +1,5 @@
 import type { BoardState, Career, JobOffers } from "./board.js";
+import type { Works } from "./ground.js";
 // The football world as plain JSON (docs/football-plan.md). The server stores
 // it in rows; the engine reads and returns these shapes and never touches
 // storage, the DOM or Node APIs.
@@ -182,6 +183,12 @@ export interface Club {
   forLoan?: number[];
   /** The member's training (training.ts); AI clubs train as average. */
   training?: Training;
+  /** Building under way (ground.ts). */
+  works?: Works;
+  /** 1–5; when unset, the division's usual (ground.ts). */
+  trainingGround?: number;
+  /** How the reputation moved last summer, and why (season.ts). */
+  reputationMove?: { season: number; from: number; to: number; division: number; finish: number; ground: number };
   /** This season's objective and the warnings so far (board.ts). */
   board?: BoardState;
 }
@@ -293,7 +300,7 @@ export interface TableRow {
 export type LedgerKind =
   | "tickets" | "tv" | "prize" | "wages" | "upkeep"
   | "transferIn" | "transferOut" | "boardLoan" | "loanRepayment" | "release"
-  | "sellOn" | "scouting";
+  | "sellOn" | "scouting" | "construction";
 
 export interface LedgerEntry {
   club: number;
@@ -311,7 +318,7 @@ export type NewsKind =
   | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion" | "bid"
   | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed"
   | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy"
-  | "coachHired" | "coachLeft" | "budgetRaised" | "wagesRaised";
+  | "coachHired" | "coachLeft" | "budgetRaised" | "wagesRaised" | "worksStarted" | "worksDone";
 
 export interface News {
   season: number;

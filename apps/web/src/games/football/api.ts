@@ -57,6 +57,9 @@ export interface BoardStanding {
 export interface BoardView {
   clubs: ClubRef[];
   clubReputation: number;
+  /** How the club's name moved last summer, and why. */
+  reputationMove: { season: number; from: number; to: number; division: number; finish: number; ground: number } | null;
+  crowdLimit: number;
   board: BoardStanding;
   career: { reputation: number; dismissals: number; seasons: Football.Verdict[] };
   offers: Offer[];
@@ -126,6 +129,33 @@ export interface MarketRow {
   wage: number;
 }
 
+export type GroundProject = { kind: "stand" | "roof"; side: 0 | 1 | 2 | 3 } | { kind: "floodlights" } | { kind: "training" };
+export type GroundWorks =
+  | { kind: "stand"; side: 0 | 1 | 2 | 3; size: number; left: number; cost: number }
+  | { kind: "roof"; side: 0 | 1 | 2 | 3; left: number; cost: number }
+  | { kind: "floodlights"; left: number; cost: number }
+  | { kind: "training"; level: number; left: number; cost: number };
+
+export interface GroundView {
+  name: { en: string; ru: string };
+  /** Main, opposite, north end, south end. */
+  stands: { size: 0 | 1 | 2 | 3 | 4; roof: boolean; seats: number }[];
+  floodlights: boolean;
+  capacity: number;
+  inUse: number;
+  /** 1 a local ground … 5 a bowl: which picture. */
+  stage: 1 | 2 | 3 | 4 | 5;
+  crowdLimit: number;
+  averageCrowd: number | null;
+  reputation: number;
+  trainingGround: number;
+  trainingMax: number;
+  works: GroundWorks | null;
+  cash: number;
+  upkeep: number;
+  projects: { project: GroundProject; cost: number; dates: number; size?: number; level?: number; added: number }[];
+}
+
 export interface CoachView {
   id: number;
   first: string;
@@ -151,6 +181,8 @@ export interface TrainingView {
   effects: { growth: number; recovery: number; injuries: number; bench: number; mood: number };
   wages: number;
   wageBudget: number;
+  /** Each level above 2 adds its bonus to every coaching skill. */
+  trainingGround: { level: number; max: number; bonus: number };
   staff: CoachView[];
   free: CoachView[];
 }
@@ -311,6 +343,8 @@ export const footballApi = {
   fixtures: (id: string) => apiFetch<{ clubs: ClubRef[]; date: number; fixtures: FixtureView[] }>(`${base}/${id}/fixtures`),
   finances: (id: string) => apiFetch<Finances>(`${base}/${id}/finances`),
   board: (id: string) => apiFetch<BoardView>(`${base}/${id}/board`),
+  ground: (id: string) => apiFetch<GroundView>(`${base}/${id}/ground`),
+  build: (id: string, project: GroundProject) => send<{ ok: true }>(`${base}/${id}/ground/build`, "POST", { project }),
   training: (id: string) => apiFetch<TrainingView>(`${base}/${id}/training`),
   setTraining: (id: string, training: Football.Training) => send<{ ok: true }>(`${base}/${id}/training`, "PUT", training),
   hireCoach: (id: string, coach: number) => send<{ ok: true }>(`${base}/${id}/coaches`, "POST", { coach }),

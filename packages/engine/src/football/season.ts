@@ -9,9 +9,10 @@ import { newGeneration } from "./development.js";
 import { makeBids } from "./transfers.js";
 import { contractWarnings, playingTime } from "./contracts.js";
 import { endLoans } from "./loans.js";
+import { aiBuild, buildDate, buildSummer } from "./ground.js";
 import { coachingOf, coachSummer, ensureCoaches, injuryFactor, moraleTarget, recoveryFactor } from "./training.js";
 import { ensureObjectives, judgeSeason, offerJobs } from "./board.js";
-import { meanLevel } from "./generate.js";
+import { groundCapacity, meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
 import { fillSquadFloor, forcedSales, renewContracts, runWindow } from "./market.js";
 import { ACTION, aiHalfTime, applyHalfTime, playMatch, playPeriod, startMatch, summarize, type HalfTimeChanges, type MatchInput, type MatchSide, type MatchState, type SideIndex } from "./match.js";
@@ -236,6 +237,7 @@ function closeDate(world: World, today: Fixture[], picked: Set<number>, result: 
   playingTime(world, clubsPlaying(today), picked, result.news);
   contractWarnings(world, result.news);
   settleDate(world, result.ledger, result.news);
+  buildDate(world, result.news);
   for (const club of world.clubs) if (club.cash < 0 && club.transferBan) forcedSales(world, club, result.ledger, result.news);
   if (world.date % 5 === 0) forecastWarnings(world, result.news);
   makeBids(world, result.news);
@@ -439,6 +441,7 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
   settleOffseason(world, ledger, news);
   world.history.push(record);
   endLoans(world, news);
+  buildSummer(world, news);
 
   // The next season.
   const rng = rngFor(world.seed, "summer", world.season);
@@ -451,6 +454,7 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
   renewContracts(world, rng, news);
   for (const club of world.clubs) setBudgets(world, club);
   runWindow(world, rng, ledger, news);
+  aiBuild(world, rng, ledger, news);
   for (const club of world.clubs) {
     fillSquadFloor(world, club, ledger, news);
     if (club.cash < 0) forcedSales(world, club, ledger, news);
@@ -480,8 +484,15 @@ function updateReputations(world: World, record: SeasonRecord): void {
     const table = record.tables[tier];
     const position = table.findIndex((r) => r.club === club.id);
     const relative = 1 - (2 * position) / (table.length - 1); // 1 top … −1 bottom
-    const drift = (target[club.tier] - club.reputation) * 0.15 + relative * 3;
-    club.reputation = Math.round(Math.max(5, Math.min(99, club.reputation + drift)));
+    // A big ground lends a name a little weight; a small one holds it back.
+    const ground = Math.pow(groundCapacity(club.ground) / 66, 1 / 1.55);
+    const division = (target[club.tier] - club.reputation) * 0.15;
+    const finish = relative * 3;
+    const pull = Math.max(-1, Math.min(1, (ground - club.reputation) * 0.03));
+    const from = club.reputation;
+    club.reputation = Math.round(Math.max(5, Math.min(99, club.reputation + division + finish + pull)));
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    club.reputationMove = { season: record.season, from, to: club.reputation, division: r1(division), finish: r1(finish), ground: r1(pull) };
   }
 }
 

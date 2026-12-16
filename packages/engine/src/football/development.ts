@@ -5,6 +5,7 @@
 import { makePlayer, SQUAD_SHAPE, TIER_LEVEL } from "./generate.js";
 import { bestPosition, playerLevel, POSITION_WEIGHTS } from "./ratings.js";
 import { Rng } from "./rng.js";
+import { trainingLevel } from "./ground.js";
 import { coachingOf, declineFactor, FOCUS_ATTRIBUTES, growthFactor, type Coaching } from "./training.js";
 import { ATTRIBUTES, PHYSICAL, type Attribute, type News, type Player, type World } from "./types.js";
 
@@ -72,17 +73,20 @@ export function newGeneration(world: World, rng: Rng, news: News[]): void {
     }
   }
   for (const club of world.clubs) {
-    const intake = rng.int(2, 3);
+    // The member's training ground brings better youngsters through, and from
+    // level 4 one more of them (AI clubs have the division's usual ground).
+    const facilities = club.id === world.userClub ? trainingLevel(club) - 2 : 0;
+    const intake = rng.int(2, 3) + (facilities >= 2 ? 1 : 0);
     for (let i = 0; i < intake; i++) {
       const position = rng.pick(SQUAD_SHAPE);
       const age = rng.int(16, 18);
       // Youth come in against the world as it began, less however far it has
       // climbed since: players develop a little faster than they fade, and
       // without this pull the divisions creep upward over the decades.
-      const level = clamp(TIER_LEVEL[club.tier] - 4.2 + (club.reputation - 40) / 40 - (world.levelShift ?? 0) + rng.normal() * 1.1, 3, 15);
+      const level = clamp(TIER_LEVEL[club.tier] - 4.2 + (club.reputation - 40) / 40 - (world.levelShift ?? 0) + facilities * 0.4 + rng.normal() * 1.1, 3, 15);
       const player = makePlayer(rng, world.nextId.player++, world.season, position, level, age, club.id);
       // Youngsters arrive with room to grow; the best of them a lot.
-      player.potential = round1(clamp(level + 1.5 + rng.next() * 4.5 + (rng.chance(0.08) ? 3 : 0)));
+      player.potential = round1(clamp(level + 1.5 + facilities * 0.5 + rng.next() * 4.5 + (rng.chance(0.08) ? 3 : 0)));
       player.contract = { wage: Math.max(100, Math.round(player.contract.wage * 0.6 / 10) * 10), until: world.season + 2 };
       world.players[player.id] = player;
     }

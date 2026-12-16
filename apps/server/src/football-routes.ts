@@ -183,6 +183,22 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     return football.scoutPlayer(db, owner(request), params(request).id, player);
   });
 
+  // The ground: its stands and training ground, and building them up.
+  app.get(`${base}/worlds/:id/ground`, { preHandler: requireMember }, async (request) => football.ground(db, owner(request), params(request).id));
+
+  app.post(`${base}/worlds/:id/ground/build`, { preHandler: requireMember }, async (request) => {
+    const side = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
+    const { project } = z.object({
+      project: z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("stand"), side }),
+        z.object({ kind: z.literal("roof"), side }),
+        z.object({ kind: z.literal("floodlights") }),
+        z.object({ kind: z.literal("training") })
+      ])
+    }).parse(request.body ?? {});
+    return football.build(db, owner(request), params(request).id, project);
+  });
+
   // Training: the staff of coaches and the club's training.
   app.get(`${base}/worlds/:id/training`, { preHandler: requireMember }, async (request) => football.training(db, owner(request), params(request).id));
 

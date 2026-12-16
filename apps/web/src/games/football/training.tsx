@@ -5,6 +5,7 @@ import { Button } from "../../shared/Button";
 import { Choice } from "../../shared/Choice";
 import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
+import { follow, footballHref } from "../../router";
 import { footballApi, type CoachView } from "./api";
 import { useLoad } from "./FootballPage";
 import { money } from "./parts";
@@ -108,6 +109,12 @@ export function TrainingSection({ worldId, version, onChanged }: { worldId: stri
           <dt>{t("football.training.effect.mood")}</dt>
           <dd className={data.effects.mood > 50 ? "is-good" : data.effects.mood < 50 ? "is-bad" : ""}>{data.effects.mood}</dd>
         </dl>
+        <p className="muted">
+          {t("football.training.facilities", { level: data.trainingGround.level, max: data.trainingGround.max, count: data.trainingGround.bonus })}{" "}
+          {data.trainingGround.level < data.trainingGround.max && (
+            <a className="text-link" href={footballHref(worldId, "ground")} onClick={(event) => follow(event, footballHref(worldId, "ground"))}>{t("football.training.buildUp")}</a>
+          )}
+        </p>
       </article>
 
       <article className="fb-card fb-wide">

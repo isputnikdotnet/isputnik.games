@@ -130,6 +130,16 @@ describe("football worlds", () => {
     if (body.stop === "date") expect(body.overview.world.date).toBe(6);
     const money = (await call("GET", `/worlds/${id}/finances`)).json() as { opening: number; cash: number; byKind: { amount: number }[] };
     expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
+    // The ground: a project started is paid for, and a second must wait.
+    const groundView = (await call("GET", `/worlds/${id}/ground`)).json() as { cash: number; projects: { project: unknown; cost: number }[]; works: unknown };
+    expect(groundView.works).toBeNull();
+    const cheapest = [...groundView.projects].sort((x, y) => x.cost - y.cost)[0];
+    expect((await call("POST", `/worlds/${id}/ground/build`, mum, { project: cheapest.project })).statusCode).toBe(200);
+    const building = (await call("GET", `/worlds/${id}/ground`)).json() as { cash: number; works: { cost: number } | null };
+    expect(building.works?.cost).toBe(cheapest.cost);
+    expect(building.cash).toBe(groundView.cash - cheapest.cost);
+    expect((await call("POST", `/worlds/${id}/ground/build`, mum, { project: { kind: "floodlights" } })).json()).toMatchObject({ error: "building" });
+
     // The board: asking for more, once in each half of the season, and moving money.
     const boardView = (await call("GET", `/worlds/${id}/board`)).json() as { money: { canAsk: boolean; wageBudget: number; transferBudget: number; confidence: number } };
     expect(boardView.money.canAsk).toBe(true);
