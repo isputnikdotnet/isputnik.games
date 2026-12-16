@@ -3,6 +3,14 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.33.0 — Football Dynasty
+
+- **Football Dynasty, a new game.** Manage a football club of your own, season after season, in a world of 92 fictional clubs in four divisions. Start with a small club in the Third Division and take it as far as it will go: promotion, the playoffs, the title. Up to five careers each, kept on the server, so a career goes on from any of your devices. Unlike the board games it needs a connection.
+- **Watch your matches on a 2D pitch.** Your match plays out as it happens at ×1, ×2 or ×4, with the commentary beside it and a pause on every goal, card and change. Stop at half-time to change the approach or make substitutions, play just the result, or play on to the end of the season. Any match you played can be watched again.
+- **Run the whole club.** Pick the formation, the style and your own line-up; follow the fixtures, every table and the playoffs; and keep an eye on the money — tickets, television, prize money and wages — with the board's budgets for wages and transfers.
+- **Buy and sell players.** Buy from the list other clubs keep at their asking price, sign free agents at any time, put your own players up for sale and answer the bids that come in, or release a player for half the wages left on his contract.
+- **Answer to the board.** Each season the board sets you one objective from where the club stands. Miss it badly and you are warned; do it two seasons running and you are dismissed, and other clubs offer you a job. Do well and bigger clubs come for you. The Board page keeps the objective, the board's messages and your record as a manager.
+
 ## 0.32.0 — Review a game the moment it ends
 
 - **Review game, right after the game.** When a game of Dots, Checkers, Dominoes or Star Battle on this device ends, a Review game button now sits in the game-over window and beside the board, as it does for chess. It opens the game to play back move by move, without going through Game history.
