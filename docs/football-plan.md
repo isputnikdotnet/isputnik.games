@@ -1,0 +1,617 @@
+# Football Dynasty — plan, 2026-12-16
+
+A football (soccer) management game for one player, id `football`. You run a
+small club at the bottom of a four-division pyramid and try to take it to the
+top over several seasons. You build the squad, set the tactics, watch the team
+play, buy and sell players, keep the books and grow the ground. The matches play
+themselves, decided by the players' abilities, your tactics and a seeded random
+draw. You never steer a footballer.
+
+**Build a team. Set tactics. Watch. Improve. Get promoted.**
+
+This plan replaces `newgameproposal/isputnik-football-dynasty-proposal.md`. It
+takes in the design and technical review of 16 December 2026
+(`football-dynasty-plan-review.pdf`). What changed, and why, is at the end.
+
+## Principles
+
+- **One authority for a result.** A match is simulated from a seed and a
+  rules version into an event log. The score, the statistics, the commentary
+  and the 2D view are all read from that log. Nothing on screen decides
+  anything. A match may be simulated in segments (see Half-time), but a
+  segment, once played, is never redone.
+- **Same rules for everyone.** AI clubs pick teams, spend money, make
+  transfers and take half-time decisions under the rules and budgets the
+  player has. No hidden money.
+- **Explainable outcomes.** A strong team usually wins, but not always. When
+  a weakness costs a match, the match screen and statistics show where.
+- **The books always balance.** Every pound moves through a ledger, and a
+  transfer moves a player, the fee and both budgets in one transaction.
+- **Progress is earned.** Promotion brings money and reputation, not a new
+  stadium. A ground grows only when the club pays for it.
+- **Fictional by default.** No real clubs, leagues, competitions, players,
+  crests or photos (see Branding).
+
+## What is new for this platform
+
+Every game so far is a match between two seats (`GAMES`), an arcade run
+(`ARCADE_GAMES`) or a puzzle (`SOLO_GAMES`). Football is a fourth kind: a
+**world** that lasts for years of game time and belongs to the member who
+started it. It needs:
+
+- its own engine folder, `packages/engine/src/football/`, pure and JSON-only
+  like every other game (no DOM, no Node APIs), seeded with `randomStep`
+  from `random.ts`;
+- its own server module, `apps/server/src/football/`, and tables in
+  `schema.sql` prefixed `football_`;
+- its own web folder, `apps/web/src/games/football/`, with a lobby card that
+  opens "your worlds".
+
+**The server owns the world. Nothing is stored only in the browser.** A world
+is rows in the games database:
+- it is backed up and restored with the container like everything else;
+- it can be opened from any device;
+- a shared world later is "two clubs in one world", not a second storage
+  system.
+
+The cost is that football doesn't work offline, unlike the board games. Its
+lobby card says so when the server can't be reached.
+
+There is no .NET, no GPU and no outside AI service anywhere.
+
+## The world
+
+- **Four divisions and all 92 clubs** in every world. There is no smaller
+  quick-start world. Double round-robin, 3 points for a win and 1 for a draw:
+
+  | Tier | Name (en / ru) | Clubs | Matchdays | Matches |
+  |---|---|---:|---:|---:|
+  | 1 | Premier Division / Высший дивизион | 20 | 38 | 380 |
+  | 2 | First Division / Первый дивизион | 24 | 46 | 552 |
+  | 3 | Second Division / Второй дивизион | 24 | 46 | 552 |
+  | 4 | Third Division / Третий дивизион | 24 | 46 | 552 |
+
+  That is 2,036 league matches a season. The names are generic and live in the
+  locale files, not in the engine. The engine knows tiers by number.
+- **The calendar.** A season has 46 match dates, some of them midweek. Tiers
+  2–4 play on every date. The Premier Division's 38 rounds sit on 38 of them,
+  spread evenly, and rests on the other 8. A date therefore has 36 or 46
+  matches. Cups, when they come, take dates of their own.
+- **Promotion and relegation**, the proposal's rules:
+  - 3 up and 3 down between tiers 1 and 2 and between 2 and 3; 4 between 3
+    and 4.
+  - Tiers 2 and 3 promote the top two automatically and hold a playoff for
+    3rd–6th.
+  - Tier 4 promotes the top three and holds a playoff for 4th–7th.
+  - Playoffs are two-legged semi-finals and a one-off final.
+  - Ties are broken on goal difference, then goals scored, then
+    head-to-head, then a seeded draw.
+- **Overlapping quality.** Squads get better tier by tier on average, but the
+  ranges overlap: the best tier-4 squads match the weaker tier-3 ones, and so
+  on up. A promoted club starts near the bottom of its new division, not
+  hopeless, and a good signing or two can keep it up. The season runner
+  measures this in phase 1.
+- **Generated content.** Every new world is generated from one seed:
+  - Club names come from town-name parts plus a suffix (Town, United, City,
+    Rovers…), in en and ru.
+  - Crests are SVG, built from a shield shape, two colours and one emblem
+    from a small drawn set.
+  - Player and manager names come from name pools by nationality.
+  - A stadium (see Stadiums) and its capacity follow the club's reputation.
+
+  There are 25 senior players a club (about 2,300 in all), plus generated
+  free agents.
+- **A season**: preseason → 46 dates (the transfer window is open in
+  preseason, the first four dates and around the halfway point) → playoffs →
+  end of season. The end of season handles promotion and relegation, prize
+  money, contract expiry, aging, development, retirement and new players.
+- **A world runs forever.** You start in tier 4, there is no last season, and
+  time moves only when you press Play. History keeps every final table,
+  champion and promotion.
+
+## Players
+
+About 14 attributes on a 1–20 scale:
+
+| Group | Attributes |
+|---|---|
+| Physical | pace, stamina, strength |
+| Technical | passing, dribbling, shooting, tackling, heading, goalkeeping |
+| Mental | vision, positioning, composure, work rate |
+
+Each player also has:
+- age, nationality and preferred foot;
+- positions, each with a familiarity (natural / can play / poor);
+- potential, hidden and shown as a range;
+- fitness, morale, injury and suspension;
+- wage, contract end and value.
+
+A player's **rating** is computed for a position from the attributes that
+matter there. It is shown, never stored, so no single "overall" number drives
+the engine.
+
+**Development.** Players under 24 grow toward their potential, faster when they
+play. From 30, physical attributes decline. Players retire between 33 and 38.
+Each summer, new 16–18-year-olds join every club's youth intake (2–3 a club)
+and the free-agent pool, sized so the population stays steady.
+
+**Squad floor.** A club never falls below 18 senior players, including 2
+goalkeepers. Before a date is played, a club under the floor signs free agents
+on minimum terms: AI clubs do it themselves, and the player is asked first.
+
+## Managers
+
+Every club has a **manager**, generated with the world. The AI uses them to
+run its club. Each has:
+- a name, nationality and age;
+- a preferred formation and a style (possession, direct, counter, defensive);
+- tactical skill (1–20), which decides how well their half-time and
+  substitution choices fit the match;
+- a personality (thrifty, ambitious, youth-minded), which steers the club's
+  transfers.
+
+At your club the manager is **you**. The club's own manager card is replaced by
+your career record. Managers move: an AI club that misses its board objective
+badly can sack its manager and appoint a free one, which changes how that
+club plays.
+
+Coaches who improve players (with development, fitness, discipline and
+motivation) come with Training in phase 3, where those attributes have
+something to act on.
+
+## Match engine (`football/match.ts`)
+
+Not a positional simulation. A match is a **chain of possessions** across
+five pitch zones (own box, defence, midfield, attack, opponent's box), each
+split into three lanes (left, centre, right):
+
+1. A possession starts from a kick-off, a goal kick, a turnover or a set
+   piece. Its zone and lane depend on how it started.
+2. Each step, the team in possession picks an action (pass, carry, cross,
+   shot, clear) by weights from the tactics, zone and lane. The engine picks
+   the players involved by position and role. The defending side's
+   matching player contests it. Attributes against attributes, plus a draw,
+   decide whether the ball advances, moves across, stays or is lost, or
+   whether there is a foul.
+3. A possession ends in a shot (on target, off target, blocked, saved, goal),
+   a turnover, the ball going out or a foul. Fouls may bring a card, a free
+   kick or a penalty.
+4. Possessions consume match time. Fatigue builds by work rate and pressing,
+   and lowers physical attributes as the match goes on. Injuries are rare
+   seeded draws.
+5. Substitutions follow the manager's plan: yours, or the AI manager's rules
+   (tired, booked, chasing a goal).
+
+The **log** records every possession, and each step within it:
+- the zone and lane where it ended;
+- the players involved and the outcome;
+- a small movement hint (forward, back, wide, inside).
+
+It also records every shot with its chance quality (xG), and cards, subs and
+injuries. The zone, lane and hint are there from phase 1 so the 2D view can
+draw the ball without guessing. Adding them later would mean changing the
+engine and invalidating saved logs.
+
+**Tactics** that change the weights:
+- formation: 4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2
+- mentality: 5 steps from defensive to attacking
+- tempo, width, pressing and defensive line: 3 steps each
+- a role per position where it matters (full-back attacking / defending,
+  striker target / runner)
+
+Home advantage is a small boost to the home side.
+
+### Half-time
+
+A match is simulated **in two segments**:
+
+1. The first half runs from the seed.
+2. At half-time the match is a plain-JSON state: score, minute, who is on,
+   fatigue and cards. Both managers can change tactics and make up to three
+   substitutions; the AI manager decides by its tactical skill.
+3. The second half runs from that state, with a seed derived from the match
+   seed and the segment.
+
+The first half's log is already written and never redone, so the log stays the
+single authority. A club that makes no changes gets the same result as one
+straight run. Changes at any minute ("pause and change") use the same
+mechanism with more segments, later. Without them, playback could only ever be
+read-only.
+
+Matches you don't watch (every other match, and your own with **Skip**) take
+both halves at once, with each manager's half-time decision made by rule.
+
+### Calibration and balance
+
+These are tests, not hopes. Over 10,000 seeded matches between evenly
+matched sides, the averages must land in these ranges (taken from English
+league seasons, rounded):
+
+| Measure | Target |
+|---|---|
+| Goals per match | 2.5–2.9 |
+| Home win / draw / away win | 43–47% / 24–28% / 27–31% |
+| Shots per team | 11–14 |
+| Yellow cards per match | 3–4.5 |
+| 0–0 draws | 6–9% |
+
+Three more runs:
+- A side 3 points better on every attribute wins roughly 65–75% of the time,
+  so the gap matters without being certain.
+- **Tactics tournament.** Equal squads play every formation and style against
+  every other, 1,000 matches a pairing. No combination may win more than
+  about 60% against the field. A dominant setup is an exploit to fix.
+- Half-time changes help when they fit the match and cost when they don't.
+  Measured, not assumed.
+
+### Speed and storage
+
+These are targets to measure on the owner's NAS in phase 1, not proven
+numbers:
+- one match under 5 ms;
+- one date (46 matches) under half a second;
+- a whole season under a minute.
+
+If a date is slow, simulate on a worker thread. Fewer steps per possession is
+the first lever.
+
+**What is kept**:
+- Full event logs only for matches your club played (and, later, matches
+  you open).
+- For every other match: score, scorers, cards and a statistics summary.
+- Old seasons keep your matches' summaries and drop their full logs after
+  **two seasons**, unless you starred a match.
+
+**No exact replay of the past.** A match's seed alone can't reproduce it:
+lineups, attributes, fitness and tactics change afterwards. Keeping those
+inputs for every match would cost more than the logs. What is kept above is
+the record.
+
+Keep one world's season under about 5 MB, so a family's few worlds stay well
+within the 512 MB backup cap.
+
+## Money (`football/finance.ts`)
+
+A ledger per club: each entry has a date, an amount, a kind and what it refers
+to. The cash balance is the sum. Budgets are limits on spending, not extra
+money: the board sets a wage budget and a transfer budget each summer from the
+cash balance and expected income.
+
+| Income | Expenses |
+|---|---|
+| Tickets (attendance from reputation, form, division, capacity) | Player wages, weekly |
+| TV money by division, paid monthly | Ground upkeep (grows with the ground) |
+| Prize money by final position | Transfer fees |
+| Player sales | Stadium work (phase 4) |
+| Board loan (emergency, see below) | Loan repayments |
+
+Starting sizes are by tier and balanced with the season runner. For a sense of
+scale, take the proposal's ranges and divide by about 10: tier 4 has a few
+hundred thousand a year, tier 1 tens of millions. Money is virtual and has no
+real value.
+
+**When money runs out.** Every step is a news item, and AI clubs go through
+the same ladder:
+1. **Warning.** The board warns when the balance is forecast to go below zero
+   before season end.
+2. **Board loan.** When it does go below zero, the board lends enough to
+   cover the next month's wages. The loan is repaid from income at a set rate.
+3. **Transfer ban.** No signings except free agents on minimum terms while
+   the club is still below zero after the loan.
+4. **Forced sales.** The board sells the highest-value players it can until
+   the balance is back above zero.
+
+A club is never removed from the league for money.
+
+**The board** sets one objective each season (for example avoid relegation,
+mid-table, playoffs, promotion or win the title), from the club's reputation
+against the division. Missing it badly brings a warning first. Two seasons of
+that and you are dismissed.
+
+**Job offers.** Clubs whose expectations fit your record may offer you a job.
+They do so when you are dismissed, and they can also offer at season end when
+your reputation has grown, if job offers are on in the world's settings.
+Taking one moves you to that club in the same world. Your career record goes
+with you.
+
+## Transfers
+
+Basic transfers are in phase 2; the full market comes in phase 3.
+
+**Phase 2 (basic):**
+- A transfer list of players other clubs will sell, each at an asking price.
+  Buying at that price is accepted if the player agrees to the wage the club
+  sets, from the player's level against the club's.
+- Selling: list a player or set a price. AI clubs bid on listed players they
+  need and can afford.
+- Free agents at any time, on the wage they ask.
+- AI clubs fill weak positions and sell surplus under the same rules.
+
+**Phase 3 (full):**
+- negotiation (bids, counter-offers, add-ons, wage talks)
+- contract renewals
+- loans
+- scouting (attributes shown as ranges until scouted)
+- players weighing playing time and ambition
+
+## Stadiums
+
+Every club's ground is drawn, not photographed: an SVG built from its stands.
+Each of the four sides has a size (none, terrace, small stand, large stand,
+two-tier), a roof and floodlights. A pitch-level view and a small plan view are
+generated from the same description. Capacity is the sum of the stands.
+
+The look follows what the club has built:
+- a tier-4 ground is a terrace or two and a small main stand;
+- a Premier Division side that has invested is a bowl under lights.
+
+The colours come from the club's crest. The same club looks the same on its
+Club page, before a match and in the 2D view's surround.
+
+**Growing a ground (phase 4).** You pay for one side at a time, the work takes
+a number of dates, and while it lasts capacity drops on that side. Promotion
+never changes the ground by itself: a newly promoted club keeps its modest
+ground until it pays to grow it. AI clubs build by personality and money.
+
+## Interface
+
+The platform's own look:
+- the games app's themes and type, with green as an accent in each theme
+  rather than one fixed dark look;
+- en and ru from the first screen;
+- phones from the first screen.
+
+The generated mockups in `newgameproposal/` and the review set a mood only and
+are **not** the spec (see below).
+
+The **menu** is one list in a fixed order. An item appears when its phase
+ships, and none is ever moved:
+
+Club · Squad · Tactics · Training · Transfers · Fixtures · Competitions ·
+Finances · Facilities · History
+
+On desktop it is a side list. On phones it is four tabs (Club, Squad, Tactics,
+Fixtures) plus a More sheet with the rest.
+
+- **Your worlds**: a list of your worlds (club, division, season) with a
+  "New world" button. A new world means choosing a seed or Random, then one
+  of a few clubs offered from tier 4.
+- **Club**: the next fixture and its primary action, **Play**. Also: your
+  position with a slice of the table, the board objective, cash and budgets,
+  the ground's picture, the career ladder (four tiers, where you are) and news
+  (injuries, contract ends, offers, results elsewhere).
+- **Squad**: a sortable table. A row opens the player's page.
+- **Tactics**: formation picked on a pitch (drag or tap to swap), the bench,
+  the sliders and Pick for me. Pick for me uses the same code as the AI
+  managers. On phones it shows the pitch over a list.
+- **Transfers**: the transfer list, free agents, your listed players and the
+  bids on them.
+- **Fixtures** and **Competitions**: your fixtures and results, all four
+  tables, the playoff bracket.
+- **Match**, in four views:
+  - *Before kick-off*: both line-ups, form, the ground, and Play or Skip.
+  - *Live*: the **2D pitch**, the clock, the score, commentary and
+    statistics. A speed control offers ×1 (about 3 minutes a half), ×2, ×4
+    and to half-time.
+  - *Half-time*: tactics, subs and Continue.
+  - *Full time*: the score, the goal and card timeline, statistics, ratings
+    and commentary.
+- **Finances**: balance over time, budgets, and the ledger grouped by kind.
+- **History**: past seasons, champions, promotions, your record.
+
+Time moves only when you press **Play** (your next match, and the date's other
+matches with it) or **Play to …** (a date, the window closing, season end).
+There is no clock or schedule in a single-player world.
+
+### The 2D view
+
+The 2D view is a **replay of the log**, never a second simulation:
+- a top-down pitch with numbered markers for all 22 players and the ball;
+- the ball moves from step to step through the log's zones and lanes, eased
+  between them with the movement hint;
+- the players named in a step are drawn near the ball, and everyone else
+  keeps the formation's shape, shifted toward the ball's side and zone;
+- goals, cards, subs and injuries pause briefly with their commentary line.
+
+It is Canvas 2D, about 60 frames a second where the device allows and fewer on
+old phones. The pitch's surround is the home ground's colours. Highlights mode
+(shots, goals and cards only) comes in phase 4.
+
+## Branding
+
+Fictional by default, and in every image the repo ships:
+- No real clubs, crests, players, kits, stadiums or photographs.
+- No real league, cup or competition names or logos. That covers the
+  Premier League and its lion, the Championship, League One, League Two, the
+  EFL and the EFL Trophy, the FA Cup, UEFA and the Champions League starball.
+- Club and person names are generated and checked against a short denylist
+  of real club names.
+
+Importing your own rosters (JSON, validated, never executed) is a later
+option. Shipping real-name data is not.
+
+## Server (`apps/server/src/football/`)
+
+Tables, all with a `world_id`:
+- `football_worlds`: owner, seed, rules version, settings, current season and
+  date, your club
+- `football_clubs`: identity, crest spec, ground spec, tier, reputation,
+  manager, tactics
+- `football_managers`: name, attributes, personality, club or free
+- `football_players`: attributes, condition, contract, club
+- `football_fixtures`: season, competition, date, home, away, seed, state,
+  score, summary
+- `football_match_logs`: full logs for kept matches, with the half-time state
+- `football_ledger`: club money entries
+- `football_history`: final tables, honours, transfers, your career record
+
+Routes (under `/games/api/football/`, member-scoped: a world is only its
+owner's):
+- list, create and delete worlds
+- read the club, squad, player, tables, fixtures, transfers and finances
+- set the line-up and tactics
+- buy, sell and list players
+- play the next match, to half-time and on from it
+- play to a date or event
+- read a match
+
+**Playing a date safely.** A date is one transaction: every match of the date,
+the AI clubs' decisions and the money. Three guards keep it from happening
+twice:
+- every request to play names the date it expects to play;
+- the world's current date is checked and advanced inside the transaction;
+- a unique row per (world, date) is written in it too.
+
+A retry, a double tap or two open tabs therefore never play a date twice; the
+second one gets "already played" and the result.
+
+**Your own match** is the one exception to "one date, one step". **Play** runs
+the first half of your match and puts the world in a *half-time* state. The
+other matches on that date run in full in the same transaction. **Continue**
+runs your second half and closes the date. Closing the browser at half-time
+leaves the world there. **Skip** plays both halves at once.
+
+Long "play to" runs go date by date with progress, and stop on anything that
+needs you (an offer, an injury to a starter, a window closing, a half-time
+when you asked to watch).
+
+**Rules versions.** The world stores the rules version it was made with. A
+change that would alter outcomes bumps the version. An open world moves to it
+at the next season boundary, via a migration of its rows when the data shape
+changed. Logs already written keep the version they were played under, so an
+old log always replays in the viewer that matches it.
+
+## Build steps
+
+Each phase ends with tests green and a release. The first release that
+members see is phase 2.
+
+1. **Core engine, no UI.**
+   - World generation (clubs, players, managers, grounds), the match engine
+     with zones, lanes and hints, half-time segments, the calendar, a full
+     season with playoffs and promotion and relegation, and the end-of-season
+     aging and intake.
+   - A `npm run football:season -- --seed N --seasons 5` script prints
+     tables, top scorers, money and timing, for balancing.
+   - Tests:
+     - determinism (same seed and inputs, same log);
+     - segments (no change at half-time gives the same log as one run);
+     - the calibration table and the tactics tournament;
+     - fixture integrity (each pair twice, home and away; the Premier
+       Division's 38 rounds on the 46 dates);
+     - promotion counts;
+     - a stable population and the squad floor over 30 seasons;
+     - money reconciles over 30 seasons, with the failure ladder exercised;
+     - the speed and storage targets, measured on the NAS.
+2. **Playable career.** Built and tested in this order, released together:
+   1. Server tables and routes with the date guards. Your worlds, Club,
+      Squad, Tactics, Fixtures and Competitions.
+   2. Matches: before kick-off, half-time and full time, with text
+      commentary. Play, Continue and Skip.
+   3. Money and the board: tickets, TV, prize money, wages, upkeep, the
+      failure ladder, objectives and dismissal with job offers. The Finances
+      page.
+   4. Basic transfers and free agents. The Transfers page.
+   5. The 2D view in the Live match view.
+
+   Lobby card. en + ru.
+3. **Club management.**
+   - The full transfer market: negotiation, renewals, loans and scouting.
+   - Training with coaches (development, fitness, discipline, motivation).
+   - Board decisions beyond the objective (budget requests, wage-budget
+     changes).
+4. **Club growth.**
+   - Growing the ground stand by stand, and the training ground.
+   - Reputation built from results and the ground.
+   - Presentation that scales with the club (crowd, lights, richer
+     pre-match).
+   - Highlights mode.
+5. **Expanded world.**
+   - A National Cup and a League Cup (knockout, seeded draws, on their own
+     dates).
+   - A youth academy with its own level.
+   - Pause-and-change at any minute.
+   - Observer mode.
+   - Roster import.
+6. **Shared worlds.** Several members in one world, one club each. The date
+   plays when all have pressed Ready, or on a schedule the world's owner sets.
+7. **Other countries** and international competitions (fictional).
+
+## What changed, and why
+
+### From the proposal
+
+- **Scope.** The proposal's first playable milestone needed its phases 1–5.
+  Here phase 2 is the full career loop. Facilities, academies, cups and
+  multiplayer each wait until it's fun.
+- **Storage.** Server only, no browser-only careers: one system, backed up
+  with the container, open on every device.
+- **Engine.** A possession chain instead of an open choice between
+  fixed-step and event simulation with "movement" modelled. It is cheap
+  enough to run a season on the NAS. The 2D view replays its log.
+- **Attributes.** About 14 on 1–20 instead of about 30 on 0–100.
+- **Modes.** Career only, with "Pick for me" standing in for delegation.
+  Club owner, Head coach and Full control are dropped. Observer is in phase
+  5 and shared worlds in phase 6.
+- **Names.** Division names are generic and translated. Every real league,
+  cup and continental competition reference is gone.
+- **Dropped as redundant:** React/PixiJS/SQLite as "candidates" (the platform
+  already decides these) and WebSockets/SSE (nothing here is live).
+
+### From the review (2026-12-16)
+
+- **Adopted:**
+  - watching the match (2D view) in phase 2, with zones, lanes and hints in
+    the log from phase 1;
+  - basic transfers and free agents in phase 2;
+  - earned stadium growth, drawn rather than photographed;
+  - the failure ladder for money;
+  - the tactics tournament;
+  - date guards against double play;
+  - the 36-or-46-match calendar;
+  - the squad floor;
+  - log retention;
+  - rules versions;
+  - the stable menu;
+  - the review's seven-phase roadmap;
+  - its decisions: no quick-start world, overlapping quality, start in tier
+    4, unlimited seasons, optional job offers, the working title.
+- **Exact replay dropped.** The first plan promised re-simulating any match
+  from its seed. The review was right that the seed alone can't do it, and
+  keeping every match's inputs costs more than it gives.
+- **Mid-match changes decided: half-time segments.** The review left open
+  read-only playback versus simulating after a coaching decision. Segments
+  give real half-time choices in phase 2 and keep the log authoritative.
+- **Coaches.** Every club has a *manager* from the start, which the AI needs
+  anyway. The user is the manager at their club. Coaches with development
+  attributes come with Training in phase 3, where those attributes act on
+  something.
+- **Visual direction.** The review asked for dark cards and green accents.
+  The games app follows the account's theme, so green is the accent within
+  each theme.
+
+### On the mockups
+
+The images in `newgameproposal/` and in the review are mood only. Their
+problems:
+- They show real marks: the Champions League name and starball, a
+  Tottenham-style cockerel crest, a Premier League–style lion and "EFL
+  Trophy".
+- They use the real division names, not the plan's.
+- They contradict each other: Rivermere Rovers is in League Two, the
+  Championship and the Premier Division. The Squad header has garbled fields
+  ("Manager: Menure", "Squad Size: Day 54").
+- They use photographs (stadiums, a manager's portrait), which the game won't
+  ship.
+- They are dense desktop dashboards with no phone layout.
+
+## Open points
+
+- **The game's name** in en and ru for the lobby. "Football Dynasty" is the
+  working title.
+- **Detailed money balance**: income and wage levels by tier, settled with
+  the season runner.
+- **Shared worlds' timing**, Ready from everyone or a schedule. Decide when
+  phase 6 gets there.
+- **The 2D view's look** on top of the rules above (marker style, camera).
+  Decide in phase 2 with the first working replay.
