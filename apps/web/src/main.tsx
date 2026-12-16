@@ -15,6 +15,7 @@ import "./styles/dominoes.css";
 import "./styles/sputnik.css";
 import "./styles/torpedo.css";
 import "./styles/crossmath.css";
+import "./styles/football.css";
 
 // A theme before the first paint: the home app's stored one if this device has
 // it, else the dark default — the session applies the member's own once known.

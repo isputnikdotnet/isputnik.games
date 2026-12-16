@@ -92,7 +92,8 @@
       "local": "One screen",
       "online": "Online",
       "arcade": "Arcade",
-      "puzzle": "Puzzle"
+      "puzzle": "Puzzle",
+      "career": "Career"
     },
     "recent": {
       "title": "Recent games"
@@ -301,6 +302,10 @@
     "crossmath": {
       "name": "Crossmath",
       "summary": "A crossword of sums: lay the number tiles so every row and every column works out."
+    },
+    "football": {
+      "name": "Football Dynasty",
+      "summary": "Manage a small club through the four divisions, season after season: pick the side, talk to them at half-time, keep the board happy."
     }
   },
   "dots": {
@@ -1268,6 +1273,339 @@
       "taps": "Tap a tile, then a square — or a square, then a tile. Tap a placed tile to send it back.",
       "keys": "Keyboard: the arrows move, a digit lays that tile, Backspace takes it back, Ctrl+Z undoes.",
       "rating": "Your first solve of a puzzle moves your rating: harder levels, quicker times and fewer hints earn more. Solving it again is practice."
+    }
+  },
+  "football": {
+    "guestTitle": "Football Dynasty is for members",
+    "guestBody": "A career is kept on the family's server under your own name; a guest link opens only the match it was made for.",
+    "season": "Season {{season}}",
+    "place": "Position {{place}}",
+    "home": "Home",
+    "away": "Away",
+    "homeShort": "H",
+    "awayShort": "A",
+    "cancel": "Cancel",
+    "close": "Close",
+    "tiers": {
+      "1": "Premier Division",
+      "2": "First Division",
+      "3": "Second Division",
+      "4": "Third Division"
+    },
+    "dates": {
+      "league": "Matchday {{date}} of {{total}}",
+      "playoff": "Playoffs, round {{round}}",
+      "summer": "Summer"
+    },
+    "worlds": {
+      "lead": "Manage a small club from the Third Division and take it as far as you can. Each world is yours alone: 92 invented clubs, four divisions, seasons without end.",
+      "create": "New career",
+      "creating": "Creating…",
+      "failed": "Unable to load your careers",
+      "emptyTitle": "No careers yet",
+      "emptyBody": "Start one with New career: you'll be offered a few Third Division clubs to choose from.",
+      "noClub": "A world without a manager",
+      "noClubLead": "Choose one of the clubs offered to start the career.",
+      "chooseClub": "Choose a club",
+      "delete": "Delete career",
+      "deleteTitle": "Delete the career at \"{{name}}\"?",
+      "deleteBody": "The whole world goes: its clubs, players, seasons and matches. Your other careers are not affected.",
+      "deleteConfirm": "Delete career"
+    },
+    "offers": {
+      "title": "Choose your club",
+      "lead": "These Third Division clubs are looking for a manager.",
+      "take": "Take the job",
+      "taking": "Signing…",
+      "later": "Decide later",
+      "failed": "Unable to take the job",
+      "capacity_one": "{{count}} seat",
+      "capacity_other": "{{count}} seats",
+      "strength": "Strength {{level}}",
+      "cash": "Cash {{cash}}",
+      "squad_one": "{{count}} player",
+      "squad_other": "{{count}} players"
+    },
+    "world": {
+      "allWorlds": "Your careers",
+      "failed": "Unable to open this career"
+    },
+    "sections": {
+      "label": "Club pages",
+      "club": "Club",
+      "squad": "Squad",
+      "tactics": "Tactics",
+      "fixtures": "Fixtures",
+      "competitions": "Competitions",
+      "finances": "Finances"
+    },
+    "play": {
+      "playMatch": "Play match",
+      "next": "Next date",
+      "result": "Result only",
+      "toSeasonEnd": "To season end",
+      "toHalfTime": "Back to half-time",
+      "playing": "Playing…",
+      "failed": "Unable to play the date",
+      "won": "Won {{score}}",
+      "lost": "Lost {{score}}",
+      "drew": "Drew {{score}}",
+      "seasonOver": "Season {{season}} is over",
+      "played_one": "{{count}} date played",
+      "played_other": "{{count}} dates played",
+      "stoppedInjury": "Stopped after {{count}} dates: a starter is injured"
+    },
+    "club": {
+      "next": "Next match",
+      "today": "Today",
+      "noNext": "No match ahead this season.",
+      "recent": "Recent results",
+      "noRecent": "No matches played yet.",
+      "table": "League table",
+      "money": "Money",
+      "ground": "Ground",
+      "news": "News",
+      "noNews": "Nothing yet."
+    },
+    "news": {
+      "boardWarning": "The board warns {{club}}: the money will run out before the season ends.",
+      "boardLoan": "The board lends {{club}} {{amount}}.",
+      "transferBan": "{{club}} may not buy players until the debt is cleared.",
+      "forcedSale": "{{club}} had to sell a player to pay its way.",
+      "transfer": "{{club}} signs a player.",
+      "freeAgent": "{{club}} signs a free agent.",
+      "released": "{{club}} releases a player.",
+      "retired": "A {{club}} player retires.",
+      "promoted": "{{club}} is promoted.",
+      "relegated": "{{club}} is relegated.",
+      "champion": "{{club}} are champions."
+    },
+    "table": {
+      "club": "Club",
+      "played": "P",
+      "won": "W",
+      "drawn": "D",
+      "lost": "L",
+      "diff": "GD",
+      "points": "Pts"
+    },
+    "money": {
+      "cash": "Cash",
+      "wages": "Wages",
+      "perWeek": "{{amount}} a week",
+      "transferBudget": "Transfer budget",
+      "boardLoan": "Board loan",
+      "banTitle": "Transfer ban",
+      "banBody": "The club owes more than it has: no signings until the balance is back above a month's wages.",
+      "balance": "Balance",
+      "balanceChart": "The club's cash over time",
+      "failed": "Unable to load the finances"
+    },
+    "ledger": {
+      "tickets": "Ticket sales",
+      "tv": "Television money",
+      "prize": "Prize money",
+      "transferOut": "Players sold",
+      "boardLoan": "Board loans",
+      "wages": "Wages",
+      "upkeep": "Ground upkeep",
+      "transferIn": "Players bought",
+      "loanRepayment": "Loan repaid",
+      "total": "Season total"
+    },
+    "squad": {
+      "failed": "Unable to load the squad",
+      "pos": "Pos",
+      "name": "Name",
+      "age": "Age",
+      "level": "Level",
+      "fitness": "Fit",
+      "morale": "Mor",
+      "apps": "Apps",
+      "goals": "Gls",
+      "rating": "Avg",
+      "wage": "Wage",
+      "until": "Until",
+      "injured_one": "Injured for {{count}} date",
+      "injured_other": "Injured for {{count}} dates",
+      "suspended_one": "Suspended for {{count}} match",
+      "suspended_other": "Suspended for {{count}} matches"
+    },
+    "positions": {
+      "GK": "GK",
+      "CB": "CB",
+      "FB": "FB",
+      "DM": "DM",
+      "CM": "CM",
+      "WM": "WM",
+      "AM": "AM",
+      "W": "W",
+      "ST": "ST"
+    },
+    "player": {
+      "age_one": "{{count}} year old",
+      "age_other": "{{count}} years old",
+      "potential": "Potential",
+      "positions": "Plays",
+      "foot": "Foot",
+      "feet": {
+        "L": "Left",
+        "R": "Right",
+        "B": "Both"
+      },
+      "contract": "Contract",
+      "contractValue": "{{wage}} a week until season {{season}}",
+      "value": "Value",
+      "season": "This season",
+      "seasonValue": "{{apps}} apps · {{goals}} goals · {{assists}} assists"
+    },
+    "attrGroups": {
+      "physical": "Physical",
+      "technical": "Technical",
+      "mental": "Mental",
+      "keeping": "Goalkeeping"
+    },
+    "attrs": {
+      "pace": "Pace",
+      "stamina": "Stamina",
+      "strength": "Strength",
+      "passing": "Passing",
+      "crossing": "Crossing",
+      "dribbling": "Dribbling",
+      "shooting": "Shooting",
+      "tackling": "Tackling",
+      "heading": "Heading",
+      "goalkeeping": "Goalkeeping",
+      "vision": "Vision",
+      "positioning": "Positioning",
+      "composure": "Composure",
+      "workRate": "Work rate"
+    },
+    "tactics": {
+      "plan": "Game plan",
+      "formation": "Formation",
+      "mentality": "Mentality",
+      "mentalities": {
+        "0": "Park the bus",
+        "1": "Defensive",
+        "2": "Balanced",
+        "3": "Attacking",
+        "4": "All out"
+      },
+      "tempo": "Tempo",
+      "width": "Width",
+      "pressing": "Pressing",
+      "line": "Defensive line",
+      "scale": {
+        "tempo": {
+          "0": "Patient",
+          "1": "Normal",
+          "2": "Direct"
+        },
+        "width": {
+          "0": "Narrow",
+          "1": "Normal",
+          "2": "Wide"
+        },
+        "pressing": {
+          "0": "Sit off",
+          "1": "Normal",
+          "2": "Press high"
+        },
+        "line": {
+          "0": "Deep",
+          "1": "Normal",
+          "2": "High"
+        }
+      },
+      "lineup": "Line-up",
+      "ownPick": "Your pick. Anyone injured or suspended on the day is replaced by the assistant's choice.",
+      "assistantPick": "The assistant picks the side before each match. Change a place to pick it yourself.",
+      "bench": "Substitutes",
+      "benchPlace": "Substitute {{place}}",
+      "letAssistant": "Let the assistant pick",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved for the next match",
+      "failed": "Unable to save the tactics"
+    },
+    "fixtures": {
+      "failed": "Unable to load the fixtures",
+      "date": "Matchday {{date}}",
+      "playoff": "Playoff"
+    },
+    "competitions": {
+      "failed": "Unable to load the competitions",
+      "tiers": "Divisions",
+      "playoffs": "Playoffs",
+      "history": "Champions",
+      "noHistory": "No season finished yet."
+    },
+    "match": {
+      "failed": "Unable to load the match",
+      "back": "Club",
+      "minute": "{{minute}}′",
+      "halftime": "Half-time",
+      "fulltime": "Full time",
+      "notPlayed": "Not played yet",
+      "notPlayedBody": "This match is still to come.",
+      "noLogTitle": "Only the result is kept",
+      "noLogBody": "The full story of a match is kept for two seasons.",
+      "shootout": "Penalties {{score}}",
+      "commentary": "Commentary",
+      "everything": "Every moment",
+      "skip": "Skip",
+      "stats": "Statistics",
+      "ratings": "Ratings",
+      "attendance_one": "Attendance {{count}}",
+      "attendance_other": "Attendance {{count}}"
+    },
+    "stats": {
+      "possession": "Possession",
+      "shots": "Shots",
+      "onTarget": "On target",
+      "xg": "Expected goals",
+      "corners": "Corners",
+      "fouls": "Fouls",
+      "yellows": "Yellow cards",
+      "reds": "Red cards"
+    },
+    "moments": {
+      "kickoff": "Kick-off.",
+      "halftime": "Half-time: {{score}}.",
+      "secondHalf": "The second half is under way.",
+      "extraTime": "Level after ninety minutes: extra time.",
+      "extraSecond": "The second period of extra time.",
+      "fulltime": "Full time: {{score}}.",
+      "goal": "GOAL! {{player}} scores for {{team}}. {{score}}.",
+      "penaltyGoal": "GOAL! {{player}} scores the penalty for {{team}}. {{score}}.",
+      "penaltyMissed": "{{player}} misses the penalty!",
+      "saved": "{{player}} shoots — saved by {{other}}.",
+      "blocked": "{{player}}'s shot is blocked.",
+      "off": "{{player}} shoots wide.",
+      "bigChance": "What a chance! {{player}} misses from close range.",
+      "yellow": "Yellow card for {{player}}.",
+      "red": "{{player}} is sent off!",
+      "sub": "{{team}} change: {{other}} on for {{player}}.",
+      "injury": "{{player}} is hurt and can't go on.",
+      "corner": "Corner to {{team}}.",
+      "shootoutScored": "{{player}} scores in the shoot-out.",
+      "shootoutMissed": "{{player}} misses in the shoot-out."
+    },
+    "halftime": {
+      "title": "Half-time team talk",
+      "lead": "Change the approach or make substitutions, then send them out for the second half.",
+      "subs_one": "Substitutions · {{count}} left",
+      "subs_other": "Substitutions · {{count}} left",
+      "energy": "Energy {{value}}%",
+      "off": "Player off",
+      "on": "Player on",
+      "addSub": "Add",
+      "subLine": "{{on}} for {{off}}",
+      "undoSub": "Undo",
+      "continue": "Play the second half",
+      "playing": "Playing…",
+      "failed": "Unable to play the second half"
     }
   }
 }

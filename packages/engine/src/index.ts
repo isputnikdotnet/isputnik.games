@@ -33,3 +33,5 @@ export * from "./solo.js";
 export * as Crossmath from "./crossmath/index.js";
 export { crossmath } from "./crossmath/index.js";
 export type { CrossmathPuzzle, CrossmathPlay, CrossmathLevel, Op as CrossmathOp, Line as CrossmathLine, Verdict as CrossmathVerdict, Hint as CrossmathHint } from "./crossmath/rules.js";
+
+export * as Football from "./football/index.js";

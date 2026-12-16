@@ -9,6 +9,22 @@ draw. You never steer a footballer.
 
 **Build a team. Set tactics. Watch. Improve. Get promoted.**
 
+Status: phase 1 (core engine) built 2026-12-16 in `packages/engine/src/football/`,
+with `npm run football:season` and `npm run test:football-long`. Still owed from
+phase 1: the speed measurement on the NAS (on the dev PC a match takes about
+2 ms, a date about 150 ms, a season about 6 s), AI clubs sacking managers, and
+the per-position roles in tactics.
+
+Phase 2 (playable career), first part, built 2026-12-16: the server
+(`apps/server/src/football.ts`, `football-routes.ts`, four `football_` tables)
+with the date guards and the half-time pause; the web pages (`apps/web/src/games/football/`:
+your careers, club offers, Club, Squad, Tactics with your own line-up,
+Fixtures, Competitions, Finances, and the match page with commentary told
+minute by minute, the half-time talk and the full-time report); the lobby card;
+English and Russian. Still owed in phase 2: buying and selling players from the
+Transfers page (the AI market runs, the member's side of it doesn't yet), the
+2D view, and the board's messages as a page of their own (they show in News).
+
 This plan replaces `newgameproposal/isputnik-football-dynasty-proposal.md`. It
 takes in the design and technical review of 16 December 2026
 (`football-dynasty-plan-review.pdf`). What changed, and why, is at the end.
@@ -314,6 +330,15 @@ your reputation has grown, if job offers are on in the world's settings.
 Taking one moves you to that club in the same world. Your career record goes
 with you.
 
+*Found in the 30-season runs (2026-12-16):* wages priced on a player's level
+alone outran income in three ways, and a third of clubs ended up owing their
+board. So: a new world starts every club's wage bill at 80% of its expected
+income; wages and values are priced against the world's own level (the mean
+of every club's best fourteen, against where it began), so better players
+over the decades don't price everyone out; and every contract carries a
+relegation clause (pay ×0.55 down from the Premier, ×0.65 from the First,
+×0.75 from the Second). With those, 0–3 clubs hold a board loan in a season.
+
 ## Transfers
 
 Basic transfers are in phase 2; the full market comes in phase 3.
@@ -430,9 +455,19 @@ Fictional by default, and in every image the repo ships:
 Importing your own rosters (JSON, validated, never executed) is a later
 option. Shipping real-name data is not.
 
-## Server (`apps/server/src/football/`)
+## Server (`apps/server/src/football.ts`)
 
-Tables, all with a `world_id`:
+*As built (phase 2):* the world is stored as the engine's own JSON in
+`football_worlds.state`, beside the columns a list needs (season, date, phase,
+your club), not spread over a table per kind of row as planned below. A world
+is about 1.5 MB at the start and 3 MB late in a season, and a date reads and
+writes it once inside its transaction — simple, and quick enough at this size.
+`football_dates` (the unique row per date), `football_ledger` and
+`football_match_logs` are tables of their own as planned. If worlds grow past
+what one read and write per date can carry (the NAS measurement will say),
+the per-row tables below are the way to split it.
+
+Planned tables, all with a `world_id`:
 - `football_worlds`: owner, seed, rules version, settings, current season and
   date, your club
 - `football_clubs`: identity, crest spec, ground spec, tier, reputation,
@@ -473,7 +508,9 @@ leaves the world there. **Skip** plays both halves at once.
 
 Long "play to" runs go date by date with progress, and stop on anything that
 needs you (an offer, an injury to a starter, a window closing, a half-time
-when you asked to watch).
+when you asked to watch). *As built:* it stops at the season's end and on an
+injured starter when you pick the side yourself (the assistant picks another
+otherwise).
 
 **Rules versions.** The world stores the rules version it was made with. A
 change that would alter outcomes bumps the version. An open world moves to it

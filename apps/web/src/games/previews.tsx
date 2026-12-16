@@ -15,6 +15,7 @@ export function GamePreview({ game }: { game: string }) {
   if (game === "sputnik") return <SputnikPreview />;
   if (game === "torpedo") return <TorpedoPreview />;
   if (game === "crossmath") return <CrossmathPreview />;
+  if (game === "football") return <FootballPreview />;
   return null;
 }
 
@@ -264,6 +265,30 @@ function CrossmathPreview() {
         </g>
       ))}
       {[0, 1].map((r) => xs.map((x) => <text key={`down${r}-${x}`} x={x + S / 2} y={ys[r] + S + 11} fill="#8b8476" fontSize="12">+</text>))}
+    </svg>
+  );
+}
+
+/** Football Dynasty: a floodlit pitch from the stand, a move down the wing to a header. */
+function FootballPreview() {
+  const stripes = [0, 1, 2, 3, 4, 5, 6, 7];
+  return (
+    <svg className="game-preview is-football" viewBox={VIEW} aria-hidden="true" focusable="false">
+      <rect width="200" height="112" fill="#0f2a1a" />
+      {stripes.map((i) => <rect key={i} x={i * 25} y="0" width="25" height="112" fill={i % 2 ? "#2f7a3a" : "#2a6d34"} />)}
+      <g fill="none" stroke="rgba(255,255,255,.7)" strokeWidth="1.2">
+        <rect x="8" y="8" width="184" height="96" />
+        <line x1="100" y1="8" x2="100" y2="104" />
+        <circle cx="100" cy="56" r="14" />
+        <rect x="8" y="32" width="22" height="48" />
+        <rect x="170" y="32" width="22" height="48" />
+        <rect x="192" y="47" width="4" height="18" />
+      </g>
+      <path d="M60 86 Q110 100 150 70 L176 54" fill="none" stroke="#f2d9ad" strokeWidth="1.4" strokeDasharray="3 3" />
+      {[[60, 86, "#c8402d"], [150, 70, "#c8402d"], [176, 54, "#c8402d"], [182, 60, "#1e4b8f"], [140, 50, "#1e4b8f"], [186, 56, "#e8c34a"]].map(([x, y, c], i) => (
+        <circle key={i} cx={x as number} cy={y as number} r="4" fill={c as string} stroke="#0b1a10" strokeWidth="1" />
+      ))}
+      <circle cx="176" cy="50" r="2.4" fill="#fff" stroke="#222" strokeWidth=".6" />
     </svg>
   );
 }

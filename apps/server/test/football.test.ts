@@ -1,0 +1,138 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { buildApp } from "../src/app.js";
+
+const SECRET = "s3cret-s3cret-s3cret";
+const as = (id: string, role: "admin" | "member" = "member") => ({
+  "x-isputnik-gateway": SECRET,
+  "x-isputnik-user-id": id,
+  "x-isputnik-user-name": encodeURIComponent(id),
+  "x-isputnik-user-role": role
+});
+const mum = as("mum");
+const dad = as("dad");
+const API = "/games/api/football";
+
+let app: FastifyInstance;
+const open = async () => {
+  app = await buildApp({ gatewaySecret: SECRET, devUser: null, staticPath: "", dbPath: ":memory:", version: "0.0.0-test", stage: null });
+};
+afterEach(async () => {
+  await app?.close();
+});
+
+const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, headers = mum, payload?: unknown) =>
+  app.inject({ method, url: `${API}${url}`, headers, ...(payload === undefined ? {} : { payload: payload as object }) });
+
+/** A world with a club taken, and its overview. */
+async function career(seed = 5) {
+  const made = await call("POST", "/worlds", mum, { seed });
+  expect(made.statusCode).toBe(201);
+  const { id, offers } = made.json() as { id: string; offers: { id: number }[] };
+  const chosen = await call("POST", `/worlds/${id}/club`, mum, { club: offers[0].id });
+  expect(chosen.statusCode).toBe(200);
+  return { id, club: offers[0].id, overview: chosen.json() };
+}
+
+// Each case opens its own app on an in-memory database.
+describe("football worlds", () => {
+
+  it("creates a world with four Third Division offers, lists it, and keeps it the owner's", async () => {
+    await open();
+    const made = await call("POST", "/worlds", mum, { seed: 11 });
+    const { id, offers } = made.json() as { id: string; offers: { id: number; strength: number }[] };
+    expect(offers).toHaveLength(4);
+    const listed = (await call("GET", "/worlds")).json() as { worlds: { id: string; club: unknown }[] };
+    expect(listed.worlds.map((w) => w.id)).toEqual([id]);
+    expect(listed.worlds[0].club).toBeNull();
+    // Someone else's world is not there for them.
+    expect((await call("GET", `/worlds/${id}`, dad)).statusCode).toBe(404);
+    expect((await call("GET", "/worlds", dad)).json()).toEqual({ worlds: [] });
+    // Only an offered club can be taken, and only once.
+    expect((await call("POST", `/worlds/${id}/club`, mum, { club: 1 })).statusCode).toBe(400);
+    expect((await call("POST", `/worlds/${id}/club`, mum, { club: offers[1].id })).statusCode).toBe(200);
+    expect((await call("POST", `/worlds/${id}/club`, mum, { club: offers[2].id })).statusCode).toBe(409);
+    expect((await call("DELETE", `/worlds/${id}`, mum)).statusCode).toBe(200);
+    expect((await call("GET", "/worlds")).json()).toEqual({ worlds: [] });
+  });
+
+  it("refuses guests", async () => {
+    await open();
+    const guest = { ...as("guest_abc123def456"), "x-isputnik-user-role": "guest", "x-isputnik-guest-match": "m1" };
+    expect((await call("GET", "/worlds", guest as typeof mum)).statusCode).toBe(403);
+  });
+
+  it("plays a date once: a repeat or a stale page is refused", async () => {
+    await open();
+    const { id, overview } = await career();
+    expect(overview.world).toMatchObject({ season: 1, date: 0 });
+    const first = await call("POST", `/worlds/${id}/play`, mum, { season: 1, date: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toMatchObject({ season: 1, date: 0, next: { season: 1, date: 1 }, paused: null });
+    const again = await call("POST", `/worlds/${id}/play`, mum, { season: 1, date: 0 });
+    expect(again.statusCode).toBe(409);
+    const after = (await call("GET", `/worlds/${id}`)).json() as { world: { date: number }; recent: unknown[] };
+    expect(after.world.date).toBe(1);
+  });
+
+  it("stops the member's match at half-time and finishes it with their changes", async () => {
+    await open();
+    const { id } = await career(6);
+    const played = await call("POST", `/worlds/${id}/play`, mum, { season: 1, date: 0, watch: true });
+    const body = played.json() as { paused: number; next: { date: number } };
+    expect(body.paused).toBeGreaterThan(0);
+    expect(body.next.date).toBe(0);
+    // Nothing else plays while it waits.
+    expect((await call("POST", `/worlds/${id}/play`, mum, { season: 1, date: 0 })).statusCode).toBe(409);
+    const half = (await call("GET", `/worlds/${id}/matches/${body.paused}`)).json() as {
+      halftime: boolean;
+      state: { phase: string; sides: { club: number; slots: number[]; bench: number[] }[] };
+      people: Record<string, unknown>;
+    };
+    expect(half.halftime).toBe(true);
+    expect(half.state.phase).toBe("halftime");
+    expect(Object.keys(half.people).length).toBeGreaterThanOrEqual(22);
+    const resumed = await call("POST", `/worlds/${id}/resume`, mum, { season: 1, date: 0, changes: { tactics: { mentality: 2 } } });
+    expect(resumed.statusCode).toBe(200);
+    expect(resumed.json()).toMatchObject({ paused: null, next: { date: 1 } });
+    const full = (await call("GET", `/worlds/${id}/matches/${body.paused}`)).json() as { halftime: boolean; state: { phase: string }; fixture: { score: number[] } };
+    expect(full.halftime).toBe(false);
+    expect(full.state.phase).toBe("finished");
+    expect(full.fixture.score).toHaveLength(2);
+    expect((await call("POST", `/worlds/${id}/resume`, mum, { season: 1, date: 0 })).statusCode).toBe(409);
+  });
+
+  it("saves the member's tactics and line-up, refusing players from elsewhere", async () => {
+    await open();
+    const { id } = await career(7);
+    const squad = (await call("GET", `/worlds/${id}/squad`)).json() as {
+      players: { id: number }[];
+      tactics: Record<string, unknown>;
+      lineup: { eleven: number[]; bench: number[] };
+    };
+    expect(squad.players.length).toBeGreaterThanOrEqual(18);
+    const tactics = { ...squad.tactics, formation: "4-3-3", mentality: 1 };
+    const saved = await call("PUT", `/worlds/${id}/tactics`, mum, { tactics, lineup: squad.lineup });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toMatchObject({ tactics: { formation: "4-3-3", mentality: 1 }, chosen: squad.lineup });
+    const stranger = { ...squad.lineup, eleven: [999999, ...squad.lineup.eleven.slice(1)] };
+    expect((await call("PUT", `/worlds/${id}/tactics`, mum, { tactics, lineup: stranger })).statusCode).toBe(400);
+    const twice = { ...squad.lineup, bench: [squad.lineup.eleven[3]] };
+    expect((await call("PUT", `/worlds/${id}/tactics`, mum, { tactics, lineup: twice })).statusCode).toBe(400);
+  });
+
+  it("plays to a date, keeps the ledger in step with the cash, and shows the tables", async () => {
+    await open();
+    const { id } = await career(8);
+    const run = await call("POST", `/worlds/${id}/play-to`, mum, { season: 1, date: 0, until: 5 });
+    const body = run.json() as { played: number; stop: string | null; overview: { world: { date: number } } };
+    expect(body.played).toBeGreaterThanOrEqual(1);
+    if (body.stop === "date") expect(body.overview.world.date).toBe(6);
+    const money = (await call("GET", `/worlds/${id}/finances`)).json() as { opening: number; cash: number; byKind: { amount: number }[] };
+    expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
+    const comps = (await call("GET", `/worlds/${id}/competitions`)).json() as { tables: Record<string, { played: number }[]> };
+    expect(comps.tables["4"]).toHaveLength(24);
+    const fixtures = (await call("GET", `/worlds/${id}/fixtures`)).json() as { fixtures: { score: unknown }[] };
+    expect(fixtures.fixtures).toHaveLength(46);
+  });
+});

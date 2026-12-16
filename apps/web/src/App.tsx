@@ -21,6 +21,7 @@ import { DominoesMatchPage } from "./games/dominoes/DominoesMatchPage";
 import { SputnikPage } from "./games/sputnik/SputnikPage";
 import { TorpedoPage } from "./games/torpedo/TorpedoPage";
 import { CrossmathPage } from "./games/crossmath/CrossmathPage";
+import { FootballPage } from "./games/football/FootballPage";
 
 import { CheckersPage } from "./games/checkers/CheckersPage";
 import { CheckersMatchPage } from "./games/checkers/CheckersMatchPage";
@@ -42,7 +43,7 @@ function Routes() {
 
   // With no server, what lives on it says so instead of failing: an online
   // match, the puzzles it deals, the games it keeps for review.
-  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "history" || route.name === "review" || route.name === "matchReview" || route.name === "recordReview")) {
+  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "history" || route.name === "review" || route.name === "matchReview" || route.name === "recordReview" || route.name === "football")) {
     return (
       <section className="offline-page">
         <MessageBox tone="info" title={t("app.offlineNeedsTitle")}>{t("app.offlineNeedsBody")}</MessageBox>
@@ -73,6 +74,11 @@ function Routes() {
   // Puzzles for one player: no matches and no clock of record.
   if (route.name === "game" && getSoloGame(route.gameId)) {
     if (route.gameId === "crossmath") return <CrossmathPage />;
+  }
+  // Football Dynasty lives on the server: a career is the member's, not the device's.
+  if (route.name === "football") {
+    if (session.user.role === "guest") return <MessageBox tone="info" title={t("football.guestTitle")}>{t("football.guestBody")}</MessageBox>;
+    return <FootballPage world={route.world} section={route.section} fixture={route.fixture} />;
   }
   if (route.name === "puzzles") return <ChessPuzzlePage />;
   if (route.name === "history") return <HistoryPage game={route.game} />;

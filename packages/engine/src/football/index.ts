@@ -1,0 +1,15 @@
+// Football Dynasty's engine (docs/football-plan.md): a world of 92 clubs in
+// four tiers, a seeded possession-chain match engine, and the season around it.
+export * from "./types.js";
+export { createWorld, groundCapacity, valueFor, wageFor, TIER_LEVEL, TIER_SIZES } from "./generate.js";
+export { DATE_DAYS, LEAGUE_DATES, PLAYOFF_DATES, SEASON_DATES, isMidweek, roundRobin, tierDates, windowOpen } from "./calendar.js";
+export { POSITION_WEIGHTS, FORMATION_SLOTS, bestPosition, playerLevel, positionRating, type Lane, type Slot, type Unit } from "./ratings.js";
+export {
+  ACTION, SHOT, aiHalfTime, applyHalfTime, emptyStats, playMatch, playPeriod, startMatch, summarize,
+  type ActionKind, type HalfTimeChanges, type Hint, type MatchInput, type MatchPhase, type MatchSide, type MatchState, type SideIndex, type Step
+} from "./match.js";
+export { available, pickLineup, setBudgets, squadOf, styleTactics } from "./ai.js";
+export { attendance, expectedIncome, prizeMoney, weeklyWages, TICKET_PRICE, TV_MONEY } from "./finance.js";
+export { SQUAD_FLOOR, marketValue } from "./market.js";
+export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, playDate, playSeason, resumeDate, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
+export { Rng, deriveSeed, rngFor } from "./rng.js";

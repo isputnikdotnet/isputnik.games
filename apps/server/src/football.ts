@@ -1,0 +1,511 @@
+// Football Dynasty on the server (docs/football-plan.md › Server). The server
+// owns every world: a member's browser reads views of it and sends decisions;
+// the engine runs here, and a date is played in one transaction with its
+// guards. A world is stored as the engine's JSON beside the columns a list
+// needs; its ledger and the member's match logs have tables of their own.
+import { nanoid } from "nanoid";
+import { Football } from "@isputnik/games-engine";
+import type { Db } from "./db.js";
+import { MatchError } from "./matches.js";
+
+type World = Football.World;
+type Player = Football.Player;
+type Club = Football.Club;
+type Fixture = Football.Fixture;
+
+/** Worlds a member may keep at once. */
+export const WORLDS_MAX = 5;
+/** Seasons a full match log is kept, unless starred. */
+const LOG_SEASONS = 2;
+
+interface WorldRow {
+  id: string;
+  owner_id: string;
+  season: number;
+  date: number;
+  phase: string;
+  user_club: number | null;
+  state: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function loadRow(db: Db, owner: string, id: string): WorldRow {
+  const row = db.prepare("SELECT * FROM football_worlds WHERE id = ? AND owner_id = ?").get(id, owner) as WorldRow | undefined;
+  if (!row) throw new MatchError(404, "No such world");
+  return row;
+}
+
+function load(db: Db, owner: string, id: string): World {
+  return JSON.parse(loadRow(db, owner, id).state) as World;
+}
+
+function save(db: Db, id: string, world: World): void {
+  db.prepare(`
+    UPDATE football_worlds SET rules = ?, season = ?, date = ?, phase = ?, user_club = ?, state = ?,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE id = ?
+  `).run(world.rules, world.season, world.date, world.phase, world.userClub, JSON.stringify(world), id);
+}
+
+// ── Views ─────────────────────────────────────────────────────────────────
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export function clubIndex(world: World) {
+  return world.clubs.map((c) => ({ id: c.id, name: c.name, short: c.short, crest: c.crest, tier: c.tier }));
+}
+
+export function playerView(world: World, player: Player) {
+  const best = Football.bestPosition(player);
+  const level = round1(best.rating);
+  // Potential is hidden: a range around it, narrower as the player matures.
+  const spread = player.age < 21 ? 2 : player.age < 24 ? 1.2 : 0.4;
+  const attrs: Record<string, number> = {};
+  for (const key of Football.ATTRIBUTES) attrs[key] = Math.round(player.attrs[key]);
+  return {
+    id: player.id,
+    first: player.first,
+    last: player.last,
+    nationality: player.nationality,
+    age: player.age,
+    foot: player.foot,
+    positions: player.positions,
+    position: best.position,
+    level,
+    potential: [round1(Math.max(level, player.potential - spread)), round1(Math.min(20, player.potential + spread))],
+    attrs,
+    fitness: Math.round(player.fitness),
+    morale: Math.round(player.morale),
+    injury: player.injury,
+    suspension: player.suspension,
+    yellows: player.yellows,
+    club: player.club,
+    contract: player.contract,
+    value: Football.marketValue(world, player),
+    stats: {
+      ...player.stats,
+      rating: player.stats.apps ? round1(player.stats.ratingSum / player.stats.apps / 10) : null
+    }
+  };
+}
+
+function fixtureView(fixture: Fixture) {
+  const { summary, ...rest } = fixture;
+  return {
+    ...rest,
+    seed: undefined,
+    goals: summary?.goals ?? [],
+    cards: summary?.cards ?? [],
+    shootout: summary?.shootout ?? null
+  };
+}
+
+/** The member's next fixture, today's if the club plays on the next date, else the next one. */
+function upcoming(world: World): Fixture | null {
+  if (world.userClub === null) return null;
+  const mine = world.fixtures.filter((f) => !f.score && (f.home === world.userClub || f.away === world.userClub));
+  return mine.sort((a, b) => a.date - b.date)[0] ?? null;
+}
+
+function worldMeta(row: WorldRow, world: World) {
+  const club = world.userClub === null ? null : Football.clubById(world, world.userClub);
+  return {
+    id: row.id,
+    season: world.season,
+    date: world.date,
+    phase: world.phase,
+    rules: world.rules,
+    paused: world.paused ? world.paused.fixture : null,
+    club: club ? { id: club.id, name: club.name, short: club.short, crest: club.crest, tier: club.tier } : null,
+    windowOpen: Football.windowOpen(world.phase, world.date),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+// ── Worlds ────────────────────────────────────────────────────────────────
+
+export function listWorlds(db: Db, owner: string) {
+  const rows = db.prepare("SELECT * FROM football_worlds WHERE owner_id = ? ORDER BY updated_at DESC").all(owner) as WorldRow[];
+  return rows.map((row) => {
+    const world = JSON.parse(row.state) as World;
+    const meta = worldMeta(row, world);
+    let position: number | null = null;
+    if (world.userClub !== null) {
+      const club = Football.clubById(world, world.userClub);
+      position = Football.leagueTable(world, club.tier).findIndex((r) => r.club === club.id) + 1;
+    }
+    return { ...meta, position };
+  });
+}
+
+export function createWorld(db: Db, owner: string, seed?: number) {
+  const count = (db.prepare("SELECT COUNT(*) AS n FROM football_worlds WHERE owner_id = ?").get(owner) as { n: number }).n;
+  if (count >= WORLDS_MAX) throw new MatchError(409, `You can keep ${WORLDS_MAX} worlds at once`);
+  const worldSeed = seed ?? Math.floor(Math.random() * 2 ** 31);
+  const world = Football.createWorld(worldSeed);
+  const id = nanoid(12);
+  db.prepare(`
+    INSERT INTO football_worlds (id, owner_id, seed, rules, season, date, phase, user_club, state)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(id, owner, worldSeed, world.rules, world.season, world.date, world.phase, null, JSON.stringify(world));
+  return { id, offers: offersView(world) };
+}
+
+function offersView(world: World) {
+  return Football.clubOffers(world).map((id) => {
+    const club = Football.clubById(world, id);
+    const squad = Football.squadOf(world, id);
+    const levels = squad.map(Football.playerLevel).sort((a, b) => b - a).slice(0, 11);
+    return {
+      id,
+      name: club.name,
+      short: club.short,
+      crest: club.crest,
+      ground: { name: club.ground.name, capacity: Football.groundCapacity(club.ground) },
+      reputation: club.reputation,
+      cash: club.cash,
+      squad: squad.length,
+      strength: round1(levels.reduce((a, b) => a + b, 0) / levels.length)
+    };
+  });
+}
+
+export function offers(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  if (world.userClub !== null) throw new MatchError(409, "This world already has a manager");
+  return { offers: offersView(world) };
+}
+
+export function chooseClub(db: Db, owner: string, id: string, clubId: number) {
+  const world = load(db, owner, id);
+  if (world.userClub !== null) throw new MatchError(409, "This world already has a manager");
+  if (!Football.clubOffers(world).includes(clubId)) throw new MatchError(400, "That club is not offered");
+  Football.takeClub(world, clubId);
+  save(db, id, world);
+  return overview(db, owner, id);
+}
+
+export function deleteWorld(db: Db, owner: string, id: string) {
+  loadRow(db, owner, id);
+  db.prepare("DELETE FROM football_worlds WHERE id = ? AND owner_id = ?").run(id, owner);
+}
+
+function ownClub(world: World): Club {
+  if (world.userClub === null) throw new MatchError(409, "Choose a club first");
+  return Football.clubById(world, world.userClub);
+}
+
+export function overview(db: Db, owner: string, id: string) {
+  const row = loadRow(db, owner, id);
+  const world = JSON.parse(row.state) as World;
+  const club = world.userClub === null ? null : Football.clubById(world, world.userClub);
+  const next = upcoming(world);
+  const recent = club
+    ? world.fixtures.filter((f) => f.score && (f.home === club.id || f.away === club.id)).sort((a, b) => b.date - a.date).slice(0, 5)
+    : [];
+  const news = club
+    ? world.news.filter((n) => n.club === club.id || n.kind === "champion" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
+    : [];
+  return {
+    world: worldMeta(row, world),
+    clubs: clubIndex(world),
+    club: club && {
+      id: club.id,
+      name: club.name,
+      short: club.short,
+      crest: club.crest,
+      tier: club.tier,
+      reputation: club.reputation,
+      ground: { ...club.ground, capacity: Football.groundCapacity(club.ground) },
+      cash: club.cash,
+      boardLoan: club.boardLoan,
+      transferBan: club.transferBan,
+      wageBudget: club.wageBudget,
+      wages: Football.weeklyWages(world, club.id),
+      transferBudget: club.transferBudget,
+      tactics: club.tactics
+    },
+    next: next && { ...fixtureView(next), today: next.date === world.date },
+    recent: recent.map(fixtureView),
+    table: club ? Football.leagueTable(world, club.tier) : [],
+    news
+  };
+}
+
+export function squad(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  const club = ownClub(world);
+  const players = Football.squadOf(world, club.id).map((p) => playerView(world, p));
+  const side = Football.matchSide(world, club);
+  return {
+    players,
+    tactics: club.tactics,
+    // What would play now: the member's pick with anyone unavailable filled in.
+    lineup: { eleven: side.eleven, bench: side.bench },
+    chosen: club.lineup ?? null,
+    slots: Football.FORMATION_SLOTS[club.tactics.formation]
+  };
+}
+
+export function player(db: Db, owner: string, id: string, playerId: number) {
+  const world = load(db, owner, id);
+  const found = world.players[playerId];
+  if (!found) throw new MatchError(404, "No such player");
+  return { player: playerView(world, found) };
+}
+
+export function competitions(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  const tables: Record<number, Football.TableRow[]> = {};
+  for (const tier of [1, 2, 3, 4]) tables[tier] = Football.leagueTable(world, tier);
+  return {
+    clubs: clubIndex(world),
+    tables,
+    playoffs: world.fixtures.filter((f) => f.competition === "playoff").map(fixtureView),
+    history: world.history.map((record) => ({
+      season: record.season,
+      champions: record.champions,
+      promoted: record.promoted,
+      relegated: record.relegated,
+      playoffWinners: record.playoffWinners
+    }))
+  };
+}
+
+export function fixtures(db: Db, owner: string, id: string, clubId?: number) {
+  const world = load(db, owner, id);
+  const club = clubId ?? ownClub(world).id;
+  return {
+    clubs: clubIndex(world),
+    date: world.date,
+    fixtures: world.fixtures.filter((f) => f.home === club || f.away === club).sort((a, b) => a.date - b.date).map(fixtureView)
+  };
+}
+
+export interface TacticsInput {
+  tactics: Football.Tactics;
+  lineup: { eleven: number[]; bench: number[] } | null;
+}
+
+export function setTactics(db: Db, owner: string, id: string, input: TacticsInput) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    const club = ownClub(world);
+    if (input.lineup) {
+      const ids = [...input.lineup.eleven, ...input.lineup.bench].filter((pid) => pid);
+      const own = (pid: number) => world.players[pid]?.club === club.id;
+      if (!ids.every(own)) throw new MatchError(400, "A player in that line-up is not in your squad");
+      if (new Set(ids).size !== ids.length) throw new MatchError(400, "A player is named twice");
+      if (input.lineup.eleven.length !== 11) throw new MatchError(400, "A line-up has eleven places");
+    }
+    club.tactics = input.tactics;
+    club.lineup = input.lineup;
+    save(db, id, world);
+    return squad(db, owner, id);
+  })();
+}
+
+// ── Playing ───────────────────────────────────────────────────────────────
+
+export interface PlayInput {
+  /** The date the page expects to play: a stale page or a second tap is refused. */
+  season: number;
+  date: number;
+  /** Stop the member's match at half-time. */
+  watch: boolean;
+}
+
+function store(db: Db, id: string, world: World, result: Football.DateResult, closed: boolean) {
+  const insertLedger = db.prepare("INSERT INTO football_ledger (world_id, club, season, date, kind, amount, ref) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  for (const e of result.ledger) insertLedger.run(id, e.club, e.season, e.date, e.kind, e.amount, e.ref ?? null);
+  const keepLog = db.prepare(`
+    INSERT INTO football_match_logs (world_id, fixture, season, state) VALUES (?, ?, ?, ?)
+    ON CONFLICT (world_id, fixture) DO UPDATE SET state = excluded.state
+  `);
+  for (const [fixture, state] of Object.entries(result.matches)) keepLog.run(id, Number(fixture), result.season, JSON.stringify(state));
+  if (closed) {
+    // The guard: one row per date, or the transaction fails and nothing is kept.
+    db.prepare("INSERT INTO football_dates (world_id, season, date) VALUES (?, ?, ?)").run(id, result.season, result.date);
+  }
+  if (result.record) {
+    // A season over: old logs go unless starred, and other clubs' old ledger rows.
+    db.prepare("DELETE FROM football_match_logs WHERE world_id = ? AND season <= ? AND starred = 0").run(id, world.season - 1 - LOG_SEASONS);
+    db.prepare("DELETE FROM football_ledger WHERE world_id = ? AND season < ? AND club != ?").run(id, world.season - 1, world.userClub ?? -1);
+  }
+  save(db, id, world);
+}
+
+function expectDate(world: World, input: { season: number; date: number }) {
+  if (world.season !== input.season || world.date !== input.date) {
+    throw new MatchError(409, "That date has already been played", "move.refused");
+  }
+}
+
+/** Plays the next date. A member watching their own match gets it back at half-time. */
+export function playNext(db: Db, owner: string, id: string, input: PlayInput) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    ownClub(world);
+    if (world.paused) throw new MatchError(409, "Your match is waiting at half-time", "move.refused");
+    expectDate(world, input);
+    const mine = Football.nextFixtureOf(world, world.userClub);
+    const result = Football.playDate(world, {
+      ...(mine && input.watch ? { pause: mine.id } : {}),
+      ...(mine ? { keep: [mine.id] } : {})
+    });
+    // playDate may have paused the member's match; the check above can't see that.
+    const paused = pausedFixture(world);
+    store(db, id, world, result, paused === null);
+    return { ...dateView(world, result), paused };
+  })();
+}
+
+export interface ResumeInput {
+  season: number;
+  date: number;
+  changes: Football.HalfTimeChanges;
+}
+
+/** The member's half-time changes, then the rest of the match and the date. */
+export function resume(db: Db, owner: string, id: string, input: ResumeInput) {
+  return db.transaction(() => {
+    const world = load(db, owner, id);
+    if (!world.paused) throw new MatchError(409, "No match is waiting at half-time", "move.refused");
+    expectDate(world, input);
+    const result = Football.resumeDate(world, input.changes);
+    store(db, id, world, result, true);
+    return { ...dateView(world, result), paused: null };
+  })();
+}
+
+export interface PlayToInput {
+  season: number;
+  date: number;
+  /** "season": to the end of this season; a number: until that date has been played. */
+  until: "season" | number;
+}
+
+/** Plays date after date, the member's matches straight through, stopping at
+ *  the target or at anything that needs the member. */
+export function playTo(db: Db, owner: string, id: string, input: PlayToInput) {
+  const start = db.transaction(() => {
+    const world = load(db, owner, id);
+    ownClub(world);
+    if (world.paused) throw new MatchError(409, "Your match is waiting at half-time", "move.refused");
+    expectDate(world, input);
+    return world.season;
+  })();
+  let played = 0;
+  let stop: string | null = null;
+  // Each date its own transaction, so a long run never holds the database.
+  for (let guard = 0; guard < Football.SEASON_DATES + 1; guard++) {
+    const step = db.transaction(() => {
+      const world = load(db, owner, id);
+      if (world.season !== start) return "season";
+      if (typeof input.until === "number" && world.date > input.until) return "date";
+      const mine = Football.nextFixtureOf(world, world.userClub);
+      // An injured starter stops the run only when the member picks the side;
+      // otherwise the assistant simply picks another.
+      const picksOwn = Boolean(ownClub(world).lineup);
+      const starters = mine && picksOwn ? new Set(Football.matchSide(world, ownClub(world)).eleven) : null;
+      const result = Football.playDate(world, mine ? { keep: [mine.id] } : {});
+      store(db, id, world, result, true);
+      played++;
+      if (result.record) return "season";
+      // An injury to a starter needs the member.
+      if (starters && result.fixtures.some((f) => f.id === mine!.id)) {
+        const hurt = [...starters].some((pid) => (world.players[pid]?.injury ?? 0) > 0);
+        if (hurt) return "injury";
+      }
+      return null;
+    })();
+    if (step) {
+      stop = step;
+      break;
+    }
+  }
+  return { played, stop, overview: overview(db, owner, id) };
+}
+
+function pausedFixture(world: World): number | null {
+  return world.paused?.fixture ?? null;
+}
+
+function dateView(world: World, result: Football.DateResult) {
+  const club = world.userClub;
+  const mine = result.fixtures.find((f) => f.home === club || f.away === club) ?? null;
+  return {
+    season: result.season,
+    date: result.date,
+    fixture: mine ? fixtureView(mine) : null,
+    results: result.fixtures.map((f) => ({ id: f.id, tier: f.tier, home: f.home, away: f.away, score: f.score })),
+    record: result.record ? { season: result.record.season, champions: result.record.champions, promoted: result.record.promoted, relegated: result.record.relegated } : null,
+    next: { season: world.season, date: world.date }
+  };
+}
+
+/** One match of the member's: the fixture, its summary, the full log when kept,
+ *  and the names of everyone in it; at half-time, both sides as they stand. */
+export function match(db: Db, owner: string, id: string, fixtureId: number) {
+  const world = load(db, owner, id);
+  const fixture = world.fixtures.find((f) => f.id === fixtureId);
+  const row = db.prepare("SELECT state, starred FROM football_match_logs WHERE world_id = ? AND fixture = ?").get(id, fixtureId) as { state: string; starred: number } | undefined;
+  if (!fixture && !row) throw new MatchError(404, "No such match");
+  const state = row ? (JSON.parse(row.state) as Football.MatchState) : null;
+  const ids = new Set<number>();
+  if (state) for (const side of state.sides) for (const pid of [...side.slots, ...side.bench, ...side.played]) if (pid) ids.add(pid);
+  const people: Record<number, { first: string; last: string; position: string; level: number }> = {};
+  for (const pid of ids) {
+    const p = world.players[pid];
+    if (p) people[pid] = { first: p.first, last: p.last, position: Football.bestPosition(p).position, level: round1(Football.playerLevel(p)) };
+  }
+  return {
+    clubs: clubIndex(world),
+    fixture: fixture ? { ...fixtureView(fixture), summary: fixture.summary } : null,
+    halftime: world.paused?.fixture === fixtureId,
+    starred: row ? row.starred === 1 : false,
+    state: state && {
+      phase: state.phase,
+      score: state.score,
+      sides: state.sides.map((s) => ({ club: s.club, tactics: s.tactics, slots: s.slots, bench: s.bench, subsLeft: s.subsLeft, energy: s.energy, booked: s.booked, played: s.played })),
+      log: state.log,
+      shootout: state.shootout
+    },
+    summary: state ? Football.summarize(state) : null,
+    people
+  };
+}
+
+export function starMatch(db: Db, owner: string, id: string, fixtureId: number, starred: boolean) {
+  loadRow(db, owner, id);
+  const changed = db.prepare("UPDATE football_match_logs SET starred = ? WHERE world_id = ? AND fixture = ?").run(starred ? 1 : 0, id, fixtureId).changes;
+  if (!changed) throw new MatchError(404, "No such match");
+}
+
+export function finances(db: Db, owner: string, id: string) {
+  const world = load(db, owner, id);
+  const club = ownClub(world);
+  const rows = db.prepare(`
+    SELECT season, kind, SUM(amount) AS amount, COUNT(*) AS entries FROM football_ledger
+    WHERE world_id = ? AND club = ? GROUP BY season, kind ORDER BY season DESC
+  `).all(id, club.id) as { season: number; kind: string; amount: number; entries: number }[];
+  const balance = db.prepare(`
+    SELECT season, date, SUM(amount) AS amount FROM football_ledger
+    WHERE world_id = ? AND club = ? GROUP BY season, date ORDER BY season, date
+  `).all(id, club.id) as { season: number; date: number; amount: number }[];
+  const total = balance.reduce((sum, row) => sum + row.amount, 0);
+  return {
+    /** Cash before the first entry kept, so the page can draw the balance over time. */
+    opening: club.cash - total,
+    cash: club.cash,
+    boardLoan: club.boardLoan,
+    transferBan: club.transferBan,
+    wageBudget: club.wageBudget,
+    wages: Football.weeklyWages(world, club.id),
+    transferBudget: club.transferBudget,
+    byKind: rows,
+    movements: balance
+  };
+}

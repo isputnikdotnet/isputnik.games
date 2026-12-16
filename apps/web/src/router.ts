@@ -11,7 +11,12 @@ export type Route =
   | { name: "review"; source: "record" | "match"; id: string }
   | { name: "matchReview"; gameId: string; matchId: string }
   | { name: "recordReview"; gameId: string; recordId: string }
+  | { name: "football"; world: string | null; section: FootballSection; fixture: number | null }
   | { name: "notFound" };
+
+/** Football Dynasty's pages inside a world (docs/football-plan.md › Interface). */
+export const FOOTBALL_SECTIONS = ["club", "squad", "tactics", "fixtures", "competitions", "finances"] as const;
+export type FootballSection = (typeof FOOTBALL_SECTIONS)[number] | "match";
 
 const ID = /^[A-Za-z0-9_-]+$/;
 
@@ -26,6 +31,20 @@ export function parseRoute(pathname: string): Route {
   const parts = rest.split("/");
   // /games/history — every finished game of the member's.
   if (rest === "history") return { name: "history", game: null };
+  // /games/football — the member's worlds; /games/football/w/<id>[/<section>]
+  // a world's pages; /games/football/w/<id>/match/<fixture> one match.
+  if (parts[0] === "football") {
+    if (parts.length === 1) return { name: "football", world: null, section: "club", fixture: null };
+    if (parts[1] !== "w" || !parts[2] || !ID.test(parts[2])) return { name: "notFound" };
+    if (parts.length === 3) return { name: "football", world: parts[2], section: "club", fixture: null };
+    if (parts.length === 4 && (FOOTBALL_SECTIONS as readonly string[]).includes(parts[3])) {
+      return { name: "football", world: parts[2], section: parts[3] as FootballSection, fixture: null };
+    }
+    if (parts.length === 5 && parts[3] === "match" && /^\d+$/.test(parts[4])) {
+      return { name: "football", world: parts[2], section: "match", fixture: Number(parts[4]) };
+    }
+    return { name: "notFound" };
+  }
   const gameId = RENAMED_GAMES[parts[0]] ?? parts[0];
   if (!/^[a-z][a-z0-9-]*$/.test(gameId)) return { name: "notFound" };
   if (parts.length === 1) return { name: "game", gameId };
@@ -49,6 +68,13 @@ export function parseRoute(pathname: string): Route {
 /** An in-app address: href("dots") → "/games/dots". */
 export function href(path = ""): string {
   return path ? `${BASE}/${path}` : `${BASE}/`;
+}
+
+/** A Football Dynasty address: the worlds, a world's section, or one match. */
+export function footballHref(world?: string, section: FootballSection = "club", fixture?: number): string {
+  if (!world) return href("football");
+  if (section === "match" && fixture !== undefined) return href(`football/w/${world}/match/${fixture}`);
+  return href(section === "club" ? `football/w/${world}` : `football/w/${world}/${section}`);
 }
 
 export function matchHref(gameId: string, matchId: string): string {

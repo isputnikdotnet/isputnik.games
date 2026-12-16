@@ -1,0 +1,194 @@
+// Football Dynasty's calls to the server (apps/server/src/football.ts). The
+// server owns the world; these are the views it sends and the decisions the
+// page sends back.
+import type { Football } from "@isputnik/games-engine";
+import { apiFetch } from "../../api";
+
+type Name = { en: string; ru: string };
+
+export interface ClubRef {
+  id: number;
+  name: Name;
+  short: string;
+  crest: Football.Crest;
+  tier: number;
+}
+
+export interface WorldMeta {
+  id: string;
+  season: number;
+  date: number;
+  phase: Football.World["phase"];
+  rules: number;
+  paused: number | null;
+  club: ClubRef | null;
+  windowOpen: boolean;
+  createdAt: string;
+  updatedAt: string;
+  position?: number | null;
+}
+
+export interface Offer {
+  id: number;
+  name: Name;
+  short: string;
+  crest: Football.Crest;
+  ground: { name: Name; capacity: number };
+  reputation: number;
+  cash: number;
+  squad: number;
+  strength: number;
+}
+
+export interface FixtureView {
+  id: number;
+  season: number;
+  competition: "league" | "playoff";
+  tier: number;
+  date: number;
+  home: number;
+  away: number;
+  round?: string;
+  leg?: number;
+  score: [number, number] | null;
+  goals: Football.Goal[];
+  cards: Football.Card[];
+  shootout: [number, number] | null;
+}
+
+export interface Overview {
+  world: WorldMeta;
+  clubs: ClubRef[];
+  club: (ClubRef & {
+    reputation: number;
+    ground: Football.Ground & { capacity: number };
+    cash: number;
+    boardLoan: number;
+    transferBan: boolean;
+    wageBudget: number;
+    wages: number;
+    transferBudget: number;
+    tactics: Football.Tactics;
+  }) | null;
+  next: (FixtureView & { today: boolean }) | null;
+  recent: FixtureView[];
+  table: Football.TableRow[];
+  news: Football.News[];
+}
+
+export interface PlayerView {
+  id: number;
+  first: string;
+  last: string;
+  nationality: string;
+  age: number;
+  foot: Football.Foot;
+  positions: Partial<Record<Football.Position, 1 | 2>>;
+  position: Football.Position;
+  level: number;
+  potential: [number, number];
+  attrs: Record<Football.Attribute, number>;
+  fitness: number;
+  morale: number;
+  injury: number;
+  suspension: number;
+  yellows: number;
+  club: number | null;
+  contract: { wage: number; until: number };
+  value: number;
+  stats: { apps: number; goals: number; assists: number; rating: number | null };
+}
+
+export interface Lineup {
+  eleven: number[];
+  bench: number[];
+}
+
+export interface SquadView {
+  players: PlayerView[];
+  tactics: Football.Tactics;
+  lineup: Lineup;
+  chosen: Lineup | null;
+  slots: Football.Slot[];
+}
+
+export interface DateView {
+  season: number;
+  date: number;
+  fixture: FixtureView | null;
+  results: { id: number; tier: number; home: number; away: number; score: [number, number] | null }[];
+  record: { season: number; champions: Record<number, number>; promoted: Record<number, number[]>; relegated: Record<number, number[]> } | null;
+  next: { season: number; date: number };
+  paused: number | null;
+}
+
+export interface MatchSideView {
+  club: number;
+  tactics: Football.Tactics;
+  slots: number[];
+  bench: number[];
+  subsLeft: number;
+  energy: Record<number, number>;
+  booked: number[];
+  played: number[];
+}
+
+export interface MatchView {
+  clubs: ClubRef[];
+  fixture: (FixtureView & { summary?: Football.MatchSummary }) | null;
+  halftime: boolean;
+  starred: boolean;
+  state: {
+    phase: Football.MatchPhase;
+    score: [number, number];
+    sides: [MatchSideView, MatchSideView];
+    log: Football.Step[];
+    shootout?: unknown;
+  } | null;
+  summary: Football.MatchSummary | null;
+  people: Record<number, { first: string; last: string; position: string; level: number }>;
+}
+
+export interface Competitions {
+  clubs: ClubRef[];
+  tables: Record<number, Football.TableRow[]>;
+  playoffs: FixtureView[];
+  history: { season: number; champions: Record<number, number>; promoted: Record<number, number[]>; relegated: Record<number, number[]>; playoffWinners: Record<number, number> }[];
+}
+
+export interface Finances {
+  opening: number;
+  cash: number;
+  boardLoan: number;
+  transferBan: boolean;
+  wageBudget: number;
+  wages: number;
+  transferBudget: number;
+  byKind: { season: number; kind: string; amount: number; entries: number }[];
+  movements: { season: number; date: number; amount: number }[];
+}
+
+const base = "/football/worlds";
+const send = <T>(path: string, method: string, body?: unknown) =>
+  apiFetch<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+
+export const footballApi = {
+  worlds: () => apiFetch<{ worlds: WorldMeta[] }>(base).then((r) => r.worlds),
+  create: () => send<{ id: string; offers: Offer[] }>(base, "POST", {}),
+  offers: (id: string) => apiFetch<{ offers: Offer[] }>(`${base}/${id}/offers`).then((r) => r.offers),
+  choose: (id: string, club: number) => send<Overview>(`${base}/${id}/club`, "POST", { club }),
+  remove: (id: string) => send<{ ok: true }>(`${base}/${id}`, "DELETE"),
+  overview: (id: string) => apiFetch<Overview>(`${base}/${id}`),
+  squad: (id: string) => apiFetch<SquadView>(`${base}/${id}/squad`),
+  player: (id: string, player: number) => apiFetch<{ player: PlayerView }>(`${base}/${id}/players/${player}`).then((r) => r.player),
+  setTactics: (id: string, tactics: Football.Tactics, lineup: Lineup | null) => send<SquadView>(`${base}/${id}/tactics`, "PUT", { tactics, lineup }),
+  competitions: (id: string) => apiFetch<Competitions>(`${base}/${id}/competitions`),
+  fixtures: (id: string) => apiFetch<{ clubs: ClubRef[]; date: number; fixtures: FixtureView[] }>(`${base}/${id}/fixtures`),
+  finances: (id: string) => apiFetch<Finances>(`${base}/${id}/finances`),
+  play: (id: string, at: { season: number; date: number }, watch: boolean) => send<DateView>(`${base}/${id}/play`, "POST", { ...at, watch }),
+  resume: (id: string, at: { season: number; date: number }, changes: Football.HalfTimeChanges) =>
+    send<DateView>(`${base}/${id}/resume`, "POST", { ...at, changes }),
+  playTo: (id: string, at: { season: number; date: number }, until: "season" | number) =>
+    send<{ played: number; stop: string | null; overview: Overview }>(`${base}/${id}/play-to`, "POST", { ...at, until }),
+  match: (id: string, fixture: number) => apiFetch<MatchView>(`${base}/${id}/matches/${fixture}`)
+};

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BellRing, ChevronRight, CloudDownload, CircleCheck, Cpu, Gamepad2, Globe, History, Hourglass, Info, Joystick, Puzzle, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { BellRing, Briefcase, ChevronRight, CloudDownload, CircleCheck, Cpu, Gamepad2, Globe, History, Hourglass, Info, Joystick, Puzzle, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { answerMatch, fetchMatches, fetchStats, type FamilyStats, type MatchSummary } from "../api";
 import { follow, href, matchHref, navigate } from "../router";
 import { useOffline, useSession } from "../session";
@@ -26,7 +26,7 @@ function stageLabel(stage: string, t: (key: "lobby.stageAlpha" | "lobby.stageBet
   return stage;
 }
 
-const MODE_ICONS: Record<GameMode, LucideIcon> = { computer: Cpu, local: Users, online: Globe, arcade: Joystick, puzzle: Puzzle };
+const MODE_ICONS: Record<GameMode, LucideIcon> = { computer: Cpu, local: Users, online: Globe, arcade: Joystick, puzzle: Puzzle, career: Briefcase };
 
 /** How many finished matches the lobby lists. */
 const RECENT = 5;

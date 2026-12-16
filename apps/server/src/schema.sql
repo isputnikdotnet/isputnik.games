@@ -177,3 +177,57 @@ CREATE TABLE IF NOT EXISTS arcade_scores (
 );
 
 CREATE INDEX IF NOT EXISTS arcade_scores_board ON arcade_scores (game, variant, score DESC);
+
+-- Football Dynasty (docs/football-plan.md › Server). A world is one member's,
+-- kept as the engine's plain JSON in `state`; the columns beside it are what
+-- a list and the guards need without reading it.
+CREATE TABLE IF NOT EXISTS football_worlds (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL,
+  seed        INTEGER NOT NULL,
+  rules       INTEGER NOT NULL,
+  season      INTEGER NOT NULL,
+  date        INTEGER NOT NULL,
+  phase       TEXT NOT NULL,
+  user_club   INTEGER,
+  state       TEXT NOT NULL,                   -- JSON, the engine's World
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS football_worlds_owner ON football_worlds (owner_id, updated_at DESC);
+
+-- One row per date played, written in the same transaction as the date: a
+-- retry, a double tap or a second tab can never play a date twice.
+CREATE TABLE IF NOT EXISTS football_dates (
+  world_id   TEXT NOT NULL REFERENCES football_worlds (id) ON DELETE CASCADE,
+  season     INTEGER NOT NULL,
+  date       INTEGER NOT NULL,
+  played_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (world_id, season, date)
+);
+
+-- Every club's money, entry by entry; a club's cash is the sum of its rows.
+CREATE TABLE IF NOT EXISTS football_ledger (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  world_id  TEXT NOT NULL REFERENCES football_worlds (id) ON DELETE CASCADE,
+  club      INTEGER NOT NULL,
+  season    INTEGER NOT NULL,
+  date      INTEGER NOT NULL,
+  kind      TEXT NOT NULL,
+  amount    INTEGER NOT NULL,
+  ref       INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS football_ledger_club ON football_ledger (world_id, club, season);
+
+-- The full log of a match the member's club played, for the match screen and
+-- the 2D replay. Kept two seasons unless starred.
+CREATE TABLE IF NOT EXISTS football_match_logs (
+  world_id  TEXT NOT NULL REFERENCES football_worlds (id) ON DELETE CASCADE,
+  fixture   INTEGER NOT NULL,
+  season    INTEGER NOT NULL,
+  starred   INTEGER NOT NULL DEFAULT 0,
+  state     TEXT NOT NULL,                     -- JSON, the engine's MatchState
+  PRIMARY KEY (world_id, fixture)
+);

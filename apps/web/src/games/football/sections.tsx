@@ -1,0 +1,530 @@
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Ambulance, Ban, Star } from "lucide-react";
+import { Football } from "@isputnik/games-engine";
+import { Button } from "../../shared/Button";
+import { Choice } from "../../shared/Choice";
+import { Dialog } from "../../shared/Dialog";
+import { MessageBox } from "../../shared/MessageBox";
+import { follow, footballHref } from "../../router";
+import { footballApi, type FixtureView, type Lineup, type Overview, type PlayerView, type SquadView } from "./api";
+import { ClubLabel, LeagueTable, clubMap, money, useClubName, useTierName } from "./parts";
+import { useDateLabel, useLoad } from "./FootballPage";
+
+// The pages inside a world: Club, Squad, Tactics, Fixtures, Competitions and
+// Finances (docs/football-plan.md › Interface).
+
+// ── Club ────────────────────────────────────────────────────────────────
+
+export function ClubSection({ worldId, overview }: { worldId: string; overview: Overview }) {
+  const { t } = useTranslation();
+  const name = useClubName();
+  const dateLabel = useDateLabel();
+  const clubs = useMemo(() => clubMap(overview.clubs), [overview.clubs]);
+  const club = overview.club!;
+  const next = overview.next;
+  return (
+    <div className="fb-grid">
+      <article className="fb-card">
+        <h2>{t("football.club.next")}</h2>
+        {next ? (
+          <div className="fb-next">
+            <FixtureLine fixture={next} clubs={clubs} mine={club.id} />
+            <p className="muted">{next.today ? t("football.club.today") : dateLabel({ date: next.date, phase: "season" })} · {next.home === club.id ? t("football.home") : t("football.away")}</p>
+          </div>
+        ) : (
+          <p className="muted">{t("football.club.noNext")}</p>
+        )}
+        <h3>{t("football.club.recent")}</h3>
+        {overview.recent.length === 0 && <p className="muted">{t("football.club.noRecent")}</p>}
+        <ul className="fb-list">
+          {overview.recent.map((f) => (
+            <li key={f.id}>
+              <a href={footballHref(worldId, "match", f.id)} onClick={(event) => follow(event, footballHref(worldId, "match", f.id))}>
+                <FixtureLine fixture={f} clubs={clubs} mine={club.id} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </article>
+      <article className="fb-card">
+        <h2>{t("football.club.table")}</h2>
+        <LeagueTable rows={overview.table} clubs={clubs} mine={club.id} tier={club.tier} compact />
+      </article>
+      <article className="fb-card">
+        <h2>{t("football.club.money")}</h2>
+        <dl className="fb-facts">
+          <dt>{t("football.money.cash")}</dt>
+          <dd className={club.cash < 0 ? "is-bad" : ""}>{money(club.cash)}</dd>
+          <dt>{t("football.money.wages")}</dt>
+          <dd className={club.wages > club.wageBudget ? "is-bad" : ""}>{t("football.money.perWeek", { amount: money(club.wages) })} / {money(club.wageBudget)}</dd>
+          <dt>{t("football.money.transferBudget")}</dt>
+          <dd>{money(club.transferBudget)}</dd>
+          {club.boardLoan > 0 && (
+            <>
+              <dt>{t("football.money.boardLoan")}</dt>
+              <dd className="is-bad">{money(club.boardLoan)}</dd>
+            </>
+          )}
+        </dl>
+        {club.transferBan && <MessageBox tone="warning" title={t("football.money.banTitle")}>{t("football.money.banBody")}</MessageBox>}
+        <h3>{t("football.club.ground")}</h3>
+        <p>{name(club.ground.name)} · {t("football.offers.capacity", { count: club.ground.capacity })}</p>
+      </article>
+      <article className="fb-card">
+        <h2>{t("football.club.news")}</h2>
+        {overview.news.length === 0 && <p className="muted">{t("football.club.noNews")}</p>}
+        <ul className="fb-news">
+          {overview.news.map((item, index) => (
+            <li key={index}>
+              <NewsLine item={item} clubs={clubs} />
+            </li>
+          ))}
+        </ul>
+      </article>
+    </div>
+  );
+}
+
+function NewsLine({ item, clubs }: { item: Football.News; clubs: Map<number, Overview["clubs"][number]> }) {
+  const { t } = useTranslation();
+  const name = useClubName();
+  const club = clubs.get(item.club);
+  const clubName = club ? name(club.name) : "";
+  const amount = item.amount !== undefined ? money(item.amount) : "";
+  return (
+    <span>
+      <span className="muted">{t("football.season", { season: item.season })} · </span>
+      {t(`football.news.${item.kind}`, { club: clubName, amount })}
+    </span>
+  );
+}
+
+export function FixtureLine({ fixture, clubs, mine }: { fixture: FixtureView; clubs: Map<number, Overview["clubs"][number]>; mine: number }) {
+  const ours = fixture.home === mine ? 0 : 1;
+  const result = fixture.score ? (fixture.score[ours] > fixture.score[1 - ours] ? "is-won" : fixture.score[ours] < fixture.score[1 - ours] ? "is-lost" : "is-drawn") : "";
+  return (
+    <span className={`fb-fixture ${result}`}>
+      <span className="fb-fixture-home"><ClubLabel club={clubs.get(fixture.home)} size={18} /></span>
+      <span className="fb-fixture-score">
+        {fixture.score ? `${fixture.score[0]}–${fixture.score[1]}` : "v"}
+        {fixture.shootout ? ` (${fixture.shootout[0]}–${fixture.shootout[1]})` : ""}
+      </span>
+      <span className="fb-fixture-away"><ClubLabel club={clubs.get(fixture.away)} size={18} /></span>
+    </span>
+  );
+}
+
+// ── Squad ───────────────────────────────────────────────────────────────
+
+const GROUP_ORDER: Football.Position[] = ["GK", "CB", "FB", "DM", "CM", "WM", "AM", "W", "ST"];
+
+export function SquadSection({ worldId, version }: { worldId: string; version: number }) {
+  const { t } = useTranslation();
+  const { data, error } = useLoad(() => footballApi.squad(worldId), [worldId, version]);
+  const [open, setOpen] = useState<PlayerView | null>(null);
+  if (error) return <MessageBox tone="error" title={t("football.squad.failed")}>{error}</MessageBox>;
+  if (!data) return <p className="muted">{t("app.loading")}</p>;
+  const starting = new Set(data.lineup.eleven);
+  const bench = new Set(data.lineup.bench);
+  const players = [...data.players].sort((a, b) => GROUP_ORDER.indexOf(a.position) - GROUP_ORDER.indexOf(b.position) || b.level - a.level);
+  return (
+    <div className="fb-card fb-scroll">
+      <table className="fb-table fb-squad">
+        <thead>
+          <tr>
+            <th>{t("football.squad.pos")}</th>
+            <th>{t("football.squad.name")}</th>
+            <th className="num">{t("football.squad.age")}</th>
+            <th className="num">{t("football.squad.level")}</th>
+            <th className="num">{t("football.squad.fitness")}</th>
+            <th className="num">{t("football.squad.morale")}</th>
+            <th className="num">{t("football.squad.apps")}</th>
+            <th className="num">{t("football.squad.goals")}</th>
+            <th className="num">{t("football.squad.rating")}</th>
+            <th className="num">{t("football.squad.wage")}</th>
+            <th className="num">{t("football.squad.until")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {players.map((p) => (
+            <tr key={p.id} className={starting.has(p.id) ? "is-starting" : bench.has(p.id) ? "is-bench" : ""}>
+              <td><span className={`fb-pos is-${p.position}`}>{t(`football.positions.${p.position}`)}</span></td>
+              <td>
+                <Button variant="text" className="fb-player-link" onClick={() => setOpen(p)}>
+                  {p.first} {p.last}
+                </Button>
+                {p.injury > 0 && <span className="fb-flag is-bad" title={t("football.squad.injured", { count: p.injury })}><Ambulance size={13} aria-label={t("football.squad.injured", { count: p.injury })} /></span>}
+                {p.suspension > 0 && <span className="fb-flag is-bad" title={t("football.squad.suspended", { count: p.suspension })}><Ban size={13} aria-label={t("football.squad.suspended", { count: p.suspension })} /></span>}
+              </td>
+              <td className="num">{p.age}</td>
+              <td className="num strong">{p.level.toFixed(1)}</td>
+              <td className={`num${p.fitness < 75 ? " is-bad" : ""}`}>{p.fitness}</td>
+              <td className="num">{p.morale}</td>
+              <td className="num">{p.stats.apps}</td>
+              <td className="num">{p.stats.goals}</td>
+              <td className="num">{p.stats.rating?.toFixed(1) ?? "–"}</td>
+              <td className="num">{money(p.contract.wage)}</td>
+              <td className="num">{p.contract.until}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {open && <PlayerDialog player={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+const ATTR_GROUPS: { key: "physical" | "technical" | "mental" | "keeping"; attrs: Football.Attribute[] }[] = [
+  { key: "physical", attrs: ["pace", "stamina", "strength"] },
+  { key: "technical", attrs: ["passing", "crossing", "dribbling", "shooting", "tackling", "heading"] },
+  { key: "mental", attrs: ["vision", "positioning", "composure", "workRate"] },
+  { key: "keeping", attrs: ["goalkeeping"] }
+];
+
+export function PlayerDialog({ player, onClose }: { player: PlayerView; onClose: () => void }) {
+  const { t } = useTranslation();
+  const positions = Object.entries(player.positions).filter(([, v]) => v).map(([k]) => t(`football.positions.${k as Football.Position}`)).join(", ");
+  return (
+    <Dialog wide title={`${player.first} ${player.last}`} lead={`${t(`football.positions.${player.position}`)} · ${t("football.player.age", { count: player.age })} · ${player.nationality}`} onClose={onClose} closeLabel={t("football.close")}>
+      <dl className="fb-facts">
+        <dt>{t("football.squad.level")}</dt>
+        <dd>{player.level.toFixed(1)}</dd>
+        <dt>{t("football.player.potential")}</dt>
+        <dd>{player.potential[0].toFixed(1)}–{player.potential[1].toFixed(1)}</dd>
+        <dt>{t("football.player.positions")}</dt>
+        <dd>{positions}</dd>
+        <dt>{t("football.player.foot")}</dt>
+        <dd>{t(`football.player.feet.${player.foot as Football.Foot}`)}</dd>
+        <dt>{t("football.player.contract")}</dt>
+        <dd>{t("football.player.contractValue", { wage: money(player.contract.wage), season: player.contract.until })}</dd>
+        <dt>{t("football.player.value")}</dt>
+        <dd>{money(player.value)}</dd>
+        <dt>{t("football.player.season")}</dt>
+        <dd>{t("football.player.seasonValue", { apps: player.stats.apps, goals: player.stats.goals, assists: player.stats.assists })}</dd>
+      </dl>
+      <div className="fb-attrs">
+        {ATTR_GROUPS.map((group) => (
+          <section key={group.key}>
+            <h3>{t(`football.attrGroups.${group.key}`)}</h3>
+            {group.attrs.map((attr) => (
+              <div key={attr} className="fb-attr">
+                <span>{t(`football.attrs.${attr}`)}</span>
+                <span className="fb-attr-bar" aria-hidden="true"><span style={{ width: `${(player.attrs[attr] / 20) * 100}%` }} /></span>
+                <strong>{player.attrs[attr]}</strong>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+    </Dialog>
+  );
+}
+
+// ── Tactics ─────────────────────────────────────────────────────────────
+
+type Scale = 0 | 1 | 2;
+
+export function TacticsSection({ worldId, version }: { worldId: string; version: number }) {
+  const { t } = useTranslation();
+  const { data, error, setData } = useLoad(() => footballApi.squad(worldId), [worldId, version]);
+  const [tactics, setTactics] = useState<Football.Tactics | null>(null);
+  const [lineup, setLineup] = useState<Lineup | null>(null);
+  const [own, setOwn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!data) return;
+    setTactics(data.tactics);
+    setLineup(data.chosen ?? data.lineup);
+    setOwn(data.chosen !== null);
+  }, [data]);
+
+  if (error) return <MessageBox tone="error" title={t("football.squad.failed")}>{error}</MessageBox>;
+  if (!data || !tactics || !lineup) return <p className="muted">{t("app.loading")}</p>;
+
+  const byId = new Map(data.players.map((p) => [p.id, p]));
+  const slots = Football.FORMATION_SLOTS[tactics.formation];
+  const fit = (p: PlayerView, position: Football.Position) => (p.positions[position] === 1 ? 2 : p.positions[position] === 2 ? 1 : 0);
+
+  const save = async (next: { tactics: Football.Tactics; lineup: Lineup | null }) => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      const answer: SquadView = await footballApi.setTactics(worldId, next.tactics, next.lineup);
+      setData(answer);
+      setSaved(t("football.tactics.saved"));
+    } catch (err) {
+      setFailure((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const place = (slot: number, id: number) => {
+    const eleven = [...lineup.eleven];
+    const bench = lineup.bench.filter((b) => b !== id);
+    const from = eleven.indexOf(id);
+    if (from >= 0) eleven[from] = eleven[slot];
+    eleven[slot] = id;
+    setLineup({ eleven, bench });
+    setOwn(true);
+    setSaved(null);
+  };
+
+  const setBench = (index: number, id: number) => {
+    const bench = [...lineup.bench];
+    const other = bench.indexOf(id);
+    if (other >= 0) bench[other] = bench[index];
+    bench[index] = id;
+    setLineup({ eleven: lineup.eleven, bench: bench.filter((b) => b && !lineup.eleven.includes(b)) });
+    setOwn(true);
+    setSaved(null);
+  };
+
+  const scale = (key: "tempo" | "width" | "pressing" | "line") => (
+    <Choice<Scale>
+      label={t(`football.tactics.${key}`)}
+      value={tactics[key] as Scale}
+      options={[0, 1, 2].map((value) => ({ value: value as Scale, label: t(`football.tactics.scale.${key}.${value as Scale}`) }))}
+      onChange={(value) => {
+        setTactics({ ...tactics, [key]: value });
+        setSaved(null);
+      }}
+    />
+  );
+
+  return (
+    <div className="fb-grid fb-tactics">
+      <article className="fb-card">
+        <h2>{t("football.tactics.plan")}</h2>
+        <Choice<Football.Formation>
+          label={t("football.tactics.formation")}
+          value={tactics.formation}
+          options={Football.FORMATIONS.map((f) => ({ value: f, label: f }))}
+          onChange={(formation) => {
+            setTactics({ ...tactics, formation });
+            setSaved(null);
+          }}
+        />
+        <Choice<Football.Tactics["mentality"]>
+          label={t("football.tactics.mentality")}
+          value={tactics.mentality}
+          options={([-2, -1, 0, 1, 2] as const).map((value) => ({ value, label: t(`football.tactics.mentalities.${value + 2 as 0 | 1 | 2 | 3 | 4}`) }))}
+          onChange={(mentality) => {
+            setTactics({ ...tactics, mentality });
+            setSaved(null);
+          }}
+        />
+        {scale("tempo")}
+        {scale("width")}
+        {scale("pressing")}
+        {scale("line")}
+      </article>
+      <article className="fb-card">
+        <h2>{t("football.tactics.lineup")}</h2>
+        <p className="muted">{own ? t("football.tactics.ownPick") : t("football.tactics.assistantPick")}</p>
+        <div className="fb-pitch" aria-label={t("football.tactics.lineup")}>
+          {slots.map((slot, index) => {
+            const id = lineup.eleven[index];
+            const current = byId.get(id);
+            return (
+              <label key={index} className="fb-slot" style={{ left: `${6 + slot.across * 88}%`, bottom: `${2 + slot.depth * 110}%` }}>
+                <span className="fb-slot-pos">{t(`football.positions.${slot.position}`)}</span>
+                <select value={id} onChange={(event) => place(index, Number(event.target.value))} className={current && fit(current, slot.position) === 0 ? "is-unfit" : ""}>
+                  {[...data.players]
+                    .sort((a, b) => fit(b, slot.position) - fit(a, slot.position) || b.level - a.level)
+                    .map((p) => (
+                      <option key={p.id} value={p.id} disabled={p.injury > 0 || p.suspension > 0}>
+                        {p.last} · {p.level.toFixed(1)}{fit(p, slot.position) === 0 ? " ⚠" : ""}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+        <h3>{t("football.tactics.bench")}</h3>
+        <div className="fb-bench">
+          {Array.from({ length: 7 }, (_, index) => (
+            <select key={index} value={lineup.bench[index] ?? 0} aria-label={t("football.tactics.benchPlace", { place: index + 1 })} onChange={(event) => setBench(index, Number(event.target.value))}>
+              <option value={0}>—</option>
+              {data.players
+                .filter((p) => !lineup.eleven.includes(p.id))
+                .map((p) => (
+                  <option key={p.id} value={p.id} disabled={p.injury > 0 || p.suspension > 0}>
+                    {t(`football.positions.${p.position}`)} · {p.last} · {p.level.toFixed(1)}
+                  </option>
+                ))}
+            </select>
+          ))}
+        </div>
+      </article>
+      <div className="fb-actions">
+        {failure && <MessageBox tone="error" title={t("football.tactics.failed")}>{failure}</MessageBox>}
+        {saved && <MessageBox tone="success" title={saved} />}
+        <Button variant="secondary" disabled={busy} onClick={() => save({ tactics, lineup: null })}>{t("football.tactics.letAssistant")}</Button>
+        <Button variant="primary" disabled={busy} onClick={() => save({ tactics, lineup: own ? lineup : null })}>{busy ? t("football.tactics.saving") : t("football.tactics.save")}</Button>
+      </div>
+    </div>
+  );
+}
+
+// ── Fixtures ────────────────────────────────────────────────────────────
+
+export function FixturesSection({ worldId, version, clubId }: { worldId: string; version: number; clubId: number }) {
+  const { t } = useTranslation();
+  const { data, error } = useLoad(() => footballApi.fixtures(worldId), [worldId, version]);
+  if (error) return <MessageBox tone="error" title={t("football.fixtures.failed")}>{error}</MessageBox>;
+  if (!data) return <p className="muted">{t("app.loading")}</p>;
+  const clubs = clubMap(data.clubs);
+  return (
+    <div className="fb-card">
+      <ol className="fb-fixtures">
+        {data.fixtures.map((f) => {
+          const to = footballHref(worldId, "match", f.id);
+          return (
+            <li key={f.id} className={f.date === data.date && !f.score ? "is-next" : ""}>
+              <span className="fb-fixture-date muted">{f.competition === "playoff" ? t("football.fixtures.playoff") : t("football.fixtures.date", { date: f.date + 1 })}</span>
+              <span className="muted">{f.home === clubId ? t("football.homeShort") : t("football.awayShort")}</span>
+              {f.score ? (
+                <a href={to} onClick={(event) => follow(event, to)}><FixtureLine fixture={f} clubs={clubs} mine={clubId} /></a>
+              ) : (
+                <FixtureLine fixture={f} clubs={clubs} mine={clubId} />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+// ── Competitions ────────────────────────────────────────────────────────
+
+export function CompetitionsSection({ worldId, version, clubId }: { worldId: string; version: number; clubId: number }) {
+  const { t } = useTranslation();
+  const tierName = useTierName();
+  const name = useClubName();
+  const { data, error } = useLoad(() => footballApi.competitions(worldId), [worldId, version]);
+  const [tier, setTier] = useState<number | null>(null);
+  if (error) return <MessageBox tone="error" title={t("football.competitions.failed")}>{error}</MessageBox>;
+  if (!data) return <p className="muted">{t("app.loading")}</p>;
+  const clubs = clubMap(data.clubs);
+  const mineTier = clubs.get(clubId)?.tier ?? 4;
+  const shown = tier ?? mineTier;
+  const playoffs = data.playoffs.filter((f) => f.tier === shown);
+  return (
+    <div className="fb-competitions">
+      <div className="chip-row" role="tablist" aria-label={t("football.competitions.tiers")}>
+        {[1, 2, 3, 4].map((each) => (
+          <Button key={each} variant="chip" selected={shown === each} onClick={() => setTier(each)}>{tierName(each)}</Button>
+        ))}
+      </div>
+      <div className="fb-grid">
+        <article className="fb-card fb-scroll">
+          <h2>{tierName(shown)}</h2>
+          <LeagueTable rows={data.tables[shown]} clubs={clubs} mine={clubId} tier={shown} />
+        </article>
+        <article className="fb-card">
+          {playoffs.length > 0 && (
+            <>
+              <h2>{t("football.competitions.playoffs")}</h2>
+              <ul className="fb-list">
+                {playoffs.map((f) => (
+                  <li key={f.id}><FixtureLine fixture={f} clubs={clubs} mine={clubId} /></li>
+                ))}
+              </ul>
+            </>
+          )}
+          <h2>{t("football.competitions.history")}</h2>
+          {data.history.length === 0 && <p className="muted">{t("football.competitions.noHistory")}</p>}
+          <ul className="fb-list">
+            {[...data.history].reverse().map((record) => {
+              const champion = clubs.get(record.champions[shown]);
+              return (
+                <li key={record.season}>
+                  <span className="muted">{t("football.season", { season: record.season })}</span>{" "}
+                  <Star size={13} aria-hidden="true" /> {champion ? name(champion.name) : "–"}
+                </li>
+              );
+            })}
+          </ul>
+        </article>
+      </div>
+    </div>
+  );
+}
+
+// ── Finances ────────────────────────────────────────────────────────────
+
+const LEDGER_KINDS = ["tickets", "tv", "prize", "transferOut", "boardLoan", "wages", "upkeep", "transferIn", "loanRepayment"] as const;
+
+export function FinancesSection({ worldId, version }: { worldId: string; version: number }) {
+  const { t } = useTranslation();
+  const { data, error } = useLoad(() => footballApi.finances(worldId), [worldId, version]);
+  if (error) return <MessageBox tone="error" title={t("football.money.failed")}>{error}</MessageBox>;
+  if (!data) return <p className="muted">{t("app.loading")}</p>;
+  const seasons = [...new Set(data.byKind.map((row) => row.season))].sort((a, b) => b - a);
+  const points = data.movements.reduce<{ x: number; y: number }[]>((list, row, index) => {
+    const before = index === 0 ? data.opening : list[list.length - 1].y;
+    list.push({ x: index, y: before + row.amount });
+    return list;
+  }, []);
+  const lo = Math.min(0, data.opening, ...points.map((p) => p.y));
+  const hi = Math.max(1, data.opening, ...points.map((p) => p.y));
+  const path = points.map((p, i) => `${i ? "L" : "M"}${(p.x / Math.max(1, points.length - 1)) * 300},${100 - ((p.y - lo) / (hi - lo)) * 100}`).join(" ");
+  const zero = 100 - ((0 - lo) / (hi - lo)) * 100;
+  return (
+    <div className="fb-grid">
+      <article className="fb-card">
+        <h2>{t("football.money.balance")}</h2>
+        <dl className="fb-facts">
+          <dt>{t("football.money.cash")}</dt>
+          <dd className={data.cash < 0 ? "is-bad" : ""}>{money(data.cash)}</dd>
+          <dt>{t("football.money.wages")}</dt>
+          <dd className={data.wages > data.wageBudget ? "is-bad" : ""}>{t("football.money.perWeek", { amount: money(data.wages) })} / {money(data.wageBudget)}</dd>
+          <dt>{t("football.money.transferBudget")}</dt>
+          <dd>{money(data.transferBudget)}</dd>
+          <dt>{t("football.money.boardLoan")}</dt>
+          <dd className={data.boardLoan > 0 ? "is-bad" : ""}>{money(data.boardLoan)}</dd>
+        </dl>
+        {points.length > 1 && (
+          <svg className="fb-balance" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label={t("football.money.balanceChart")}>
+            <line x1="0" x2="300" y1={zero} y2={zero} className="fb-balance-zero" />
+            <path d={path} className="fb-balance-line" />
+          </svg>
+        )}
+      </article>
+      {seasons.map((season) => {
+        const rows = data.byKind.filter((row) => row.season === season);
+        const total = rows.reduce((sum, row) => sum + row.amount, 0);
+        return (
+          <article key={season} className="fb-card">
+            <h2>{t("football.season", { season })}</h2>
+            <table className="fb-table">
+              <tbody>
+                {LEDGER_KINDS.map((kind) => {
+                  const row = rows.find((r) => r.kind === kind);
+                  if (!row) return null;
+                  return (
+                    <tr key={kind}>
+                      <td>{t(`football.ledger.${kind}`)}</td>
+                      <td className={`num${row.amount < 0 ? " is-bad" : ""}`}>{money(row.amount)}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="strong">
+                  <td>{t("football.ledger.total")}</td>
+                  <td className={`num${total < 0 ? " is-bad" : ""}`}>{money(total)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+        );
+      })}
+    </div>
+  );
+}

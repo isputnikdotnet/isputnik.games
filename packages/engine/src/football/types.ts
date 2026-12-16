@@ -1,0 +1,288 @@
+// The football world as plain JSON (docs/football-plan.md). The server stores
+// it in rows; the engine reads and returns these shapes and never touches
+// storage, the DOM or Node APIs.
+
+/** Bumped by any change that alters outcomes; a world moves to a new version
+ *  at its next season boundary. */
+export const FOOTBALL_RULES = 1;
+
+export const ATTRIBUTES = [
+  "pace", "stamina", "strength",
+  "passing", "crossing", "dribbling", "shooting", "tackling", "heading", "goalkeeping",
+  "vision", "positioning", "composure", "workRate"
+] as const;
+export type Attribute = (typeof ATTRIBUTES)[number];
+export type Attributes = Record<Attribute, number>;
+export const PHYSICAL: readonly Attribute[] = ["pace", "stamina", "strength"];
+
+/** Where a player can stand. Sides (left/right) come from the slot, not the position. */
+export const POSITIONS = ["GK", "CB", "FB", "DM", "CM", "WM", "AM", "W", "ST"] as const;
+export type Position = (typeof POSITIONS)[number];
+/** 2 natural, 1 can play; a position not listed is poor. */
+export type Familiarity = 1 | 2;
+
+export type Foot = "L" | "R" | "B";
+
+export interface Contract {
+  /** Weekly, in pounds. */
+  wage: number;
+  /** The last season the contract covers. */
+  until: number;
+}
+
+export interface SeasonStats {
+  apps: number;
+  goals: number;
+  assists: number;
+  /** Sum of match ratings ×10, for an average. */
+  ratingSum: number;
+}
+
+export interface Player {
+  id: number;
+  first: string;
+  last: string;
+  nationality: string;
+  age: number;
+  foot: Foot;
+  positions: Partial<Record<Position, Familiarity>>;
+  attrs: Attributes;
+  /** The best position rating this player can grow to. Hidden; shown as a range. */
+  potential: number;
+  /** 0–100; 100 is fresh. */
+  fitness: number;
+  /** 0–100; 50 is content. */
+  morale: number;
+  /** Dates still out injured. */
+  injury: number;
+  /** League matches still suspended. */
+  suspension: number;
+  /** Yellow cards this season. */
+  yellows: number;
+  club: number | null;
+  contract: Contract;
+  stats: SeasonStats;
+}
+
+export type Personality = "thrifty" | "ambitious" | "youth";
+export type Style = "possession" | "direct" | "counter" | "defensive";
+
+export interface Manager {
+  id: number;
+  first: string;
+  last: string;
+  nationality: string;
+  age: number;
+  formation: Formation;
+  style: Style;
+  /** 1–20: how well half-time and substitution choices fit the match. */
+  tactical: number;
+  personality: Personality;
+  club: number | null;
+}
+
+export const FORMATIONS = ["4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "5-3-2"] as const;
+export type Formation = (typeof FORMATIONS)[number];
+
+/** Slider steps: mentality −2…2, the others 0…2 (low, normal, high). */
+export interface Tactics {
+  formation: Formation;
+  mentality: -2 | -1 | 0 | 1 | 2;
+  tempo: 0 | 1 | 2;
+  width: 0 | 1 | 2;
+  pressing: 0 | 1 | 2;
+  line: 0 | 1 | 2;
+}
+
+export interface Crest {
+  shape: number;
+  primary: string;
+  secondary: string;
+  emblem: number;
+  /** 0 plain, 1 stripes, 2 halves, 3 band. */
+  pattern: number;
+}
+
+/** 0 none, 1 terrace, 2 small stand, 3 large stand, 4 two-tier. */
+export type StandSize = 0 | 1 | 2 | 3 | 4;
+export interface Stand {
+  size: StandSize;
+  roof: boolean;
+}
+export interface Ground {
+  name: { en: string; ru: string };
+  /** Main, opposite, north end, south end. */
+  stands: [Stand, Stand, Stand, Stand];
+  floodlights: boolean;
+}
+
+export interface Club {
+  id: number;
+  name: { en: string; ru: string };
+  short: string;
+  crest: Crest;
+  ground: Ground;
+  tier: 1 | 2 | 3 | 4;
+  /** 1–100. */
+  reputation: number;
+  manager: number;
+  personality: Personality;
+  tactics: Tactics;
+  /** Pounds; the sum of the club's ledger. */
+  cash: number;
+  /** What the club owes the board. */
+  boardLoan: number;
+  transferBan: boolean;
+  /** Set by the board each summer. */
+  wageBudget: number;
+  transferBudget: number;
+  /** The member's own pick for the next match, slot by slot; null lets the
+   *  manager pick (always, for an AI club). Missing or unavailable players are
+   *  filled in by the manager's pick. */
+  lineup?: { eleven: number[]; bench: number[] } | null;
+}
+
+export type Competition = "league" | "playoff";
+
+export interface Goal {
+  club: number;
+  player: number;
+  assist: number | null;
+  minute: number;
+  penalty?: true;
+  own?: true;
+}
+export interface Card {
+  club: number;
+  player: number;
+  minute: number;
+  red: boolean;
+}
+
+export interface TeamStats {
+  shots: number;
+  onTarget: number;
+  xg: number;
+  possession: number;
+  passes: number;
+  fouls: number;
+  corners: number;
+  yellows: number;
+  reds: number;
+}
+
+export interface MatchSummary {
+  goals: Goal[];
+  cards: Card[];
+  stats: [TeamStats, TeamStats];
+  /** player id → rating ×10 (60 = 6.0). */
+  ratings: Record<number, number>;
+  attendance: number;
+  /** Penalty shoot-out for a playoff final level after extra time. */
+  shootout?: [number, number];
+}
+
+export interface Fixture {
+  id: number;
+  season: number;
+  competition: Competition;
+  tier: 1 | 2 | 3 | 4;
+  /** Index into the season's dates. */
+  date: number;
+  home: number;
+  away: number;
+  /** Playoffs: "semi1" | "semi2" | "final", leg 1 or 2. */
+  round?: string;
+  leg?: 1 | 2;
+  seed: number;
+  score: [number, number] | null;
+  summary: MatchSummary | null;
+}
+
+export interface TableRow {
+  club: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  points: number;
+}
+
+export type LedgerKind =
+  | "tickets" | "tv" | "prize" | "wages" | "upkeep"
+  | "transferIn" | "transferOut" | "boardLoan" | "loanRepayment";
+
+export interface LedgerEntry {
+  club: number;
+  season: number;
+  date: number;
+  kind: LedgerKind;
+  /** Positive in, negative out. */
+  amount: number;
+  /** A player, fixture or other club it concerns. */
+  ref?: number;
+}
+
+export type NewsKind =
+  | "boardWarning" | "boardLoan" | "transferBan" | "forcedSale"
+  | "transfer" | "freeAgent" | "released" | "retired" | "promoted" | "relegated" | "champion";
+
+export interface News {
+  season: number;
+  date: number;
+  kind: NewsKind;
+  club: number;
+  player?: number;
+  other?: number;
+  amount?: number;
+}
+
+export interface SeasonRecord {
+  season: number;
+  /** Final league tables by tier (1–4), clubs in order. */
+  tables: Record<number, TableRow[]>;
+  champions: Record<number, number>;
+  promoted: Record<number, number[]>;
+  relegated: Record<number, number[]>;
+  playoffWinners: Record<number, number>;
+  topScorers: Record<number, { player: number; club: number; goals: number }[]>;
+}
+
+export type SeasonPhase = "season" | "playoffs" | "finished";
+
+/** The member's match stopped at half-time: the rest of the date waits for it. */
+export interface PausedMatch {
+  fixture: number;
+  /** The match engine's state (match.ts MatchState), plain JSON. */
+  state: unknown;
+  /** Players in either eleven on the date, for serving suspensions. */
+  picked: number[];
+}
+
+export interface World {
+  rules: number;
+  seed: number;
+  /** 1 for the first season; the UI shows it as a year. */
+  season: number;
+  phase: SeasonPhase;
+  /** The next date to play. */
+  date: number;
+  /** The club the member manages; null for a world nobody manages yet. */
+  userClub: number | null;
+  clubs: Club[];
+  players: Record<number, Player>;
+  managers: Record<number, Manager>;
+  fixtures: Fixture[];
+  history: SeasonRecord[];
+  news: News[];
+  /** Set while the member's match waits at half-time. */
+  paused?: PausedMatch | null;
+  /** The players' mean level when the world began, and how far it has moved
+   *  since (set each summer): wages and values follow the world's own level,
+   *  so a decade of better players doesn't price every club out. */
+  levelBase?: number;
+  levelShift?: number;
+  nextId: { player: number; manager: number; fixture: number };
+}

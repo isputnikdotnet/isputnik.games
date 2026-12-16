@@ -1,0 +1,120 @@
+// Football Dynasty's API, under /games/api/football (docs/football-plan.md ›
+// Server). Every route is a member's, for their own worlds: a guest, here for
+// one match, has none. The work is in football.ts; this file checks shapes.
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { Football } from "@isputnik/games-engine";
+import type { Db } from "./db.js";
+import * as football from "./football.js";
+
+type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+
+const worldId = z.string().regex(/^[A-Za-z0-9_-]{6,32}$/);
+const intId = z.coerce.number().int().min(1).max(2 ** 31);
+
+const params = (request: FastifyRequest) => z.object({ id: worldId }).parse(request.params);
+
+const tacticsSchema = z.object({
+  formation: z.enum(Football.FORMATIONS as unknown as [Football.Formation, ...Football.Formation[]]),
+  mentality: z.union([z.literal(-2), z.literal(-1), z.literal(0), z.literal(1), z.literal(2)]),
+  tempo: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  width: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  pressing: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  line: z.union([z.literal(0), z.literal(1), z.literal(2)])
+});
+
+const setTacticsSchema = z.object({
+  tactics: tacticsSchema,
+  lineup: z.object({
+    eleven: z.array(z.number().int().min(0)).length(11),
+    bench: z.array(z.number().int().min(1)).max(7)
+  }).nullable()
+});
+
+const dateSchema = { season: z.number().int().min(1), date: z.number().int().min(0).max(Football.SEASON_DATES) };
+
+const playSchema = z.object({ ...dateSchema, watch: z.boolean().default(false) });
+
+const resumeSchema = z.object({
+  ...dateSchema,
+  changes: z.object({
+    tactics: tacticsSchema.omit({ formation: true }).partial().optional(),
+    subs: z.array(z.tuple([z.number().int().min(1), z.number().int().min(1)])).max(5).optional()
+  }).default({})
+});
+
+const playToSchema = z.object({
+  ...dateSchema,
+  until: z.union([z.literal("season"), z.number().int().min(0).max(Football.SEASON_DATES)])
+});
+
+export function registerFootball(app: FastifyInstance, db: Db, api: string, requireMember: Guard): void {
+  const base = `${api}/football`;
+  const owner = (request: FastifyRequest) => request.identity!.id;
+
+  app.get(`${base}/worlds`, { preHandler: requireMember }, async (request) => ({ worlds: football.listWorlds(db, owner(request)) }));
+
+  app.post(`${base}/worlds`, { preHandler: requireMember }, async (request, reply) => {
+    const { seed } = z.object({ seed: z.number().int().min(0).max(2 ** 31 - 1).optional() }).parse(request.body ?? {});
+    return reply.code(201).send(football.createWorld(db, owner(request), seed));
+  });
+
+  // Answers carry JSON, even with nothing to say: the web client reads every answer.
+  app.delete(`${base}/worlds/:id`, { preHandler: requireMember }, async (request) => {
+    football.deleteWorld(db, owner(request), params(request).id);
+    return { ok: true };
+  });
+
+  app.get(`${base}/worlds/:id`, { preHandler: requireMember }, async (request) => football.overview(db, owner(request), params(request).id));
+
+  app.get(`${base}/worlds/:id/offers`, { preHandler: requireMember }, async (request) => football.offers(db, owner(request), params(request).id));
+
+  app.post(`${base}/worlds/:id/club`, { preHandler: requireMember }, async (request) => {
+    const { club } = z.object({ club: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.chooseClub(db, owner(request), params(request).id, club);
+  });
+
+  app.get(`${base}/worlds/:id/squad`, { preHandler: requireMember }, async (request) => football.squad(db, owner(request), params(request).id));
+
+  app.get(`${base}/worlds/:id/players/:player`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: intId }).parse(request.params);
+    return football.player(db, owner(request), params(request).id, player);
+  });
+
+  app.put(`${base}/worlds/:id/tactics`, { preHandler: requireMember }, async (request) =>
+    football.setTactics(db, owner(request), params(request).id, setTacticsSchema.parse(request.body ?? {}))
+  );
+
+  app.get(`${base}/worlds/:id/competitions`, { preHandler: requireMember }, async (request) => football.competitions(db, owner(request), params(request).id));
+
+  app.get(`${base}/worlds/:id/fixtures`, { preHandler: requireMember }, async (request) => {
+    const { club } = z.object({ club: intId.optional() }).parse(request.query ?? {});
+    return football.fixtures(db, owner(request), params(request).id, club);
+  });
+
+  app.get(`${base}/worlds/:id/finances`, { preHandler: requireMember }, async (request) => football.finances(db, owner(request), params(request).id));
+
+  app.post(`${base}/worlds/:id/play`, { preHandler: requireMember }, async (request) =>
+    football.playNext(db, owner(request), params(request).id, playSchema.parse(request.body ?? {}))
+  );
+
+  app.post(`${base}/worlds/:id/resume`, { preHandler: requireMember }, async (request) =>
+    football.resume(db, owner(request), params(request).id, resumeSchema.parse(request.body ?? {}))
+  );
+
+  app.post(`${base}/worlds/:id/play-to`, { preHandler: requireMember }, async (request) =>
+    football.playTo(db, owner(request), params(request).id, playToSchema.parse(request.body ?? {}))
+  );
+
+  app.get(`${base}/worlds/:id/matches/:fixture`, { preHandler: requireMember }, async (request) => {
+    const { fixture } = z.object({ fixture: intId }).parse(request.params);
+    return football.match(db, owner(request), params(request).id, fixture);
+  });
+
+  app.put(`${base}/worlds/:id/matches/:fixture/star`, { preHandler: requireMember }, async (request) => {
+    const { fixture } = z.object({ fixture: intId }).parse(request.params);
+    const { starred } = z.object({ starred: z.boolean() }).parse(request.body ?? {});
+    football.starMatch(db, owner(request), params(request).id, fixture, starred);
+    return { ok: true };
+  });
+}
