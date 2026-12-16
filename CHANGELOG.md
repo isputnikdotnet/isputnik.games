@@ -3,6 +3,15 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.34.0 — Football Dynasty: running the club
+
+- **Talk a player into joining.** Buying a player now takes two talks: agree a fee with his club (with a sell-on share if you like), then a wage and contract length with him. Both sides come back with counter-offers, and three refusals end the talks until the next window. Players weigh their ambition and their chances of playing, and some won't drop down a division for you.
+- **Keep your players, or let them go.** Renew contracts in their last seasons, at the price the player asks, or let them run out. You get a reminder twice a season. Players left out of the side lose heart and may say so, and clubs now approach you for players you haven't listed. When their bid is low you can ask for more.
+- **Loans.** Borrow up to four spare players from other clubs until the season ends, paying their wages. Offer up to six of your own for loan: clubs that would play them make offers while the window is open.
+- **Scouting.** You see other clubs' players as ranges until you buy a scout's report, which shows them as they are for this season and the next. Click a name in the market to open the player and send a scout.
+- **Training with coaches.** A new Training page. Hire up to three coaches, rated for development, fitness, discipline and motivation, and choose what the squad works on and how hard. Your staff and training change how fast young players grow, how players recover and how long injuries last, and how players feel.
+- **Ask the board.** Once in each half of the season, ask the board for more money for transfers or wages. It gives what the bank allows, depending on how it rates you. You can also move money between the two budgets at any time.
+
 ## 0.33.0 — Football Dynasty
 
 - **Football Dynasty, a new game.** Manage a football club of your own, season after season, in a world of 92 fictional clubs in four divisions. Start with a small club in the Third Division and take it as far as it will go: promotion, the playoffs, the title. Up to five careers each, kept on the server, so a career goes on from any of your devices. Unlike the board games it needs a connection.

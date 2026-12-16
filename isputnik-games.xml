@@ -39,6 +39,14 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
   <Date>1797422400</Date>
   <Changes>
+### 2026.12.16 — 0.34.0 Football Dynasty: running the club
+- **Talk a player into joining.** Buying a player now takes two talks: agree a fee with his club (with a sell-on share if you like), then a wage and contract length with him. Both sides come back with counter-offers, and three refusals end the talks until the next window. Players weigh their ambition and their chances of playing, and some won't drop down a division for you.
+- **Keep your players, or let them go.** Renew contracts in their last seasons, at the price the player asks, or let them run out. You get a reminder twice a season. Players left out of the side lose heart and may say so, and clubs now approach you for players you haven't listed. When their bid is low you can ask for more.
+- **Loans.** Borrow up to four spare players from other clubs until the season ends, paying their wages. Offer up to six of your own for loan: clubs that would play them make offers while the window is open.
+- **Scouting.** You see other clubs' players as ranges until you buy a scout's report, which shows them as they are for this season and the next. Click a name in the market to open the player and send a scout.
+- **Training with coaches.** A new Training page. Hire up to three coaches, rated for development, fitness, discipline and motivation, and choose what the squad works on and how hard. Your staff and training change how fast young players grow, how players recover and how long injuries last, and how players feel.
+- **Ask the board.** Once in each half of the season, ask the board for more money for transfers or wages. It gives what the bank allows, depending on how it rates you. You can also move money between the two budgets at any time.
+
 ### 2026.12.16 — 0.33.0 Football Dynasty
 - **Football Dynasty, a new game.** Manage a football club of your own, season after season, in a world of 92 fictional clubs in four divisions. Start with a small club in the Third Division and take it as far as it will go: promotion, the playoffs, the title. Up to five careers each, kept on the server, so a career goes on from any of your devices. Unlike the board games it needs a connection.
 - **Watch your matches on a 2D pitch.** Your match plays out as it happens at ×1, ×2 or ×4, with the commentary beside it and a pause on every goal, card and change. Stop at half-time to change the approach or make substitutions, play just the result, or play on to the end of the season. Any match you played can be watched again.
@@ -56,11 +64,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 - **Games on this device are kept too.** A game of Dots, Checkers, Dominoes or Star Battle against the computer, or Dots or Checkers two at one screen, is now kept with its moves when it ends, as chess games already were. It shows in Game history and opens to be played back move by move, the Dominoes deal and both Star Battle fleets included.
 - **Older games stay as they were.** Games against the computer played before this release are still listed with their result, marked "moves not kept": their moves were never saved.
 - **A tidier playback page.** The Game history button under a playback stays on one line, with its icon.
-
-### 2026.12.15 — 0.30.0 Game history: every finished game, move by move
-- **Game history, for every board game.** A new History page, linked from the lobby, lists your finished games of Dots, Star Battle, Chess, Dominoes and Checkers, newest first, with a filter by game. Each row says who you played, when, whether you won, how it ended and how many moves it took; a chess game also says what it did to your rating. It replaces the chess-only My games list.
-- **Step through any online game.** A finished online match of Dots, Star Battle, Dominoes or Checkers now opens to be played back move by move: the board, the log, and Start, Back, Play, Forward and End, the way chess games already could. The game being over, the other side's fleet or hand is shown.
-- **Only the two players see a game.** History and its playbacks show your own games only; a guest sees just the match they were invited to. Games of Dots, Star Battle, Dominoes and Checkers against the computer are listed with their result, marked "moves not kept": their moves were never saved.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>
