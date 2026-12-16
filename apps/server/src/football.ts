@@ -266,7 +266,7 @@ export function overview(db: Db, owner: string, id: string) {
       tactics: club.tactics,
       board: boardOf(world, club)
     },
-    next: next && { ...fixtureView(next), today: next.date === world.date },
+    next: next && { ...fixtureView(next), today: next.date === world.date, ground: groundLook(world.clubs.find((c) => c.id === next.home)!) },
     recent: recent.map(fixtureView),
     table: club ? Football.leagueTable(world, club.tier) : [],
     news: news.map((item) => newsView(world, item))
@@ -541,7 +541,14 @@ export function match(db: Db, owner: string, id: string, fixtureId: number) {
       shootout: state.shootout
     },
     summary: state ? Football.summarize(state) : null,
-    people
+    people,
+    // The home ground, and the crowd in it (expected, while the match is unfinished).
+    ...(() => {
+      const home = fixture && world.clubs.find((c) => c.id === fixture.home);
+      const away = fixture && world.clubs.find((c) => c.id === fixture.away);
+      if (!home || !away) return { ground: null, crowd: null };
+      return { ground: groundLook(home), crowd: fixture!.summary?.attendance ?? Football.attendance(world, home, away) };
+    })()
   };
 }
 
@@ -767,6 +774,18 @@ export function scoutPlayer(db: Db, owner: string, id: string, playerId: number)
 /** How a ground looks, for its picture: 1 a local ground … 5 a bowl. */
 function stageOf(capacity: number): 1 | 2 | 3 | 4 | 5 {
   return capacity < 8000 ? 1 : capacity < 15000 ? 2 : capacity < 25000 ? 3 : capacity < 40000 ? 4 : 5;
+}
+
+/** A ground as the pictures need it: its stands, lights and stage. */
+function groundLook(club: Club) {
+  const capacity = Math.round(Football.groundCapacity(club.ground));
+  return {
+    name: club.ground.name,
+    stands: club.ground.stands.map((s) => ({ size: s.size, roof: s.roof })),
+    floodlights: club.ground.floodlights,
+    capacity,
+    stage: stageOf(capacity)
+  };
 }
 
 const PROJECTS: Football.Project[] = [

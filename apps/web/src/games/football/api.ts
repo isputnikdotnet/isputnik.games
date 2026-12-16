@@ -107,7 +107,7 @@ export interface Overview {
     tactics: Football.Tactics;
     board: BoardStanding;
   }) | null;
-  next: (FixtureView & { today: boolean }) | null;
+  next: (FixtureView & { today: boolean; ground: GroundLook }) | null;
   recent: FixtureView[];
   table: Football.TableRow[];
   news: NewsItem[];
@@ -154,6 +154,15 @@ export interface GroundView {
   cash: number;
   upkeep: number;
   projects: { project: GroundProject; cost: number; dates: number; size?: number; level?: number; added: number }[];
+}
+
+/** A ground as its pictures need it. */
+export interface GroundLook {
+  name: { en: string; ru: string };
+  stands: { size: 0 | 1 | 2 | 3 | 4; roof: boolean }[];
+  floodlights: boolean;
+  capacity: number;
+  stage: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface CoachView {
@@ -304,6 +313,8 @@ export interface MatchView {
   } | null;
   summary: Football.MatchSummary | null;
   people: Record<number, { first: string; last: string; position: string; level: number }>;
+  ground: GroundLook | null;
+  crowd: number | null;
 }
 
 export interface Competitions {

@@ -9,7 +9,7 @@ import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
 import { footballApi, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
 import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useTierName } from "./parts";
-import { Stadium } from "./Stadium";
+import { GroundPicture, Stadium } from "./Stadium";
 import { useDateLabel, useLoad } from "./FootballPage";
 
 // The pages inside a world: Club, Squad, Tactics, Fixtures, Competitions and
@@ -41,7 +41,10 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
     <div className="fb-grid fb-overview-grid">
       <article className="fb-card fb-match-preview">
         <h2><CalendarDays size={19} aria-hidden="true" />{t("football.club.next")}</h2>
-        <div className="fb-ground-art"><Stadium /><span>{next ? tierName(next.tier) : name(club.ground.name)}</span></div>
+        <div className="fb-ground-art">
+          {next ? <GroundPicture stage={next.ground.stage} /> : <Stadium />}
+          <span>{next ? `${name(next.ground.name)} · ${tierName(next.tier)}` : name(club.ground.name)}</span>
+        </div>
         {next ? (
           <div className="fb-next">
             <div className="fb-versus"><ClubLabel club={clubs.get(next.home)} size={46} /><span className="fb-vs">VS</span><ClubLabel club={clubs.get(next.away)} size={46} /></div>

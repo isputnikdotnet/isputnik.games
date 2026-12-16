@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Football } from "@isputnik/games-engine";
+import type { GroundLook } from "./api";
 import { frameAt, frameOfStep, shapeAt, type Keyframe, type Point, type Replay } from "./replay";
 
 // The 2D view (docs/football-plan.md › The 2D view): a top-down pitch in
@@ -21,8 +22,14 @@ export interface Hold {
 const LENGTH = 105;
 const WIDTH = 68;
 const MARGIN = 5;
+/** Room around the pitch for the home ground's stands. */
+const GROUND_MARGIN = 12;
+/** From the touchline to the front of a stand. */
+const APRON = 3;
+/** How deep each stand size reaches back. */
+const STAND_DEPTH = [0, 2.6, 4.2, 6, 8.2];
 
-export function LivePitch({ replay, from, speed, playing, holds, home, away, onStep, onEnd }: {
+export function LivePitch({ replay, from, speed, playing, holds, home, away, ground = null, crowd = null, onStep, onEnd }: {
   replay: Replay;
   /** The log step to start from. */
   from: number;
@@ -32,6 +39,9 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, onS
   holds: Map<number, Hold>;
   home: Football.Crest;
   away: Football.Crest;
+  /** The home ground, drawn around the pitch with its crowd; the plain surround without. */
+  ground?: GroundLook | null;
+  crowd?: number | null;
   onStep: (step: number) => void;
   onEnd: () => void;
 }) {
@@ -67,15 +77,22 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, onS
       return found;
     };
 
-    let size = { width: 0, height: 0, scale: 1 };
+    const margin = ground ? GROUND_MARGIN : MARGIN;
+    let size: Size = { width: 0, height: 0, scale: 1, margin };
+    // What doesn't move is painted once a size, then copied each frame.
+    const background = document.createElement("canvas");
     const fit = () => {
       const ratio = window.devicePixelRatio || 1;
       const width = box.clientWidth;
-      const height = (width * (WIDTH + 2 * MARGIN)) / (LENGTH + 2 * MARGIN);
+      const height = (width * (WIDTH + 2 * margin)) / (LENGTH + 2 * margin);
       element.style.height = `${height}px`;
       element.width = Math.round(width * ratio);
       element.height = Math.round(height * ratio);
-      size = { width: element.width, height: element.height, scale: element.width / (LENGTH + 2 * MARGIN) };
+      size = { width: element.width, height: element.height, scale: element.width / (LENGTH + 2 * margin), margin };
+      background.width = element.width;
+      background.height = element.height;
+      const paint = background.getContext("2d");
+      if (paint && size.width) drawGround(paint, size, colours, ground, crowd);
     };
     fit();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
@@ -123,7 +140,7 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, onS
         captionUntil = 0;
         setCaption(null);
       }
-      draw(context, size, replay, frames, index, playhead, shape, colours);
+      draw(context, size, background, replay, frames, index, playhead, shape, colours);
       if (ended && now >= holdUntil) {
         live.current.onEnd();
         return;
@@ -135,7 +152,7 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, onS
       cancelAnimationFrame(request);
       observer?.disconnect();
     };
-  }, [replay, from, home, away]);
+  }, [replay, from, home, away, ground, crowd]);
 
   return (
     <div className="fb-live-pitch" ref={wrap}>
@@ -145,12 +162,24 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, onS
   );
 }
 
+interface Size {
+  width: number;
+  height: number;
+  scale: number;
+  /** Metres around the pitch. */
+  margin: number;
+}
+
 interface Colours {
+  /** The clubs' second colours, for the crowd's scarves. */
+  scarf: [string, string];
   fill: [string, string];
   rim: [string, string];
   ink: [string, string];
   keeper: [string, string];
   surround: string;
+  /** The surround behind a drawn ground: darker, still the home colour. */
+  night: string;
   band: string;
 }
 
@@ -159,7 +188,8 @@ const mixPoint = (a: Point, b: Point, u: number): Point => ({ x: a.x + (b.x - a.
 
 function draw(
   c: CanvasRenderingContext2D,
-  size: { width: number; height: number; scale: number },
+  size: Size,
+  background: HTMLCanvasElement,
   replay: Replay,
   frames: Keyframe[],
   index: number,
@@ -167,34 +197,17 @@ function draw(
   shape: (frame: Keyframe) => Map<number, Point>,
   colours: Colours
 ) {
-  const { width, height, scale } = size;
+  const { width, scale, margin } = size;
   if (!width) return;
   const a = frames[index];
   const b = frames[Math.min(index + 1, frames.length - 1)];
   const span = b.t - a.t;
   const u = b === a || span <= 0 ? 1 : Math.min(1, Math.max(0, (playhead - a.t) / span));
   const e = ease(u);
-  const px = (x: number) => (MARGIN + x * LENGTH) * scale;
-  const py = (y: number) => (MARGIN + y * WIDTH) * scale;
+  const px = (x: number) => (margin + x * LENGTH) * scale;
+  const py = (y: number) => (margin + y * WIDTH) * scale;
   const m = (metres: number) => metres * scale;
-
-  // The ground: the home club's colours around the pitch.
-  c.fillStyle = colours.surround;
-  c.fillRect(0, 0, width, height);
-  c.fillStyle = colours.band;
-  c.fillRect(0, 0, width, m(1.2));
-  c.fillRect(0, height - m(1.2), width, m(1.2));
-  // Grass, mown in stripes.
-  for (let i = 0; i < 12; i++) {
-    c.fillStyle = i % 2 ? "#286440" : "#30764a";
-    c.fillRect(px(i / 12) - (i === 0 ? m(2) : 0), py(0) - m(2), m(LENGTH / 12) + (i === 0 || i === 11 ? m(2) : 0), m(WIDTH + 4));
-  }
-  const lighting = c.createRadialGradient(width * .5, height * .4, 0, width * .5, height * .5, width * .65);
-  lighting.addColorStop(0, "rgba(199,242,170,.12)");
-  lighting.addColorStop(1, "rgba(0,12,22,.4)");
-  c.fillStyle = lighting;
-  c.fillRect(px(0) - m(2), py(0) - m(2), m(LENGTH + 4), m(WIDTH + 4));
-  drawLines(c, px, py, m);
+  c.drawImage(background, 0, 0);
 
   // Players: the shape at each keyframe, eased between them.
   const from = shape(a);
@@ -243,6 +256,127 @@ function draw(
   c.lineWidth = Math.max(1, ballRadius * 0.3);
   c.strokeStyle = "#1a1a1a";
   c.stroke();
+}
+
+/** Cheap and steady: the same seat is always full or empty. */
+function hash(n: number): number {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Everything that doesn't move: the surround in the home colours, the home
+ *  ground's stands with their crowd and roofs, the floodlights, the grass
+ *  and the lines. */
+function drawGround(c: CanvasRenderingContext2D, size: Size, colours: Colours, ground: GroundLook | null, crowd: number | null) {
+  const { width, height, scale, margin } = size;
+  const px = (x: number) => (margin + x * LENGTH) * scale;
+  const py = (y: number) => (margin + y * WIDTH) * scale;
+  const m = (metres: number) => metres * scale;
+  c.clearRect(0, 0, width, height);
+  // Under a ground the surround is the night outside it, tinted by the home colours.
+  c.fillStyle = ground ? colours.night : colours.surround;
+  c.fillRect(0, 0, width, height);
+  if (ground) drawStands(c, size, colours, ground, crowd);
+  else {
+    c.fillStyle = colours.band;
+    c.fillRect(0, 0, width, m(1.2));
+    c.fillRect(0, height - m(1.2), width, m(1.2));
+  }
+  // Grass, mown in stripes, out to the advertising line.
+  for (let i = 0; i < 12; i++) {
+    c.fillStyle = i % 2 ? "#286440" : "#30764a";
+    c.fillRect(px(i / 12) - (i === 0 ? m(2) : 0), py(0) - m(2), m(LENGTH / 12) + (i === 0 || i === 11 ? m(2) : 0), m(WIDTH + 4));
+  }
+  const lighting = c.createRadialGradient(width * .5, height * .4, 0, width * .5, height * .5, width * .65);
+  lighting.addColorStop(0, "rgba(199,242,170,.12)");
+  lighting.addColorStop(1, "rgba(0,12,22,.4)");
+  c.fillStyle = lighting;
+  c.fillRect(px(0) - m(2), py(0) - m(2), m(LENGTH + 4), m(WIDTH + 4));
+  if (ground?.floodlights) {
+    // Four pools of light from the corners.
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const glow = c.createRadialGradient(px(x), py(y), 0, px(x), py(y), m(48));
+      glow.addColorStop(0, "rgba(225,245,255,.16)");
+      glow.addColorStop(1, "rgba(225,245,255,0)");
+      c.fillStyle = glow;
+      c.fillRect(px(0) - m(2), py(0) - m(2), m(LENGTH + 4), m(WIDTH + 4));
+    }
+    c.restore();
+  }
+  drawLines(c, px, py, m);
+  if (ground?.floodlights) {
+    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const cx = px(x) + (x ? 1 : -1) * m(APRON + 1);
+      const cy = py(y) + (y ? 1 : -1) * m(APRON + 1);
+      c.fillStyle = "#e8fbff";
+      c.beginPath();
+      c.arc(cx, cy, Math.max(2, m(0.9)), 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+}
+
+/** The four sides: main (bottom), opposite (top), north end (left) and
+ *  south end (right), each as deep as its stand, full as the crowd is, the
+ *  away fans at the south end, and roofs drawn over the back rows. */
+function drawStands(c: CanvasRenderingContext2D, size: Size, colours: Colours, ground: GroundLook, crowd: number | null) {
+  const { scale, margin } = size;
+  const at = (x: number, y: number): [number, number] => [(margin + x) * scale, (margin + y) * scale];
+  const share = crowd === null || !ground.capacity ? 0.7 : Math.min(1, crowd / ground.capacity);
+  const seat = 0.95;
+  const homeColours = [colours.fill[0], colours.fill[0], colours.scarf[0], "#2a3138", "#d9dfe3"];
+  const awayColours = [colours.fill[1], colours.fill[1], colours.scarf[1], "#2a3138"];
+  // Each side as a box in pitch metres: x, y, width, depth, and which way is back.
+  const boxes = ground.stands.map((stand, side) => {
+    const d = STAND_DEPTH[stand.size];
+    if (!d) return null;
+    switch (side) {
+      case 0: return { x: 2, y: WIDTH + APRON, w: LENGTH - 4, h: d, back: "down" as const };
+      case 1: return { x: 2, y: -APRON - d, w: LENGTH - 4, h: d, back: "up" as const };
+      case 2: return { x: -APRON - d, y: 2, w: d, h: WIDTH - 4, back: "left" as const };
+      default: return { x: LENGTH + APRON, y: 2, w: d, h: WIDTH - 4, back: "right" as const };
+    }
+  });
+  boxes.forEach((box, side) => {
+    if (!box) return;
+    const [x0, y0] = at(box.x, box.y);
+    c.fillStyle = "#26323b";
+    c.fillRect(x0, y0, box.w * scale, box.h * scale);
+    // The crowd, a dot a seat.
+    const r = Math.max(0.8, seat * 0.4 * scale);
+    let n = side * 100_000;
+    for (let gx = seat / 2; gx < box.w; gx += seat) {
+      for (let gy = seat / 2; gy < box.h; gy += seat) {
+        n++;
+        if (hash(n) > share) continue;
+        // The away end holds the visitors in its far half.
+        const away = side === 3 && gy > box.h * 0.45 && hash(n + 0.5) < 0.6;
+        const palette = away ? awayColours : homeColours;
+        c.fillStyle = palette[Math.floor(hash(n + 0.25) * palette.length)];
+        const [x, y] = at(box.x + gx, box.y + gy);
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    if (ground.stands[side].roof) {
+      // The roof over the back rows, its edge catching the light.
+      const cover = 0.3;
+      const [rx, ry, rw, rh] =
+        box.back === "down" ? [box.x, box.y + box.h * (1 - cover), box.w, box.h * cover]
+        : box.back === "up" ? [box.x, box.y, box.w, box.h * cover]
+        : box.back === "left" ? [box.x, box.y, box.w * cover, box.h]
+        : [box.x + box.w * (1 - cover), box.y, box.w * cover, box.h];
+      const [ax, ay] = at(rx, ry);
+      c.fillStyle = "rgba(120,140,152,.82)";
+      c.fillRect(ax, ay, rw * scale, rh * scale);
+      c.strokeStyle = "rgba(220,235,240,.5)";
+      c.lineWidth = Math.max(1, scale * 0.25);
+      c.strokeRect(ax, ay, rw * scale, rh * scale);
+    }
+  });
 }
 
 function drawLines(c: CanvasRenderingContext2D, px: (x: number) => number, py: (y: number) => number, m: (metres: number) => number) {
@@ -335,11 +469,13 @@ export function teamColours(home: Football.Crest, away: Football.Crest): Colours
   const keeperFor = (avoid: string[]) => KEEPERS.find((k) => avoid.every((c) => distance(k, c) > 120)) ?? "#f2e14c";
   const homeKeeper = keeperFor([homeFill, awayFill]);
   return {
+    scarf: [home.secondary, away.secondary],
     fill: [homeFill, awayFill],
     rim: [rimFor(homeFill, home), rimFor(awayFill, away)],
     ink: [inkFor(homeFill), inkFor(awayFill)],
     keeper: [homeKeeper, keeperFor([homeFill, awayFill, homeKeeper])],
     surround: mix(home.primary, "#121614", 0.62),
+    night: mix(home.primary, "#070c10", 0.82),
     band: mix(home.secondary, "#121614", 0.35)
   };
 }

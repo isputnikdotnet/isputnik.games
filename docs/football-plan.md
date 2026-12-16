@@ -530,6 +530,15 @@ ground until it pays to grow it. AI clubs build by personality and money.
 - AI clubs build a side, smallest first, when the name draws 30% more than
   the ground holds and the bank holds three times the cost. The chance is 25%
   a summer for ambitious boards, 12% for others and 5% for thrifty ones.
+- The 2D view draws the home ground around the pitch, from above:
+  - each side as deep as its stand, roofs over the back rows;
+  - floodlight pylons and their light on the grass, when the ground has them;
+  - the crowd, a dot a seat, as full as the match's crowd against the
+    capacity, in the home colours, with the visitors at the south end;
+  - the night outside in a dark home colour.
+  It is painted once a size and copied every frame, so only the players and
+  ball are drawn as the match plays.
+- The next-match card shows the home ground's picture and its name.
 - Pictures: one photo for each of five stages by capacity (under 8k local
   ground, 15k town ground, 25k city stadium, 40k big stadium, then a bowl).
   The drawn stadium stands in for any photo not yet made. The plan view is

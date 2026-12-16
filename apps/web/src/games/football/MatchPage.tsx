@@ -145,6 +145,8 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
             holds={holds}
             home={home.crest}
             away={away.crest}
+            ground={data.ground}
+            crowd={data.crowd}
             onStep={setStep}
             onEnd={stopWatching}
           />
