@@ -22,6 +22,8 @@ export interface Hold {
 const LENGTH = 105;
 const WIDTH = 68;
 const MARGIN = 5;
+/** Highlights start this many log steps before each moment, so the move is seen. */
+const LEAD_STEPS = 3;
 /** Room around the pitch for the home ground's stands. */
 const GROUND_MARGIN = 12;
 /** From the touchline to the front of a stand. */
@@ -29,7 +31,7 @@ const APRON = 3;
 /** How deep each stand size reaches back. */
 const STAND_DEPTH = [0, 2.6, 4.2, 6, 8.2];
 
-export function LivePitch({ replay, from, speed, playing, holds, home, away, ground = null, crowd = null, onStep, onEnd }: {
+export function LivePitch({ replay, from, speed, playing, holds, highlights = null, home, away, ground = null, crowd = null, onStep, onEnd }: {
   replay: Replay;
   /** The log step to start from. */
   from: number;
@@ -37,6 +39,9 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, gro
   playing: boolean;
   /** Log steps to pause on, and the line to show. */
   holds: Map<number, Hold>;
+  /** Highlights mode: the log steps worth seeing, in order; the view jumps from
+   *  the lead-in of one to the next. Null plays the whole match. */
+  highlights?: number[] | null;
   home: Football.Crest;
   away: Football.Crest;
   /** The home ground, drawn around the pitch with its crowd; the plain surround without. */
@@ -50,9 +55,9 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, gro
   const canvas = useRef<HTMLCanvasElement>(null);
   const [caption, setCaption] = useState<ReactNode>(null);
   // The loop reads these without restarting.
-  const live = useRef({ speed, playing, holds, onStep, onEnd });
+  const live = useRef({ speed, playing, holds, highlights, onStep, onEnd });
   useEffect(() => {
-    live.current = { speed, playing, holds, onStep, onEnd };
+    live.current = { speed, playing, holds, highlights, onStep, onEnd };
   });
 
   useEffect(() => {
@@ -111,7 +116,17 @@ export function LivePitch({ replay, from, speed, playing, holds, home, away, gro
     const tick = (now: number) => {
       const elapsed = Math.min(now - previous, 100);
       previous = now;
-      const { speed: chosen, playing: running, holds: pauses } = live.current;
+      const { speed: chosen, playing: running, holds: pauses, highlights: wanted } = live.current;
+      if (running && wanted && now >= holdUntil && !ended) {
+        // Jump over the play between highlights, to the next one's lead-in.
+        const here = frames[index].step;
+        const next = wanted.find((step) => step > here);
+        const target = next === undefined ? frames.length - 1 : frameOfStep(frames, Math.max(0, next - LEAD_STEPS));
+        if (target > index) {
+          index = target;
+          playhead = frames[target].t;
+        }
+      }
       if (running && now >= holdUntil && !ended) {
         playhead += elapsed * RATE[chosen];
         let next = frameAt(frames, playhead);

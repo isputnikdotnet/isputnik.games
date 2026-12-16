@@ -608,6 +608,11 @@ It is Canvas 2D, about 60 frames a second where the device allows and fewer on
 old phones. The pitch's surround is the home ground's colours. Highlights mode
 (shots, goals and cards only) comes in phase 4.
 
+*As built (highlights):* a Highlights switch beside the speeds, remembered
+per browser. Every shot, goal and card is a highlight; the view jumps over
+the play between them to three log steps before each, so the move is seen,
+and stops on it as usual.
+
 *As built (phase 2):*
 - No engine change: the log's zone, lane and hint place the ball, and the
   formation slots' depth and across place the players. The kick-off line-ups

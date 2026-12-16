@@ -29,6 +29,20 @@ const HOLD_MS: Partial<Record<MomentKind, number>> = {
 };
 
 const SPEED_KEY = "football.speed";
+const HIGHLIGHTS_KEY = "football.highlights";
+
+/** What highlights mode shows: every shot, goal and card. */
+const HIGHLIGHT_KINDS: ReadonlySet<MomentKind> = new Set<MomentKind>([
+  "goal", "penaltyGoal", "saved", "blocked", "off", "bigChance", "penaltyMissed", "yellow", "red", "shootoutScored", "shootoutMissed"
+]);
+
+function savedHighlights(): boolean {
+  try {
+    return localStorage.getItem(HIGHLIGHTS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function savedSpeed(): Speed {
   try {
@@ -57,6 +71,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   const [step, setStep] = useState(from);
   const [speed, setSpeed] = useState<Speed>(savedSpeed);
   const [playing, setPlaying] = useState(true);
+  const [highlightsOnly, setHighlightsOnly] = useState(savedHighlights);
   const [all, setAll] = useState(false);
 
   const list = useMemo(() => (data?.state ? moments(data.state.log, data.state.phase === "finished") : []), [data]);
@@ -76,13 +91,16 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
     return map;
   }, [list, data]);
 
+  const highlights = useMemo(() => [...new Set(list.filter((m) => HIGHLIGHT_KINDS.has(m.kind)).map((m) => m.index))].sort((a, b) => a - b), [list]);
+
   useEffect(() => {
     try {
       localStorage.setItem(SPEED_KEY, String(speed));
+      localStorage.setItem(HIGHLIGHTS_KEY, highlightsOnly ? "1" : "0");
     } catch {
       // Private browsing: the choice lasts the page.
     }
-  }, [speed]);
+  }, [speed, highlightsOnly]);
 
   const watch = (start: number) => {
     setFrom(start);
@@ -143,6 +161,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
             speed={speed}
             playing={playing}
             holds={holds}
+            highlights={highlightsOnly ? highlights : null}
             home={home.crest}
             away={away.crest}
             ground={data.ground}
@@ -159,6 +178,9 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
                 <Button key={value} variant="chip" selected={speed === value} onClick={() => setSpeed(value)}>×{value}</Button>
               ))}
             </div>
+            <Button variant="chip" selected={highlightsOnly} onClick={() => setHighlightsOnly(!highlightsOnly)} title={t("football.match.highlightsHint")}>
+              {t("football.match.highlights")}
+            </Button>
             <Button variant="secondary" onClick={stopWatching}>
               <FastForward size={14} aria-hidden="true" /> {data.halftime ? t("football.match.toHalftime") : t("football.match.skip")}
             </Button>

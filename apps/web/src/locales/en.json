@@ -1598,6 +1598,8 @@
       "noLogBody": "The full story of a match is kept for two seasons.",
       "shootout": "Penalties {{score}}",
       "commentary": "Commentary",
+      "highlights": "Highlights",
+      "highlightsHint": "Show only the shots, goals and cards",
       "everything": "Every moment",
       "skip": "Skip",
       "stats": "Statistics",
