@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.35.0",
+    "label": "Football Dynasty: growing the club",
+    "changes": [
+      "**A new look.** Football Dynasty has a darker, stadium look: a side menu with icons in place of the row of tabs, the club's figures at a glance on the Club page, the next opponent face to face, and the road from the Third Division to the top.",
+      "**Grow your ground.** A new Ground page shows your stadium, its four sides from above, the crowds and the upkeep. Build it up one side at a time, add roofs and floodlights, all paid for up front and done over a few matchdays. While a stand is rebuilt, that side holds half its crowd. Other clubs build too, when their crowds outgrow their grounds.",
+      "**Crowds follow your name.** A bigger ground fills only as far as the club's reputation will draw. Win, and the crowds grow, then it is time to build.",
+      "**A training ground.** Raise it through five levels: each level lifts every one of your coaches, brings better youngsters through, and from level 4 one more of them each summer.",
+      "**The club's name.** The Board page shows your club's reputation, how it moved last summer and why (the division, where you finished, the ground), and what it decides: the crowds, the players who will join, the board's objective and the clubs that want you.",
+      "**Your ground on match day.** The 2D view now draws the home ground around the pitch: stands as big as the club has built, roofs, floodlights, and a crowd as full as the gate, in the home colours with the visitors at one end. The next-match card shows where you are playing."
+    ]
+  },
+  {
     "version": "0.34.0",
     "label": "Football Dynasty: running the club",
     "changes": [
