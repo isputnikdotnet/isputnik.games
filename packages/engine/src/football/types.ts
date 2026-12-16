@@ -336,6 +336,8 @@ export interface World {
   bids?: Bid[];
   /** The member's talks under way (contracts.ts). */
   talks?: Talk[];
+  /** Scout's reports the member has bought: player id → the season (scouting.ts). */
+  scouting?: Record<number, number>;
   /** The players' mean level when the world began, and how far it has moved
    *  since (set each summer): wages and values follow the world's own level,
    *  so a decade of better players doesn't price every club out. */

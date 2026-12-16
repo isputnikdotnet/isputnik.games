@@ -13,6 +13,11 @@ export function useClubName() {
 }
 
 /** Money as the game shows it: £1.2M, £340k, £900. */
+/** A level as the member sees it: exact, or a scout-less guess as a range. */
+export function levelText(row: { level: number; levelRange: [number, number] | null }): string {
+  return row.levelRange ? `${row.levelRange[0].toFixed(1)}–${row.levelRange[1].toFixed(1)}` : row.level.toFixed(1);
+}
+
 export function money(amount: number): string {
   const sign = amount < 0 ? "−" : "";
   const value = Math.abs(amount);

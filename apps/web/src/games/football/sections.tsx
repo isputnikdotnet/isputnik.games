@@ -8,7 +8,7 @@ import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
 import { footballApi, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
-import { ClubLabel, LeagueTable, clubMap, money, useClubName, useTierName } from "./parts";
+import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useTierName } from "./parts";
 import { useDateLabel, useLoad } from "./FootballPage";
 
 // The pages inside a world: Club, Squad, Tactics, Fixtures, Competitions and
@@ -187,14 +187,33 @@ const ATTR_GROUPS: { key: "physical" | "technical" | "mental" | "keeping"; attrs
   { key: "keeping", attrs: ["goalkeeping"] }
 ];
 
-export function PlayerDialog({ player, onClose }: { player: PlayerView; onClose: () => void }) {
+export function PlayerDialog({ player, onClose, scout }: {
+  player: PlayerView;
+  onClose: () => void;
+  /** For another club's player: a report to buy, while he is only a guess. */
+  scout?: { cost: number; busy: boolean; onScout: () => void };
+}) {
   const { t } = useTranslation();
+  const ranges = player.ranges;
   const positions = Object.entries(player.positions).filter(([, v]) => v).map(([k]) => t(`football.positions.${k as Football.Position}`)).join(", ");
   return (
-    <Dialog wide title={`${player.first} ${player.last}`} lead={`${t(`football.positions.${player.position}`)} · ${t("football.player.age", { count: player.age })} · ${player.nationality}`} onClose={onClose} closeLabel={t("football.close")}>
+    <Dialog
+      wide
+      title={`${player.first} ${player.last}`}
+      lead={`${t(`football.positions.${player.position}`)} · ${t("football.player.age", { count: player.age })} · ${player.nationality}`}
+      onClose={onClose}
+      closeLabel={t("football.close")}
+      busy={scout?.busy}
+      footer={scout && ranges ? (
+        <Button variant="primary" disabled={scout.busy} onClick={scout.onScout}>
+          {scout.busy ? t("football.player.scouting") : t("football.player.scout", { cost: money(scout.cost) })}
+        </Button>
+      ) : undefined}
+    >
+      {ranges && <MessageBox tone="info" title={t("football.player.guess")} />}
       <dl className="fb-facts">
         <dt>{t("football.squad.level")}</dt>
-        <dd>{player.level.toFixed(1)}</dd>
+        <dd>{levelText(player)}</dd>
         <dt>{t("football.player.potential")}</dt>
         <dd>{player.potential[0].toFixed(1)}–{player.potential[1].toFixed(1)}</dd>
         <dt>{t("football.player.positions")}</dt>
@@ -215,8 +234,14 @@ export function PlayerDialog({ player, onClose }: { player: PlayerView; onClose:
             {group.attrs.map((attr) => (
               <div key={attr} className="fb-attr">
                 <span>{t(`football.attrs.${attr}`)}</span>
-                <span className="fb-attr-bar" aria-hidden="true"><span style={{ width: `${(player.attrs[attr] / 20) * 100}%` }} /></span>
-                <strong>{player.attrs[attr]}</strong>
+                {ranges ? (
+                  <span className="fb-attr-bar is-range" aria-hidden="true">
+                    <span style={{ marginInlineStart: `${((ranges[attr][0] - 1) / 20) * 100}%`, width: `${((ranges[attr][1] - ranges[attr][0] + 1) / 20) * 100}%` }} />
+                  </span>
+                ) : (
+                  <span className="fb-attr-bar" aria-hidden="true"><span style={{ width: `${(player.attrs[attr] / 20) * 100}%` }} /></span>
+                )}
+                <strong>{ranges ? `${ranges[attr][0]}–${ranges[attr][1]}` : player.attrs[attr]}</strong>
               </div>
             ))}
           </section>

@@ -448,6 +448,19 @@ Basic transfers are in phase 2; the full market comes in phase 3.
 - Borrowed players can't be sold, listed, released or renewed by the
   borrower. AI clubs don't lend to each other.
 
+*As built (phase 3, scouting):*
+- The member sees their own players (and those they have lent out) as they
+  are. Anyone else is a guess: the level as a range 2.4 wide, each attribute
+  as a range 4 wide, and potential 6 wide. Each range holds the truth but
+  is off-centre by a set amount for the season, so looking again tells
+  nothing. The value shown is worked from the guess.
+- A scout's report costs £1,500 in the Third Division, £3,000 in the Second,
+  £8,000 in the First and £25,000 in the Premier (ledger "Scouting"). It holds
+  for the season it was bought and the next.
+- The guess hides the level in the market, on player cards, in talks and in
+  the match view. Asking prices, demands and list prices are the real ones:
+  talks can give away what a report would.
+
 ## Stadiums
 
 Every club's ground is drawn, not photographed: an SVG built from its stands.

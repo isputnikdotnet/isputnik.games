@@ -1561,7 +1561,11 @@
       "contractValue": "{{wage}} в неделю до сезона {{season}}",
       "value": "Стоимость",
       "season": "В этом сезоне",
-      "seasonValue": "Игр {{apps}} · голов {{goals}} · передач {{assists}}"
+      "seasonValue": "Игр {{apps}} · голов {{goals}} · передач {{assists}}",
+      "scout": "Отправить скаута ({{cost}})",
+      "scouting": "Скаут смотрит…",
+      "scouted": "Отчёт скаута об игроке {{player}}: {{cost}}",
+      "guess": "Это прикидка: отчёт скаута покажет игрока как есть — на этот сезон и следующий."
     },
     "attrGroups": {
       "physical": "Физика",

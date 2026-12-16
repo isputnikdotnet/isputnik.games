@@ -6,7 +6,9 @@ import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { footballApi, type TransferQuery, type TransfersView } from "./api";
 import { useLoad } from "./FootballPage";
-import { ClubLabel, clubMap, money, useClubName } from "./parts";
+import { ClubLabel, clubMap, levelText, money, useClubName } from "./parts";
+import { PlayerDialog } from "./sections";
+import type { PlayerView } from "./api";
 import { useRefusal, WONT_COME } from "./refusals";
 import { TalksDialog } from "./talks";
 
@@ -38,6 +40,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
   const [releasing, setReleasing] = useState<Mine | null>(null);
   const [accepting, setAccepting] = useState<TransfersView["bids"][number] | null>(null);
   const [borrowing, setBorrowing] = useState<TransfersView["market"][number] | null>(null);
+  const [viewing, setViewing] = useState<PlayerView | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -69,6 +72,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
     setTalking(null);
     setCountering(null);
     setBorrowing(null);
+    setViewing(null);
     setListing(null);
     setReleasing(null);
     setAccepting(null);
@@ -150,9 +154,13 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
               {data.market.map((row) => (
                 <tr key={row.id} className={row.refusal && WONT_COME.has(row.refusal) ? "is-faded" : ""}>
                   <td><span className={`fb-pos is-${row.position}`}>{t(`football.positions.${row.position}`)}</span></td>
-                  <td>{row.first} {row.last}</td>
+                  <td>
+                    <Button variant="bare" className="fb-name-link" disabled={busy} onClick={() => footballApi.player(worldId, row.id).then(setViewing).catch((err: Error) => setFailure(err.message))}>
+                      {row.first} {row.last}
+                    </Button>
+                  </td>
                   <td className="num">{row.age}</td>
-                  <td className="num strong">{row.level.toFixed(1)}</td>
+                  <td className={`num strong${row.levelRange ? " fb-guess" : ""}`}>{levelText(row)}</td>
                   {source !== "free" && <td><ClubLabel club={row.club === null ? undefined : clubs.get(row.club)} size={16} short /></td>}
                   {source !== "free" && <td className="num">{row.fee === null ? "–" : money(row.fee)}</td>}
                   <td className="num">{money(row.askWage)}</td>
@@ -253,6 +261,24 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
             ))}
           </ul>
         </article>
+      )}
+
+      {viewing && (
+        <PlayerDialog
+          player={viewing}
+          onClose={close}
+          scout={{
+            cost: data.scoutCost,
+            busy,
+            onScout: async () => {
+              let report: PlayerView | null = null;
+              await act(async () => {
+                report = (await footballApi.scout(worldId, viewing.id)).player;
+              }, t("football.player.scouted", { player: viewing.last, cost: money(data.scoutCost) }));
+              if (report) setViewing(report);
+            }
+          }}
+        />
       )}
 
       {borrowing && (

@@ -111,6 +111,8 @@ export interface MarketRow {
   nationality: string;
   position: Football.Position;
   level: number;
+  /** A guess, for a player not scouted; null when the level is known. */
+  levelRange: [number, number] | null;
   value: number;
   wage: number;
 }
@@ -126,6 +128,7 @@ export interface TransfersView {
   squadFloor: number;
   transferBan: boolean;
   season: number;
+  scoutCost: number;
   /** `fee` is the list price; null for a player whose price is talked over. */
   market: (MarketRow & { club: number | null; fee: number | null; askWage: number; refusal: Football.TransferRefusal | null; loanRefusal: Football.TransferRefusal | null })[];
   mine: (MarketRow & { listed: number | null; releaseCost: number; until: number; canRenew: boolean; morale: number; loanFrom: number | null; forLoan: boolean })[];
@@ -167,6 +170,11 @@ export interface PlayerView {
   level: number;
   potential: [number, number];
   attrs: Record<Football.Attribute, number>;
+  /** False for another club's player not scouted: then level, potential and
+   *  attributes are guesses, shown as ranges. */
+  scouted: boolean;
+  levelRange: [number, number] | null;
+  ranges: Record<Football.Attribute, [number, number]> | null;
   fitness: number;
   morale: number;
   injury: number;
@@ -288,6 +296,7 @@ export const footballApi = {
   setListed: (id: string, player: number, price: number | null) => send<{ ok: true }>(`${base}/${id}/transfers/listed`, "PUT", { player, price }),
   answerBid: (id: string, player: number, club: number, accept: boolean, counter?: number) =>
     send<{ ok: true; outcome: "sold" | "declined" | "final" | "withdrawn"; fee: number }>(`${base}/${id}/transfers/bids`, "POST", { player, club, accept, ...(counter !== undefined ? { counter } : {}) }),
+  scout: (id: string, player: number) => send<{ cost: number; player: PlayerView }>(`${base}/${id}/scout`, "POST", { player }),
   borrow: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/loans/borrow`, "POST", { player }),
   offerForLoan: (id: string, player: number, on: boolean) => send<{ ok: true }>(`${base}/${id}/loans/offered`, "PUT", { player, on }),
   release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),

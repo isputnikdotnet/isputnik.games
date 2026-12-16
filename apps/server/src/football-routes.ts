@@ -167,6 +167,11 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     return football.answerBid(db, owner(request), params(request).id, player, club, accept, counter);
   });
 
+  app.post(`${base}/worlds/:id/scout`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.scoutPlayer(db, owner(request), params(request).id, player);
+  });
+
   // Loans: borrow another club's spare player, or offer one of your own.
   app.post(`${base}/worlds/:id/loans/borrow`, { preHandler: requireMember }, async (request) => {
     const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});

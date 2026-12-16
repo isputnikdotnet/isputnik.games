@@ -1482,7 +1482,11 @@
       "contractValue": "{{wage}} a week until season {{season}}",
       "value": "Value",
       "season": "This season",
-      "seasonValue": "{{apps}} apps · {{goals}} goals · {{assists}} assists"
+      "seasonValue": "{{apps}} apps · {{goals}} goals · {{assists}} assists",
+      "scout": "Scout him ({{cost}})",
+      "scouting": "Scouting…",
+      "scouted": "Scout's report on {{player}}: {{cost}}",
+      "guess": "A guess until scouted: a scout's report shows him as he is, for this season and the next."
     },
     "attrGroups": {
       "physical": "Physical",

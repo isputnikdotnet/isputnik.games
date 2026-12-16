@@ -130,6 +130,16 @@ describe("football worlds", () => {
     if (body.stop === "date") expect(body.overview.world.date).toBe(6);
     const money = (await call("GET", `/worlds/${id}/finances`)).json() as { opening: number; cash: number; byKind: { amount: number }[] };
     expect(money.opening + money.byKind.reduce((sum, row) => sum + row.amount, 0)).toBeCloseTo(money.cash, 0);
+    // Other clubs' players are ranges until scouted.
+    const unknown = (await call("GET", `/worlds/${id}/transfers?source=all`)).json() as { scoutCost: number; market: { id: number; levelRange: [number, number] | null }[] };
+    const stranger2 = unknown.market.find((row) => row.levelRange !== null)!;
+    expect(stranger2).toBeDefined();
+    const before = (await call("GET", `/worlds/${id}/players/${stranger2.id}`)).json() as { player: { scouted: boolean; ranges: unknown } };
+    expect(before.player).toMatchObject({ scouted: false });
+    expect(before.player.ranges).not.toBeNull();
+    const report = (await call("POST", `/worlds/${id}/scout`, mum, { player: stranger2.id })).json() as { cost: number; player: { scouted: boolean; ranges: unknown; levelRange: unknown } };
+    expect(report.cost).toBe(unknown.scoutCost);
+    expect(report.player).toMatchObject({ scouted: true, ranges: null, levelRange: null });
     // Borrowing a spare player until the season ends.
     const list = (await call("GET", `/worlds/${id}/transfers?source=list`)).json() as { market: { id: number; loanRefusal: string | null }[] };
     const spare = list.market.find((row) => row.loanRefusal === null);

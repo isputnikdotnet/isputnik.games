@@ -458,7 +458,8 @@ a.fb-world-main:hover strong {
 
 .fb-attr {
   display: grid;
-  grid-template-columns: 1fr 70px 2ch;
+  /* Wide enough for a scout-less guess, "12–16". */
+  grid-template-columns: 1fr 70px 5ch;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
@@ -467,6 +468,7 @@ a.fb-world-main:hover strong {
 
 .fb-attr strong {
   text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -482,6 +484,32 @@ a.fb-world-main:hover strong {
   display: block;
   height: 100%;
   background: var(--mint);
+}
+
+/* A guess: the bar covers the range, fainter. */
+.fb-attr-bar.is-range > span {
+  border-radius: 3px;
+  opacity: 0.55;
+}
+
+.fb-guess {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.fb-name-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.fb-name-link:hover,
+.fb-name-link:focus-visible {
+  text-decoration: underline;
 }
 
 /* ── Tactics ─────────────────────────────────────────────────────────── */

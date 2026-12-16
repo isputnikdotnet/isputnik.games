@@ -7,7 +7,7 @@ import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { footballApi, type TalkKind } from "./api";
 import { useLoad } from "./FootballPage";
-import { clubMap, money, useClubName } from "./parts";
+import { clubMap, levelText, money, useClubName } from "./parts";
 import { useRefusal } from "./refusals";
 
 // Talks, phase 3's market (docs/football-plan.md › Transfers): an offer to a
@@ -109,6 +109,8 @@ export function TalksDialog({ worldId, playerId, kind, onClose, onDone }: {
   return (
     <Dialog title={title} onClose={close} cancelLabel={t("football.talks.close")} busy={busy} className="fb-talks">
       <dl className="fb-facts">
+        <dt>{t("football.squad.level")}</dt>
+        <dd>{levelText(player)}</dd>
         <dt>{t("football.player.value")}</dt>
         <dd>{money(player.value)}</dd>
         {data.listedFee !== null && kind === "join" && (

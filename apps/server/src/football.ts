@@ -56,13 +56,31 @@ export function clubIndex(world: World) {
   return world.clubs.map((c) => ({ id: c.id, name: c.name, short: c.short, crest: c.crest, tier: c.tier }));
 }
 
+/** What the member can see of a player's level and value: the truth for
+ *  his own and the scouted, a range (and a value worked from it) for the rest. */
+function seen(world: World, player: Player) {
+  if (Football.isKnown(world, player)) {
+    return { level: round1(Football.playerLevel(player)), levelRange: null, value: Football.marketValue(world, player), estimate: null };
+  }
+  const estimate = Football.estimate(world, player);
+  const level = round1((estimate.level[0] + estimate.level[1]) / 2);
+  const potential = (estimate.potential[0] + estimate.potential[1]) / 2;
+  return { level, levelRange: estimate.level, value: Football.valueFor(level, potential, player.age, world.levelShift ?? 0), estimate };
+}
+
 export function playerView(world: World, player: Player) {
   const best = Football.bestPosition(player);
-  const level = round1(best.rating);
+  const sight = seen(world, player);
+  const level = sight.level;
   // Potential is hidden: a range around it, narrower as the player matures.
   const spread = player.age < 21 ? 2 : player.age < 24 ? 1.2 : 0.4;
   const attrs: Record<string, number> = {};
-  for (const key of Football.ATTRIBUTES) attrs[key] = Math.round(player.attrs[key]);
+  const ranges: Record<string, [number, number]> = {};
+  for (const key of Football.ATTRIBUTES) {
+    const range = sight.estimate?.attrs[key];
+    attrs[key] = range ? Math.round((range[0] + range[1]) / 2) : Math.round(player.attrs[key]);
+    if (range) ranges[key] = range;
+  }
   return {
     id: player.id,
     first: player.first,
@@ -73,8 +91,12 @@ export function playerView(world: World, player: Player) {
     positions: player.positions,
     position: best.position,
     level,
-    potential: [round1(Math.max(level, player.potential - spread)), round1(Math.min(20, player.potential + spread))],
+    potential: sight.estimate ? sight.estimate.potential : [round1(Math.max(level, player.potential - spread)), round1(Math.min(20, player.potential + spread))],
     attrs,
+    /** Null for a player the member sees as he is; otherwise the ranges shown. */
+    scouted: sight.estimate === null,
+    levelRange: sight.levelRange,
+    ranges: sight.estimate ? ranges : null,
     fitness: Math.round(player.fitness),
     morale: Math.round(player.morale),
     injury: player.injury,
@@ -82,7 +104,7 @@ export function playerView(world: World, player: Player) {
     yellows: player.yellows,
     club: player.club,
     contract: player.contract,
-    value: Football.marketValue(world, player),
+    value: sight.value,
     stats: {
       ...player.stats,
       rating: player.stats.apps ? round1(player.stats.ratingSum / player.stats.apps / 10) : null
@@ -508,7 +530,7 @@ export function match(db: Db, owner: string, id: string, fixtureId: number) {
   const people: Record<number, { first: string; last: string; position: string; level: number }> = {};
   for (const pid of ids) {
     const p = world.players[pid];
-    if (p) people[pid] = { first: p.first, last: p.last, position: Football.bestPosition(p).position, level: round1(Football.playerLevel(p)) };
+    if (p) people[pid] = { first: p.first, last: p.last, position: Football.bestPosition(p).position, level: seen(world, p).level };
   }
   return {
     clubs: clubIndex(world),
@@ -601,6 +623,7 @@ function transact<T>(db: Db, owner: string, id: string, change: (world: World, l
 
 function rowOf(world: World, player: Player) {
   const best = Football.bestPosition(player);
+  const sight = seen(world, player);
   return {
     id: player.id,
     first: player.first,
@@ -608,8 +631,9 @@ function rowOf(world: World, player: Player) {
     age: player.age,
     nationality: player.nationality,
     position: best.position,
-    level: round1(best.rating),
-    value: Football.marketValue(world, player),
+    level: sight.level,
+    levelRange: sight.levelRange,
+    value: sight.value,
     wage: player.contract.wage
   };
 }
@@ -646,7 +670,8 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
       const refusal = Football.blockedFor(world, l.player, club, index) ?? (terms.refusal === "budget" && l.fee === null ? null : terms.refusal);
       return { l, terms, refusal };
     })
-    .sort((a, b) => standing(a.refusal) - standing(b.refusal) || Football.playerLevel(b.l.player) - Football.playerLevel(a.l.player))
+    .map((x) => ({ ...x, shown: seen(world, x.l.player).level }))
+    .sort((a, b) => standing(a.refusal) - standing(b.refusal) || b.shown - a.shown)
     .slice(0, LIST_LIMIT);
   const listed = club.listed ?? {};
   return {
@@ -660,6 +685,7 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
     squadFloor: Football.SQUAD_FLOOR,
     transferBan: club.transferBan,
     season: world.season,
+    scoutCost: Football.SCOUT_COST[club.tier],
     market: listings.map(({ l, terms, refusal }) => ({
       ...rowOf(world, l.player),
       club: l.club?.id ?? null,
@@ -730,6 +756,14 @@ export function offerFee(db: Db, owner: string, id: string, playerId: number, fe
 
 export function offerTerms(db: Db, owner: string, id: string, playerId: number, wage: number, years: number) {
   return transact(db, owner, id, (world, ledger, news) => Football.offerTerms(world, playerId, wage, years, ledger, news));
+}
+
+/** The member buys a scout's report on a player. */
+export function scoutPlayer(db: Db, owner: string, id: string, playerId: number) {
+  return transact(db, owner, id, (world, ledger) => {
+    const cost = Football.scout(world, playerId, ledger);
+    return { cost, player: playerView(world, world.players[playerId]) };
+  });
 }
 
 export function borrowPlayer(db: Db, owner: string, id: string, playerId: number) {
