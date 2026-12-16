@@ -1,16 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReviewItem, ReviewRecord } from "../src/api";
+import type { ReviewRecord } from "../src/api";
 import { ChessReviewPage } from "../src/games/chess/ReviewPage";
-import { MyChessGamesPage } from "../src/games/chess/MyGamesPage";
 import { ChessPage } from "../src/games/chess/ChessPage";
 import { REPLAY_STEP } from "../src/games/chess/replay";
 import { parseRoute } from "../src/router";
 
 vi.mock("../src/api", async () => {
   const actual = await vi.importActual<typeof import("../src/api")>("../src/api");
-  return { ...actual, fetchGameRecord: vi.fn(), fetchMyGames: vi.fn(), fetchMatch: vi.fn(), saveGameRecord: vi.fn(), reportComputerResult: vi.fn() };
+  return { ...actual, fetchGameRecord: vi.fn(), fetchMatch: vi.fn(), saveGameRecord: vi.fn(), reportComputerResult: vi.fn() };
 });
 import * as api from "../src/api";
 
@@ -31,8 +30,10 @@ beforeEach(() => {
 });
 
 describe("routes", () => {
-  it("open My games and a review of either kind", () => {
-    expect(parseRoute("/games/chess/games")).toEqual({ name: "myGames" });
+  it("open Game history and a review of either kind", () => {
+    expect(parseRoute("/games/chess/games")).toEqual({ name: "history", game: "chess" });
+    expect(parseRoute("/games/history")).toEqual({ name: "history", game: null });
+    expect(parseRoute("/games/dots/review/m/abc123")).toEqual({ name: "matchReview", gameId: "dots", matchId: "abc123" });
     expect(parseRoute("/games/chess/review/rec1")).toEqual({ name: "review", source: "record", id: "rec1" });
     expect(parseRoute("/games/chess/review/m/abc123")).toEqual({ name: "review", source: "match", id: "abc123" });
   });
@@ -136,33 +137,6 @@ describe("playing a game back", () => {
     expect(screen.queryByText(/Looking back/)).not.toBeInTheDocument();
     expect(square("f3")).toHaveAccessibleName(/knight/i);
     expect(JSON.parse(localStorage.getItem("isputnik-games.chess.local")!).moves).toHaveLength(3);
-  });
-});
-
-describe("My games", () => {
-  it("lists the games with their result, opponent and moves, each opening its review", async () => {
-    const items: ReviewItem[] = [
-      { source: "match", id: "m1", game: "chess", mode: "online", level: null, seat: 0, opponent: "Dad", winner: 0, reason: "resigned", moveCount: 31, finishedAt: "2026-10-22T18:00:00.000Z" },
-      { ...fools, moves: undefined } as unknown as ReviewItem,
-      { source: "record", id: "r2", game: "chess", mode: "local", level: null, seat: null, opponent: null, winner: null, reason: "agreed", moveCount: 10, finishedAt: "2026-10-19T18:00:00.000Z" }
-    ];
-    vi.mocked(api.fetchMyGames).mockResolvedValue(items);
-    render(<MyChessGamesPage />);
-    const links = await screen.findAllByRole("link", { name: /moves played/ });
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/games/chess/review/m/m1", "/games/chess/review/rec1", "/games/chess/review/r2"]);
-    expect(links[0]).toHaveTextContent("Won");
-    expect(links[0]).toHaveTextContent("vs Dad");
-    expect(links[0]).toHaveTextContent("16 moves played");
-    expect(links[1]).toHaveTextContent("Lost");
-    expect(links[1]).toHaveTextContent("vs Computer (Hard)");
-    expect(links[2]).toHaveTextContent("Draw");
-    expect(links[2]).toHaveTextContent("Two at one screen");
-  });
-
-  it("says so when there are none", async () => {
-    vi.mocked(api.fetchMyGames).mockResolvedValue([]);
-    render(<MyChessGamesPage />);
-    expect(await screen.findByText(/No finished games yet/)).toBeInTheDocument();
   });
 });
 

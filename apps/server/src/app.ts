@@ -30,6 +30,7 @@ import {
   rememberMember,
   answerDraw,
   answerTakeback,
+  replayOf,
   resign,
   summaryFor,
   type Member
@@ -37,6 +38,7 @@ import {
 import { crossmathMe, recordCrossmathResult } from "./crossmath.js";
 import { nextPuzzle, recordPuzzleResult, UnknownPuzzleError } from "./puzzles.js";
 import { getRecord, listReviews, saveRecord } from "./records.js";
+import { historyFor } from "./history.js";
 import { adaptiveStrength, chessRatingOf } from "./chess-rating.js";
 import { familyStats, recordComputerResult } from "./stats.js";
 import { PLAY_BODY_LIMIT, PLAY_MAX_MOVES, play } from "./play.js";
@@ -152,6 +154,10 @@ const recordSchema = z.object({
     reason: z.enum(["agreed", "resigned", "timeout"]),
     resigning: z.union([z.literal(0), z.literal(1)]).optional()
   }).optional()
+});
+
+const historyQuerySchema = z.object({
+  game: z.string().refine((game) => GAME_IDS.includes(game), "unknown game").optional()
 });
 
 const reviewQuerySchema = z.object({ game: z.literal("chess").default("chess") });
@@ -351,6 +357,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   }
 
   // ── Online matches (docs/plan.md → Phase 2) ──────────────────────────────
+  // The member's finished games, of every game or of one (history.ts); a guest's, their one match.
+  app.get(`${API}/history`, { preHandler: requireIdentity }, async (request) => {
+    const { game } = historyQuerySchema.parse(request.query ?? {});
+    return { items: historyFor(db, request.identity!.id, { game, only: scopeOf(request) }) };
+  });
+
   app.get(`${API}/matches`, { preHandler: requireIdentity }, async (request) => ({
     matches: listMatches(db, request.identity!.id, scopeOf(request))
   }));
@@ -450,6 +462,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   // ?legal=1 adds the legal moves when it is the asker's move (the TV app).
+  // A finished match's moves, to step through from History.
+  app.get(`${API}/matches/:id/replay`, { preHandler: requirePlayer }, async (request) =>
+    replayOf(db, request.identity!.id, matchId(request))
+  );
+
   app.get(`${API}/matches/:id`, { preHandler: requirePlayer }, async (request) =>
     getMatch(db, request.identity!.id, matchId(request), (request.query as { legal?: string } | undefined)?.legal === "1")
   );

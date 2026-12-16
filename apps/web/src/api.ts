@@ -305,8 +305,54 @@ export function saveGameRecord(input: RecordInput): Promise<{ recorded: boolean;
   return postOrKeep<{ recorded: boolean; id: string }>("/records", input);
 }
 
-export async function fetchMyGames(): Promise<ReviewItem[]> {
-  return (await apiFetch<{ items: ReviewItem[] }>("/records?game=chess")).items;
+// ── Game history ────────────────────────────────────────────────────────────
+
+export type HistoryResult = "won" | "lost" | "drawn";
+
+/** One finished game of the member's, of any board game (server history.ts). */
+export interface HistoryItem {
+  /** match: online; record: chess kept from one device; result: a game against
+   *  the computer kept as its result only (no moves to step through). */
+  source: "match" | "record" | "result";
+  id: string;
+  game: string;
+  mode: ReviewMode;
+  level: AiLevel | null;
+  strength: number | null;
+  opponent: string | null;
+  opponentGuest: boolean;
+  seat: PlayerIndex | null;
+  /** From the member's side; null at one screen, where they played both. */
+  result: HistoryResult | null;
+  winner: PlayerIndex | null;
+  reason: string | null;
+  moveCount: number | null;
+  finishedAt: string;
+  /** Chess: what the game did to the member's rating; null when unrated. */
+  ratingChange: number | null;
+  replayable: boolean;
+}
+
+export async function fetchHistory(game?: string): Promise<HistoryItem[]> {
+  return (await apiFetch<{ items: HistoryItem[] }>(game ? `/history?game=${encodeURIComponent(game)}` : "/history")).items;
+}
+
+/** A finished online match, to step through: its options, seed and moves. */
+export interface MatchReplay {
+  id: string;
+  game: string;
+  options: unknown;
+  seed: number | null;
+  moves: unknown[];
+  players: [Member, Member];
+  seat: PlayerIndex;
+  winner: PlayerIndex | null;
+  finishReason: string | null;
+  finishedAt: string;
+}
+
+export function fetchMatchReplay(id: string): Promise<MatchReplay> {
+  return apiFetch<MatchReplay>(`/matches/${encodeURIComponent(id)}/replay`);
 }
 
 export function fetchGameRecord(id: string): Promise<ReviewRecord> {

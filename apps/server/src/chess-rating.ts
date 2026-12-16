@@ -32,8 +32,14 @@ interface Entry {
 }
 
 type Game =
-  | { at: string; kind: "computer"; member: string; level: AiLevel; strength: number | null; score: number }
-  | { at: string; kind: "online"; white: string; black: string; winner: PlayerIndex | null };
+  | { at: string; kind: "computer"; member: string; key: string; level: AiLevel; strength: number | null; score: number }
+  | { at: string; kind: "online"; id: string; white: string; black: string; winner: PlayerIndex | null };
+
+/** Where a game's rating change is found in chessRatingChanges(): a game against
+ *  the computer by the member and the browser's key for it (the same key a kept
+ *  record carries), an online match by its id and the member. */
+export const computerChangeKey = (memberId: string, gameKey: string) => `c:${memberId}:${gameKey}`;
+export const matchChangeKey = (matchId: string, memberId: string) => `m:${matchId}:${memberId}`;
 
 function expected(rating: number, opponent: number): number {
   return 1 / (1 + 10 ** ((opponent - rating) / 400));
@@ -45,18 +51,28 @@ function step(entry: Entry, opponent: number, score: number): number {
 }
 
 export function chessRatings(db: Db): Map<string, ChessRating> {
+  return walkRatings(db).ratings;
+}
+
+/** What each rated game did to the rating of each member in it (History). */
+export function chessRatingChanges(db: Db): Map<string, number> {
+  return walkRatings(db).changes;
+}
+
+function walkRatings(db: Db): { ratings: Map<string, ChessRating>; changes: Map<string, number> } {
+  const changes = new Map<string, number>();
   const games: Game[] = [];
   for (const row of db.prepare(
-    "SELECT member_id, level, strength, result, finished_at FROM computer_results WHERE game = 'chess'"
-  ).all() as { member_id: string; level: AiLevel; strength: number | null; result: "won" | "lost" | "drawn"; finished_at: string }[]) {
-    games.push({ at: row.finished_at, kind: "computer", member: row.member_id, level: row.level, strength: row.strength, score: row.result === "won" ? 1 : row.result === "drawn" ? 0.5 : 0 });
+    "SELECT member_id, game_key, level, strength, result, finished_at FROM computer_results WHERE game = 'chess'"
+  ).all() as { member_id: string; game_key: string; level: AiLevel; strength: number | null; result: "won" | "lost" | "drawn"; finished_at: string }[]) {
+    games.push({ at: row.finished_at, kind: "computer", member: row.member_id, key: row.game_key, level: row.level, strength: row.strength, score: row.result === "won" ? 1 : row.result === "drawn" ? 0.5 : 0 });
   }
   for (const row of db.prepare(`
-    SELECT blue_id, red_id, winner, COALESCE(finished_at, updated_at) AS at FROM matches
+    SELECT id, blue_id, red_id, winner, COALESCE(finished_at, updated_at) AS at FROM matches
     WHERE game = 'chess' AND status = 'finished'
-  `).all() as { blue_id: string; red_id: string; winner: PlayerIndex | null; at: string }[]) {
+  `).all() as { id: string; blue_id: string; red_id: string; winner: PlayerIndex | null; at: string }[]) {
     if (isGuestId(row.blue_id) || isGuestId(row.red_id) || row.blue_id === row.red_id) continue;
-    games.push({ at: row.at, kind: "online", white: row.blue_id, black: row.red_id, winner: row.winner });
+    games.push({ at: row.at, kind: "online", id: row.id, white: row.blue_id, black: row.red_id, winner: row.winner });
   }
   games.sort((a, b) => a.at.localeCompare(b.at));
 
@@ -76,6 +92,7 @@ export function chessRatings(db: Db): Map<string, ChessRating> {
       const entry = of(game.member);
       // At a strength the computer is rated by it; at a named level, by the level.
       apply(entry, step(entry, game.strength === null ? COMPUTER_RATING[game.level] : Chess.strengthElo(game.strength), game.score));
+      changes.set(computerChangeKey(game.member, game.key), entry.change ?? 0);
     } else {
       const white = of(game.white);
       const black = of(game.black);
@@ -85,12 +102,14 @@ export function chessRatings(db: Db): Map<string, ChessRating> {
       const nextBlack = step(black, white.rating, 1 - whiteScore);
       apply(white, nextWhite);
       apply(black, nextBlack);
+      changes.set(matchChangeKey(game.id, game.white), white.change ?? 0);
+      changes.set(matchChangeKey(game.id, game.black), black.change ?? 0);
     }
   }
 
   const out = new Map<string, ChessRating>();
   for (const [id, entry] of table) out.set(id, { ...entry, provisional: entry.games < PROVISIONAL_GAMES });
-  return out;
+  return { ratings: out, changes };
 }
 
 export function chessRatingOf(db: Db, memberId: string): ChessRating {

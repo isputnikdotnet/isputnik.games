@@ -605,7 +605,7 @@
   background: var(--surface-2);
 }
 
-/* ── Game review (ReviewPage.tsx, MyGamesPage.tsx) ──────────────────── */
+/* ── Game review (ReviewPage.tsx, pages/HistoryPage.tsx) ──────────────────── */
 
 /* Start · Back · Next · End as one row across the actions' two columns. */
 .review-steps {
@@ -1017,4 +1017,13 @@
 .strength-note {
   margin: calc(-1 * var(--space-2)) 0 0;
   font-size: var(--text-sm);
+}
+
+/* Game history (pages/HistoryPage.tsx): a game kept as its result only opens nothing. */
+.my-games-row.is-static:hover {
+  background: none;
+}
+
+.history-page .setup-row {
+  margin-bottom: var(--space-3);
 }

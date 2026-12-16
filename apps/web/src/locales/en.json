@@ -1,4 +1,38 @@
 {
+  "history": {
+    "title": "Game history",
+    "filter": "Game",
+    "all": "All games",
+    "loading": "Loading your games…",
+    "error": "Unable to load your games",
+    "empty": "No finished games yet. Every game you finish — online, or against the computer — will be listed here.",
+    "emptyGame": "No finished games of {{game}} yet.",
+    "won": "Won",
+    "lost": "Lost",
+    "drawn": "Draw",
+    "sideWon": "{{side}} won",
+    "vs": "vs {{name}}",
+    "vsGuest": "vs {{name}} (guest)",
+    "computer": "Computer ({{level}})",
+    "computerStrength": "Computer (strength {{strength}})",
+    "local": "Two at one screen",
+    "moves_one": "{{count}} move",
+    "moves_other": "{{count}} moves",
+    "rating": "rating {{change}}",
+    "notKept": "moves not kept",
+    "reason": {
+      "resigned": "by resignation",
+      "timeout": "on time",
+      "agreed": "by agreement",
+      "checkmate": "checkmate"
+    },
+    "review": {
+      "players": "{{first}} – {{second}}",
+      "errorTitle": "Unable to open the game",
+      "broken": "This game's moves could not be played back.",
+      "wrongGame": "This match is of another game."
+    }
+  },
   "app": {
     "title": "iSputnik Games",
     "backHome": "Back to iSputnik",
@@ -50,7 +84,7 @@
       "modes": "Ways to play",
       "invite": "Invite",
       "inviteHere": "Invite from here",
-      "myGames": "My chess games"
+      "myGames": "Game history"
     },
     "modes": {
       "computer": "Computer",
@@ -624,8 +658,8 @@
       "errorTitle": "Unable to open the game",
       "listError": "Unable to load your games",
       "notFinished": "This game is not over yet.",
-      "myGames": "My games",
-      "myGamesLink": "My games — review a finished one",
+      "myGames": "Game history",
+      "myGamesLink": "Game history — step through a finished game",
       "open": "Review game",
       "empty": "No finished games yet. Every game you finish — online, against the computer, or two at one screen — will be here.",
       "computerAt": "Computer ({{level}})",

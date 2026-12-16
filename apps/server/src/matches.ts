@@ -622,6 +622,40 @@ export function answerTakeback(db: Db, userId: string, id: string, action: DrawA
   })();
 }
 
+/** A finished match, to step through (History): its options, its moves, and —
+ *  for a game dealt at random — the seed, which no longer hides anything once
+ *  the game is over. Only for the two players, and only once it is finished. */
+export interface MatchReplay {
+  id: string;
+  game: string;
+  options: unknown;
+  seed: number | null;
+  moves: unknown[];
+  players: [Member, Member];
+  seat: PlayerIndex;
+  winner: PlayerIndex | null;
+  finishReason: string | null;
+  finishedAt: string;
+}
+
+export function replayOf(db: Db, userId: string, id: string): MatchReplay {
+  const seat = seatOf(rowOf(db, id), userId);
+  const row = settle(db, rowOf(db, id));
+  if (row.status !== "finished") throw new MatchError(409, "This match is not over");
+  return {
+    id: row.id,
+    game: row.game,
+    options: JSON.parse(row.options),
+    seed: seedOf(db, row.id) ?? null,
+    moves: JSON.parse(row.moves) as unknown[],
+    players: [memberOf(db, row.blue_id), memberOf(db, row.red_id)],
+    seat,
+    winner: row.winner === null ? null : (row.winner as PlayerIndex),
+    finishReason: row.finish_reason,
+    finishedAt: row.finished_at ?? row.updated_at
+  };
+}
+
 export function resign(db: Db, userId: string, id: string): MatchDetail {
   return db.transaction(() => {
     const seat = seatOf(rowOf(db, id), userId);

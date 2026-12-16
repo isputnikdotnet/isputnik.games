@@ -7,8 +7,9 @@ export type Route =
   | { name: "game"; gameId: string }
   | { name: "match"; gameId: string; matchId: string }
   | { name: "puzzles" }
-  | { name: "myGames" }
+  | { name: "history"; game: string | null }
   | { name: "review"; source: "record" | "match"; id: string }
+  | { name: "matchReview"; gameId: string; matchId: string }
   | { name: "notFound" };
 
 const ID = /^[A-Za-z0-9_-]+$/;
@@ -22,16 +23,21 @@ export function parseRoute(pathname: string): Route {
   rest = rest.replace(/^\/+|\/+$/g, "");
   if (rest === "") return { name: "lobby" };
   const parts = rest.split("/");
+  // /games/history — every finished game of the member's.
+  if (rest === "history") return { name: "history", game: null };
   const gameId = RENAMED_GAMES[parts[0]] ?? parts[0];
   if (!/^[a-z][a-z0-9-]*$/.test(gameId)) return { name: "notFound" };
   if (parts.length === 1) return { name: "game", gameId };
   // /games/chess/puzzles — chess puzzles.
   if (parts.length === 2 && gameId === "chess" && parts[1] === "puzzles") return { name: "puzzles" };
-  // /games/chess/games — My games; /games/chess/review/<id> a game kept from
-  // one device, /games/chess/review/m/<match id> an online one, to step through.
-  if (parts.length === 2 && gameId === "chess" && parts[1] === "games") return { name: "myGames" };
+  // /games/chess/games — chess's own My games, now History showing chess;
+  // /games/chess/review/<id> a game kept from one device,
+  // /games/chess/review/m/<match id> an online one, to step through.
+  if (parts.length === 2 && gameId === "chess" && parts[1] === "games") return { name: "history", game: "chess" };
   if (parts.length === 3 && gameId === "chess" && parts[1] === "review" && ID.test(parts[2])) return { name: "review", source: "record", id: parts[2] };
   if (parts.length === 4 && gameId === "chess" && parts[1] === "review" && parts[2] === "m" && ID.test(parts[3])) return { name: "review", source: "match", id: parts[3] };
+  // /games/<game>/review/m/<match id> — a finished online match of another game, to step through.
+  if (parts.length === 4 && parts[1] === "review" && parts[2] === "m" && ID.test(parts[3])) return { name: "matchReview", gameId, matchId: parts[3] };
   // /games/<game>/m/<match id> — an online match.
   if (parts.length === 3 && parts[1] === "m" && ID.test(parts[2])) return { name: "match", gameId, matchId: parts[2] };
   return { name: "notFound" };

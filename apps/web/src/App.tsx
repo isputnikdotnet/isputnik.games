@@ -13,7 +13,8 @@ import { StarBattleMatchPage } from "./games/starbattle/StarBattleMatchPage";
 import { ChessPage } from "./games/chess/ChessPage";
 import { ChessPuzzlePage } from "./games/chess/PuzzlePage";
 import { ChessReviewPage } from "./games/chess/ReviewPage";
-import { MyChessGamesPage } from "./games/chess/MyGamesPage";
+import { HistoryPage } from "./pages/HistoryPage";
+import { MatchReviewPage } from "./games/MatchReviewPage";
 import { ChessMatchPage } from "./games/chess/ChessMatchPage";
 import { DominoesPage } from "./games/dominoes/DominoesPage";
 import { DominoesMatchPage } from "./games/dominoes/DominoesMatchPage";
@@ -41,7 +42,7 @@ function Routes() {
 
   // With no server, what lives on it says so instead of failing: an online
   // match, the puzzles it deals, the games it keeps for review.
-  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "myGames" || route.name === "review")) {
+  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "history" || route.name === "review" || route.name === "matchReview")) {
     return (
       <section className="offline-page">
         <MessageBox tone="info" title={t("app.offlineNeedsTitle")}>{t("app.offlineNeedsBody")}</MessageBox>
@@ -74,8 +75,12 @@ function Routes() {
     if (route.gameId === "crossmath") return <CrossmathPage />;
   }
   if (route.name === "puzzles") return <ChessPuzzlePage />;
-  if (route.name === "myGames") return <MyChessGamesPage />;
+  if (route.name === "history") return <HistoryPage game={route.game} />;
   if (route.name === "review") return <ChessReviewPage source={route.source} id={route.id} />;
+  if (route.name === "matchReview" && getGame(route.gameId)) {
+    if (route.gameId === "chess") return <ChessReviewPage source="match" id={route.matchId} />;
+    return <MatchReviewPage gameId={route.gameId} matchId={route.matchId} />;
+  }
   if (route.name === "match" && getGame(route.gameId)) {
     if (route.gameId === "dots") return <DotsMatchPage matchId={route.matchId} />;
     if (route.gameId === "starbattle") return <StarBattleMatchPage matchId={route.matchId} />;

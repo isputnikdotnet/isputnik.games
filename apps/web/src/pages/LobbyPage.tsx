@@ -232,7 +232,7 @@ export function LobbyPage() {
                 <p className="muted">{t("lobby.games.lead")}</p>
               </div>
               {/* Every finished chess game is kept: the way back to them, from the front page. */}
-              {link(href("chess/games"), "text-link lobby-my-games", (
+              {link(href("history"), "text-link lobby-my-games", (
                 <><History size={16} aria-hidden="true" /> {t("lobby.games.myGames")}</>
               ))}
             </div>

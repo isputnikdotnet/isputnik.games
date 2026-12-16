@@ -54,7 +54,8 @@ export function DominoesTable({
   phone,
   onPick,
   onLay,
-  onDraw
+  onDraw,
+  reveal = false
 }: {
   state: DominoesState;
   me: PlayerIndex;
@@ -67,6 +68,8 @@ export function DominoesTable({
   onPick: (tile: Tile) => void;
   onLay: (end: End) => void;
   onDraw: () => void;
+  /** A finished game looked back on: the other hand face up. */
+  reveal?: boolean;
 }) {
   const { t } = useTranslation();
   // Drawn from what this seat may see, whatever the state holds.
@@ -108,6 +111,7 @@ export function DominoesTable({
 
   // The other hand, face down along the top.
   const theirCount = view.handCounts[them];
+  const theirTiles = reveal ? state.hands[them] : null;
   const ts = Math.min(phone ? 30 : 34, 760 / Math.max(1, theirCount * 1.3));
   const theirWidth = theirCount * ts + Math.max(0, theirCount - 1) * ts * 0.3;
 
@@ -140,7 +144,7 @@ export function DominoesTable({
         <div className="dom-abs dom-theirs" style={box(500 - theirWidth / 2, 26, theirWidth, 2 * ts)} aria-hidden="true">
           {Array.from({ length: theirCount }, (_, i) => (
             <span key={i} className="dom-abs" style={{ left: `${(i * ts * 1.3 / theirWidth) * 100}%`, top: 0, width: `${(ts / theirWidth) * 100}%`, height: "100%" }}>
-              <DominoTile a={0} b={0} vertical faceDown />
+              {theirTiles?.[i] ? <DominoTile a={theirTiles[i][0]} b={theirTiles[i][1]} vertical /> : <DominoTile a={0} b={0} vertical faceDown />}
             </span>
           ))}
         </div>
