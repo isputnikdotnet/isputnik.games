@@ -8,7 +8,7 @@ import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
 import { footballApi, type Competitions, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
-import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useCompetitionName, useTierName } from "./parts";
+import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useCompetitionName, useNationName, useTierName } from "./parts";
 import { GroundPicture, Stadium } from "./Stadium";
 import { useDateLabel, useLoad } from "./FootballPage";
 
@@ -227,12 +227,13 @@ export function PlayerDialog({ player, onClose, scout }: {
 }) {
   const { t } = useTranslation();
   const ranges = player.ranges;
+  const nationName = useNationName();
   const positions = Object.entries(player.positions).filter(([, v]) => v).map(([k]) => t(`football.positions.${k as Football.Position}`)).join(", ");
   return (
     <Dialog
       wide
       title={`${player.first} ${player.last}`}
-      lead={`${t(`football.positions.${player.position}`)} · ${t("football.player.age", { count: player.age })} · ${player.nationality}`}
+      lead={`${t(`football.positions.${player.position}`)} · ${t("football.player.age", { count: player.age })} · ${nationName(player.nationality)}`}
       onClose={onClose}
       closeLabel={t("football.close")}
       busy={scout?.busy}

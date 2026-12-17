@@ -51,7 +51,8 @@ export function pickNationality(rng: Rng): string {
 }
 
 export function personName(rng: Rng, nationality: string) {
-  const pool = NATIONALITIES[nationality].names;
+  // An imported nationality has no names of its own: English ones stand in.
+  const pool = (NATIONALITIES[nationality] ?? NATIONALITIES.ENG).names;
   return { first: rng.pick(pool.first), last: rng.pick(pool.last) };
 }
 

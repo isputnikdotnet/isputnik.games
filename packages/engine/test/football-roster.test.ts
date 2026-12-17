@@ -168,3 +168,22 @@ describe("Football: roster import", () => {
     }
   });
 });
+
+describe("Football: roster nationalities", () => {
+  it("keeps any FIFA nationality an imported player or manager carries, and refuses made-up ones", () => {
+    const players = squad("n");
+    players[0].nationality = "EGY";
+    players[1].nationality = "NIR";
+    const good = roster([{ name: "Nile Rovers", tier: 1, coach: { last: "Ferreira", nationality: "BRA" }, players }]);
+    expect(Football.checkRoster(good)).toEqual([]);
+    const world = Football.createWorld(61);
+    Football.applyRoster(world, good);
+    const club = world.clubs.find((c) => (typeof c.name === "string" ? c.name : c.name.en) === "Nile Rovers")!;
+    const nations = Football.squadOf(world, club.id).map((p) => p.nationality);
+    expect(nations).toContain("EGY");
+    expect(nations).toContain("NIR");
+    players[0].nationality = "XXX";
+    expect(Football.checkRoster(roster([{ name: "Nile Rovers", players }])).map((p) => p.problem)).toEqual(["nationality"]);
+    expect(Football.NATIONS.length).toBe(160);
+  });
+});

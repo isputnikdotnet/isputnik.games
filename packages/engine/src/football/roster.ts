@@ -11,7 +11,9 @@
 
 import { ageForSquad, attributesFor, fitWages, makePlayer, meanLevel, STAND_CAPACITY, TIER_LEVEL, TIER_SIZES } from "./generate.js";
 import { styleTactics, setBudgets } from "./ai.js";
-import { NATIONALITIES } from "./data.js";
+import { NATIONS } from "./data.js";
+
+const KNOWN_NATIONS = new Set(NATIONS);
 import { playerLevel, weightedRating } from "./ratings.js";
 import { rngFor } from "./rng.js";
 import { ATTRIBUTES, FORMATIONS, POSITIONS, type Attribute, type Club, type Foot, type Formation, type Ground, type Position, type StandSize, type World } from "./types.js";
@@ -42,7 +44,7 @@ export interface RosterPlayer {
   level?: number;
   /** 1–20, how good he can become; never below his level. */
   potential?: number;
-  /** A nationality code the game knows (ENG, SCO, …); generated when missing. */
+  /** FIFA's three-letter code (ENG, SCO, EGY, …; data.ts › NATIONS); generated when missing. */
   nationality?: string;
   preferredFoot?: "right" | "left" | "both";
   /** 1–99, unique in the club. */
@@ -177,7 +179,7 @@ export function checkRoster(input: unknown): RosterProblem[] {
     if (value !== undefined && !goodText(value, max)) add(path, "text", `1–${max}`);
   };
   const nationality = (value: unknown, path: string) => {
-    if (value !== undefined && (typeof value !== "string" || !NATIONALITIES[value])) add(path, "nationality", Object.keys(NATIONALITIES).join(", "));
+    if (value !== undefined && (typeof value !== "string" || !KNOWN_NATIONS.has(value))) add(path, "nationality", "ENG, SCO, WAL, NIR, IRL, FRA, BRA… (FIFA's three-letter codes)");
   };
 
   if (!isObject(input) || input.format !== ROSTER_FORMAT) return [{ path: "format", problem: "format" }];

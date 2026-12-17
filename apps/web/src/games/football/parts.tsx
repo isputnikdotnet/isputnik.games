@@ -139,6 +139,12 @@ export function useCompetitionName() {
   };
 }
 
+/** A nationality's name (FIFA's three-letter code); an unknown code as it is. */
+export function useNationName() {
+  const { t } = useTranslation();
+  return (code: string) => t(`football.nations.${code as "ENG"}`, { defaultValue: code });
+}
+
 export function useTierName() {
   const { t } = useTranslation();
   return (tier: number) => t(`football.tiers.${tier as 1 | 2 | 3 | 4}`);

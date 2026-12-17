@@ -32,3 +32,4 @@ export {
 export { Rng, deriveSeed, rngFor } from "./rng.js";
 export { ROSTER_CAPACITY_MAX, ROSTER_FORMAT, ROSTER_SQUAD, ROSTER_VERSION, applyRoster, checkRoster, standsFor, type Roster, type RosterClub, type RosterName, type RosterPlayer, type RosterProblem } from "./roster.js";
 export { SEAT_KEYS, addSeat, asClubOf, eachSeat, focus, isMemberClub, memberClubs, members, removeSeat, type Seat } from "./seats.js";
+export { NATIONS } from "./data.js";

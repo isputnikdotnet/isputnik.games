@@ -61,6 +61,24 @@ export interface NamePool {
   last: readonly string[];
 }
 
+/** Every nationality an imported player or manager may carry: FIFA's three-letter
+ *  codes (roster.ts). Generated people come only from NATIONALITIES below, the
+ *  countries the game has names for. */
+export const NATIONS: readonly string[] = [
+  "AFG", "ALB", "ALG", "AND", "ANG", "ARG", "ARM", "ATG", "AUS", "AUT", "AZE", "BAN", "BDI", "BEL",
+  "BEN", "BER", "BFA", "BIH", "BLR", "BOL", "BRA", "BRB", "BUL", "CAN", "CGO", "CHA", "CHI", "CHN",
+  "CIV", "CMR", "COD", "COL", "COM", "CPV", "CRC", "CRO", "CTA", "CUB", "CUW", "CYP", "CZE", "DEN",
+  "DOM", "ECU", "EGY", "ENG", "EQG", "ESP", "EST", "FIN", "FRA", "FRO", "GAB", "GAM", "GEO", "GER",
+  "GHA", "GIB", "GNB", "GRE", "GRN", "GUA", "GUI", "GUY", "HAI", "HKG", "HON", "HUN", "IDN", "IND",
+  "IRL", "IRN", "IRQ", "ISL", "ISR", "ITA", "JAM", "JOR", "JPN", "KEN", "KOR", "KSA", "KVX", "LBN",
+  "LBR", "LBY", "LCA", "LIE", "LTU", "LUX", "LVA", "MAD", "MAR", "MAS", "MDA", "MEX", "MKD", "MLI",
+  "MLT", "MNE", "MOZ", "MSR", "MTN", "MWI", "NAM", "NCL", "NED", "NGA", "NIG", "NIR", "NOR", "NZL",
+  "PAK", "PAN", "PAR", "PER", "PHI", "PLE", "POL", "POR", "PUR", "QAT", "ROU", "RSA", "RUS", "RWA",
+  "SCO", "SEN", "SKN", "SLE", "SLV", "SOM", "SRB", "SRI", "SUI", "SUR", "SVK", "SVN", "SWE", "SYR",
+  "TAN", "THA", "TJK", "TOG", "TPE", "TRI", "TUN", "TUR", "UAE", "UGA", "UKR", "URU", "USA", "UZB",
+  "VAN", "VEN", "WAL", "YEM", "ZAM", "ZIM"
+];
+
 /** Nationality code → names; ENG is most of a world, the rest a sprinkling. */
 export const NATIONALITIES: Record<string, { weight: number; names: NamePool }> = {
   ENG: {
