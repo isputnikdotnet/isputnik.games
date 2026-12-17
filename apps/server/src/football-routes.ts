@@ -33,6 +33,9 @@ const setTacticsSchema = z.object({
 
 const dateSchema = { season: z.number().int().min(1), date: z.number().int().min(0).max(Football.SEASON_DATES) };
 
+/** A full roster: 92 clubs of up to 40 players. */
+const ROSTER_BODY_LIMIT = 1024 * 1024;
+
 const playSchema = z.object({ ...dateSchema, watch: z.boolean().default(false) });
 
 const resumeSchema = z.object({
@@ -54,9 +57,10 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
 
   app.get(`${base}/worlds`, { preHandler: requireMember }, async (request) => ({ worlds: football.listWorlds(db, owner(request)) }));
 
-  app.post(`${base}/worlds`, { preHandler: requireMember }, async (request, reply) => {
-    const { seed } = z.object({ seed: z.number().int().min(0).max(2 ** 31 - 1).optional() }).parse(request.body ?? {});
-    return reply.code(201).send(football.createWorld(db, owner(request), seed));
+  // A roster (football.ts › createWorld) can run to a few hundred KB.
+  app.post(`${base}/worlds`, { preHandler: requireMember, bodyLimit: ROSTER_BODY_LIMIT }, async (request, reply) => {
+    const { seed, roster } = z.object({ seed: z.number().int().min(0).max(2 ** 31 - 1).optional(), roster: z.unknown().optional() }).parse(request.body ?? {});
+    return reply.code(201).send(football.createWorld(db, owner(request), seed, roster));
   });
 
   // Answers carry JSON, even with nothing to say: the web client reads every answer.

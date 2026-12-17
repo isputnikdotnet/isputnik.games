@@ -15,6 +15,7 @@ import { BoardSection } from "./board";
 import { TrainingSection } from "./training";
 import { GroundSection } from "./ground";
 import { Stadium } from "./Stadium";
+import { RosterButton } from "./roster";
 
 // Football Dynasty (docs/football-plan.md): the member's worlds, and inside one
 // the club's pages under a row of tabs, with Play on every page. The server
@@ -101,9 +102,15 @@ function WorldsPage() {
             <h1>{t("games.football.name")}</h1>
             <p className="muted">{t("football.worlds.lead")}</p>
           </div>
-          <Button variant="primary" onClick={create} disabled={busy}>
-            <Plus size={16} aria-hidden="true" /> {busy ? t("football.worlds.creating") : t("football.worlds.create")}
-          </Button>
+          <div className="fb-head-actions">
+            <RosterButton disabled={busy} onMade={(made) => {
+              setOffers({ ...made, dismissed: false });
+              reload();
+            }} />
+            <Button variant="primary" onClick={create} disabled={busy}>
+              <Plus size={16} aria-hidden="true" /> {busy ? t("football.worlds.creating") : t("football.worlds.create")}
+            </Button>
+          </div>
         </div>
       </header>
       {(error || failure) && <MessageBox tone="error" title={t("football.worlds.failed")}>{error ?? failure}</MessageBox>}

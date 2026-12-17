@@ -75,6 +75,25 @@ describe("football worlds", () => {
     expect(after.world.date).toBe(1);
   });
 
+  it("makes a world from a member's roster, and refuses a bad one", async () => {
+    await open();
+    const shape = ["GK", "GK", "CB", "CB", "CB", "FB", "FB", "DM", "CM", "CM", "WM", "WM", "AM", "W", "W", "ST", "ST", "ST"];
+    const players = Array.from({ length: 40 }, (_, i) => ({ first: "Firstname", last: `Lastname${i}`, position: shape[i % shape.length], age: 18 + (i % 20), level: 5 + (i % 10), nationality: "ENG" }));
+    // A full file, past the usual body limit: 92 clubs of 40 players.
+    const clubs = Array.from({ length: 92 }, (_, i) => ({ name: `Imported Club ${i + 1}`, ground: { en: `Ground ${i + 1}`, ru: `Стадион ${i + 1}` }, colours: ["#123456", "#abcdef"], players }));
+    const roster = { format: "football-dynasty-roster", version: 1, clubs };
+    expect(JSON.stringify(roster).length).toBeGreaterThan(16 * 1024);
+    const made = await call("POST", "/worlds", mum, { seed: 4, roster });
+    expect(made.statusCode).toBe(201);
+    const { id, offers } = made.json() as { id: string; offers: { id: number; name: { en: string } }[] };
+    expect(offers[0].name.en).toMatch(/^Imported Club \d+$/);
+    const table = (await call("GET", `/worlds/${id}/competitions`)).json() as { clubs: { id: number; name: { en: string } }[] };
+    expect(table.clubs.every((c) => c.name.en.startsWith("Imported Club"))).toBe(true);
+    const bad = await call("POST", "/worlds", mum, { roster: { format: "football-dynasty-roster", version: 1, clubs: [{ name: "" }] } });
+    expect(bad.statusCode).toBe(400);
+    expect((bad.json() as { error: string }).error).toContain("clubs[0].name");
+  });
+
   it("lets a member watch a world without a club, and take one later", async () => {
     await open();
     const made = (await call("POST", "/worlds", mum, { seed: 8 })).json() as { id: string; offers: { id: number }[] };

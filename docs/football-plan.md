@@ -702,8 +702,29 @@ Fictional by default, and in every image the repo ships:
 - Club and person names are generated and checked against a short denylist
   of real club names.
 
-Importing your own rosters (JSON, validated, never executed) is a later
-option. Shipping real-name data is not.
+Shipping real-name data is not an option. Bringing your own is:
+
+### Roster import
+
+*Built in phase 5.* **Import a roster** on the careers list starts a career
+from a JSON file of your own clubs and players (`packages/engine/src/football/roster.ts`):
+
+```json
+{ "format": "football-dynasty-roster", "version": 1, "clubs": [
+  { "name": { "en": "Riverside Albion", "ru": "Риверсайд Альбион" }, "short": "RVA",
+    "ground": "Mill Lane", "colours": ["#1d4ed8", "#ffffff"], "tier": 1,
+    "players": [{ "first": "Ann", "last": "Smith", "position": "GK", "age": 24, "level": 13, "nationality": "ENG" }] }
+] }
+```
+
+Only the club's name is needed. Up to 92 clubs, each division holding its usual
+number. A squad, when given, has 18–40 players with at least two goalkeepers;
+levels are 1–20. Clubs with a division take the strongest places in it first;
+the rest fill the divisions from the top. Whatever is left out is generated as
+usual, and wages are fitted to each club's income as at the start of any world.
+The file is read as JSON and checked field by field, in the browser before it is
+sent and on the server again (up to 1 MB), and nothing in it is ever run. The
+dialog offers a sample file to start from.
 
 ## Server (`apps/server/src/football.ts`)
 

@@ -183,11 +183,18 @@ export function listWorlds(db: Db, owner: string) {
   });
 }
 
-export function createWorld(db: Db, owner: string, seed?: number) {
+/** A new world; a roster (docs/football-plan.md › Roster import), checked
+ *  here again whatever the browser said, is laid over it. */
+export function createWorld(db: Db, owner: string, seed?: number, roster?: unknown) {
   const count = (db.prepare("SELECT COUNT(*) AS n FROM football_worlds WHERE owner_id = ?").get(owner) as { n: number }).n;
   if (count >= WORLDS_MAX) throw new MatchError(409, `You can keep ${WORLDS_MAX} worlds at once`);
+  if (roster !== undefined) {
+    const problems = Football.checkRoster(roster);
+    if (problems.length) throw new MatchError(400, `The roster can't be used: ${problems.slice(0, 5).map((p) => `${p.path} (${p.problem})`).join(", ")}`);
+  }
   const worldSeed = seed ?? Math.floor(Math.random() * 2 ** 31);
   const world = Football.createWorld(worldSeed);
+  if (roster !== undefined) Football.applyRoster(world, roster as Football.Roster);
   const id = nanoid(12);
   db.prepare(`
     INSERT INTO football_worlds (id, owner_id, seed, rules, season, date, phase, user_club, state)

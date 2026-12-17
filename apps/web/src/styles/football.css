@@ -82,6 +82,31 @@
   flex: 1;
 }
 
+/* Roster import. */
+.fb-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.fb-roster-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-block: var(--space-3);
+}
+
+.fb-roster-problems {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.fb-roster-problems code {
+  overflow-wrap: anywhere;
+}
+
 /* A long tab label wraps; its icon keeps its size. */
 .fb-tab svg {
   flex: none;

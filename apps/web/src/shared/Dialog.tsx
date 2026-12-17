@@ -32,6 +32,7 @@ export function Dialog({
   onClose: () => void;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Without it the confirm button shows, disabled (nothing chosen yet). */
   onConfirm?: () => void;
   /** When the cancel button is an action of its own (a result dialog's "Change
    *  settings"), not merely a way to dismiss. */
@@ -92,7 +93,7 @@ export function Dialog({
           {footer}
           {cancelLabel && <Button variant="secondary" onClick={onCancel ?? onClose} disabled={busy}>{cancelLabel}</Button>}
           {confirmLabel && (
-            <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} disabled={busy} autoFocus={!wide}>
+            <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} disabled={busy || !onConfirm} autoFocus={!wide}>
               {confirmIcon}
               {confirmLabel}
             </Button>

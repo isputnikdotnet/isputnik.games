@@ -137,7 +137,7 @@ export function makePlayer(rng: Rng, id: number, season: number, position: Posit
   };
 }
 
-function ageForSquad(rng: Rng): number {
+export function ageForSquad(rng: Rng): number {
   // 17–35, most in their mid-twenties.
   return clamp(Math.round(25 + rng.normal() * 3.6), 17, 35);
 }
@@ -268,9 +268,18 @@ export function createWorld(seed: number): World {
     const manager = makeManager(rng, world.nextId.manager++, null, 9 + rng.next() * 4);
     world.managers[manager.id] = manager;
   }
-  // Wages priced by level alone come out above what a club's income can carry;
-  // each club starts with its bill at what its board allows.
-  for (const club of world.clubs) {
+  fitWages(world, world.clubs);
+  world.levelBase = meanLevel(world);
+  world.levelShift = 0;
+  scheduleSeason(world);
+  drawCups(world);
+  return world;
+}
+
+/** Wages priced by level alone come out above what a club's income can carry:
+ *  each club starts with its bill at what its board allows, and its budgets set. */
+export function fitWages(world: World, clubs: Club[]): void {
+  for (const club of clubs) {
     const allowed = (expectedIncome(world, club) * 0.8) / 52;
     const bill = weeklyWages(world, club.id);
     if (bill <= allowed) continue;
@@ -280,12 +289,7 @@ export function createWorld(seed: number): World {
       if (player.club === club.id) player.contract.wage = Math.max(100, Math.round((player.contract.wage * scale) / 10) * 10);
     }
   }
-  for (const club of world.clubs) setBudgets(world, club);
-  world.levelBase = meanLevel(world);
-  world.levelShift = 0;
-  scheduleSeason(world);
-  drawCups(world);
-  return world;
+  for (const club of clubs) setBudgets(world, club);
 }
 
 export { SQUAD_SHAPE };

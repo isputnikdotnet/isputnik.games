@@ -368,7 +368,7 @@ const send = <T>(path: string, method: string, body?: unknown) =>
 
 export const footballApi = {
   worlds: () => apiFetch<{ worlds: WorldMeta[] }>(base).then((r) => r.worlds),
-  create: () => send<{ id: string; offers: Offer[] }>(base, "POST", {}),
+  create: (roster?: Football.Roster) => send<{ id: string; offers: Offer[] }>(base, "POST", roster ? { roster } : {}),
   offers: (id: string) => apiFetch<{ offers: Offer[] }>(`${base}/${id}/offers`).then((r) => r.offers),
   choose: (id: string, club: number) => send<Overview>(`${base}/${id}/club`, "POST", { club }),
   observe: (id: string) => send<Overview>(`${base}/${id}/observe`, "POST", {}),
