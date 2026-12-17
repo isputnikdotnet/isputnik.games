@@ -231,3 +231,29 @@ CREATE TABLE IF NOT EXISTS football_match_logs (
   state     TEXT NOT NULL,                     -- JSON, the engine's MatchState
   PRIMARY KEY (world_id, fixture)
 );
+
+-- A shared world's members (docs/football-plan.md › Shared worlds): the owner
+-- joins when the first invitation goes out; each member manages one club.
+-- `ready` is the date (season * 100 + date) the member has pressed Ready for.
+CREATE TABLE IF NOT EXISTS football_world_members (
+  world_id    TEXT NOT NULL REFERENCES football_worlds (id) ON DELETE CASCADE,
+  member_id   TEXT NOT NULL,
+  status      TEXT NOT NULL,                   -- invited | joined
+  ready       INTEGER,
+  invited_by  TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (world_id, member_id)
+);
+
+CREATE INDEX IF NOT EXISTS football_world_members_member ON football_world_members (member_id, status);
+
+-- A shared world's schedule: the date plays at this time each day if not
+-- everyone has pressed Ready by then. `due` is the next time, in UTC.
+CREATE TABLE IF NOT EXISTS football_schedules (
+  world_id   TEXT PRIMARY KEY REFERENCES football_worlds (id) ON DELETE CASCADE,
+  at         TEXT NOT NULL,                    -- HH:MM, the owner's local time
+  time_zone  TEXT NOT NULL,                    -- IANA, from the owner's browser
+  due        TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS football_schedules_due ON football_schedules (due);

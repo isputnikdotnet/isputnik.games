@@ -9,6 +9,7 @@ import { makeManager } from "./generate.js";
 import { rngFor, type Rng } from "./rng.js";
 import { staffFor } from "./training.js";
 import type { Club, News, SeasonRecord, World } from "./types.js";
+import { asClubOf, isMemberClub, removeSeat } from "./seats.js";
 
 export type ObjectiveKind = "title" | "promotion" | "playoffs" | "topHalf" | "midTable" | "survive";
 
@@ -114,13 +115,13 @@ export function judgeSeason(world: World, record: SeasonRecord, news: News[]): v
     const relegated = (record.relegated[objective.tier] ?? []).includes(club.id);
     const outcome = judge(objective, position, table.length, promoted, relegated);
     const verdict: Verdict = { season: world.season, club: club.id, tier: objective.tier, kind: objective.kind, target: objective.target, position, promoted, relegated, outcome };
-    const member = club.id === world.userClub;
-    if (member) recordCareer(world, verdict, club);
+    const member = isMemberClub(world, club.id);
+    if (member) asClubOf(world, club.id, () => recordCareer(world, verdict, club));
     if (outcome === "met") board.warnings = 0;
     else if (outcome === "badly") board.warnings++;
     if (board.warnings >= 2) {
       board.warnings = 0;
-      if (member) dismissMember(world, club, news);
+      if (member) asClubOf(world, club.id, () => dismissMember(world, club, news));
       else sackManager(world, club, rng, news);
     } else if (outcome === "badly") {
       news.push({ season: world.season, date: world.date, kind: "objectiveWarning", club: club.id });
@@ -208,7 +209,7 @@ export function offerJobs(world: World, news: News[]): void {
     if (!current || world.settings?.jobOffers === false || career.reputation < current.reputation + 10) return;
   }
   const rng = rngFor(world.seed, "jobs", world.season);
-  const others = world.clubs.filter((c) => c.id !== current?.id && c.id !== lastClub(world));
+  const others = world.clubs.filter((c) => c.id !== current?.id && c.id !== lastClub(world) && !isMemberClub(world, c.id));
   const fit = (c: Club) => (dismissed ? c.reputation <= career.reputation + 4 && c.reputation >= career.reputation - 25 : c.reputation > (current?.reputation ?? 0) + 3 && c.reputation <= career.reputation + 6);
   let pool = others.filter(fit);
   if (dismissed && pool.length < 2) pool = others.filter((c) => c.tier === 4).sort((a, b) => a.reputation - b.reputation).slice(0, 8);
@@ -227,6 +228,7 @@ function lastClub(world: World): number | null {
 export function acceptJob(world: World, clubId: number, news: News[]): void {
   const offers = world.jobOffers;
   if (!offers || !offers.clubs.includes(clubId)) throw new Error("That club has not offered a job");
+  if (isMemberClub(world, clubId)) throw new Error("Another member manages that club");
   const old = world.userClub === null ? null : world.clubs.find((c) => c.id === world.userClub) ?? null;
   if (old) leaveClub(world, old);
   const club = world.clubs.find((c) => c.id === clubId)!;
@@ -246,4 +248,16 @@ export function acceptJob(world: World, clubId: number, news: News[]): void {
 export function declineJobs(world: World): void {
   if (world.jobOffers?.dismissed) throw new Error("A dismissed manager must take a job");
   world.jobOffers = null;
+}
+
+/** A member leaves a shared world (or is removed by its owner): their club,
+ *  if they had one, goes to a free manager and their own business there ends. */
+export function leaveWorld(world: World, member: string): void {
+  const seat = (world.seats ?? []).find((s) => s.member === member);
+  if (!seat) throw new Error("Not a member of this world, or the member in focus");
+  const clubId = seat.userClub;
+  if (clubId !== null && clubId !== undefined) {
+    asClubOf(world, clubId, () => leaveClub(world, world.clubs.find((c) => c.id === clubId)!));
+  }
+  removeSeat(world, member);
 }

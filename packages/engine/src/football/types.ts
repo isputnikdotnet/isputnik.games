@@ -382,8 +382,13 @@ export interface World {
   phase: SeasonPhase;
   /** The next date to play. */
   date: number;
-  /** The club the member manages; null for a world nobody manages yet. */
+  /** The club the member in focus manages; null for none. */
   userClub: number | null;
+  /** The member in focus (the server's member id), in a world that has said
+   *  who its members are; unset in a solo world made before shared worlds. */
+  member?: string;
+  /** A shared world's other members: their own fields, as on the world (seats.ts). */
+  seats?: Array<Pick<World, "member" | "userClub" | "paused" | "talks" | "scouting" | "career" | "observer" | "jobOffers" | "settings" | "prospects">>;
   clubs: Club[];
   players: Record<number, Player>;
   managers: Record<number, Manager>;

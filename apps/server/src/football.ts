@@ -7,6 +7,7 @@ import { nanoid } from "nanoid";
 import { Football } from "@isputnik/games-engine";
 import type { Db } from "./db.js";
 import { MatchError } from "./matches.js";
+import { focusOn, isShared, sharedView } from "./football-shared.js";
 
 type World = Football.World;
 type Player = Football.Player;
@@ -18,7 +19,7 @@ export const WORLDS_MAX = 5;
 /** Seasons a full match log is kept, unless starred. */
 const LOG_SEASONS = 2;
 
-interface WorldRow {
+export interface WorldRow {
   id: string;
   owner_id: string;
   season: number;
@@ -30,19 +31,24 @@ interface WorldRow {
   updated_at: string;
 }
 
-function loadRow(db: Db, owner: string, id: string): WorldRow {
-  const row = db.prepare("SELECT * FROM football_worlds WHERE id = ? AND owner_id = ?").get(id, owner) as WorldRow | undefined;
+/** A world the member owns, or has joined (football-shared.ts). */
+export function loadRow(db: Db, member: string, id: string): WorldRow {
+  const row = db.prepare(`
+    SELECT * FROM football_worlds w WHERE id = ? AND (owner_id = ? OR EXISTS (
+      SELECT 1 FROM football_world_members m WHERE m.world_id = w.id AND m.member_id = ? AND m.status = 'joined'))
+  `).get(id, member, member) as WorldRow | undefined;
   if (!row) throw new MatchError(404, "No such world");
   return row;
 }
 
-function load(db: Db, owner: string, id: string): World {
-  return parseWorld(loadRow(db, owner, id).state);
+/** A world as one member sees it: their club, career and business in focus. */
+function load(db: Db, member: string, id: string): World {
+  return focusOn(parseWorld(loadRow(db, member, id).state), member);
 }
 
 /** A saved world, brought up to the engine's rules (an older one is saved so
  *  the next time it is written). */
-function parseWorld(state: string): World {
+export function parseWorld(state: string): World {
   const world = JSON.parse(state) as World;
   Football.upgradeWorld(world);
   return world;
@@ -174,10 +180,14 @@ function worldMeta(row: WorldRow, world: World) {
 // ── Worlds ────────────────────────────────────────────────────────────────
 
 export function listWorlds(db: Db, owner: string) {
-  const rows = db.prepare("SELECT * FROM football_worlds WHERE owner_id = ? ORDER BY updated_at DESC").all(owner) as WorldRow[];
+  const rows = db.prepare(`
+    SELECT * FROM football_worlds w WHERE owner_id = ? OR EXISTS (
+      SELECT 1 FROM football_world_members m WHERE m.world_id = w.id AND m.member_id = ? AND m.status = 'joined')
+    ORDER BY updated_at DESC
+  `).all(owner, owner) as WorldRow[];
   return rows.map((row) => {
-    const world = parseWorld(row.state);
-    const meta = worldMeta(row, world);
+    const world = focusOn(parseWorld(row.state), owner);
+    const meta = { ...worldMeta(row, world), shared: sharedView(db, row, world, owner) };
     let position: number | null = null;
     if (world.userClub !== null) {
       const club = Football.clubById(world, world.userClub);
@@ -266,12 +276,13 @@ export function observe(db: Db, owner: string, id: string) {
 }
 
 export function deleteWorld(db: Db, owner: string, id: string) {
-  loadRow(db, owner, id);
+  const row = loadRow(db, owner, id);
+  if (row.owner_id !== owner) throw new MatchError(403, "Only the world's owner can delete it; leave it instead");
   db.prepare("DELETE FROM football_worlds WHERE id = ? AND owner_id = ?").run(id, owner);
 }
 
 /** The match of the day kept for an observer to watch, or the member's own. */
-function keptToday(world: World): Fixture | null {
+export function keptToday(world: World): Fixture | null {
   return world.userClub === null ? (world.observer ? Football.featuredFixture(world) : null) : Football.nextFixtureOf(world, world.userClub);
 }
 
@@ -287,7 +298,7 @@ function ownClub(world: World): Club {
 
 export function overview(db: Db, owner: string, id: string) {
   const row = loadRow(db, owner, id);
-  const world = parseWorld(row.state);
+  const world = focusOn(parseWorld(row.state), owner);
   const club = world.userClub === null ? null : Football.clubById(world, world.userClub);
   const next = upcoming(world);
   const recent = club
@@ -297,7 +308,7 @@ export function overview(db: Db, owner: string, id: string) {
     ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || n.kind === "cupWon" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
-    world: worldMeta(row, world),
+    world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner) },
     clubs: clubIndex(world),
     club: club && {
       id: club.id,
@@ -449,7 +460,7 @@ function insertLedger(db: Db, id: string, entries: Football.LedgerEntry[]) {
   for (const e of entries) insert.run(id, e.club, e.season, e.date, e.kind, e.amount, e.ref ?? null);
 }
 
-function store(db: Db, id: string, world: World, result: Football.DateResult, closed: boolean) {
+export function store(db: Db, id: string, world: World, result: Football.DateResult, closed: boolean) {
   insertLedger(db, id, result.ledger);
   const keepLog = db.prepare(`
     INSERT INTO football_match_logs (world_id, fixture, season, state) VALUES (?, ?, ?, ?)
@@ -463,7 +474,10 @@ function store(db: Db, id: string, world: World, result: Football.DateResult, cl
   if (result.record) {
     // A season over: old logs go unless starred, and other clubs' old ledger rows.
     db.prepare("DELETE FROM football_match_logs WHERE world_id = ? AND season <= ? AND starred = 0").run(id, world.season - 1 - LOG_SEASONS);
-    db.prepare("DELETE FROM football_ledger WHERE world_id = ? AND season < ? AND club != ?").run(id, world.season - 1, world.userClub ?? -1);
+    // Members' clubs keep their whole ledger.
+    const kept = Football.memberClubs(world);
+    const keep = kept.length ? kept : [-1];
+    db.prepare(`DELETE FROM football_ledger WHERE world_id = ? AND season < ? AND club NOT IN (${keep.map(() => "?").join(", ")})`).run(id, world.season - 1, ...keep);
   }
   save(db, id, world);
 }
@@ -475,9 +489,15 @@ function expectDate(world: World, input: { season: number; date: number }) {
 }
 
 /** Plays the next date. A member watching their own match gets it back at half-time. */
+/** A shared world's dates play when everyone is ready (football-shared.ts). */
+function notShared(db: Db, id: string) {
+  if (isShared(db, id)) throw new MatchError(409, "In a shared world the date plays when everyone is ready", "move.refused");
+}
+
 export function playNext(db: Db, owner: string, id: string, input: PlayInput) {
   return db.transaction(() => {
     const world = load(db, owner, id);
+    notShared(db, id);
     playable(world);
     if (world.paused) throw new MatchError(409, "Your match is waiting at half-time", "move.refused");
     expectDate(world, input);
@@ -580,6 +600,7 @@ export interface PlayToInput {
 export function playTo(db: Db, owner: string, id: string, input: PlayToInput) {
   const start = db.transaction(() => {
     const world = load(db, owner, id);
+    notShared(db, id);
     playable(world);
     if (world.paused) throw new MatchError(409, "Your match is waiting at half-time", "move.refused");
     expectDate(world, input);
@@ -622,7 +643,7 @@ function pausedFixture(world: World): number | null {
   return world.paused?.fixture ?? null;
 }
 
-function dateView(world: World, result: Football.DateResult) {
+export function dateView(world: World, result: Football.DateResult) {
   const club = world.userClub;
   const mine = result.fixtures.find((f) => f.home === club || f.away === club) ?? null;
   return {

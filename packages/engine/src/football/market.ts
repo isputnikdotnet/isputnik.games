@@ -9,6 +9,7 @@ import { post, weeklyWages } from "./finance.js";
 import { bestPosition, playerLevel } from "./ratings.js";
 import type { Rng } from "./rng.js";
 import type { Club, LedgerEntry, News, Player, Position, World } from "./types.js";
+import { isMemberClub } from "./seats.js";
 
 /** A club never plays with fewer than this many, two of them keepers. */
 export const SQUAD_FLOOR = 18;
@@ -41,7 +42,7 @@ export function worth(player: Player): number {
  *  releases the rest; players under contract stay. */
 export function renewContracts(world: World, rng: Rng, news: News[]): void {
   for (const club of world.clubs) {
-    if (club.id === world.userClub) {
+    if (isMemberClub(world, club.id)) {
       // The member renews by hand (contracts.ts); whoever wasn't renewed goes.
       for (const player of squadOf(world, club.id)) {
         if (player.loan || player.contract.until >= world.season) continue;
@@ -159,7 +160,7 @@ export function runWindow(world: World, rng: Rng, out: LedgerEntry[], news: News
   const clubs = rng.shuffle([...world.clubs]);
   // The member's club does its own business (transfers.ts); only the squad
   // floor is kept for it, before every date.
-  const ai = clubs.filter((club) => club.id !== world.userClub);
+  const ai = clubs.filter((club) => !isMemberClub(world, club.id));
   // Gaps first, from the free agents.
   for (const club of ai) {
     for (const group of needs(world, club)) {

@@ -11,6 +11,7 @@ import { TransferRefused } from "./refusal.js";
 import { trainingLevel } from "./ground.js";
 import { rngFor, type Rng } from "./rng.js";
 import type { Attribute, Club, Coach, LedgerEntry, News, Training, World } from "./types.js";
+import { isMemberClub, memberClubs } from "./seats.js";
 
 export const STAFF_MAX = 3;
 /** Free coaches kept around to hire. */
@@ -74,8 +75,8 @@ export function ensureCoaches(world: World): Record<number, Coach> {
     world.coaches![coach.id] = coach;
   };
   for (let i = 0; i < FREE_COACHES; i++) add(rng.int(4, 16), null);
-  if (world.userClub !== null) {
-    const club = world.clubs.find((c) => c.id === world.userClub)!;
+  for (const id of memberClubs(world)) {
+    const club = world.clubs.find((c) => c.id === id)!;
     for (let i = 0; i < 2; i++) add(ordinary(club.tier), club.id);
     // This season's budget was set before there were coaches.
     club.wageBudget += coachAllowance(club.tier);
@@ -110,7 +111,7 @@ export interface Coaching extends Record<CoachSkill, number> {
  *  AI clubs, and a member's club before any coach is made, are average. */
 export function coachingOf(world: World, clubId: number): Coaching {
   const club = world.clubs.find((c) => c.id === clubId);
-  if (clubId !== world.userClub || !world.coaches) {
+  if (!isMemberClub(world, clubId) || !world.coaches) {
     return { development: AVERAGE, fitness: AVERAGE, discipline: AVERAGE, motivation: AVERAGE, training: DEFAULT_TRAINING };
   }
   const staff = staffOf(world, clubId);

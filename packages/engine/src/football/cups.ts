@@ -8,6 +8,7 @@ import { CUP_DATES, CUP_ROUNDS, CUPS, datesFromRules1, newFixture, type Cup } fr
 import { post } from "./finance.js";
 import { rngFor } from "./rng.js";
 import type { Club, Fixture, LedgerEntry, News, World } from "./types.js";
+import { isMemberClub, memberClubs } from "./seats.js";
 
 /** Prize money for winning each round; the final's loser gets the runner-up's. */
 export const CUP_PRIZE: Record<Cup, Record<string, number>> = {
@@ -45,7 +46,7 @@ function draw(world: World, cup: Cup, round: number, clubs: number[], news: News
     const fixture = cupFixture(world, cup, round, order[i], order[i + 1], leg);
     world.fixtures.push(fixture);
     for (const [mine, other] of [[fixture.home, fixture.away], [fixture.away, fixture.home]]) {
-      if (mine === world.userClub) news.push({ season: world.season, date: world.date, kind: "cupDraw", club: mine, other, cup, round: CUP_ROUNDS[cup][round] });
+      if (isMemberClub(world, mine)) news.push({ season: world.season, date: world.date, kind: "cupDraw", club: mine, other, cup, round: CUP_ROUNDS[cup][round] });
     }
   }
 }
@@ -94,8 +95,7 @@ export function nextCupRound(world: World, cup: Cup, round: number, ledger: Ledg
   const through = winners(world, cup, round);
   const club = (id: number) => world.clubs.find((c) => c.id === id)!;
   for (const id of through) post(world, ledger, club(id), "prize", CUP_PRIZE[cup][name]);
-  const member = world.userClub;
-  if (member !== null) {
+  for (const member of memberClubs(world)) {
     const lost = fixtures.find((f) => (f.home === member || f.away === member) && !through.includes(member));
     if (lost) news.push({ season: world.season, date: world.date, kind: "cupOut", club: member, other: lost.home === member ? lost.away : lost.home, cup, round: name });
   }

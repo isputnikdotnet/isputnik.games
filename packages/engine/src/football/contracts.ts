@@ -14,6 +14,7 @@ import { benchFactor, coachingOf } from "./training.js";
 import { TransferRefused, type TransferRefusal } from "./refusal.js";
 import { transferList } from "./transfers.js";
 import type { Club, LedgerEntry, News, Player, Talk, World } from "./types.js";
+import { isMemberClub } from "./seats.js";
 
 export type Role = "key" | "regular" | "squad" | "fringe";
 
@@ -361,7 +362,7 @@ export function playingTime(world: World, playing: Set<number>, picked: Set<numb
       if (picked.has(player.id) || !best.has(player.id)) continue;
       // Ten dates or so left out and he has had enough (the daily drift back to 50 pulls against it).
       player.morale = Math.max(0, player.morale - loss);
-      if (clubId === world.userClub && player.morale < 20 && !news.some((n) => n.kind === "unhappy" && n.player === player.id) &&
+      if (isMemberClub(world, clubId) && player.morale < 20 && !news.some((n) => n.kind === "unhappy" && n.player === player.id) &&
         !world.news.some((n) => n.kind === "unhappy" && n.player === player.id && n.season === world.season)) {
         news.push({ season: world.season, date: world.date, kind: "unhappy", club: clubId, player: player.id });
       }

@@ -47,13 +47,13 @@ describe("football worlds", () => {
     expect(listed.worlds[0].club).toBeNull();
     // Someone else's world is not there for them.
     expect((await call("GET", `/worlds/${id}`, dad)).statusCode).toBe(404);
-    expect((await call("GET", "/worlds", dad)).json()).toEqual({ worlds: [] });
+    expect((await call("GET", "/worlds", dad)).json()).toEqual({ worlds: [], invitations: [] });
     // Only an offered club can be taken, and only once.
     expect((await call("POST", `/worlds/${id}/club`, mum, { club: 1 })).statusCode).toBe(400);
     expect((await call("POST", `/worlds/${id}/club`, mum, { club: offers[1].id })).statusCode).toBe(200);
     expect((await call("POST", `/worlds/${id}/club`, mum, { club: offers[2].id })).statusCode).toBe(409);
     expect((await call("DELETE", `/worlds/${id}`, mum)).statusCode).toBe(200);
-    expect((await call("GET", "/worlds")).json()).toEqual({ worlds: [] });
+    expect((await call("GET", "/worlds")).json()).toEqual({ worlds: [], invitations: [] });
   });
 
   it("refuses guests", async () => {

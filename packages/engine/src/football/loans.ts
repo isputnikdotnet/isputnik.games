@@ -10,6 +10,7 @@ import { playerLevel } from "./ratings.js";
 import type { Rng } from "./rng.js";
 import type { Bid, Club, News, Player, World } from "./types.js";
 import { TransferRefused } from "./refusal.js";
+import { isMemberClub } from "./seats.js";
 
 /** At most this many borrowed at once, and this many lent. */
 export const LOANS_IN = 4;
@@ -59,7 +60,7 @@ function lend(world: World, player: Player, to: Club, news: News[]): void {
   if (owner?.forLoan) owner.forLoan = owner.forLoan.filter((id) => id !== player.id);
   world.bids = (world.bids ?? []).filter((bid) => bid.player !== player.id);
   if (world.talks) world.talks = world.talks.filter((t) => t.player !== player.id);
-  const member = to.id === world.userClub;
+  const member = isMemberClub(world, to.id);
   news.push({ season: world.season, date: world.date, kind: member ? "loanIn" : "loanOut", club: member ? to.id : from, player: player.id, other: member ? from : to.id });
 }
 
@@ -129,6 +130,6 @@ export function endLoans(world: World, news: News[]): void {
     const home = player.loan.from;
     delete player.loan;
     player.club = home;
-    if (home === world.userClub) news.push({ season: world.season, date: world.date, kind: "loanBack", club: home, player: player.id });
+    if (isMemberClub(world, home)) news.push({ season: world.season, date: world.date, kind: "loanBack", club: home, player: player.id });
   }
 }

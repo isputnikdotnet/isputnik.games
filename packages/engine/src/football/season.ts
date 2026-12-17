@@ -12,7 +12,7 @@ import { makeBids } from "./transfers.js";
 import { contractWarnings, playingTime } from "./contracts.js";
 import { endLoans } from "./loans.js";
 import { aiBuild, buildDate, buildSummer } from "./ground.js";
-import { coachingOf, coachSummer, ensureCoaches, injuryFactor, moraleTarget, recoveryFactor } from "./training.js";
+import { coachingOf, coachSummer, ensureCoaches, injuryFactor, moraleTarget, recoveryFactor, staffFor } from "./training.js";
 import { ensureObjectives, judgeSeason, offerJobs } from "./board.js";
 import { groundCapacity, meanLevel } from "./generate.js";
 import { attendance, forecastWarnings, post, prizeMoney, settleDate, settleOffseason, TICKET_PRICE } from "./finance.js";
@@ -20,6 +20,7 @@ import { fillSquadFloor, forcedSales, renewContracts, runWindow } from "./market
 import { ACTION, aiHalfTime, applyChanges, applyHalfTime, playMatch, playPeriod, startMatch, summarize, type HalfTimeChanges, type MatchInput, type MatchSide, type MatchState, type SideIndex } from "./match.js";
 import { rngFor } from "./rng.js";
 import { FOOTBALL_RULES, type Club, type Fixture, type LedgerEntry, type News, type Player, type SeasonRecord, type TableRow, type World } from "./types.js";
+import { eachSeat, isMemberClub, memberClubs } from "./seats.js";
 
 export interface DateResult {
   season: number;
@@ -45,7 +46,7 @@ const MEMBER_TACTICAL = 12;
 export function matchSide(world: World, club: Club): MatchSide {
   const squad = squadOf(world, club.id);
   const picked = pickLineup(squad, club.tactics.formation);
-  const tactical = club.id === world.userClub ? MEMBER_TACTICAL : world.managers[club.manager]?.tactical ?? 10;
+  const tactical = isMemberClub(world, club.id) ? MEMBER_TACTICAL : world.managers[club.manager]?.tactical ?? 10;
   if (!club.lineup) return { club: club.id, tactics: club.tactics, ...picked, tactical };
   // The member's pick, slot by slot; a player who can't play (gone, injured,
   // suspended) is replaced by the manager's choice for that slot.
@@ -91,7 +92,7 @@ function applyMatch(world: World, fixture: Fixture, state: MatchState, ledger: L
   summary.attendance = attendance(world, home, away);
   fixture.score = [state.score[0], state.score[1]];
   fixture.summary = summary;
-  const members = world.userClub !== null && (fixture.home === world.userClub || fixture.away === world.userClub);
+  const members = isMemberClub(world, fixture.home) || isMemberClub(world, fixture.away);
   if (fixture.competition === "league" || fixture.round !== "final") {
     post(world, ledger, home, "tickets", summary.attendance * TICKET_PRICE[home.tier], fixture.id);
   } else {
@@ -131,7 +132,7 @@ function applyMatch(world: World, fixture: Fixture, state: MatchState, ledger: L
     if (!player) continue;
     const length = rng.chance(0.75) ? rng.int(1, 3) : rng.chance(0.8) ? rng.int(4, 8) : rng.int(9, 20);
     // The member's fitness staff shortens it (or a hard regime lengthens it).
-    player.injury = player.club === world.userClub && world.coaches ? Math.max(1, Math.round(length * injuryFactor(coachingOf(world, world.userClub!)))) : length;
+    player.injury = isMemberClub(world, player.club) && world.coaches ? Math.max(1, Math.round(length * injuryFactor(coachingOf(world, player.club!)))) : length;
   }
   // Every player's rating went into their season above; a match the member
   // didn't play keeps only the score, goals, cards and statistics.
@@ -147,16 +148,14 @@ function serveSuspensions(world: World, clubIds: Set<number>, picked: Set<number
 }
 
 function recover(world: World, days: number): void {
-  // AI clubs recover as an average staff; the member's by its own.
-  const member = world.userClub !== null && world.coaches ? coachingOf(world, world.userClub) : null;
-  const rate = member ? recoveryFactor(member) : 1;
-  const mood = member ? moraleTarget(member) : 50;
+  // AI clubs recover as an average staff; members' clubs by their own.
+  const staffs = new Map(world.coaches ? memberClubs(world).map((id) => [id, coachingOf(world, id)] as const) : []);
   for (const key in world.players) {
     const player = world.players[key];
-    const mine = member !== null && player.club === world.userClub;
-    player.fitness = Math.min(100, player.fitness + days * 5.5 * (mine ? rate : 1));
+    const staff = player.club === null ? undefined : staffs.get(player.club);
+    player.fitness = Math.min(100, player.fitness + days * 5.5 * (staff ? recoveryFactor(staff) : 1));
     if (player.injury > 0) player.injury--;
-    player.morale += ((mine ? mood : 50) - player.morale) * 0.1;
+    player.morale += ((staff ? moraleTarget(staff) : 50) - player.morale) * 0.1;
   }
 }
 
@@ -302,18 +301,20 @@ function clubsPlaying(fixtures: Fixture[]): Set<number> {
 function closeDate(world: World, today: Fixture[], picked: Set<number>, result: DateResult): void {
   serveSuspensions(world, clubsPlaying(today), picked);
   playingTime(world, clubsPlaying(today), picked, result.news);
-  contractWarnings(world, result.news);
+  eachSeat(world, () => contractWarnings(world, result.news));
   settleDate(world, result.ledger, result.news);
   buildDate(world, result.news);
   for (const club of world.clubs) if (club.cash < 0 && club.transferBan) forcedSales(world, club, result.ledger, result.news);
   if (world.date % 5 === 0) forecastWarnings(world, result.news);
-  makeBids(world, result.news);
+  eachSeat(world, () => makeBids(world, result.news));
   // Academy prospects nobody signed leave at the season's first match.
-  if (world.date === 0) prospectsLeave(world, result.news);
+  if (world.date === 0) eachSeat(world, () => prospectsLeave(world, result.news));
   const played = dateKind(world.date);
   if (played.kind === "cup") nextCupRound(world, played.cup, played.round, result.ledger, result.news);
   // Offers made in the summer last until the first match is played.
-  if (world.jobOffers && !world.jobOffers.dismissed) world.jobOffers = null;
+  eachSeat(world, () => {
+    if (world.jobOffers && !world.jobOffers.dismissed) world.jobOffers = null;
+  });
   const next = world.date + 1;
   recover(world, next < SEASON_DATES ? DATE_DAYS[next] - DATE_DAYS[world.date] : 7);
   world.date = next;
@@ -351,13 +352,14 @@ export function observe(world: World): void {
  *  fancied ones, the same for the same world. */
 export function clubOffers(world: World, count = 4): number[] {
   const rng = rngFor(world.seed, "offers");
-  const bottom = world.clubs.filter((c) => c.tier === 4).sort((a, b) => a.reputation - b.reputation).slice(0, 14);
+  const bottom = world.clubs.filter((c) => c.tier === 4 && !isMemberClub(world, c.id)).sort((a, b) => a.reputation - b.reputation).slice(0, 14);
   return rng.shuffle(bottom.map((c) => c.id)).slice(0, count);
 }
 
 /** The member takes over a club: its manager leaves for the free list. */
 export function takeClub(world: World, clubId: number): void {
   if (world.userClub !== null) throw new Error("This world already has a manager");
+  if (isMemberClub(world, clubId)) throw new Error("Another member manages that club");
   const club = clubById(world, clubId);
   const manager = world.managers[club.manager];
   if (manager) manager.club = null;
@@ -368,6 +370,8 @@ export function takeClub(world: World, clubId: number): void {
   ensureObjectives(world);
   world.career ??= { reputation: club.reputation, seasons: [], dismissals: 0 };
   ensureCoaches(world);
+  // A member joining a world that has coaches already gets the ordinary pair.
+  staffFor(world, club);
 }
 
 /** A knockout match goes to extra time and penalties when level: a single
@@ -553,7 +557,7 @@ function finishSeason(world: World, ledger: LedgerEntry[], news: News[]): Season
   world.phase = "season";
   world.date = 0;
   ensureObjectives(world);
-  offerJobs(world, news);
+  eachSeat(world, () => offerJobs(world, news));
   // Keep only what the next season needs; the record holds the rest.
   scheduleSeason(world);
   drawCups(world, news);

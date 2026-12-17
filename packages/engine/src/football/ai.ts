@@ -5,6 +5,7 @@ import { FORMATION_SLOTS, positionRating, playerLevel } from "./ratings.js";
 import { coachAllowance } from "./training.js";
 import { expectedIncome, weeklyWages } from "./finance.js";
 import type { Club, Formation, Player, Style, Tactics, World } from "./types.js";
+import { isMemberClub } from "./seats.js";
 
 export function styleTactics(formation: Formation, style: Style): Tactics {
   switch (style) {
@@ -72,7 +73,7 @@ export function setBudgets(world: World, club: Club): void {
   const loan = club.boardLoan > 0 ? 0.85 : 1;
   club.wageBudget = Math.round(((income * 0.84 + spare) * lean * loan) / 52 / 10) * 10;
   // The member pays coaches (training.ts): the board allows for an ordinary pair.
-  if (club.id === world.userClub && world.coaches) club.wageBudget += coachAllowance(club.tier);
+  if (isMemberClub(world, club.id) && world.coaches) club.wageBudget += coachAllowance(club.tier);
   club.transferBudget = club.boardLoan > 0 || club.transferBan ? 0 : Math.max(0, Math.round((club.cash * share) / 1000) * 1000);
   // A club already over its wage budget has less to spend on fees.
   const over = weeklyWages(world, club.id) - club.wageBudget;

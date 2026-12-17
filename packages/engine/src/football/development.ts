@@ -8,6 +8,7 @@ import { Rng } from "./rng.js";
 import { academyLevel, prospectCount } from "./academy.js";
 import { coachingOf, declineFactor, FOCUS_ATTRIBUTES, growthFactor, type Coaching } from "./training.js";
 import { ATTRIBUTES, PHYSICAL, type Attribute, type News, type Player, type World } from "./types.js";
+import { asClubOf, eachSeat, isMemberClub, memberClubs } from "./seats.js";
 
 const clamp = (value: number, min = 1, max = 20) => Math.min(max, Math.max(min, value));
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -61,23 +62,25 @@ export function retires(player: Player, rng: Rng): boolean {
 
 /** Ages every player, retires the old and brings in the young. */
 export function newGeneration(world: World, rng: Rng, news: News[]): void {
-  // Only the member's staff differs from the average.
-  const member = world.userClub === null ? null : coachingOf(world, world.userClub);
+  // Only members' staffs differ from the average.
+  const staffs = new Map(memberClubs(world).map((id) => [id, coachingOf(world, id)]));
   for (const key in world.players) {
     const player = world.players[key];
     // A player away on loan trains with the club he plays for.
-    develop(player, rng, member && player.club === world.userClub ? member : undefined);
+    develop(player, rng, player.club === null ? undefined : staffs.get(player.club));
     if (retires(player, rng)) {
       if (player.club !== null) news.push({ season: world.season, date: 0, kind: "retired", club: player.club, player: player.id });
       delete world.players[key];
     }
   }
-  world.prospects = [];
+  eachSeat(world, () => {
+    world.prospects = [];
+  });
   for (const club of world.clubs) {
     // The member's academy puts forward more youngsters, and better, the
     // higher its level, for the member to choose from (academy.ts); AI clubs
     // take two or three straight into the squad.
-    const mine = club.id === world.userClub;
+    const mine = isMemberClub(world, club.id);
     const facilities = mine ? academyLevel(club) - 1 : 0;
     const intake = mine ? prospectCount(academyLevel(club)) : rng.int(2, 3);
     for (let i = 0; i < intake; i++) {
@@ -93,7 +96,7 @@ export function newGeneration(world: World, rng: Rng, news: News[]): void {
       player.contract = { wage: Math.max(100, Math.round(player.contract.wage * 0.6 / 10) * 10), until: world.season + 2 };
       if (mine) {
         player.club = null;
-        world.prospects.push(player);
+        asClubOf(world, club.id, () => (world.prospects ??= []).push(player));
       } else world.players[player.id] = player;
     }
   }

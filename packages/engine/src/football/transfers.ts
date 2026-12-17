@@ -13,6 +13,7 @@ import { rngFor } from "./rng.js";
 import type { Bid, Club, LedgerEntry, News, Player, World } from "./types.js";
 import { TransferRefused, type TransferRefusal } from "./refusal.js";
 import { acceptLoan, loanOffers } from "./loans.js";
+import { isMemberClub } from "./seats.js";
 
 export { TransferRefused, type TransferRefusal } from "./refusal.js";
 
@@ -49,7 +50,7 @@ export function transferList(world: World): Listing[] {
       out.push({ player, club: null, fee: 0 });
       continue;
     }
-    if (player.club === world.userClub || player.loan) continue;
+    if (isMemberClub(world, player.club) || player.loan) continue;
     const list = byClub.get(player.club) ?? [];
     list.push(player);
     byClub.set(player.club, list);
@@ -138,6 +139,7 @@ export function makeBids(world: World, news: News[]): void {
       const level = playerLevel(player);
       return world.clubs.filter((other) =>
         other.id !== club.id &&
+        !isMemberClub(world, other.id) &&
         !other.transferBan &&
         other.tier >= club.tier - 1 &&
         other.transferBudget >= price * 0.8 &&

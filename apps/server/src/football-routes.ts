@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Football } from "@isputnik/games-engine";
 import type { Db } from "./db.js";
 import * as football from "./football.js";
+import * as shared from "./football-shared.js";
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -55,7 +56,10 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
   const base = `${api}/football`;
   const owner = (request: FastifyRequest) => request.identity!.id;
 
-  app.get(`${base}/worlds`, { preHandler: requireMember }, async (request) => ({ worlds: football.listWorlds(db, owner(request)) }));
+  app.get(`${base}/worlds`, { preHandler: requireMember }, async (request) => ({
+    worlds: football.listWorlds(db, owner(request)),
+    invitations: shared.invitationsFor(db, owner(request))
+  }));
 
   // A roster (football.ts › createWorld) can run to a few hundred KB.
   app.post(`${base}/worlds`, { preHandler: requireMember, bodyLimit: ROSTER_BODY_LIMIT }, async (request, reply) => {
@@ -279,4 +283,46 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     football.starMatch(db, owner(request), params(request).id, fixture, starred);
     return { ok: true };
   });
+
+  // ── Shared worlds (football-shared.ts) ──
+  const memberId = z.string().min(1).max(128);
+
+  app.post(`${base}/worlds/:id/invite`, { preHandler: requireMember }, async (request) => {
+    const { members } = z.object({ members: z.array(memberId).min(1).max(shared.MEMBERS_MAX) }).parse(request.body ?? {});
+    return shared.invite(db, owner(request), params(request).id, members);
+  });
+
+  app.post(`${base}/worlds/:id/join`, { preHandler: requireMember }, async (request) => shared.join(db, owner(request), params(request).id));
+
+  app.post(`${base}/worlds/:id/decline`, { preHandler: requireMember }, async (request) => {
+    shared.decline(db, owner(request), params(request).id);
+    return { ok: true };
+  });
+
+  // A member leaving (their own id), or the owner removing one or withdrawing an invitation.
+  app.delete(`${base}/worlds/:id/members/:member`, { preHandler: requireMember }, async (request) => {
+    const { member } = z.object({ member: memberId }).parse(request.params);
+    shared.removeMember(db, owner(request), params(request).id, member);
+    return { ok: true };
+  });
+
+  app.post(`${base}/worlds/:id/ready`, { preHandler: requireMember }, async (request) =>
+    shared.setReady(db, owner(request), params(request).id, z.object({ ...dateSchema, ready: z.boolean() }).parse(request.body ?? {}))
+  );
+
+  app.post(`${base}/worlds/:id/play-now`, { preHandler: requireMember }, async (request) =>
+    shared.playNow(db, owner(request), params(request).id, z.object(dateSchema).parse(request.body ?? {}))
+  );
+
+  app.put(`${base}/worlds/:id/schedule`, { preHandler: requireMember }, async (request) => {
+    const input = z.object({ at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(), timeZone: z.string().min(1).max(64) }).parse(request.body ?? {});
+    return shared.setSchedule(db, owner(request), params(request).id, input);
+  });
+
+  // Scheduled dates: a look each minute for any shared world whose time has come.
+  const timer = setInterval(() => {
+    shared.playDue(db, new Date(), (worldId, err) => app.log.warn({ worldId, err }, "football: a scheduled date failed"));
+  }, 60_000);
+  timer.unref();
+  app.addHook("onClose", async () => clearInterval(timer));
 }

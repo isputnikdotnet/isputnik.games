@@ -11,6 +11,7 @@ import { groundCapacity, STAND_CAPACITY } from "./generate.js";
 import { TransferRefused } from "./refusal.js";
 import type { Rng } from "./rng.js";
 import type { Club, Ground, LedgerEntry, News, StandSize, World } from "./types.js";
+import { isMemberClub } from "./seats.js";
 
 /** One piece of building under way at a club. */
 export type Works =
@@ -112,7 +113,7 @@ export function startWorks(world: World, club: Club, project: Project, out: Ledg
     : project.kind === "training" ? { kind: "training", level: price.level!, ...base }
     : { kind: "academy", level: price.level!, ...base };
   club.works = works;
-  if (club.id === world.userClub) news.push({ season: world.season, date: world.date, kind: "worksStarted", club: club.id, amount: price.cost });
+  if (isMemberClub(world, club.id)) news.push({ season: world.season, date: world.date, kind: "worksStarted", club: club.id, amount: price.cost });
   return works;
 }
 
@@ -125,7 +126,7 @@ function finish(world: World, club: Club, news: News[]): void {
   else if (works.kind === "training") club.trainingGround = works.level;
   else club.academy = works.level;
   club.works = undefined;
-  if (club.id === world.userClub) news.push({ season: world.season, date: world.date, kind: "worksDone", club: club.id });
+  if (isMemberClub(world, club.id)) news.push({ season: world.season, date: world.date, kind: "worksDone", club: club.id });
 }
 
 /** A date's work done at every club. */
@@ -146,7 +147,7 @@ export function buildSummer(world: World, news: News[]): void {
  *  can carry it three times over: ambitious boards most, thrifty ones least. */
 export function aiBuild(world: World, rng: Rng, out: LedgerEntry[], news: News[]): void {
   for (const club of world.clubs) {
-    if (club.id === world.userClub || club.works || club.boardLoan > 0) continue;
+    if (isMemberClub(world, club.id) || club.works || club.boardLoan > 0) continue;
     const fill = Math.min(1, 0.33 + club.reputation / 135 + 0.08);
     if (crowdLimit(club.reputation) < groundCapacity(club.ground) * fill * 1.3) continue;
     const chance = club.personality === "ambitious" ? 0.25 : club.personality === "thrifty" ? 0.05 : 0.12;
