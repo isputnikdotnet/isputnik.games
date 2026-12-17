@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BellRing, Briefcase, ChevronRight, CloudDownload, CircleCheck, Cpu, Gamepad2, Globe, History, Hourglass, Info, Joystick, Puzzle, UserPlus, Users, type LucideIcon } from "lucide-react";
-import { answerMatch, fetchMatches, fetchStats, type FamilyStats, type MatchSummary } from "../api";
+import { BellRing, Briefcase, ChartColumn, ChevronRight, CloudDownload, CircleCheck, Cpu, Gamepad2, Globe, History, Hourglass, Info, Joystick, Puzzle, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { answerMatch, fetchMatches, fetchMyStats, fetchStats, type FamilyStats, type MatchSummary, type MyStats } from "../api";
 import { follow, href, matchHref, navigate } from "../router";
 import { useOffline, useSession } from "../session";
 import { useOfflineReadiness } from "../offline";
@@ -14,7 +14,7 @@ import { useNewcomerCue } from "../shared/useGameSounds";
 import { CATALOG, LOBBY_GAME_IDS, isNew, type GameMode } from "../games/catalog";
 import { GamePreview } from "../games/previews";
 import { InviteDialog } from "./InviteDialog";
-import { Leaderboard, YourMonth } from "./LobbyStats";
+import { Leaderboard, MyStatsCard } from "./LobbyStats";
 import { MATCHES_ANCHOR } from "../shared/MobileNav";
 import { scoreText } from "../shared/score";
 import { Skyline } from "../shared/Skyline";
@@ -51,6 +51,7 @@ export function LobbyPage() {
   const [failed, setFailed] = useState(false);
   const [inviting, setInviting] = useState<{ game?: string } | null>(null);
   const [stats, setStats] = useState<FamilyStats | null>(null);
+  const [myStats, setMyStats] = useState<MyStats | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -78,6 +79,7 @@ export function LobbyPage() {
     if (finishedKey === null) return;
     let current = true;
     fetchStats(localMonthStart()).then((next) => { if (current) setStats(next); }, () => undefined);
+    fetchMyStats(localMonthStart()).then((next) => { if (current) setMyStats(next); }, () => undefined);
     return () => {
       current = false;
     };
@@ -135,6 +137,10 @@ export function LobbyPage() {
         </div>
         <div className="lobby-head-actions">
           <PhoneSoundToggle />
+          {/* On a phone only its icon: the label stays for screen readers. */}
+          <a className="secondary-button lobby-my-stats" href={href("stats")} title={t("lobby.myStats")} onClick={(event) => follow(event, href("stats"))}>
+            <ChartColumn size={16} aria-hidden="true" /> <span className="lobby-my-stats-label">{t("lobby.myStats")}</span>
+          </a>
           <Button variant="primary" onClick={() => setInviting({})} disabled={offline}>
             <UserPlus size={16} aria-hidden="true" /> {t("lobby.online.invite")}
           </Button>
@@ -231,8 +237,8 @@ export function LobbyPage() {
                 <h2 id="lobby-games-title" className="lobby-section-title">{t("lobby.games.title")}</h2>
                 <p className="muted">{t("lobby.games.lead")}</p>
               </div>
-              {/* Every finished chess game is kept: the way back to them, from the front page. */}
-              {link(href("history"), "text-link lobby-my-games", (
+              {/* Every finished game is kept: the way back to them, from the front page. */}
+              {link(href("stats"), "text-link lobby-my-games", (
                 <><History size={16} aria-hidden="true" /> {t("lobby.games.myGames")}</>
               ))}
             </div>
@@ -326,7 +332,7 @@ export function LobbyPage() {
         {/* The family's results beside it all; below it on a narrow screen. */}
         <aside className="lobby-side">
           <Leaderboard stats={stats} myId={myId} />
-          <YourMonth stats={stats} myId={myId} myName={myName} />
+          <MyStatsCard mine={myStats} myId={myId} myName={myName} />
         </aside>
       </div>
 

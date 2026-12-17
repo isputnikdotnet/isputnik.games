@@ -140,7 +140,7 @@ export function MatchReviewPage({ gameId, source, id }: { gameId: string; source
   const replay = useReplay(match?.moves.length ?? 0);
   const title = CATALOG[gameId] ? t(CATALOG[gameId].name) : gameId;
   const back = (
-    <a className="secondary-button" href={href("history")} onClick={(event) => follow(event, href("history"))}>
+    <a className="secondary-button" href={href("stats")} onClick={(event) => follow(event, href("stats"))}>
       <List size={16} aria-hidden="true" /> {t("history.title")}
     </a>
   );

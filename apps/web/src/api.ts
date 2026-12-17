@@ -216,6 +216,43 @@ export async function fetchStats(since: string): Promise<FamilyStats> {
   return apiFetch<FamilyStats>(`/stats?since=${encodeURIComponent(since)}`);
 }
 
+/** Won, lost and drawn of a set of games (server my-stats.ts). Two at one screen counts as played only. */
+export interface Tally {
+  played: number;
+  won: number;
+  lost: number;
+  drawn: number;
+}
+
+export interface GameTally extends Tally {
+  game: string;
+  lastPlayed: string;
+}
+
+export interface PeriodStats {
+  total: Tally;
+  byGame: GameTally[];
+  byMode: { online: Tally; computer: Tally; local: Tally };
+}
+
+/** The member's own numbers, every board game counted (GET /me/stats). */
+export interface MyStats {
+  since: string;
+  month: PeriodStats;
+  all: PeriodStats;
+  streak: number;
+  bestStreak: number;
+  chessRating: { rating: number; games: number; provisional: boolean; change: number | null };
+  puzzles: { rating: number; played: number; solved: number; streak: number };
+  arcade: { game: string; variant: string; best: number; played: number }[];
+  /** When each game of the last 13 weeks finished. */
+  recent: string[];
+}
+
+export async function fetchMyStats(since: string): Promise<MyStats> {
+  return apiFetch<MyStats>(`/me/stats?since=${encodeURIComponent(since)}`);
+}
+
 export interface ComputerResult {
   game: string;
   level: AiLevel;

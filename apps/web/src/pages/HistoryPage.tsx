@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { GAMES } from "@isputnik/games-engine";
-import { fetchHistory, type HistoryItem } from "../api";
+import { fetchHistory, fetchMyStats, type HistoryItem, type MyStats } from "../api";
+import { MyStatsSummary } from "./MyStatsSummary";
 import { CATALOG } from "../games/catalog";
 import { Choice } from "../shared/Choice";
 import { MessageBox } from "../shared/MessageBox";
@@ -18,8 +19,8 @@ export function historyItemHref(item: Pick<HistoryItem, "source" | "id" | "game"
   return href(`${item.game}/review/m/${item.id}`);
 }
 
-// Game history: every finished game of the member's, of every board game,
-// newest first — online matches, chess on one device, and the other games
+// My stats: the member's numbers (MyStatsSummary), then their game history:
+// every finished game of the member's, of every board game, newest first — online matches, chess on one device, and the other games
 // against the computer (their result only: those moves were never kept). A
 // game with its moves opens to be stepped through.
 export function HistoryPage({ game: initial }: { game: string | null }) {
@@ -27,6 +28,18 @@ export function HistoryPage({ game: initial }: { game: string | null }) {
   const [game, setGame] = useState<string | null>(() => new URLSearchParams(window.location.search).get("game") ?? initial);
   const [items, setItems] = useState<HistoryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [stats, setStats] = useState<MyStats | null>(null);
+  const listRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    let live = true;
+    const now = new Date();
+    // The numbers wait quietly if they fail: the list below says what went wrong.
+    fetchMyStats(new Date(now.getFullYear(), now.getMonth(), 1).toISOString()).then((next) => live && setStats(next), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -72,7 +85,7 @@ export function HistoryPage({ game: initial }: { game: string | null }) {
 
   const choose = (next: string | null) => {
     setGame(next);
-    const url = next ? `${href("history")}?game=${encodeURIComponent(next)}` : href("history");
+    const url = next ? `${href("stats")}?game=${encodeURIComponent(next)}` : href("stats");
     window.history.replaceState(null, "", url);
   };
 
@@ -82,8 +95,18 @@ export function HistoryPage({ game: initial }: { game: string | null }) {
         <a className="text-link" href={href()} onClick={(event) => follow(event, href())}>
           <ArrowLeft size={16} aria-hidden="true" /> {t("app.allGames")}
         </a>
-        <h1>{t("history.title")}</h1>
+        <h1>{t("myStats.title")}</h1>
       </header>
+      {stats && (
+        <MyStatsSummary
+          stats={stats}
+          onGame={(next) => {
+            choose(next);
+            listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+          }}
+        />
+      )}
+      <h2 ref={listRef} className="lobby-section-title my-stats-history-title">{t("history.title")}</h2>
       <Choice
         label={t("history.filter")}
         value={game}

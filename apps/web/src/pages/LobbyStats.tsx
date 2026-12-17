@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChartColumn, Flame, Gamepad2, Trophy } from "lucide-react";
+import { ChartColumn, ChevronRight, Flame, Gamepad2, Trophy } from "lucide-react";
 import { GAMES, type AiLevel } from "@isputnik/games-engine";
-import type { ArcadeRow, ChessRatingRow, ComputerRow, FamilyStats, PuzzleRow, StatsRow } from "../api";
+import type { ArcadeRow, ChessRatingRow, ComputerRow, FamilyStats, MyStats, PuzzleRow, StatsRow } from "../api";
+import { follow, href } from "../router";
 import { Avatar } from "../shared/Avatar";
 import { Button } from "../shared/Button";
 import { CATALOG } from "../games/catalog";
@@ -334,16 +335,18 @@ export function Leaderboard({ stats, myId }: { stats: FamilyStats | null; myId: 
   );
 }
 
-export function YourMonth({ stats, myId, myName }: { stats: FamilyStats | null; myId: string; myName: string }) {
+// The member's own card beside the leaderboard: this month's games of every
+// kind — online, against the computer, two at one screen — the run of wins,
+// each game's wins of played, and the way to the full My stats page.
+export function MyStatsCard({ mine, myId, myName }: { mine: MyStats | null; myId: string; myName: string }) {
   const { t, i18n } = useTranslation();
-  const mine = stats ? stats.month.filter((row) => row.id === myId) : [];
-  const played = mine.reduce((sum, row) => sum + row.played, 0);
-  const won = mine.reduce((sum, row) => sum + row.won, 0);
+  const total = mine?.month.total;
+  const played = total?.played ?? 0;
+  const won = total?.won ?? 0;
   const monthName = new Date().toLocaleDateString(i18n.language, { month: "long" });
   const month = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-  const byGame = gamesOffered()
-    .map((entry) => ({ id: entry.id, row: mine.find((row) => row.game === entry.id) }))
-    .filter((entry) => entry.row && entry.row.played > 0);
+  const byGame = (mine?.month.byGame ?? []).filter((row) => CATALOG[row.game] && row.played > 0);
+  const to = href("stats");
 
   return (
     <section className="lobby-panel lobby-month" aria-labelledby="lobby-month-title">
@@ -359,10 +362,10 @@ export function YourMonth({ stats, myId, myName }: { stats: FamilyStats | null; 
         <Avatar id={myId} name={myName || "?"} size={48} />
         <div className="month-me-text">
           <strong>{myName}</strong>
-          {stats && played === 0 && <span className="muted">{t("lobby.month.empty")}</span>}
+          {mine && played === 0 && <span className="muted">{t("lobby.month.empty")}</span>}
         </div>
       </div>
-      {stats && (
+      {mine && (
         <>
           <dl className="month-stats">
             <div>
@@ -380,26 +383,29 @@ export function YourMonth({ stats, myId, myName }: { stats: FamilyStats | null; 
             </div>
             <div>
               <dt><Flame size={16} aria-hidden="true" className="is-streak" /> {t("lobby.month.streak")}</dt>
-              <dd>{stats.streak}</dd>
-              <span className="muted month-stat-note">{t("lobby.month.streakWins", { count: stats.streak })}</span>
+              <dd>{mine.streak}</dd>
+              <span className="muted month-stat-note">{t("lobby.month.streakWins", { count: mine.streak })}</span>
             </div>
           </dl>
           {byGame.length > 0 && (
             <div className="month-games">
               <span className="month-games-title muted">{t("lobby.month.byGame")}</span>
-              {byGame.map(({ id, row }) => (
-                <div key={id} className="month-game">
-                  <span className="month-game-name">{t(CATALOG[id].name)}</span>
+              {byGame.slice(0, 5).map((row) => (
+                <div key={row.game} className="month-game">
+                  <span className="month-game-name">{t(CATALOG[row.game].name)}</span>
                   <span className="month-game-bar" aria-hidden="true">
-                    <span style={{ width: `${Math.round((row!.won / row!.played) * 100)}%` }} />
+                    <span style={{ width: `${Math.round((row.won / row.played) * 100)}%` }} />
                   </span>
-                  <span className="month-game-count muted">{t("lobby.month.wonOf", { won: row!.won, played: row!.played })}</span>
+                  <span className="month-game-count muted">{t("lobby.month.wonOf", { won: row.won, played: row.played })}</span>
                 </div>
               ))}
             </div>
           )}
         </>
       )}
+      <a className="secondary-button month-more" href={to} onClick={(event) => follow(event, to)}>
+        {t("lobby.month.more")} <ChevronRight size={16} aria-hidden="true" />
+      </a>
     </section>
   );
 }

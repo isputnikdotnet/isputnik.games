@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, renderHook, screen, waitFor } from "@testing-library/react";
+import { render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Checkers, Dots } from "@isputnik/games-engine";
-import type { HistoryItem, MatchReplay, ReviewRecord } from "../src/api";
+import type { HistoryItem, MatchReplay, MyStats, ReviewRecord } from "../src/api";
+import { activityWeeks } from "../src/pages/MyStatsSummary";
 import { endingOf, useGameRecord } from "../src/shared/useGameRecord";
 import { HistoryPage } from "../src/pages/HistoryPage";
 import { MatchReviewPage } from "../src/games/MatchReviewPage";
 
 vi.mock("../src/api", async () => {
   const actual = await vi.importActual<typeof import("../src/api")>("../src/api");
-  return { ...actual, fetchHistory: vi.fn(), fetchMatchReplay: vi.fn(), fetchGameRecord: vi.fn(), saveGameRecord: vi.fn() };
+  return { ...actual, fetchHistory: vi.fn(), fetchMyStats: vi.fn(), fetchMatchReplay: vi.fn(), fetchGameRecord: vi.fn(), saveGameRecord: vi.fn() };
 });
 import * as api from "../src/api";
 
@@ -22,6 +23,8 @@ const item = (over: Partial<HistoryItem>): HistoryItem => ({
 beforeEach(() => {
   window.history.replaceState(null, "", "/games/history");
   vi.mocked(api.fetchHistory).mockReset();
+  vi.mocked(api.fetchMyStats).mockReset();
+  vi.mocked(api.fetchMyStats).mockRejectedValue(new Error("offline"));
   vi.mocked(api.fetchMatchReplay).mockReset();
 });
 
@@ -120,5 +123,70 @@ describe("a game played on this device", () => {
     rerender({ on: true });
     expect(api.saveGameRecord).toHaveBeenCalledTimes(1);
     expect(api.saveGameRecord).toHaveBeenCalledWith(expect.objectContaining({ finish: { reason: "resigned", resigning: 1 } }));
+  });
+});
+
+const tally = (played: number, won: number, lost: number, drawn: number) => ({ played, won, lost, drawn });
+const myStats = (over: Partial<MyStats> = {}): MyStats => ({
+  since: "2026-12-01T05:00:00.000Z",
+  month: {
+    total: tally(3, 2, 1, 0),
+    byGame: [{ game: "chess", ...tally(3, 2, 1, 0), lastPlayed: "2026-12-14T18:00:00.000Z" }],
+    byMode: { online: tally(1, 1, 0, 0), computer: tally(2, 1, 1, 0), local: tally(0, 0, 0, 0) }
+  },
+  all: {
+    total: tally(10, 6, 3, 1),
+    byGame: [
+      { game: "chess", ...tally(7, 4, 2, 1), lastPlayed: "2026-12-14T18:00:00.000Z" },
+      { game: "dots", ...tally(3, 2, 1, 0), lastPlayed: "2026-11-02T18:00:00.000Z" }
+    ],
+    byMode: { online: tally(4, 3, 1, 0), computer: tally(5, 3, 2, 0), local: tally(1, 0, 0, 0) }
+  },
+  streak: 2,
+  bestStreak: 4,
+  chessRating: { rating: 1180, games: 7, provisional: false, change: 12 },
+  puzzles: { rating: 1050, played: 9, solved: 6, streak: 1 },
+  arcade: [{ game: "sputnik", variant: "A", best: 212, played: 5 }],
+  recent: ["2026-12-14T18:00:00.000Z", "2026-12-14T19:00:00.000Z"],
+  ...over
+});
+
+describe("My stats", () => {
+  it("shows the member's numbers above the history, this month or all time", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fetchHistory).mockResolvedValue([item({})]);
+    vi.mocked(api.fetchMyStats).mockResolvedValue(myStats());
+    render(<HistoryPage game={null} />);
+    expect(await screen.findByRole("heading", { name: "My stats" })).toBeInTheDocument();
+    const tiles = () => screen.getAllByRole("definition").map((d) => d.textContent);
+    await waitFor(() => expect(tiles()).toEqual(["3", "2", "2", "1180", "1050"]));
+    expect(screen.getByText("best: 4 in a row")).toBeInTheDocument();
+    expect(screen.getByText("2 games in the last 13 weeks · days played: 1")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "All time" }));
+    expect(tiles()[0]).toBe("10");
+    expect(screen.getByText("Two at one screen")).toBeInTheDocument();
+    expect(screen.getByText("best 212 · 5 runs")).toBeInTheDocument();
+  });
+
+  it("opens a game's own history from its row", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fetchHistory).mockResolvedValue([item({})]);
+    vi.mocked(api.fetchMyStats).mockResolvedValue(myStats());
+    render(<HistoryPage game={null} />);
+    await user.click(await screen.findByRole("button", { name: "All time" }));
+    await user.click(within(screen.getByRole("table")).getByRole("button", { name: "Dots" }));
+    await waitFor(() => expect(api.fetchHistory).toHaveBeenLastCalledWith("dots"));
+    expect(window.location.pathname + window.location.search).toBe("/games/stats?game=dots");
+  });
+
+  it("lays the last thirteen weeks out Monday first, ending this week", () => {
+    // Wednesday 16 December 2026.
+    const weeks = activityWeeks(["2026-12-14T12:00:00", "2026-12-14T13:00:00", "2026-12-15T12:00:00"], new Date(2026, 11, 16, 12));
+    expect(weeks).toHaveLength(13);
+    const last = weeks[12];
+    expect(last[0].key).toBe("2026-12-14");
+    expect(last.map((day) => day.count)).toEqual([2, 1, 0, 0, 0, 0, 0]);
+    expect(last.map((day) => day.future)).toEqual([false, false, false, true, true, true, true]);
   });
 });

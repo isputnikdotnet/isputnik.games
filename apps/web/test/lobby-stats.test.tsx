@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { FamilyStats } from "../src/api";
-import { Leaderboard, YourMonth, arcadeStandings, computerStandings, puzzleStandings, ratingStandings, standings } from "../src/pages/LobbyStats";
+import type { FamilyStats, MyStats } from "../src/api";
+import { Leaderboard, MyStatsCard, arcadeStandings, computerStandings, puzzleStandings, ratingStandings, standings } from "../src/pages/LobbyStats";
 
 const stats: FamilyStats = {
   since: "2026-10-01T05:00:00.000Z",
@@ -205,20 +205,43 @@ describe("the arcade board", () => {
   });
 });
 
-describe("your month", () => {
-  it("shows what you played and won, the streak, and each game", () => {
-    render(<YourMonth stats={stats} myId="mum" myName="Мама" />);
+const tally = (played: number, won: number, lost: number, drawn: number) => ({ played, won, lost, drawn });
+const mine: MyStats = {
+  since: "2026-12-01T05:00:00.000Z",
+  month: {
+    total: tally(6, 4, 1, 1),
+    byGame: [
+      { game: "dots", ...tally(4, 3, 1, 0), lastPlayed: "2026-12-10T10:00:00.000Z" },
+      { game: "chess", ...tally(2, 1, 0, 1), lastPlayed: "2026-12-09T10:00:00.000Z" }
+    ],
+    byMode: { online: tally(4, 3, 1, 0), computer: tally(2, 1, 0, 1), local: tally(0, 0, 0, 0) }
+  },
+  all: { total: tally(0, 0, 0, 0), byGame: [], byMode: { online: tally(0, 0, 0, 0), computer: tally(0, 0, 0, 0), local: tally(0, 0, 0, 0) } },
+  streak: 2,
+  bestStreak: 5,
+  chessRating: { rating: 1150, games: 14, provisional: false, change: 9 },
+  puzzles: { rating: 1010, played: 3, solved: 1, streak: 0 },
+  arcade: [],
+  recent: []
+};
+
+describe("my stats card", () => {
+  it("shows this month's games of every kind, the streak, each game, and the way to My stats", () => {
+    render(<MyStatsCard mine={mine} myId="mum" myName="Мама" />);
     const panel = screen.getByRole("region", { name: "Your month" });
     const figures = within(panel).getAllByRole("definition").map((d) => d.textContent);
     expect(figures).toEqual(["6", "4", "2"]);
     expect(panel).toHaveTextContent("67%");
+    expect(panel).toHaveTextContent("every game");
     expect(panel).toHaveTextContent("wins in a row");
     expect(panel).toHaveTextContent("Dots3 of 4");
     expect(panel).toHaveTextContent("Chess1 of 2");
+    expect(within(panel).getByRole("link", { name: /All my stats/ })).toHaveAttribute("href", "/games/stats");
   });
 
   it("says so when you have not finished a game this month", () => {
-    render(<YourMonth stats={{ ...stats, streak: 0 }} myId="nobody" myName="Nobody" />);
-    expect(screen.getByRole("region", { name: "Your month" })).toHaveTextContent("You haven’t finished an online game this month yet.");
+    const none = { ...mine, streak: 0, month: { ...mine.month, total: tally(0, 0, 0, 0), byGame: [] } };
+    render(<MyStatsCard mine={none} myId="nobody" myName="Nobody" />);
+    expect(screen.getByRole("region", { name: "Your month" })).toHaveTextContent("You haven’t finished a game this month yet.");
   });
 });

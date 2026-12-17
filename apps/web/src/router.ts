@@ -29,8 +29,9 @@ export function parseRoute(pathname: string): Route {
   rest = rest.replace(/^\/+|\/+$/g, "");
   if (rest === "") return { name: "lobby" };
   const parts = rest.split("/");
-  // /games/history — every finished game of the member's.
-  if (rest === "history") return { name: "history", game: null };
+  // /games/stats — My stats: the member's numbers, then every finished game of theirs;
+  // /games/history, its older address, opens the same page.
+  if (rest === "stats" || rest === "history") return { name: "history", game: null };
   // /games/football — the member's worlds; /games/football/w/<id>[/<section>]
   // a world's pages; /games/football/w/<id>/match/<fixture> one match.
   if (parts[0] === "football") {

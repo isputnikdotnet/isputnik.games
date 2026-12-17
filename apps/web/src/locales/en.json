@@ -150,15 +150,16 @@
     },
     "month": {
       "title": "Your month",
-      "when": "{{month}}, online games",
+      "when": "{{month}}, every game",
       "played": "Played",
       "won": "Won",
       "streak": "Streak",
       "streakWins_one": "win in a row",
       "streakWins_other": "wins in a row",
-      "empty": "You haven’t finished an online game this month yet.",
+      "empty": "You haven’t finished a game this month yet.",
       "byGame": "By game — won of played",
-      "wonOf": "{{won}} of {{played}}"
+      "wonOf": "{{won}} of {{played}}",
+      "more": "All my stats and games"
     },
     "online": {
       "invite": "Invite a member",
@@ -177,7 +178,8 @@
     "stageAlpha": "alpha",
     "stageBeta": "beta",
     "penaltyScore": "{{a}} : {{b}} towards {{target}}, fewer leads",
-    "tip": "Choose a game, then invite a family member from the top-right button."
+    "tip": "Choose a game, then invite a family member from the top-right button.",
+    "myStats": "My stats"
   },
   "invite": {
     "title": "Invite to play",
@@ -2418,5 +2420,46 @@
       "ZAM": "Zambia",
       "ZIM": "Zimbabwe"
     }
+  },
+  "myStats": {
+    "title": "My stats",
+    "played": "Played",
+    "won": "Won",
+    "lost": "Lost",
+    "drawn": "Drawn",
+    "lostDrawn": "{{lost}} lost · {{drawn}} drawn",
+    "winRate": "{{rate}}% won",
+    "winRateHead": "Win rate",
+    "streak": "Win streak",
+    "bestStreak_one": "best: {{count}} in a row",
+    "bestStreak_other": "best: {{count}} in a row",
+    "chessRating": "Chess rating",
+    "ratedGames_one": "{{count}} rated game",
+    "ratedGames_other": "{{count}} rated games",
+    "notRated": "No rated games yet",
+    "puzzleRating": "Puzzle rating",
+    "puzzlesSolved": "{{solved}} of {{played}} solved",
+    "activity": "Activity",
+    "activityLead_one": "{{count}} game in the last 13 weeks · days played: {{days}}",
+    "activityLead_other": "{{count}} games in the last 13 weeks · days played: {{days}}",
+    "dayGames_one": "{{count}} game",
+    "dayGames_other": "{{count}} games",
+    "byGame": "By game",
+    "game": "Game",
+    "lastPlayed": "Last played",
+    "showGames": "Show these games in the history below",
+    "emptyMonth": "No finished games this month yet.",
+    "emptyAll": "No finished games yet.",
+    "mode": {
+      "online": "Online",
+      "computer": "Against the computer",
+      "local": "Two at one screen"
+    },
+    "modeLine": "won {{won}} of {{played}}",
+    "playedOnly_one": "{{count}} game played",
+    "playedOnly_other": "{{count}} games played",
+    "arcade": "Best scores",
+    "arcadeLine_one": "best {{best}} · {{count}} run",
+    "arcadeLine_other": "best {{best}} · {{count}} runs"
   }
 }

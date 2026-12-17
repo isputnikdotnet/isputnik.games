@@ -156,7 +156,7 @@
     },
     "month": {
       "title": "Ваш месяц",
-      "when": "{{month}}, игры по сети",
+      "when": "{{month}}, все игры",
       "played": "Сыграно",
       "won": "Победы",
       "streak": "Серия",
@@ -164,9 +164,10 @@
       "streakWins_few": "победы подряд",
       "streakWins_many": "побед подряд",
       "streakWins_other": "победы подряд",
-      "empty": "В этом месяце вы ещё не доиграли ни одной игры по сети.",
+      "empty": "В этом месяце вы ещё не доиграли ни одной игры.",
       "byGame": "По играм — победы из сыгранных",
-      "wonOf": "{{won}} из {{played}}"
+      "wonOf": "{{won}} из {{played}}",
+      "more": "Вся статистика и игры"
     },
     "online": {
       "invite": "Пригласить",
@@ -185,7 +186,8 @@
     "stageAlpha": "альфа",
     "stageBeta": "бета",
     "penaltyScore": "{{a}} : {{b}} до {{target}}, меньше — лучше",
-    "tip": "Выберите игру, затем пригласите кого-то из семьи кнопкой справа вверху."
+    "tip": "Выберите игру, затем пригласите кого-то из семьи кнопкой справа вверху.",
+    "myStats": "Моя статистика"
   },
   "invite": {
     "title": "Пригласить сыграть",
@@ -2541,5 +2543,58 @@
       "ZAM": "Замбия",
       "ZIM": "Зимбабве"
     }
+  },
+  "myStats": {
+    "title": "Моя статистика",
+    "played": "Сыграно",
+    "won": "Победы",
+    "lost": "Поражения",
+    "drawn": "Ничьи",
+    "lostDrawn": "поражений: {{lost}} · ничьих: {{drawn}}",
+    "winRate": "{{rate}}% побед",
+    "winRateHead": "Доля побед",
+    "streak": "Серия побед",
+    "bestStreak_one": "лучшая: {{count}} подряд",
+    "bestStreak_few": "лучшая: {{count}} подряд",
+    "bestStreak_many": "лучшая: {{count}} подряд",
+    "bestStreak_other": "лучшая: {{count}} подряд",
+    "chessRating": "Шахматный рейтинг",
+    "ratedGames_one": "{{count}} рейтинговая партия",
+    "ratedGames_few": "{{count}} рейтинговые партии",
+    "ratedGames_many": "{{count}} рейтинговых партий",
+    "ratedGames_other": "{{count}} рейтинговой партии",
+    "notRated": "Рейтинговых партий пока нет",
+    "puzzleRating": "Рейтинг задач",
+    "puzzlesSolved": "решено {{solved}} из {{played}}",
+    "activity": "Активность",
+    "activityLead_one": "{{count}} игра за 13 недель · дней с играми: {{days}}",
+    "activityLead_few": "{{count}} игры за 13 недель · дней с играми: {{days}}",
+    "activityLead_many": "{{count}} игр за 13 недель · дней с играми: {{days}}",
+    "activityLead_other": "{{count}} игры за 13 недель · дней с играми: {{days}}",
+    "dayGames_one": "{{count}} игра",
+    "dayGames_few": "{{count}} игры",
+    "dayGames_many": "{{count}} игр",
+    "dayGames_other": "{{count}} игры",
+    "byGame": "По играм",
+    "game": "Игра",
+    "lastPlayed": "Последняя",
+    "showGames": "Показать эти игры в истории ниже",
+    "emptyMonth": "В этом месяце вы ещё не доиграли ни одной игры.",
+    "emptyAll": "Доигранных игр пока нет.",
+    "mode": {
+      "online": "По сети",
+      "computer": "С компьютером",
+      "local": "Вдвоём за одним экраном"
+    },
+    "modeLine": "победы: {{won}} из {{played}}",
+    "playedOnly_one": "сыграна {{count}} игра",
+    "playedOnly_few": "сыграно {{count}} игры",
+    "playedOnly_many": "сыграно {{count}} игр",
+    "playedOnly_other": "сыграно {{count}} игры",
+    "arcade": "Лучшие результаты",
+    "arcadeLine_one": "лучший {{best}} · {{count}} попытка",
+    "arcadeLine_few": "лучший {{best}} · {{count}} попытки",
+    "arcadeLine_many": "лучший {{best}} · {{count}} попыток",
+    "arcadeLine_other": "лучший {{best}} · {{count}} попытки"
   }
 }

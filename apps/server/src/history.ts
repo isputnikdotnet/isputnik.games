@@ -55,8 +55,10 @@ function resultOf(seat: PlayerIndex | null, winner: PlayerIndex | null): History
  * The member's finished games, newest first, of one game or of all. `only`
  * narrows it to one match: a guest's world is the match their link named.
  */
-export function historyFor(db: Db, memberId: string, options: { game?: string; only?: string } = {}): HistoryItem[] {
+export function historyFor(db: Db, memberId: string, options: { game?: string; only?: string; limit?: number } = {}): HistoryItem[] {
   const game = options.game ?? null;
+  // SQLite reads a negative LIMIT as none: my-stats.ts counts every game.
+  const limit = options.limit ?? HISTORY_LIMIT;
   const only = options.only ?? null;
   const names = new Map((db.prepare("SELECT id, name FROM members").all() as { id: string; name: string }[]).map((m) => [m.id, m.name]));
   const changes = chessRatingChanges(db);
@@ -66,7 +68,7 @@ export function historyFor(db: Db, memberId: string, options: { game?: string; o
     SELECT id, game, blue_id, red_id, move_count, finish_reason, winner, finished_at, updated_at FROM matches
     WHERE status = 'finished' AND (blue_id = ? OR red_id = ?) AND (? IS NULL OR game = ?) AND (? IS NULL OR id = ?)
     ORDER BY COALESCE(finished_at, updated_at) DESC LIMIT ?
-  `).all(memberId, memberId, game, game, only, only, HISTORY_LIMIT) as {
+  `).all(memberId, memberId, game, game, only, only, limit) as {
     id: string; game: string; blue_id: string; red_id: string; move_count: number; finish_reason: string | null;
     winner: PlayerIndex | null; finished_at: string | null; updated_at: string;
   }[];
@@ -90,7 +92,7 @@ export function historyFor(db: Db, memberId: string, options: { game?: string; o
     SELECT id, game, game_key, mode, level, seat, moves, finish_reason, winner, finished_at FROM game_records
     WHERE member_id = ? AND (? IS NULL OR game = ?)
     ORDER BY finished_at DESC LIMIT ?
-  `).all(memberId, game, game, HISTORY_LIMIT) as {
+  `).all(memberId, game, game, limit) as {
     id: string; game: string; game_key: string; mode: "computer" | "local"; level: AiLevel | null; seat: PlayerIndex | null;
     moves: string; finish_reason: string; winner: PlayerIndex | null; finished_at: string;
   }[];
@@ -112,7 +114,7 @@ export function historyFor(db: Db, memberId: string, options: { game?: string; o
     SELECT id, game, game_key, level, strength, result, finished_at FROM computer_results
     WHERE member_id = ? AND (? IS NULL OR game = ?)
     ORDER BY finished_at DESC LIMIT ?
-  `).all(memberId, game, game, HISTORY_LIMIT) as {
+  `).all(memberId, game, game, limit) as {
     id: number; game: string; game_key: string; level: AiLevel; strength: number | null; result: HistoryResult; finished_at: string;
   }[];
   for (const row of results) {
@@ -126,5 +128,5 @@ export function historyFor(db: Db, memberId: string, options: { game?: string; o
     });
   }
 
-  return items.sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, HISTORY_LIMIT);
+  return items.sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, limit < 0 ? undefined : limit);
 }

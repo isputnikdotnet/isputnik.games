@@ -66,7 +66,7 @@ export function ChessPage() {
         <ChessNewGameForm onStart={controller.start} />
         <ShelvedGames onResume={controller.resume} />
         <p className="chess-my-games">
-          <a className="text-link" href={`${href("history")}?game=chess`} onClick={(event) => follow(event, `${href("history")}?game=chess`)}>
+          <a className="text-link" href={`${href("stats")}?game=chess`} onClick={(event) => follow(event, `${href("stats")}?game=chess`)}>
             <List size={16} aria-hidden="true" /> {t("chess.review.myGamesLink")}
           </a>
         </p>

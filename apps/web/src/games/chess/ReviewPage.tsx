@@ -119,7 +119,7 @@ export function ChessReviewPage({ source, id }: { source: "record" | "match"; id
         title={t("chess.review.title")}
         board={<div className="puzzle-board-wait" />}
         notices={<MessageBox tone="error" title={t("chess.review.errorTitle")}>{error}</MessageBox>}
-        actions={<a className="secondary-button" href={href("history")} onClick={(event) => follow(event, href("history"))}>{t("chess.review.myGames")}</a>}
+        actions={<a className="secondary-button" href={href("stats")} onClick={(event) => follow(event, href("stats"))}>{t("chess.review.myGames")}</a>}
       />
     );
   }
@@ -167,7 +167,7 @@ export function ChessReviewPage({ source, id }: { source: "record" | "match"; id
             <Button variant="secondary" onClick={() => setSettingsOpen(true)}>
               <Settings2 size={16} aria-hidden="true" /> {t("chess.settings.open")}
             </Button>
-            <a className="secondary-button" href={href("history")} onClick={(event) => follow(event, href("history"))}>
+            <a className="secondary-button" href={href("stats")} onClick={(event) => follow(event, href("stats"))}>
               <List size={16} aria-hidden="true" /> {t("chess.review.myGames")}
             </a>
           </>

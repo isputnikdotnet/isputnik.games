@@ -41,6 +41,7 @@ import { RECORD_GAMES, getRecord, listReviews, saveRecord } from "./records.js";
 import { historyFor } from "./history.js";
 import { adaptiveStrength, chessRatingOf } from "./chess-rating.js";
 import { familyStats, recordComputerResult } from "./stats.js";
+import { myStats } from "./my-stats.js";
 import { PLAY_BODY_LIMIT, PLAY_MAX_MOVES, play } from "./play.js";
 import { registerFootball } from "./football-routes.js";
 
@@ -382,6 +383,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (request.identity!.role === "guest") return reply.code(403).send({ error: "Guests have no family results" });
     const { since } = statsQuerySchema.parse(request.query ?? {});
     return familyStats(db, request.identity!.id, since);
+  });
+
+  // The member's own numbers (my-stats.ts): the lobby's My stats card and the My stats page.
+  app.get(`${API}/me/stats`, { preHandler: requireIdentity }, async (request, reply) => {
+    if (request.identity!.role === "guest") return reply.code(403).send({ error: "Guests have no family results" });
+    const { since } = statsQuerySchema.parse(request.query ?? {});
+    return myStats(db, request.identity!.id, since);
   });
 
   // A finished game against the computer, for the leaderboard's vs Computer
