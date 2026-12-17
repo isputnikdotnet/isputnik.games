@@ -16,6 +16,8 @@ import { TrainingSection } from "./training";
 import { GroundSection } from "./ground";
 import { Stadium } from "./Stadium";
 import { RosterButton } from "./roster";
+import { Invitations, MembersDialog, SharedPlayBar, useSharedPoll } from "./shared";
+import type { DateView } from "./api";
 
 // Football Dynasty (docs/football-plan.md): the member's worlds, and inside one
 // the club's pages under a row of tabs, with Play on every page. The server
@@ -65,11 +67,15 @@ function WorldsPage() {
   const { t } = useTranslation();
   const name = useClubName();
   const tierName = useTierName();
-  const { data: worlds, error, reload } = useLoad(() => footballApi.worlds(), []);
+  const { data, error, reload } = useLoad(() => footballApi.worlds(), []);
+  const worlds = data?.worlds;
   const [offers, setOffers] = useState<{ id: string; offers: Offer[]; dismissed: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<WorldMeta | null>(null);
+
+  const sharedNote = (world: WorldMeta) =>
+    world.shared ? ` · ${world.shared.isOwner ? t("football.shared.memberCount", { count: world.shared.members.length }) : t("football.shared.ownersWorld", { name: world.shared.owner.name })}` : "";
 
   const create = async () => {
     setBusy(true);
@@ -114,7 +120,8 @@ function WorldsPage() {
         </div>
       </header>
       {(error || failure) && <MessageBox tone="error" title={t("football.worlds.failed")}>{error ?? failure}</MessageBox>}
-      {worlds && worlds.length === 0 && <MessageBox tone="info" title={t("football.worlds.emptyTitle")}>{t("football.worlds.emptyBody")}</MessageBox>}
+      {data && <Invitations invitations={data.invitations} onAnswered={reload} />}
+      {worlds && worlds.length === 0 && !data?.invitations.length && <MessageBox tone="info" title={t("football.worlds.emptyTitle")}>{t("football.worlds.emptyBody")}</MessageBox>}
       <ul className="fb-worlds">
         {worlds?.map((world) => (
           <li key={world.id} className="fb-world">
@@ -123,7 +130,7 @@ function WorldsPage() {
                 <span className="fb-observer-mark" aria-hidden="true"><Eye size={20} /></span>
                 <span>
                   <strong>{t("football.observer.title")}</strong>
-                  <span className="muted">{t("football.season", { season: world.season })} · {t("football.observer.short")}{world.roster?.name ? ` · ${world.roster.name}` : ""}</span>
+                  <span className="muted">{t("football.season", { season: world.season })} · {t("football.observer.short")}{world.roster?.name ? ` · ${world.roster.name}` : ""}{sharedNote(world)}</span>
                 </span>
               </a>
             ) : world.club ? (
@@ -135,6 +142,7 @@ function WorldsPage() {
                     {t("football.season", { season: world.season })} · {tierName(world.club.tier)}
                     {world.position ? ` · ${t("football.place", { place: world.position })}` : ""}
                     {world.roster?.name ? ` · ${world.roster.name}` : ""}
+                    {sharedNote(world)}
                   </span>
                 </span>
               </a>
@@ -161,9 +169,11 @@ function WorldsPage() {
                 </span>
               </div>
             )}
-            <Button variant="icon" aria-label={t("football.worlds.delete")} title={t("football.worlds.delete")} onClick={() => setDeleting(world)}>
-              <Trash2 size={16} aria-hidden="true" />
-            </Button>
+            {(!world.shared || world.shared.isOwner) && (
+              <Button variant="icon" aria-label={t("football.worlds.delete")} title={t("football.worlds.delete")} onClick={() => setDeleting(world)}>
+                <Trash2 size={16} aria-hidden="true" />
+              </Button>
+            )}
           </li>
         ))}
       </ul>
@@ -268,8 +278,30 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [members, setMembers] = useState(false);
+  const [watch, setWatch] = useState<number | null>(null);
 
-  const refresh = () => setVersion((v) => v + 1);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  useSharedPoll(id, overview, setData, refresh);
+  const membersDialog = members && overview && (
+    <MembersDialog id={id} overview={overview} onClose={() => setMembers(false)} onChanged={(left) => {
+      if (left) navigate(footballHref());
+      else refresh();
+    }} />
+  );
+  /** A shared date played: what became of the member's match, to watch. */
+  const sharedPlayed = (result: DateView | null, clubId: number | null) => {
+    setNotice(null);
+    if (result?.fixture?.score && clubId !== null) {
+      const home = result.fixture.home === clubId;
+      const [ours, theirs] = home ? result.fixture.score : [result.fixture.score[1], result.fixture.score[0]];
+      setNotice(t(ours > theirs ? "football.play.won" : ours < theirs ? "football.play.lost" : "football.play.drew", { score: `${ours}–${theirs}` }));
+      setWatch(result.fixture.id);
+    } else if (result?.record) {
+      setNotice(t("football.play.seasonOver", { season: result.record.season }));
+    }
+    refresh();
+  };
 
   if (error) {
     return (
@@ -282,7 +314,14 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
   if (!overview) return <p className="app-status muted">{t("app.loading")}</p>;
   const club = overview.club;
   const world = overview.world;
-  if (!club && world.observer) return <ObserverPage id={id} section={section} fixture={fixture} overview={overview} version={version} refresh={refresh} setData={setData} />;
+  if (!club && world.observer) {
+    return (
+      <>
+        <ObserverPage id={id} section={section} fixture={fixture} overview={overview} version={version} refresh={refresh} setData={setData} onMembers={() => setMembers(true)} />
+        {membersDialog}
+      </>
+    );
+  }
   if (!club) {
     return (
       <section className="fb-page">
@@ -374,6 +413,9 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
             </p>
           </div>
         </div>
+        {world.shared && !paused ? (
+          <SharedPlayBar id={id} overview={overview} onPlayed={(result) => sharedPlayed(result, club.id)} onMembers={() => setMembers(true)} />
+        ) : (
         <div className="fb-play-bar" hidden={paused !== null && section === "match"}>
           {paused ? (
             <Button variant="primary" onClick={() => navigate(footballHref(id, "match", paused))}>
@@ -392,11 +434,27 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
               <Button variant="secondary" onClick={playTo} disabled={busy !== null || finished}>
                 <FastForward size={16} aria-hidden="true" /> {busy === "playTo" ? t("football.play.playing") : t("football.play.toSeasonEnd")}
               </Button>
+              <Button variant="secondary" onClick={() => setMembers(true)} disabled={busy !== null}>
+                <Users size={16} aria-hidden="true" /> {t("football.shared.share")}
+              </Button>
             </>
           )}
         </div>
+        )}
       </header>
-      {notice && <MessageBox tone="success" title={notice} />}
+      {notice && (
+        <MessageBox tone="success" title={notice}>
+          {watch !== null && world.shared && (
+            <Button variant="secondary" onClick={() => {
+              tellFrom.set(watch, 0);
+              setNotice(null);
+              navigate(footballHref(id, "match", watch));
+            }}>
+              <Play size={14} aria-hidden="true" /> {t("football.shared.watch")}
+            </Button>
+          )}
+        </MessageBox>
+      )}
       {world.jobOffers > 0 && section !== "board" && (
         <MessageBox tone="info" title={t("football.board.offersWaiting", { count: world.jobOffers })}>
           <a className="text-link" href={footballHref(id, "board")} onClick={(event) => follow(event, footballHref(id, "board"))}>{t("football.board.seeOffers")}</a>
@@ -427,6 +485,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
         {section === "match" && fixture !== null && <MatchPage worldId={id} fixture={fixture} at={at} clubId={club.id} onPlayed={refresh} />}
       </div>
       </div>
+      {membersDialog}
     </section>
   );
 }
@@ -435,7 +494,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
  *  date's match of the day can be watched (docs/football-plan.md › Observer mode). */
 const OBSERVER_SECTIONS = ["competitions", "fixtures"] as const;
 
-function ObserverPage({ id, section, fixture, overview, version, refresh, setData }: {
+function ObserverPage({ id, section, fixture, overview, version, refresh, setData, onMembers }: {
   id: string;
   section: FootballSection;
   fixture: number | null;
@@ -443,6 +502,7 @@ function ObserverPage({ id, section, fixture, overview, version, refresh, setDat
   version: number;
   refresh: () => void;
   setData: (value: Overview) => void;
+  onMembers: () => void;
 }) {
   const { t } = useTranslation();
   const name = useClubName();
@@ -499,6 +559,14 @@ function ObserverPage({ id, section, fixture, overview, version, refresh, setDat
             )}
           </div>
         </div>
+        {world.shared ? (
+          <div className="fb-play-bar">
+            <SharedPlayBar id={id} overview={overview} onPlayed={() => refresh()} onMembers={onMembers} />
+            <Button variant="secondary" onClick={() => run("offers", async () => setOffers(await footballApi.offers(id)))} disabled={busy !== null}>
+              {t("football.observer.takeClub")}
+            </Button>
+          </div>
+        ) : (
         <div className="fb-play-bar">
           {today && (
             <Button variant="primary" onClick={() => play(true)} disabled={busy !== null}>
@@ -514,7 +582,11 @@ function ObserverPage({ id, section, fixture, overview, version, refresh, setDat
           <Button variant="secondary" onClick={() => run("offers", async () => setOffers(await footballApi.offers(id)))} disabled={busy !== null}>
             {t("football.observer.takeClub")}
           </Button>
+          <Button variant="secondary" onClick={onMembers} disabled={busy !== null}>
+            <Users size={16} aria-hidden="true" /> {t("football.shared.share")}
+          </Button>
         </div>
+        )}
       </header>
       {failure && <MessageBox tone="error" title={t("football.play.failed")}>{failure}</MessageBox>}
       <div className="fb-workspace">

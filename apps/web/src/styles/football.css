@@ -1244,3 +1244,83 @@ td.fb-row-actions > * + * {
 .fb-cup-round + .fb-cup-round { margin-top: 14px; }
 .fb-cup-round h3 { margin: 10px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .fb-cup-round li.is-mine { background: var(--active); border-radius: 8px; padding-inline: 6px; }
+
+/* Shared worlds (games/football/shared.tsx). */
+.fb-invitations h2 {
+  font-size: 1rem;
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.fb-shared-due {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  font-size: 0.85rem;
+}
+
+.fb-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.fb-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.fb-member-tag {
+  margin-left: var(--space-1);
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--line);
+}
+
+.fb-member-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  font-size: 0.85rem;
+}
+
+.fb-members-invite {
+  margin-top: var(--space-3);
+}
+
+.fb-members-invite h3 {
+  font-size: 0.95rem;
+  margin: 0 0 var(--space-2);
+}
+
+.fb-members-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.fb-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fb-members-schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fb-members-schedule input[type="time"] {
+  margin-left: var(--space-1);
+}

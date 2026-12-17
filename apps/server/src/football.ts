@@ -308,7 +308,7 @@ export function overview(db: Db, owner: string, id: string) {
     ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || n.kind === "cupWon" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
-    world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner) },
+    world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner), me: owner },
     clubs: clubIndex(world),
     club: club && {
       id: club.id,

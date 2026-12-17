@@ -82,6 +82,8 @@ export function sharedView(db: Db, row: WorldRow, world: World, member: string) 
   return {
     owner: { id: row.owner_id, name: nameOf(db, row.owner_id) },
     isOwner: row.owner_id === member,
+    /** The member asking. */
+    me: member,
     members: all.filter((r) => r.status === "joined").map((r) => {
       const seat = seats.get(r.member_id);
       const club = seat?.userClub ?? null;

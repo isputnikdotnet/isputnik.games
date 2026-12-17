@@ -34,6 +34,33 @@ export interface WorldMeta {
   createdAt: string;
   updatedAt: string;
   position?: number | null;
+  /** A shared world: who is in it, who is ready, its schedule; null when it's the member's alone. */
+  shared: SharedView | null;
+}
+
+export interface OverviewWorld extends WorldMeta {
+  /** The member asking. */
+  me: string;
+}
+
+/** A shared world as the member sees it (docs/football-plan.md › Shared worlds). */
+export interface SharedView {
+  owner: { id: string; name: string };
+  isOwner: boolean;
+  /** The member asking. */
+  me: string;
+  members: { id: string; name: string; club: number | null; observer: boolean; playing: boolean; ready: boolean }[];
+  invited: { id: string; name: string }[];
+  schedule: { at: string; timeZone: string; due: string } | null;
+}
+
+export interface Invitation {
+  id: string;
+  from: { id: string; name: string };
+  season: number;
+  roster: { name?: string; season?: string } | null;
+  members: number;
+  createdAt: string;
 }
 
 export interface Offer {
@@ -99,7 +126,7 @@ export interface FixtureView {
 }
 
 export interface Overview {
-  world: WorldMeta;
+  world: OverviewWorld;
   clubs: ClubRef[];
   club: (ClubRef & {
     reputation: number;
@@ -371,7 +398,15 @@ const send = <T>(path: string, method: string, body?: unknown) =>
   apiFetch<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 export const footballApi = {
-  worlds: () => apiFetch<{ worlds: WorldMeta[] }>(base).then((r) => r.worlds),
+  worlds: () => apiFetch<{ worlds: WorldMeta[]; invitations: Invitation[] }>(base),
+  invite: (id: string, members: string[]) => send<{ invited: number }>(`${base}/${id}/invite`, "POST", { members }),
+  join: (id: string) => send<{ id: string }>(`${base}/${id}/join`, "POST", {}),
+  decline: (id: string) => send<{ ok: true }>(`${base}/${id}/decline`, "POST", {}),
+  removeMember: (id: string, member: string) => send<{ ok: true }>(`${base}/${id}/members/${encodeURIComponent(member)}`, "DELETE"),
+  ready: (id: string, at: { season: number; date: number }, ready: boolean) => send<{ played: DateView | null }>(`${base}/${id}/ready`, "POST", { ...at, ready }),
+  playNow: (id: string, at: { season: number; date: number }) => send<{ played: DateView }>(`${base}/${id}/play-now`, "POST", at),
+  schedule: (id: string, at: string | null, timeZone: string) =>
+    send<{ schedule: SharedView["schedule"] }>(`${base}/${id}/schedule`, "PUT", { at, timeZone }),
   create: (roster?: Football.Roster) => send<{ id: string; offers: Offer[] }>(base, "POST", roster ? { roster } : {}),
   offers: (id: string) => apiFetch<{ offers: Offer[] }>(`${base}/${id}/offers`).then((r) => r.offers),
   choose: (id: string, club: number) => send<Overview>(`${base}/${id}/club`, "POST", { club }),
