@@ -8,7 +8,7 @@ import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
 import { footballApi, type Competitions, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
-import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useCompetitionName, useNationName, useTierName } from "./parts";
+import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useCompetitionName, useNationName, useTierName, PlayerPhoto } from "./parts";
 import { GroundPicture, Stadium } from "./Stadium";
 import { useDateLabel, useLoad } from "./FootballPage";
 
@@ -189,6 +189,7 @@ export function SquadSection({ worldId, version }: { worldId: string; version: n
               <td><span className={`fb-pos is-${p.position}`}>{t(`football.positions.${p.position}`)}</span></td>
               <td>
                 <Button variant="text" className="fb-player-link" onClick={() => setOpen(p)}>
+                  <PlayerPhoto worldId={worldId} player={p} size={24} />
                   {p.first} {p.last}
                 </Button>
                 {p.injury > 0 && <span className="fb-flag is-bad" title={t("football.squad.injured", { count: p.injury })}><Ambulance size={13} aria-label={t("football.squad.injured", { count: p.injury })} /></span>}
@@ -207,7 +208,7 @@ export function SquadSection({ worldId, version }: { worldId: string; version: n
           ))}
         </tbody>
       </table>
-      {open && <PlayerDialog player={open} onClose={() => setOpen(null)} />}
+      {open && <PlayerDialog worldId={worldId} player={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -219,7 +220,8 @@ const ATTR_GROUPS: { key: "physical" | "technical" | "mental" | "keeping"; attrs
   { key: "keeping", attrs: ["goalkeeping"] }
 ];
 
-export function PlayerDialog({ player, onClose, scout }: {
+export function PlayerDialog({ worldId, player, onClose, scout }: {
+  worldId: string;
   player: PlayerView;
   onClose: () => void;
   /** For another club's player: a report to buy, while he is only a guess. */
@@ -243,6 +245,11 @@ export function PlayerDialog({ player, onClose, scout }: {
         </Button>
       ) : undefined}
     >
+      {player.photo && (
+        <div className="fb-player-photo">
+          <PlayerPhoto worldId={worldId} player={player} size={120} />
+        </div>
+      )}
       {ranges && <MessageBox tone="info" title={t("football.player.guess")} />}
       <dl className="fb-facts">
         <dt>{t("football.squad.level")}</dt>

@@ -2,7 +2,7 @@
 // server owns the world; these are the views it sends and the decisions the
 // page sends back.
 import type { Football } from "@isputnik/games-engine";
-import { apiFetch } from "../../api";
+import { API_BASE, apiFetch } from "../../api";
 
 type Name = { en: string; ru: string };
 
@@ -41,6 +41,8 @@ export interface WorldMeta {
 export interface OverviewWorld extends WorldMeta {
   /** The member asking. */
   me: string;
+  /** A world from a roster with pictures: how many players name one, and how many were uploaded. */
+  photos: { named: number; kept: number } | null;
 }
 
 /** A shared world as the member sees it (docs/football-plan.md › Shared worlds). */
@@ -295,6 +297,8 @@ export interface PlayerView {
   foot: Football.Foot;
   /** From an imported roster; null when the game numbers him. */
   number: number | null;
+  /** His picture's name from an imported roster; null without one. */
+  photo: string | null;
   positions: Partial<Record<Football.Position, 1 | 2>>;
   position: Football.Position;
   level: number;
@@ -466,5 +470,9 @@ export const footballApi = {
   memberBid: (id: string, player: number, fee: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid`, "POST", { player, fee }),
   withdrawBid: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid/withdraw`, "POST", { player }),
   release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),
+  uploadPhotos: (id: string, photos: { name: string; data: string }[]) =>
+    send<{ stored: number; skipped: { name: string; reason: string }[] }>(`${base}/${id}/photos`, "POST", { photos }),
+  /** Where a player's picture is served (an <img> asks for it itself). */
+  photoUrl: (id: string, player: number) => `${API_BASE}${base}/${id}/players/${player}/photo`,
   match: (id: string, fixture: number) => apiFetch<MatchView>(`${base}/${id}/matches/${fixture}`)
 };

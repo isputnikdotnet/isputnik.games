@@ -1324,3 +1324,20 @@ td.fb-row-actions > * + * {
 .fb-members-schedule input[type="time"] {
   margin-left: var(--space-1);
 }
+
+/* Player photos from an imported roster. */
+.fb-photo {
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--line);
+  vertical-align: middle;
+  flex: none;
+}
+.fb-player-link .fb-photo {
+  margin-right: 6px;
+}
+.fb-player-photo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}

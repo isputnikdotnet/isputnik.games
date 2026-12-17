@@ -7,7 +7,9 @@
 // (names, positions, ages, levels). Version 2 adds the file's name and season,
 // a club's reputation, money, stadium size and manager, and a player's
 // attributes, potential, other positions, foot, shirt number and contract.
-// Pictures (crest, stadium, photo) and market values are accepted and not used.
+// Pictures of crests and stadiums, and market values, are accepted and not used.
+// A player's photo names a picture file: the pictures themselves are uploaded
+// with the roster (the server keeps them), never fetched from anywhere.
 
 import { ageForSquad, attributesFor, fitWages, makePlayer, meanLevel, STAND_CAPACITY, TIER_LEVEL, TIER_SIZES } from "./generate.js";
 import { styleTactics, setBudgets } from "./ai.js";
@@ -56,7 +58,8 @@ export interface RosterPlayer {
     /** YYYY-MM-DD; needs the file's season. */
     expires?: string;
   };
-  /** Accepted, not used. */
+  /** His picture's file name ("239837.png"); a path or address counts by its
+   *  last part. The picture comes with the roster, picked beside the file. */
   photo?: string;
   /** Accepted, not used: the game works values out. */
   marketValue?: number;
@@ -428,6 +431,8 @@ export function applyRoster(world: World, roster: Roster): void {
           for (const other of given.secondaryPositions) if (other !== given.position) player.positions[other] = 1;
         }
         if (given.number !== undefined) player.number = given.number;
+        const photo = given.photo === undefined ? null : photoName(given.photo);
+        if (photo) player.photo = photo;
         const attrs = given.attributes;
         if (attrs && Object.keys(attrs).length) {
           // The ones given as given; the rest generated at the level they make together.
@@ -460,4 +465,11 @@ export function applyRoster(world: World, roster: Roster): void {
   });
   world.levelBase = meanLevel(world);
   if (roster.name || roster.season) world.roster = { ...(roster.name ? { name: roster.name.trim() } : {}), ...(roster.season ? { season: roster.season } : {}) };
+}
+
+/** A photo's name as rosters and uploads are matched on: the last part of a
+ *  path or address, without a query, in lower case. Null when nothing is left. */
+export function photoName(value: string): string | null {
+  const last = value.split(/[?#]/)[0].split(/[\\/]/).pop()?.trim().toLowerCase() ?? "";
+  return last && last.length <= 120 ? last : null;
 }

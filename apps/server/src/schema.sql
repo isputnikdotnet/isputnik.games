@@ -257,3 +257,14 @@ CREATE TABLE IF NOT EXISTS football_schedules (
 );
 
 CREATE INDEX IF NOT EXISTS football_schedules_due ON football_schedules (due);
+
+-- An imported roster's player photos (docs/football-plan.md › Roster import),
+-- uploaded from the member's browser beside the roster; matched to players by
+-- file name. They go with the world.
+CREATE TABLE IF NOT EXISTS football_photos (
+  world_id  TEXT NOT NULL REFERENCES football_worlds (id) ON DELETE CASCADE,
+  name      TEXT NOT NULL,                     -- roster.ts › photoName
+  type      TEXT NOT NULL,                     -- image/png, image/jpeg, image/webp
+  data      BLOB NOT NULL,
+  PRIMARY KEY (world_id, name)
+);

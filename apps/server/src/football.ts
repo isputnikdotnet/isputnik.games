@@ -8,6 +8,7 @@ import { Football } from "@isputnik/games-engine";
 import type { Db } from "./db.js";
 import { MatchError } from "./matches.js";
 import { focusOn, isShared, sharedView } from "./football-shared.js";
+import { photoCount } from "./football-photos.js";
 
 type World = Football.World;
 type Player = Football.Player;
@@ -104,6 +105,8 @@ export function playerView(world: World, player: Player) {
     foot: player.foot,
     /** From an imported roster; null when the game numbers him. */
     number: player.number ?? null,
+    /** His picture's name, when an imported roster gave one (it may not have been uploaded). */
+    photo: player.photo ?? null,
     positions: player.positions,
     position: best.position,
     level,
@@ -308,7 +311,7 @@ export function overview(db: Db, owner: string, id: string) {
     ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || n.kind === "cupWon" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
-    world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner), me: owner },
+    world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner), me: owner, photos: photoCount(db, world, id) },
     clubs: clubIndex(world),
     club: club && {
       id: club.id,

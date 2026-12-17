@@ -760,13 +760,19 @@ Only `format`, `version`, and each club's `name` are needed; each player needs
   whose file gives wages is not fitted to its income); `contract.expires`
   (YYYY-MM-DD, needs `season`) gives the last season covered, a contract to
   30 June 2029 from 2025/26 covering four.
-- **Not used:** `crest`, `stadium.image` and `photo` (pictures can't travel in
-  JSON: a later zip import could carry them, each checked before it is
-  stored), and `marketValue` (the game works values out and keeps them moving).
-  They are accepted so a richer file needn't be cut down.
+- **Player photos:** `photo` names a picture file (a path or address counts
+  by its last part, case ignored). The member picks the pictures beside the
+  roster in the import dialog; the browser sends only those the roster names
+  (PNG, JPEG or WebP by their bytes, up to 256 KB each, 40 per request) after
+  the world is made, and the server keeps them with the world
+  (`football_photos`, deleted with it). The server never fetches a picture.
+  They show in the squad list and the player window; the game ships none.
+- **Not used:** `crest`, `stadium.image` and `marketValue` (the game works
+  values out and keeps them moving). They are accepted so a richer file
+  needn't be cut down.
 
 The file is read as JSON and checked field by field, in the browser before it is
-sent and on the server again (up to 1 MB), and nothing in it is ever run. Each
+sent and on the server again (up to 2 MB), and nothing in it is ever run. Each
 problem is named by its path (`clubs[2].players[5].position`). The dialog
 offers a sample file showing every field.
 

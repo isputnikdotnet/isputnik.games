@@ -13,7 +13,29 @@ import { footballApi, type Offer } from "./api";
 // is ever run.
 
 /** Files over this are refused before they are read. */
-const FILE_MAX = 1024 * 1024;
+const FILE_MAX = 2 * 1024 * 1024;
+/** One picture; the server refuses bigger. */
+const PHOTO_MAX = 256 * 1024;
+/** Pictures sent at once. */
+const PHOTO_BATCH = 40;
+
+/** A file's bytes as base64, for the photo upload. */
+async function base64Of(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+}
+
+/** The picture names a roster gives its players (roster.ts › photoName). */
+function photoNames(roster: Football.Roster): Set<string> {
+  const names = new Set<string>();
+  for (const club of roster.clubs) for (const player of club.players ?? []) {
+    const name = player.photo ? Football.photoName(player.photo) : null;
+    if (name) names.add(name);
+  }
+  return names;
+}
 
 const SAMPLE_SHAPE: Football.Position[] = ["GK", "GK", "CB", "CB", "CB", "CB", "FB", "FB", "DM", "CM", "CM", "WM", "WM", "AM", "W", "W", "ST", "ST"];
 
@@ -79,6 +101,11 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
   const [read, setRead] = useState<Read | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [pictures, setPictures] = useState<File[]>([]);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const named = read?.kind === "ok" ? photoNames(read.roster) : new Set<string>();
+  // The picked pictures the roster names, and small enough to keep.
+  const usable = pictures.filter((file) => named.has(Football.photoName(file.name) ?? "") && file.size <= PHOTO_MAX);
 
   const choose = async (file: File | undefined) => {
     setFailure(null);
@@ -103,7 +130,22 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
     setBusy(true);
     setFailure(null);
     try {
-      onMade(await footballApi.create(read.roster));
+      const made = await footballApi.create(read.roster);
+      // The world is made; its pictures follow in batches. A batch that fails
+      // leaves the rest to go on: the players show without a picture.
+      let failed = 0;
+      setProgress({ done: 0, total: usable.length });
+      for (let i = 0; i < usable.length; i += PHOTO_BATCH) {
+        const batch = usable.slice(i, i + PHOTO_BATCH);
+        try {
+          await footballApi.uploadPhotos(made.id, await Promise.all(batch.map(async (file) => ({ name: file.name, data: await base64Of(file) }))));
+        } catch {
+          failed += batch.length;
+        }
+        setProgress({ done: Math.min(usable.length, i + PHOTO_BATCH), total: usable.length });
+      }
+      if (failed) setFailure(t("football.roster.photosFailed", { count: failed }));
+      onMade(made);
     } catch (err) {
       setFailure((err as Error).message);
       setBusy(false);
@@ -122,7 +164,7 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
       onClose={onClose}
       busy={busy}
       cancelLabel={t("football.cancel")}
-      confirmLabel={busy ? t("football.worlds.creating") : t("football.roster.create")}
+      confirmLabel={busy ? (progress ? t("football.roster.uploading", { done: progress.done, total: progress.total }) : t("football.worlds.creating")) : t("football.roster.create")}
       onConfirm={read?.kind === "ok" ? create : undefined}
     >
       <p className="muted">{t("football.roster.how")}</p>
@@ -149,6 +191,19 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
         <MessageBox tone="success" title={t("football.roster.ready", { count: read.roster.clubs.length })}>
           {squads ? t("football.roster.squads", { count: squads, players }) : t("football.roster.noSquads")}
         </MessageBox>
+      )}
+      {read?.kind === "ok" && named.size > 0 && (
+        <>
+          <label className="fb-roster-file">
+            <span>{t("football.roster.photos")}</span>
+            <input type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={(event) => setPictures([...(event.target.files ?? [])])} disabled={busy} />
+          </label>
+          <p className="muted">
+            {pictures.length
+              ? t("football.roster.photosPicked", { count: usable.length, named: named.size })
+              : t("football.roster.photosHow", { count: named.size })}
+          </p>
+        </>
       )}
       {failure && <MessageBox tone="error" title={t("football.roster.failed")}>{failure}</MessageBox>}
     </Dialog>

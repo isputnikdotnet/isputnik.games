@@ -46,6 +46,9 @@ export interface Player {
   id: number;
   first: string;
   last: string;
+  /** From an imported roster: the file name of his picture (roster.ts ›
+   *  photoName), matched to the pictures uploaded with the roster. */
+  photo?: string;
   nationality: string;
   age: number;
   foot: Foot;

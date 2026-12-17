@@ -7,6 +7,7 @@ import { Football } from "@isputnik/games-engine";
 import type { Db } from "./db.js";
 import * as football from "./football.js";
 import * as shared from "./football-shared.js";
+import * as photos from "./football-photos.js";
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -35,7 +36,9 @@ const setTacticsSchema = z.object({
 const dateSchema = { season: z.number().int().min(1), date: z.number().int().min(0).max(Football.SEASON_DATES) };
 
 /** A full roster: 92 clubs of up to 40 players. */
-const ROSTER_BODY_LIMIT = 1024 * 1024;
+const ROSTER_BODY_LIMIT = 2 * 1024 * 1024;
+/** One upload of player photos, base64: PHOTOS_PER_UPLOAD of up to PHOTO_MAX. */
+const PHOTOS_BODY_LIMIT = Math.ceil(photos.PHOTOS_PER_UPLOAD * photos.PHOTO_MAX * 1.4);
 
 const playSchema = z.object({ ...dateSchema, watch: z.boolean().default(false) });
 
@@ -293,6 +296,21 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     const { starred } = z.object({ starred: z.boolean() }).parse(request.body ?? {});
     football.starMatch(db, owner(request), params(request).id, fixture, starred);
     return { ok: true };
+  });
+
+  // ── Player photos from an imported roster (football-photos.ts) ──
+  app.post(`${base}/worlds/:id/photos`, { preHandler: requireMember, bodyLimit: PHOTOS_BODY_LIMIT }, async (request) => {
+    const body = z.object({
+      photos: z.array(z.object({ name: z.string().min(1).max(300), data: z.string().max(Math.ceil(photos.PHOTO_MAX * 1.4)) })).min(1).max(photos.PHOTOS_PER_UPLOAD)
+    }).parse(request.body ?? {});
+    return photos.uploadPhotos(db, owner(request), params(request).id, body.photos);
+  });
+
+  app.get(`${base}/worlds/:id/players/:player/photo`, { preHandler: requireMember }, async (request, reply) => {
+    const { player } = z.object({ player: intId }).parse(request.params);
+    const photo = photos.playerPhoto(db, owner(request), params(request).id, player);
+    // A player keeps his picture: the browser may hold it a day.
+    return reply.type(photo.type).header("Cache-Control", "private, max-age=86400").send(photo.data);
   });
 
   // ── Shared worlds (football-shared.ts) ──

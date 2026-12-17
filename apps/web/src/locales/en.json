@@ -1349,7 +1349,7 @@
       "button": "Import a roster",
       "title": "Start from your own roster",
       "lead": "A JSON file of your own clubs and players, laid over a new world.",
-      "how": "List up to 92 clubs: a name, and if you like a short name, a ground and its capacity, two colours, a division (1 is the top), a reputation (1–100), money, a manager and a squad of 18–40 players with names, positions, ages, levels or attributes (1–20), potential, shirt numbers and contracts. Clubs take the places of the strongest generated clubs first; anything you leave out is made up as usual. Pictures and market values are accepted but not used. The file is only read, never run.",
+      "how": "List up to 92 clubs: a name, and if you like a short name, a ground and its capacity, two colours, a division (1 is the top), a reputation (1–100), money, a manager and a squad of 18–40 players with names, positions, ages, levels or attributes (1–20), potential, shirt numbers and contracts. Clubs take the places of the strongest generated clubs first; anything you leave out is made up as usual. A player's photo names a picture file you choose beside the roster; crests, stadium pictures and market values are accepted but not used. The file is only read, never run.",
       "sample": "Download a sample file",
       "file": "Roster file",
       "create": "Create career",
@@ -1391,7 +1391,15 @@
         "tooMany": "has more clubs than the world holds ({{limit}}).",
         "tierFull": "puts more clubs in this division than it holds ({{limit}}).",
         "duplicate": "names a club already in the file."
-      }
+      },
+      "photos": "Player photos (optional)",
+      "photosHow_one": "The roster names {{count}} picture. Choose the picture files (you can select them all in their folder); only the ones it names are sent.",
+      "photosHow_other": "The roster names {{count}} pictures. Choose the picture files (you can select them all in their folder); only the ones it names are sent.",
+      "photosPicked_one": "{{count}} of the {{named}} named pictures picked (PNG, JPEG or WebP, up to 256 KB each).",
+      "photosPicked_other": "{{count}} of the {{named}} named pictures picked (PNG, JPEG or WebP, up to 256 KB each).",
+      "uploading": "Sending photos… {{done}} of {{total}}",
+      "photosFailed_one": "{{count}} photo couldn't be sent; that player shows without one.",
+      "photosFailed_other": "{{count}} photos couldn't be sent; those players show without one."
     },
     "change": {
       "open": "Change",

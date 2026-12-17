@@ -1,9 +1,9 @@
 // Small pieces every Football Dynasty page uses: a club's crest drawn from its
 // numbers, its name in the reader's language, money, and a table of a tier.
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Football } from "@isputnik/games-engine";
-import type { ClubRef } from "./api";
+import { footballApi, type ClubRef } from "./api";
 
 /** The club's name in the interface language. */
 export function useClubName() {
@@ -148,4 +148,12 @@ export function useNationName() {
 export function useTierName() {
   const { t } = useTranslation();
   return (tier: number) => t(`football.tiers.${tier as 1 | 2 | 3 | 4}`);
+}
+
+/** A player's picture from an imported roster; nothing when he has none, or
+ *  it was never uploaded. */
+export function PlayerPhoto({ worldId, player, size }: { worldId: string; player: { id: number; photo: string | null }; size: number }) {
+  const [failed, setFailed] = useState(false);
+  if (!player.photo || failed) return null;
+  return <img className="fb-photo" src={footballApi.photoUrl(worldId, player.id)} width={size} height={size} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }

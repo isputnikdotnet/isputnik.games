@@ -287,6 +287,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
 
       {viewing && (
         <PlayerDialog
+          worldId={worldId}
           player={viewing}
           onClose={close}
           scout={{
