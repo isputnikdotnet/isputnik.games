@@ -981,13 +981,47 @@ problems:
   ship.
 - They are dense desktop dashboards with no phone layout.
 
+## Shared worlds (phase 6)
+
+Several members in one world, one club each, decided with the owner
+(2026-12-16): Ready from everyone **and** a schedule; matches replay only;
+members may buy from each other.
+
+- **One world, seats.** The engine keeps the member *in focus* in the world's
+  own fields (`userClub`, career, job offers, talks, scouting, prospects,
+  half-time state) and every other member's in `world.seats`
+  (`football/seats.ts`). A request runs with its member in focus
+  (`focus()`); a member's own step (job offers, reminders, bids for their
+  players, academy) runs once per member (`eachSeat()`); a step about one club
+  runs as the member who manages it (`asClubOf()`). AI steps leave every
+  member's club alone (`isMemberClub()`). A solo world has no seats and plays
+  exactly as before.
+- **Members.** The owner invites from the family list (`football_world_members`,
+  up to 8 with the owner); the invited join or decline from the worlds list,
+  then take a club like anyone new (never another member's). A member can
+  leave, and the owner can remove one: the club goes to a manager of the
+  game's, the member's coaches go free. Only the owner deletes the world.
+- **When a date plays.** When every member with a club (or watching) has
+  pressed Ready; when the owner presses *Play the date now*; or at the owner's
+  time each day (`football_schedules`, HH:MM in the owner's time zone, checked
+  each minute). The solo Play buttons and *To season end* are refused. The
+  page asks every 15 s who is ready and whether the date has played.
+- **Matches.** Straight through: no half-time or mid-match changes in a world
+  others wait on. Every member's match (and the match of the day, if someone
+  watches) is kept in full; each member gets their result and *Watch your
+  match* for the replay.
+- **Between members.** A bid for another member's player waits for that
+  member's answer, accept or decline (no counter), and lapses after two dates
+  like any bid; he moves on the wage he is on. No talks or loans with a
+  member's club; other members' listed players are on the transfer list.
+- **Not yet.** Shared-world invitations show in the game only, not in Home's
+  invitations box.
+
 ## Open points
 
 - **The game's name** in en and ru for the lobby. "Football Dynasty" is the
   working title.
 - **Detailed money balance**: income and wage levels by tier, settled with
   the season runner.
-- **Shared worlds' timing**, Ready from everyone or a schedule. Decide when
-  phase 6 gets there.
 - **The 2D view's look** on top of the rules above (marker style, camera).
   Decide in phase 2 with the first working replay.
