@@ -3,6 +3,15 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.36.0 — Football Dynasty: cups, academy and more
+
+- **Two cups.** A National Cup and a League Cup run beside the league, on their own midweek dates: knockout rounds drawn at random, two-legged semi-finals in the League Cup, byes for the bigger clubs and prize money in every round. Follow the draws round by round on the Competitions page. Careers already under way get both cups from the next round of dates.
+- **A youth academy.** Build it up through five levels on the Ground page. Each summer it brings through more and better prospects; sign the ones you want on the Training page before the first match, and the rest go elsewhere. The training ground now does what its name says: it lifts your coaches.
+- **Change things at any minute.** While you watch your own match, Change stops it there: switch the approach or bring someone on, and the match plays on from that moment. Nothing you have already seen changes. A match you are watching counts once you have seen it to the end or chosen To full time.
+- **Highlights.** The Highlights button in the 2D view skips from chance to chance and card to card.
+- **Just watch.** A world without a manager can be watched instead: the seasons play on, and each date's match of the day, between the best clubs playing, can be watched on the pitch. Take a club whenever you like.
+- **Your own clubs.** Import a roster starts a career from a JSON file of your own clubs and players: names, colours, grounds, divisions and squads. The file is checked before anything is made, and a sample shows the shape.
+
 ## 0.35.0 — Football Dynasty: growing the club
 
 - **A new look.** Football Dynasty has a darker, stadium look: a side menu with icons in place of the row of tabs, the club's figures at a glance on the Club page, the next opponent face to face, and the road from the Third Division to the top.
