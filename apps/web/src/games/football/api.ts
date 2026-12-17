@@ -260,7 +260,9 @@ export interface TransfersView {
   mine: (MarketRow & { listed: number | null; releaseCost: number; until: number; canRenew: boolean; morale: number; loanFrom: number | null; forLoan: boolean })[];
   loans: { in: number; out: number; maxIn: number; maxOut: number };
   loanedOut: (MarketRow & { club: number | null; until: number; canRenew: boolean })[];
-  bids: { player: number; club: number; fee: number; final: boolean; approach: boolean; loan: boolean; playerName: string }[];
+  bids: { player: number; club: number; fee: number; final: boolean; approach: boolean; loan: boolean; member: boolean; playerName: string }[];
+  /** The member's bids for other members' players (a shared world). */
+  myBids: { player: number; club: number | null; fee: number; playerName: string }[];
 }
 
 export interface TransferQuery {
@@ -461,6 +463,8 @@ export const footballApi = {
   scout: (id: string, player: number) => send<{ cost: number; player: PlayerView }>(`${base}/${id}/scout`, "POST", { player }),
   borrow: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/loans/borrow`, "POST", { player }),
   offerForLoan: (id: string, player: number, on: boolean) => send<{ ok: true }>(`${base}/${id}/loans/offered`, "PUT", { player, on }),
+  memberBid: (id: string, player: number, fee: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid`, "POST", { player, fee }),
+  withdrawBid: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid/withdraw`, "POST", { player }),
   release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),
   match: (id: string, fixture: number) => apiFetch<MatchView>(`${base}/${id}/matches/${fixture}`)
 };

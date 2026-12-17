@@ -1863,7 +1863,8 @@
         "askedAlready": "You have asked the board already this half of the season",
         "noCash": "The bank doesn't hold that much",
         "building": "Something is being built already",
-        "cantBuild": "That can't be built"
+        "cantBuild": "That can't be built",
+        "otherMember": "Another member manages his club: make them a bid."
       },
       "allPlayers": "All clubs",
       "allLead": "Every other club's players. Make an offer: a club keeps its three best, and both the fee and his terms are talked over.",
@@ -2235,7 +2236,17 @@
       "leaveTitle": "Leave this world?",
       "leaveBody": "Your club goes back to a manager of the game's, and your career in this world ends. The others play on.",
       "watch": "Watch your match",
-      "played": "The date has been played."
+      "played": "The date has been played.",
+      "bid": "Make a bid",
+      "memberBidLine": "{{club}} (a member) bids {{fee}} for {{player}}",
+      "myBids": "Your bids to other members",
+      "myBidLine": "{{fee}} for {{player}} of {{club}}, waiting for their answer",
+      "bidWithdrawn": "Bid withdrawn.",
+      "bidSent": "Your bid for {{player}} is with the other member.",
+      "bidTitle": "Bid for {{player}} ({{club}})",
+      "bidConfirm": "Send the bid",
+      "bidLabel": "Your bid",
+      "bidHint": "His value is about {{value}}. Another member manages his club: they accept or decline, and the bid lapses after two dates. He comes on the wage he is on."
     }
   }
 }

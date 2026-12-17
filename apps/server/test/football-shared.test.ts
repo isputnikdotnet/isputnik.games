@@ -148,6 +148,24 @@ describe("football shared worlds", () => {
     db.close();
   });
 
+  it("sends a bid for another member's player to that member", async () => {
+    await open();
+    const { id, mumClub } = await family();
+    const squad = (await call("GET", `/worlds/${id}/squad`, dad)).json() as { players: { id: number }[] };
+    const target = squad.players[squad.players.length - 1].id;
+    // No talks: a bid.
+    expect((await call("POST", `/worlds/${id}/transfers/member-bid`, mum, { player: target, fee: 40_000 })).json()).toEqual({ ok: true });
+    const mine = (await call("GET", `/worlds/${id}/transfers`, mum)).json() as { myBids: { player: number; fee: number }[]; bids: unknown[] };
+    expect(mine.myBids.map((b) => [b.player, b.fee])).toEqual([[target, 40_000]]);
+    expect(mine.bids).toEqual([]);
+    const theirs = (await call("GET", `/worlds/${id}/transfers`, dad)).json() as { bids: { player: number; club: number; member: boolean }[] };
+    const bid = theirs.bids.find((b) => b.member)!;
+    expect([bid.player, bid.club]).toEqual([target, mumClub]);
+    expect((await call("POST", `/worlds/${id}/transfers/bids`, dad, { player: target, club: mumClub, accept: true })).statusCode).toBe(200);
+    const after = (await call("GET", `/worlds/${id}/players/${target}`, mum)).json() as { player: { club: number } };
+    expect(after.player.club).toBe(mumClub);
+  });
+
   it("works out the next scheduled moment in the owner's time zone", () => {
     // 20:00 in London in winter is 20:00 UTC; in summer, 19:00 UTC.
     expect(nextDue("20:00", "Europe/London", new Date("2026-01-10T12:00:00Z")).toISOString()).toBe("2026-01-10T20:00:00.000Z");

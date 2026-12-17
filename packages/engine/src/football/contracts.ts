@@ -145,6 +145,8 @@ function memberClub(world: World): Club {
 
 /** The talks with a player in this window, started if need be. */
 export function talkFor(world: World, playerId: number, kind: Talk["kind"], start = true): Talk | null {
+  const owner = world.players[playerId]?.club ?? null;
+  if (kind !== "renew" && owner !== world.userClub && isMemberClub(world, owner)) throw new TransferRefused("otherMember");
   const key = windowKey(world);
   world.talks = (world.talks ?? []).filter((t) => t.key === key && world.players[t.player]);
   let talk = world.talks.find((t) => t.player === playerId && t.kind === kind) ?? null;
@@ -254,6 +256,7 @@ export function blockedFor(world: World, player: Player, buyer: Club, index = ma
   if (world.paused) return "halfTime";
   if (player.club === buyer.id) return "notYours";
   if (player.loan) return "onLoan";
+  if (isMemberClub(world, player.club)) return "otherMember";
   if (buyer.transferBan && player.club !== null) return "ban";
   if (player.club !== null && !windowOpen(world.phase, world.date)) return "windowClosed";
   if ((index.sizes.get(buyer.id) ?? 0) >= SQUAD_MAX) return "squadFull";

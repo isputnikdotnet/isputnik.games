@@ -216,6 +216,8 @@ export interface Bid {
   approach?: boolean;
   /** An offer to take him on loan until the season ends, not to buy him. */
   loan?: boolean;
+  /** Made by another member of a shared world: they answer it, not the game. */
+  member?: boolean;
 }
 
 /** The member's talks with a player (and, for a transfer, his club). They

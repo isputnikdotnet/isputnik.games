@@ -747,7 +747,8 @@ export interface TransferQuery {
 const LIST_LIMIT = 100;
 
 const WONT_COME = new Set<Football.TransferRefusal>(["tooBig", "tooFarDown", "notForSale", "ambition", "playingTime"]);
-const standing = (refusal: Football.TransferRefusal | null) => (refusal === null ? 0 : WONT_COME.has(refusal) ? 2 : 1);
+// Another member's player can be bid for: he ranks with the players the club can talk to.
+const standing = (refusal: Football.TransferRefusal | null) => (refusal === null || refusal === "otherMember" ? 0 : WONT_COME.has(refusal) ? 2 : 1);
 
 /** A change to the world outside the match calendar, in one transaction: a
  *  refusal by the rules comes back as a 409 naming it. */
@@ -864,15 +865,19 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
         forLoan: (club.forLoan ?? []).includes(p.id)
       }))
       .sort((a, b) => b.level - a.level),
-    bids: (world.bids ?? []).map((bid) => ({
+    // Bids for the member's own players (a shared world holds everyone's).
+    bids: (world.bids ?? []).filter((bid) => world.players[bid.player]?.club === club.id).map((bid) => ({
       player: bid.player,
       club: bid.club,
       fee: bid.fee,
       final: !!bid.final,
       approach: !!bid.approach,
       loan: !!bid.loan,
+      /** From another member, who waits for the answer: no counter. */
+      member: !!bid.member,
       playerName: world.players[bid.player] ? `${world.players[bid.player].first} ${world.players[bid.player].last}` : ""
-    }))
+    })),
+    myBids: myBids(world, club)
   };
 }
 
@@ -1118,6 +1123,29 @@ export function listPlayer(db: Db, owner: string, id: string, playerId: number, 
 
 /** Takes or turns down a bid, or names a higher fee: the bidder then buys,
  *  comes back with its last word, or walks away. */
+/** The member's own bids for other members' players, waiting for an answer. */
+function myBids(world: World, club: Club) {
+  return (world.bids ?? []).filter((bid) => bid.member && bid.club === club.id).map((bid) => {
+    const player = world.players[bid.player];
+    return { player: bid.player, club: player?.club ?? null, fee: bid.fee, playerName: player ? `${player.first} ${player.last}` : "" };
+  });
+}
+
+/** A bid for another member's player (football-shared.ts › Shared worlds). */
+export function bidForPlayer(db: Db, owner: string, id: string, playerId: number, fee: number) {
+  transact(db, owner, id, (world) => {
+    Football.bidForPlayer(world, playerId, fee);
+  });
+  return { ok: true as const };
+}
+
+export function withdrawBid(db: Db, owner: string, id: string, playerId: number) {
+  transact(db, owner, id, (world) => {
+    Football.withdrawBid(world, playerId);
+  });
+  return { ok: true as const };
+}
+
 export function answerBid(db: Db, owner: string, id: string, playerId: number, bidder: number, accept: boolean, counter?: number) {
   const answer = transact(db, owner, id, (world, ledger, news) => {
     if (counter !== undefined) {

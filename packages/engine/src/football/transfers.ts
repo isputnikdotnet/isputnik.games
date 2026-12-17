@@ -50,7 +50,12 @@ export function transferList(world: World): Listing[] {
       out.push({ player, club: null, fee: 0 });
       continue;
     }
-    if (isMemberClub(world, player.club) || player.loan) continue;
+    if (player.loan || player.club === world.userClub) continue;
+    if (isMemberClub(world, player.club)) {
+      const price = world.clubs.find((c) => c.id === player.club)?.listed?.[player.id];
+      if (price !== undefined) out.push({ player, club: world.clubs.find((c) => c.id === player.club)!, fee: price });
+      continue;
+    }
     const list = byClub.get(player.club) ?? [];
     list.push(player);
     byClub.set(player.club, list);
@@ -129,6 +134,11 @@ export function makeBids(world: World, news: News[]): void {
   if (!club) return;
   const open = windowOpen(world.phase, world.date);
   const live = (world.bids ?? []).filter((bid) => open && bid.season === world.season && world.date - bid.date <= 2 && world.players[bid.player]?.club === club.id);
+  // Bids for other members' players are theirs to keep or lose.
+  const others = (world.bids ?? []).filter((bid) => {
+    const owner = world.players[bid.player]?.club ?? null;
+    return owner !== club.id && isMemberClub(world, owner);
+  });
   const listed = Object.entries(club.listed ?? {}).map(([id, price]) => [Number(id), price] as const);
   // A listing for someone who has left goes with him.
   for (const [id] of listed) if (world.players[id]?.club !== club.id) delete club.listed![id];
@@ -177,7 +187,31 @@ export function makeBids(world: World, news: News[]): void {
       offer(player, rng.pick(options), fee, round1000(fee * (1.1 + rng.next() * 0.15)), true);
     }
   }
-  world.bids = live;
+  world.bids = [...others, ...live];
+}
+
+/** A member bids for another member's player. The bid waits for the other
+ *  member's answer, like a bid from any club, and lapses as one does. */
+export function bidForPlayer(world: World, playerId: number, fee: number): Bid {
+  const club = memberClub(world);
+  const player = world.players[playerId];
+  if (!player || player.club === null || player.club === club.id || !isMemberClub(world, player.club)) throw new TransferRefused("notListed");
+  if (world.paused) throw new TransferRefused("halfTime");
+  if (!windowOpen(world.phase, world.date)) throw new TransferRefused("windowClosed");
+  if (player.loan) throw new TransferRefused("onLoan");
+  if (club.transferBan) throw new TransferRefused("ban");
+  if (fee <= 0) throw new TransferRefused("noFee");
+  if (fee > club.transferBudget) throw new TransferRefused("budget");
+  if (squadOf(world, club.id).length >= SQUAD_MAX) throw new TransferRefused("squadFull");
+  const bid: Bid = { player: player.id, club: club.id, fee: round1000(fee), max: round1000(fee), season: world.season, date: world.date, member: true };
+  world.bids = [...(world.bids ?? []).filter((b) => !(b.player === player.id && b.club === club.id)), bid];
+  return bid;
+}
+
+/** A member takes back a bid of theirs. */
+export function withdrawBid(world: World, playerId: number): void {
+  const club = memberClub(world);
+  world.bids = (world.bids ?? []).filter((b) => !(b.player === playerId && b.club === club.id && b.member));
 }
 
 /** The member names a higher fee. Within what the bidder will pay, the sale
@@ -186,6 +220,7 @@ export function makeBids(world: World, news: News[]): void {
 export function counterBid(world: World, playerId: number, bidder: number, fee: number, out: LedgerEntry[], news: News[]): "sold" | "final" | "withdrawn" {
   const bid = (world.bids ?? []).find((b) => b.player === playerId && b.club === bidder && !b.loan);
   if (!bid) throw new TransferRefused("notListed");
+  if (bid.member) throw new TransferRefused("otherMember");
   const max = bid.max ?? bid.fee;
   if (fee <= max) {
     bid.fee = round1000(fee);
@@ -215,8 +250,10 @@ export function acceptBid(world: World, playerId: number, bidder: number, out: L
   }
   if (squadOf(world, club.id).length <= SQUAD_FLOOR) throw new TransferRefused("squadFloor");
   const buyer = world.clubs.find((c) => c.id === bidder)!;
-  // From the buyer's side it is a signing like any other.
-  sign(world, buyer, player, bid.fee, out, news);
+  // From the buyer's side it is a signing like any other; a member's buys
+  // him on the wage he is on.
+  if (bid.member) sign(world, buyer, player, bid.fee, out, news, player.contract.wage);
+  else sign(world, buyer, player, bid.fee, out, news);
   return bid;
 }
 

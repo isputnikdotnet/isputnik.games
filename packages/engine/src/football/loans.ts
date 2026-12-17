@@ -35,7 +35,7 @@ export function loanRefusal(world: World, player: Player, borrower: Club): Trans
   if (world.paused) return "halfTime";
   if (!windowOpen(world.phase, world.date)) return "windowClosed";
   if (borrower.transferBan) return "ban";
-  if (player.club === null || player.club === borrower.id) return "notLoanable";
+  if (player.club === null || player.club === borrower.id || isMemberClub(world, player.club)) return "notLoanable";
   if (player.loan) return "onLoan";
   const owner = world.clubs.find((c) => c.id === player.club)!;
   const squad = squadOf(world, owner.id).filter((p) => !p.loan).sort((a, b) => worth(b) - worth(a));

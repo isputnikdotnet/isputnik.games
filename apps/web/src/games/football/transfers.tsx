@@ -38,6 +38,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
   const [countering, setCountering] = useState<TransfersView["bids"][number] | null>(null);
   const [listing, setListing] = useState<Mine | null>(null);
   const [releasing, setReleasing] = useState<Mine | null>(null);
+  const [bidding, setBidding] = useState<TransfersView["market"][number] | null>(null);
   const [accepting, setAccepting] = useState<TransfersView["bids"][number] | null>(null);
   const [borrowing, setBorrowing] = useState<TransfersView["market"][number] | null>(null);
   const [viewing, setViewing] = useState<PlayerView | null>(null);
@@ -100,13 +101,32 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
               return (
                 <li key={`${bid.player}-${bid.club}`} className="fb-bid">
                   <span>
-                    {t(bid.loan ? "football.transfers.loanBidLine" : bid.approach ? "football.transfers.approachLine" : "football.transfers.bidLine", { club: bidder ? name(bidder.name) : "", fee: money(bid.fee), player: bid.playerName })}
+                    {t(bid.member ? "football.shared.memberBidLine" : bid.loan ? "football.transfers.loanBidLine" : bid.approach ? "football.transfers.approachLine" : "football.transfers.bidLine", { club: bidder ? name(bidder.name) : "", fee: money(bid.fee), player: bid.playerName })}
                     {bid.final && <span className="fb-tag">{t("football.transfers.final")}</span>}
                   </span>
                   <span className="fb-bid-actions">
                     <Button variant="secondary" disabled={busy} onClick={() => act(() => footballApi.answerBid(worldId, bid.player, bid.club, false), t("football.transfers.declined"))}>{t("football.transfers.decline")}</Button>
-                    {!bid.final && !bid.loan && <Button variant="secondary" disabled={busy || !data.window} onClick={() => setCountering(bid)}>{t("football.transfers.counter")}</Button>}
+                    {!bid.final && !bid.loan && !bid.member && <Button variant="secondary" disabled={busy || !data.window} onClick={() => setCountering(bid)}>{t("football.transfers.counter")}</Button>}
                     <Button variant="primary" disabled={busy || !data.window} onClick={() => setAccepting(bid)}>{t("football.transfers.accept")}</Button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </article>
+      )}
+
+      {data.myBids.length > 0 && (
+        <article className="fb-card">
+          <h2>{t("football.shared.myBids")}</h2>
+          <ul className="fb-list">
+            {data.myBids.map((bid) => {
+              const seller = bid.club === null ? undefined : clubs.get(bid.club);
+              return (
+                <li key={bid.player} className="fb-bid">
+                  <span>{t("football.shared.myBidLine", { player: bid.playerName, club: seller ? name(seller.name) : "", fee: money(bid.fee) })}</span>
+                  <span className="fb-bid-actions">
+                    <Button variant="secondary" disabled={busy} onClick={() => act(() => footballApi.withdrawBid(worldId, bid.player), t("football.shared.bidWithdrawn"))}>{t("football.shared.withdraw")}</Button>
                   </span>
                 </li>
               );
@@ -165,7 +185,9 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                   {source !== "free" && <td className="num">{row.fee === null ? "–" : money(row.fee)}</td>}
                   <td className="num">{money(row.askWage)}</td>
                   <td className="num">
-                    {row.refusal ? (
+                    {row.refusal === "otherMember" ? (
+                      <Button variant="secondary" className="fb-row-button" disabled={busy || !data.window} onClick={() => setBidding(row)}>{t("football.shared.bid")}</Button>
+                    ) : row.refusal ? (
                       <span className="muted fb-refusal">{refusal(row.refusal)}</span>
                     ) : (
                       <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setTalking({ id: row.id, kind: "join" })}>
@@ -317,6 +339,18 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
         />
       )}
 
+      {bidding && (
+        <BidDialog
+          row={bidding}
+          club={bidding.club !== null && clubs.get(bidding.club) ? name(clubs.get(bidding.club)!.name) : ""}
+          busy={busy}
+          onClose={() => setBidding(null)}
+          onBid={async (fee) => {
+            const done = await act(() => footballApi.memberBid(worldId, bidding.id, fee), t("football.shared.bidSent", { player: `${bidding.first} ${bidding.last}` }));
+            if (done) setBidding(null);
+          }}
+        />
+      )}
       {countering && (
         <CounterDialog
           bid={countering}
@@ -387,6 +421,31 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
         </Dialog>
       )}
     </div>
+  );
+}
+
+/** A bid for another member's player: it waits for their answer. */
+function BidDialog({ row, club, busy, onClose, onBid }: { row: TransfersView["market"][number]; club: string; busy: boolean; onClose: () => void; onBid: (fee: number) => void }) {
+  const { t } = useTranslation();
+  const [price, setPrice] = useState(String(Math.round((row.fee ?? row.value) / 1000)));
+  const value = Math.max(0, Math.round(Number(price) || 0)) * 1000;
+  return (
+    <Dialog
+      title={t("football.shared.bidTitle", { player: `${row.first} ${row.last}`, club })}
+      confirmLabel={t("football.shared.bidConfirm")}
+      cancelLabel={t("football.cancel")}
+      busy={busy}
+      onClose={onClose}
+      onConfirm={value > 0 ? () => onBid(value) : undefined}
+    >
+      <label className="fb-price">
+        <span>{t("football.shared.bidLabel")}</span>
+        <span className="fb-price-input">
+          £<input type="number" min={0} step={5} value={price} onChange={(event) => setPrice(event.target.value)} />k
+        </span>
+      </label>
+      <p className="muted">{t("football.shared.bidHint", { value: money(row.value) })}</p>
+    </Dialog>
   );
 }
 

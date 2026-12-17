@@ -201,6 +201,17 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     return football.answerBid(db, owner(request), params(request).id, player, club, accept, counter);
   });
 
+  // Another member's player: a bid waits for their answer.
+  app.post(`${base}/worlds/:id/transfers/member-bid`, { preHandler: requireMember }, async (request) => {
+    const { player, fee } = z.object({ player: z.number().int().min(1), fee: z.number().int().min(1).max(1e10) }).parse(request.body ?? {});
+    return football.bidForPlayer(db, owner(request), params(request).id, player, fee);
+  });
+
+  app.post(`${base}/worlds/:id/transfers/member-bid/withdraw`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.withdrawBid(db, owner(request), params(request).id, player);
+  });
+
   app.post(`${base}/worlds/:id/scout`, { preHandler: requireMember }, async (request) => {
     const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});
     return football.scoutPlayer(db, owner(request), params(request).id, player);

@@ -18,7 +18,7 @@ export {
   roleAt, talkFor, wageForYears, wageGuide, windowKey, type Answer, type Demand, type MarketIndex, type Role
 } from "./contracts.js";
 export { acceptJob, declineJobs, ensureObjectives, judge, leaveWorld, objectiveFor, offerJobs, type BoardState, type Career, type JobOffers, type Objective, type ObjectiveKind, type Outcome, type Verdict } from "./board.js";
-export { TransferRefused, acceptBid, buy, counterBid, declineBid, release, releaseCost, setListed, termsFor, transferList, type Listing, type Terms, type TransferRefusal } from "./transfers.js";
+export { TransferRefused, acceptBid, bidForPlayer, withdrawBid, buy, counterBid, declineBid, release, releaseCost, setListed, termsFor, transferList, type Listing, type Terms, type TransferRefusal } from "./transfers.js";
 export { AUTO_UP, DOWN, PLAYOFF_PLACES, clubById, clubOffers, leagueTable, matchInput, matchSide, nextFixtureOf, changeMatch, featuredFixture, finishMatch, matchAt, observe, playDate, playSeason, resumeDate, resumeMatch, takeClub, tieWinner, type DateResult, type PlayOptions } from "./season.js";
 export { LOANS_IN, LOANS_OUT, borrow, endLoans, loanRefusal, loanedOut, setForLoan } from "./loans.js";
 export { develop, newGeneration } from "./development.js";

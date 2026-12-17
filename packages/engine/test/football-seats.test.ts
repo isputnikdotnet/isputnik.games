@@ -95,3 +95,39 @@ describe("Football: leaving a shared world", () => {
     Football.playDate(world);
   });
 });
+
+describe("Football: bids between members", () => {
+  it("goes to the other member, survives everyone's dates, and moves the player on his wage", () => {
+    const { world, clubs } = shared(45);
+    // The summer window is open before the first match.
+    const target = Football.squadOf(world, clubs.ben).sort((a, b) => b.contract.wage - a.contract.wage)[0];
+    const wage = target.contract.wage;
+    // No talks with a member's club: a bid instead.
+    expect(() => Football.talkFor(world, target.id, "join")).toThrow(Football.TransferRefused);
+    expect(Football.blockedFor(world, target, Football.clubById(world, clubs.ann))).toBe("otherMember");
+    expect(() => Football.bidForPlayer(world, target.id, 10 ** 12)).toThrow(Football.TransferRefused);
+    Football.bidForPlayer(world, target.id, 50_000);
+    // A date's bidding for every member keeps it (it used to be lost).
+    Football.playDate(world);
+    expect(world.bids!.some((b) => b.member && b.player === target.id)).toBe(true);
+    Football.focus(world, "ben");
+    const bid = world.bids!.find((b) => b.member && b.player === target.id)!;
+    expect(bid.club).toBe(clubs.ann);
+    expect(() => Football.counterBid(world, target.id, clubs.ann, 90_000, [], [])).toThrow(Football.TransferRefused);
+    const ledger: Football.LedgerEntry[] = [];
+    Football.acceptBid(world, target.id, clubs.ann, ledger, []);
+    expect(world.players[target.id].club).toBe(clubs.ann);
+    expect(world.players[target.id].contract.wage).toBe(wage);
+    expect(ledger.find((e) => e.kind === "transferIn")?.club).toBe(clubs.ben);
+    expect(ledger.find((e) => e.kind === "transferOut")?.club).toBe(clubs.ann);
+  });
+
+  it("lists another member's player only when they list him", () => {
+    const { world, clubs } = shared(46);
+    const player = Football.squadOf(world, clubs.cat)[0];
+    const onList = () => Football.transferList(world).some((l) => l.player.id === player.id);
+    expect(onList()).toBe(false);
+    Football.clubById(world, clubs.cat).listed = { [player.id]: 120_000 };
+    expect(onList()).toBe(true);
+  });
+});
