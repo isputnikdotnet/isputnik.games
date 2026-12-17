@@ -3,6 +3,12 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.39.0 — My stats
+
+- **My stats.** A My stats button on the Games page opens a page of your own numbers: this month or all time, games played, won, lost and drawn, your current and best run of wins, your chess and puzzle ratings, a chart of the days you played over the last 13 weeks, and a table of every game you play. Choose a game in the table to see just its games in your history below, each one ready to step through.
+- **Your month counts every game.** The card beside the leaderboard used to count online matches only. It now counts games against the computer and two at one screen too, and leads to My stats. The old Game history addresses open the new page.
+- **Faces in Football Dynasty.** Every player now has a drawn face of his own, which greys with age, on the squad list, the player window, the transfer list and the line-up pitch. A roster file can name a photo for any player: pick the pictures with the roster when you import it, and they take the drawn face's place. Imported players also keep any of the 160 FIFA nationalities.
+
 ## 0.38.0 — Football Dynasty: shared worlds
 
 - **Shared worlds.** Play one world together: ask members of the family in from the new Members window, and each takes a club of their own. Invitations wait on the Football Dynasty page, with Join and Decline.

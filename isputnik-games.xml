@@ -39,7 +39,12 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
   <Date>1797508800</Date>
   <Changes>
-### 2026.12.17 — 0.38.0 Football Dynasty: shared worlds
+### 2026.12.17 — 0.39.0 My stats
+- **My stats.** A My stats button on the Games page opens a page of your own numbers: this month or all time, games played, won, lost and drawn, your current and best run of wins, your chess and puzzle ratings, a chart of the days you played over the last 13 weeks, and a table of every game you play. Choose a game in the table to see just its games in your history below, each one ready to step through.
+- **Your month counts every game.** The card beside the leaderboard used to count online matches only. It now counts games against the computer and two at one screen too, and leads to My stats. The old Game history addresses open the new page.
+- **Faces in Football Dynasty.** Every player now has a drawn face of his own, which greys with age, on the squad list, the player window, the transfer list and the line-up pitch. A roster file can name a photo for any player: pick the pictures with the roster when you import it, and they take the drawn face's place. Imported players also keep any of the 160 FIFA nationalities.
+
+### 2026.12.16 — 0.38.0 Football Dynasty: shared worlds
 - **Shared worlds.** Play one world together: ask members of the family in from the new Members window, and each takes a club of their own. Invitations wait on the Football Dynasty page, with Join and Decline.
 - **Ready, or on a schedule.** In a shared world a date plays once everyone with a club has pressed Ready, when the world's owner plays it, or at a time of day the owner sets. The page shows who is ready and tells you when the date has played. Matches play straight through, so nobody waits on anyone, and each of you watches your own match afterwards.
 - **Deals between members.** Bid for another member's player and they accept or decline, just as they would a bid from another club. Players another member puts up for sale appear on the transfer list.
@@ -65,14 +70,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 - **A training ground.** Raise it through five levels: each level lifts every one of your coaches, brings better youngsters through, and from level 4 one more of them each summer.
 - **The club's name.** The Board page shows your club's reputation, how it moved last summer and why (the division, where you finished, the ground), and what it decides: the crowds, the players who will join, the board's objective and the clubs that want you.
 - **Your ground on match day.** The 2D view now draws the home ground around the pitch: stands as big as the club has built, roofs, floodlights, and a crowd as full as the gate, in the home colours with the visitors at one end. The next-match card shows where you are playing.
-
-### 2026.12.16 — 0.34.0 Football Dynasty: running the club
-- **Talk a player into joining.** Buying a player now takes two talks: agree a fee with his club (with a sell-on share if you like), then a wage and contract length with him. Both sides come back with counter-offers, and three refusals end the talks until the next window. Players weigh their ambition and their chances of playing, and some won't drop down a division for you.
-- **Keep your players, or let them go.** Renew contracts in their last seasons, at the price the player asks, or let them run out. You get a reminder twice a season. Players left out of the side lose heart and may say so, and clubs now approach you for players you haven't listed. When their bid is low you can ask for more.
-- **Loans.** Borrow up to four spare players from other clubs until the season ends, paying their wages. Offer up to six of your own for loan: clubs that would play them make offers while the window is open.
-- **Scouting.** You see other clubs' players as ranges until you buy a scout's report, which shows them as they are for this season and the next. Click a name in the market to open the player and send a scout.
-- **Training with coaches.** A new Training page. Hire up to three coaches, rated for development, fitness, discipline and motivation, and choose what the squad works on and how hard. Your staff and training change how fast young players grow, how players recover and how long injuries last, and how players feel.
-- **Ask the board.** Once in each half of the season, ask the board for more money for transfers or wages. It gives what the bank allows, depending on how it rates you. You can also move money between the two budgets at any time.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>

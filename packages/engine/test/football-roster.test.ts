@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Football } from "../src/index.js";
+
+// Whole worlds are made and seasons played here: well inside 20 s alone, but
+// past it on a busy machine or CI runner (the v0.38.0 image build failed so).
+vi.setConfig({ testTimeout: 90_000 });
 
 const SHAPE: Football.Position[] = ["GK", "GK", "CB", "CB", "CB", "FB", "FB", "DM", "CM", "CM", "WM", "WM", "AM", "W", "W", "ST", "ST", "ST"];
 
