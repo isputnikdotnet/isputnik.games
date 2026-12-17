@@ -2,34 +2,67 @@
 // and players, as a JSON file, laid over a newly generated world. The file is
 // only ever read as data: checked field by field here, in the browser before it
 // is sent and on the server again, and never run.
+//
+// Version 1: clubs (name, short name, ground, colours, division) and squads
+// (names, positions, ages, levels). Version 2 adds the file's name and season,
+// a club's reputation, money, stadium size and manager, and a player's
+// attributes, potential, other positions, foot, shirt number and contract.
+// Pictures (crest, stadium, photo) and market values are accepted and not used.
 
-import { ageForSquad, fitWages, makePlayer, meanLevel, TIER_LEVEL, TIER_SIZES } from "./generate.js";
+import { ageForSquad, attributesFor, fitWages, makePlayer, meanLevel, STAND_CAPACITY, TIER_LEVEL, TIER_SIZES } from "./generate.js";
+import { styleTactics, setBudgets } from "./ai.js";
 import { NATIONALITIES } from "./data.js";
-import { playerLevel } from "./ratings.js";
+import { playerLevel, weightedRating } from "./ratings.js";
 import { rngFor } from "./rng.js";
-import { POSITIONS, type Club, type Position, type World } from "./types.js";
+import { ATTRIBUTES, FORMATIONS, POSITIONS, type Attribute, type Club, type Foot, type Formation, type Ground, type Position, type StandSize, type World } from "./types.js";
 
 export const ROSTER_FORMAT = "football-dynasty-roster";
-export const ROSTER_VERSION = 1;
+/** The newest version; every older one is still read. */
+export const ROSTER_VERSION = 2;
 /** Players a club's squad must have when the file gives one. */
 export const ROSTER_SQUAD = { min: 18, max: 40, goalkeepers: 2 } as const;
+/** The biggest ground the game can build: four stands at their largest. */
+export const ROSTER_CAPACITY_MAX = Math.round(STAND_CAPACITY[4] * 2 + STAND_CAPACITY[4] * 0.7 * 2);
 
 /** A name in both languages; a plain string serves both. */
 export type RosterName = string | { en: string; ru?: string };
 
 export interface RosterPlayer {
+  /** The file's own id, for messages. */
+  id?: string;
   first?: string;
   last: string;
   position: Position;
+  /** Other positions he can play. */
+  secondaryPositions?: Position[];
   /** 16–40; generated when missing. */
   age?: number;
-  /** 1–20, how good he is now; the club's level when missing. */
+  /** 1–20, how good he is now; the club's level when missing. With
+   *  attributes, it is only used for the ones left out. */
   level?: number;
+  /** 1–20, how good he can become; never below his level. */
+  potential?: number;
   /** A nationality code the game knows (ENG, SCO, …); generated when missing. */
   nationality?: string;
+  preferredFoot?: "right" | "left" | "both";
+  /** 1–99, unique in the club. */
+  number?: number;
+  /** Any of the game's attributes, 1–20; the rest are generated to fit. */
+  attributes?: Partial<Record<Attribute, number>>;
+  contract?: {
+    weeklyWage?: number;
+    /** YYYY-MM-DD; needs the file's season. */
+    expires?: string;
+  };
+  /** Accepted, not used. */
+  photo?: string;
+  /** Accepted, not used: the game works values out. */
+  marketValue?: number;
 }
 
 export interface RosterClub {
+  /** The file's own id, for messages. */
+  id?: string;
   name: RosterName;
   /** 2–4 capital letters or digits; made from the name when missing. */
   short?: string;
@@ -38,119 +71,254 @@ export interface RosterClub {
   colours?: [string, string];
   /** 1 (the top) to 4; clubs without one fill the divisions from the top. */
   tier?: 1 | 2 | 3 | 4;
+  /** 1–100; the division's usual when missing. */
+  reputation?: number;
+  stadium?: { capacity?: number; image?: string };
+  finances?: { balance?: number; transferBudget?: number; weeklyWageBudget?: number };
+  coach?: { first?: string; last: string; nationality?: string; level?: number; formation?: Formation };
+  /** Accepted, not used: the game draws its crests. */
+  crest?: string;
   /** The squad; generated players stay when missing. */
   players?: RosterPlayer[];
 }
 
 export interface Roster {
   format: typeof ROSTER_FORMAT;
-  version: typeof ROSTER_VERSION;
+  version: 1 | 2;
+  /** The file's name, shown on the world. */
+  name?: string;
+  /** "2025/26": the season the world starts in, for contract dates. */
+  season?: string;
+  /** Only "GBP". */
+  currency?: string;
+  /** Only 20. */
+  attributeScale?: number;
   clubs: RosterClub[];
 }
 
 /** One thing wrong with a file: where (as a path), and a message key with its values. */
 export interface RosterProblem {
   path: string;
-  problem: "format" | "version" | "type" | "missing" | "text" | "short" | "colour" | "tier" | "number" | "position" | "nationality" | "squad" | "goalkeepers" | "tooMany" | "tierFull" | "duplicate";
+  problem:
+    | "format" | "version" | "type" | "missing" | "text" | "short" | "colour" | "tier" | "number" | "position" | "nationality"
+    | "squad" | "goalkeepers" | "tooMany" | "tierFull" | "duplicate"
+    | "currency" | "scale" | "season" | "date" | "needsSeason" | "expired" | "attribute" | "foot" | "formation" | "potential" | "shirt";
   /** A limit the message names (a count or a range). */
   limit?: string;
 }
 
 const TEXT_MAX = 40;
-const SQUAD_PROBLEMS_MAX = 50;
+const ID_MAX = 80;
+const PROBLEMS_MAX = 50;
+const MONEY_MAX = 10_000_000_000;
+const SEASON = /^(\d{4})\/(\d{2})$/;
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const FEET: Record<string, Foot> = { right: "R", left: "L", both: "B" };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Printable text without control characters, 1–40 long once trimmed. */
-function goodText(value: unknown): value is string {
+/** Printable text without control characters, 1–max long once trimmed. */
+function goodText(value: unknown, max = TEXT_MAX): value is string {
   if (typeof value !== "string") return false;
   const text = value.trim();
   // eslint-disable-next-line no-control-regex
-  return text.length >= 1 && text.length <= TEXT_MAX && !/[\u0000-\u001f\u007f-\u009f]/.test(text);
+  return text.length >= 1 && text.length <= max && !/[\u0000-\u001f\u007f-\u009f]/.test(text);
 }
 
-function checkName(value: unknown, path: string, problems: RosterProblem[]): void {
-  if (typeof value === "string") {
-    if (!goodText(value)) problems.push({ path, problem: "text", limit: `1–${TEXT_MAX}` });
-    return;
-  }
-  if (!isObject(value)) {
-    problems.push({ path, problem: value === undefined ? "missing" : "type" });
-    return;
-  }
-  if (!goodText(value.en)) problems.push({ path: `${path}.en`, problem: "text", limit: `1–${TEXT_MAX}` });
-  if (value.ru !== undefined && !goodText(value.ru)) problems.push({ path: `${path}.ru`, problem: "text", limit: `1–${TEXT_MAX}` });
+/** The first year of a "2025/26" season, or null. */
+function seasonStart(value: unknown): number | null {
+  if (typeof value !== "string") return null;
+  const match = SEASON.exec(value);
+  if (!match) return null;
+  const start = Number(match[1]);
+  return (start + 1) % 100 === Number(match[2]) ? start : null;
 }
 
-function checkNumber(value: unknown, path: string, min: number, max: number, problems: RosterProblem[]): void {
-  if (value === undefined) return;
-  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) problems.push({ path, problem: "number", limit: `${min}–${max}` });
+/** The last season (1 = the world's first) a contract ending on a date covers. */
+function contractUntil(start: number, expires: string): number {
+  const [, year, month] = DATE.exec(expires)!.map(Number);
+  // A season ends in the summer: a contract to the end of June covers the season ending then.
+  const endYear = month >= 6 ? year : year - 1;
+  return endYear - start;
+}
+
+function goodDate(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = DATE.exec(value);
+  if (!match) return false;
+  const [, y, m, d] = match.map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
 /** Checks a parsed file. No problems means it is a Roster. */
 export function checkRoster(input: unknown): RosterProblem[] {
   const problems: RosterProblem[] = [];
-  if (!isObject(input) || input.format !== ROSTER_FORMAT) return [{ path: "format", problem: "format" }];
-  if (input.version !== ROSTER_VERSION) return [{ path: "version", problem: "version", limit: String(ROSTER_VERSION) }];
-  if (!Array.isArray(input.clubs) || input.clubs.length === 0) return [{ path: "clubs", problem: input.clubs === undefined ? "missing" : "type" }];
-  const total = Object.values(TIER_SIZES).reduce((a, b) => a + b, 0);
-  if (input.clubs.length > total) return [{ path: "clubs", problem: "tooMany", limit: String(total) }];
-  const perTier: Record<number, number> = {};
-  const names = new Set<string>();
-  input.clubs.forEach((club: unknown, index: number) => {
-    const at = `clubs[${index}]`;
-    if (!isObject(club)) {
-      problems.push({ path: at, problem: "type" });
+  const add = (path: string, problem: RosterProblem["problem"], limit?: string) => {
+    problems.push(limit === undefined ? { path, problem } : { path, problem, limit });
+  };
+  const name = (value: unknown, path: string) => {
+    if (typeof value === "string") {
+      if (!goodText(value)) add(path, "text", `1–${TEXT_MAX}`);
       return;
     }
-    checkName(club.name, `${at}.name`, problems);
+    if (!isObject(value)) {
+      add(path, value === undefined ? "missing" : "type");
+      return;
+    }
+    if (!goodText(value.en)) add(`${path}.en`, "text", `1–${TEXT_MAX}`);
+    if (value.ru !== undefined && !goodText(value.ru)) add(`${path}.ru`, "text", `1–${TEXT_MAX}`);
+  };
+  const num = (value: unknown, path: string, min: number, max: number, whole = false) => {
+    if (value === undefined) return;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max || (whole && !Number.isInteger(value))) add(path, "number", `${min}–${max}`);
+  };
+  const text = (value: unknown, path: string, max = TEXT_MAX) => {
+    if (value !== undefined && !goodText(value, max)) add(path, "text", `1–${max}`);
+  };
+  const nationality = (value: unknown, path: string) => {
+    if (value !== undefined && (typeof value !== "string" || !NATIONALITIES[value])) add(path, "nationality", Object.keys(NATIONALITIES).join(", "));
+  };
+
+  if (!isObject(input) || input.format !== ROSTER_FORMAT) return [{ path: "format", problem: "format" }];
+  if (input.version !== 1 && input.version !== 2) return [{ path: "version", problem: "version", limit: "1, 2" }];
+  text(input.name, "name", ID_MAX);
+  if (input.season !== undefined && seasonStart(input.season) === null) add("season", "season");
+  if (input.currency !== undefined && input.currency !== "GBP") add("currency", "currency");
+  if (input.attributeScale !== undefined && input.attributeScale !== 20) add("attributeScale", "scale");
+  const start = seasonStart(input.season);
+  if (!Array.isArray(input.clubs) || input.clubs.length === 0) return [...problems, { path: "clubs", problem: input.clubs === undefined ? "missing" : "type" }];
+  const total = Object.values(TIER_SIZES).reduce((a, b) => a + b, 0);
+  if (input.clubs.length > total) return [...problems, { path: "clubs", problem: "tooMany", limit: String(total) }];
+  const perTier: Record<number, number> = {};
+  const names = new Set<string>();
+  const clubIds = new Set<string>();
+  const playerIds = new Set<string>();
+  input.clubs.forEach((club: unknown, index: number) => {
+    if (problems.length > PROBLEMS_MAX) return;
+    const at = `clubs[${index}]`;
+    if (!isObject(club)) {
+      add(at, "type");
+      return;
+    }
+    if (club.id !== undefined) {
+      if (!goodText(club.id, ID_MAX)) add(`${at}.id`, "text", `1–${ID_MAX}`);
+      else if (clubIds.has(club.id)) add(`${at}.id`, "duplicate");
+      else clubIds.add(club.id);
+    }
+    name(club.name, `${at}.name`);
     const en = typeof club.name === "string" ? club.name.trim() : isObject(club.name) && typeof club.name.en === "string" ? club.name.en.trim() : "";
-    if (en && names.has(en.toLowerCase())) problems.push({ path: `${at}.name`, problem: "duplicate" });
+    if (en && names.has(en.toLowerCase())) add(`${at}.name`, "duplicate");
     names.add(en.toLowerCase());
-    if (club.short !== undefined && (typeof club.short !== "string" || !/^[A-Z0-9]{2,4}$/.test(club.short))) problems.push({ path: `${at}.short`, problem: "short" });
-    if (club.ground !== undefined) checkName(club.ground, `${at}.ground`, problems);
+    if (club.short !== undefined && (typeof club.short !== "string" || !/^[A-Z0-9]{2,4}$/.test(club.short))) add(`${at}.short`, "short");
+    if (club.ground !== undefined) name(club.ground, `${at}.ground`);
     if (club.colours !== undefined) {
       const colours = club.colours;
-      if (!Array.isArray(colours) || colours.length !== 2 || !colours.every((c) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c))) {
-        problems.push({ path: `${at}.colours`, problem: "colour" });
-      }
+      if (!Array.isArray(colours) || colours.length !== 2 || !colours.every((c) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c))) add(`${at}.colours`, "colour");
     }
     if (club.tier !== undefined) {
-      if (club.tier !== 1 && club.tier !== 2 && club.tier !== 3 && club.tier !== 4) problems.push({ path: `${at}.tier`, problem: "tier" });
+      if (club.tier !== 1 && club.tier !== 2 && club.tier !== 3 && club.tier !== 4) add(`${at}.tier`, "tier");
       else {
         perTier[club.tier] = (perTier[club.tier] ?? 0) + 1;
-        if (perTier[club.tier] === TIER_SIZES[club.tier] + 1) problems.push({ path: `${at}.tier`, problem: "tierFull", limit: String(TIER_SIZES[club.tier]) });
+        if (perTier[club.tier] === TIER_SIZES[club.tier] + 1) add(`${at}.tier`, "tierFull", String(TIER_SIZES[club.tier]));
+      }
+    }
+    num(club.reputation, `${at}.reputation`, 1, 100);
+    text(club.crest, `${at}.crest`, 300);
+    if (club.stadium !== undefined) {
+      if (!isObject(club.stadium)) add(`${at}.stadium`, "type");
+      else {
+        num(club.stadium.capacity, `${at}.stadium.capacity`, 1000, ROSTER_CAPACITY_MAX, true);
+        text(club.stadium.image, `${at}.stadium.image`, 300);
+      }
+    }
+    if (club.finances !== undefined) {
+      if (!isObject(club.finances)) add(`${at}.finances`, "type");
+      else {
+        num(club.finances.balance, `${at}.finances.balance`, -MONEY_MAX, MONEY_MAX);
+        num(club.finances.transferBudget, `${at}.finances.transferBudget`, 0, MONEY_MAX);
+        num(club.finances.weeklyWageBudget, `${at}.finances.weeklyWageBudget`, 0, MONEY_MAX / 52);
+      }
+    }
+    if (club.coach !== undefined) {
+      const coach = club.coach;
+      if (!isObject(coach)) add(`${at}.coach`, "type");
+      else {
+        if (!goodText(coach.last)) add(`${at}.coach.last`, coach.last === undefined ? "missing" : "text", `1–${TEXT_MAX}`);
+        text(coach.first, `${at}.coach.first`);
+        nationality(coach.nationality, `${at}.coach.nationality`);
+        num(coach.level, `${at}.coach.level`, 1, 20);
+        if (coach.formation !== undefined && !(FORMATIONS as readonly unknown[]).includes(coach.formation)) add(`${at}.coach.formation`, "formation", FORMATIONS.join(", "));
       }
     }
     if (club.players === undefined) return;
     if (!Array.isArray(club.players)) {
-      problems.push({ path: `${at}.players`, problem: "type" });
+      add(`${at}.players`, "type");
       return;
     }
-    if (club.players.length < ROSTER_SQUAD.min || club.players.length > ROSTER_SQUAD.max) {
-      problems.push({ path: `${at}.players`, problem: "squad", limit: `${ROSTER_SQUAD.min}–${ROSTER_SQUAD.max}` });
-    }
+    if (club.players.length < ROSTER_SQUAD.min || club.players.length > ROSTER_SQUAD.max) add(`${at}.players`, "squad", `${ROSTER_SQUAD.min}–${ROSTER_SQUAD.max}`);
     let keepers = 0;
+    const shirts = new Set<number>();
     club.players.forEach((player: unknown, n: number) => {
-      if (problems.length > SQUAD_PROBLEMS_MAX) return;
+      if (problems.length > PROBLEMS_MAX) return;
       const p = `${at}.players[${n}]`;
       if (!isObject(player)) {
-        problems.push({ path: p, problem: "type" });
+        add(p, "type");
         return;
       }
-      if (!goodText(player.last)) problems.push({ path: `${p}.last`, problem: player.last === undefined ? "missing" : "text", limit: `1–${TEXT_MAX}` });
-      if (player.first !== undefined && !goodText(player.first)) problems.push({ path: `${p}.first`, problem: "text", limit: `1–${TEXT_MAX}` });
-      if (!(POSITIONS as readonly unknown[]).includes(player.position)) problems.push({ path: `${p}.position`, problem: "position", limit: POSITIONS.join(", ") });
+      if (player.id !== undefined) {
+        if (!goodText(player.id, ID_MAX)) add(`${p}.id`, "text", `1–${ID_MAX}`);
+        else if (playerIds.has(player.id)) add(`${p}.id`, "duplicate");
+        else playerIds.add(player.id);
+      }
+      if (!goodText(player.last)) add(`${p}.last`, player.last === undefined ? "missing" : "text", `1–${TEXT_MAX}`);
+      text(player.first, `${p}.first`);
+      if (!(POSITIONS as readonly unknown[]).includes(player.position)) add(`${p}.position`, "position", POSITIONS.join(", "));
       if (player.position === "GK") keepers++;
-      checkNumber(player.age, `${p}.age`, 16, 40, problems);
-      checkNumber(player.level, `${p}.level`, 1, 20, problems);
-      if (player.nationality !== undefined && (typeof player.nationality !== "string" || !NATIONALITIES[player.nationality])) {
-        problems.push({ path: `${p}.nationality`, problem: "nationality", limit: Object.keys(NATIONALITIES).join(", ") });
+      if (player.secondaryPositions !== undefined) {
+        const others = player.secondaryPositions;
+        if (!Array.isArray(others) || others.length > POSITIONS.length || !others.every((o) => (POSITIONS as readonly unknown[]).includes(o))) {
+          add(`${p}.secondaryPositions`, "position", POSITIONS.join(", "));
+        }
+      }
+      num(player.age, `${p}.age`, 16, 40);
+      num(player.level, `${p}.level`, 1, 20);
+      num(player.potential, `${p}.potential`, 1, 20);
+      if (typeof player.potential === "number" && typeof player.level === "number" && player.potential < player.level) add(`${p}.potential`, "potential");
+      nationality(player.nationality, `${p}.nationality`);
+      if (player.preferredFoot !== undefined && (typeof player.preferredFoot !== "string" || !FEET[player.preferredFoot])) add(`${p}.preferredFoot`, "foot");
+      if (player.number !== undefined) {
+        num(player.number, `${p}.number`, 1, 99, true);
+        if (typeof player.number === "number" && shirts.has(player.number)) add(`${p}.number`, "shirt");
+        if (typeof player.number === "number") shirts.add(player.number);
+      }
+      text(player.photo, `${p}.photo`, 300);
+      num(player.marketValue, `${p}.marketValue`, 0, MONEY_MAX);
+      if (player.attributes !== undefined) {
+        if (!isObject(player.attributes)) add(`${p}.attributes`, "type");
+        else {
+          for (const [key, value] of Object.entries(player.attributes)) {
+            if (!(ATTRIBUTES as readonly string[]).includes(key)) add(`${p}.attributes.${key}`, "attribute", ATTRIBUTES.join(", "));
+            else num(value, `${p}.attributes.${key}`, 1, 20);
+          }
+        }
+      }
+      if (player.contract !== undefined) {
+        const contract = player.contract;
+        if (!isObject(contract)) add(`${p}.contract`, "type");
+        else {
+          num(contract.weeklyWage, `${p}.contract.weeklyWage`, 0, 10_000_000);
+          if (contract.expires !== undefined) {
+            if (!goodDate(contract.expires)) add(`${p}.contract.expires`, "date");
+            else if (start === null) add(`${p}.contract.expires`, "needsSeason");
+            else if (contractUntil(start, contract.expires) < 1) add(`${p}.contract.expires`, "expired");
+          }
+        }
       }
     });
-    if (keepers < ROSTER_SQUAD.goalkeepers) problems.push({ path: `${at}.players`, problem: "goalkeepers", limit: String(ROSTER_SQUAD.goalkeepers) });
+    if (keepers < ROSTER_SQUAD.goalkeepers) add(`${at}.players`, "goalkeepers", String(ROSTER_SQUAD.goalkeepers));
   });
-  return problems.slice(0, SQUAD_PROBLEMS_MAX);
+  return problems.slice(0, PROBLEMS_MAX);
 }
 
 const nameOf = (value: RosterName): { en: string; ru: string } =>
@@ -164,6 +332,24 @@ function shortFor(name: string, taken: Set<string>): string {
   for (let n = 3; taken.has(short) && n < base.length; n++) short = base.slice(0, 2) + base[n];
   for (let n = 2; taken.has(short); n++) short = base.slice(0, 2) + n;
   return short;
+}
+
+/** Four stands as near a capacity as the game's sizes allow, the main stand
+ *  the biggest, the ends no bigger than the sides. */
+export function standsFor(capacity: number): Ground["stands"] {
+  let best: StandSize[] = [2, 2, 1, 1];
+  let gap = Infinity;
+  const sizes = [0, 1, 2, 3, 4] as StandSize[];
+  for (const main of sizes.slice(2)) for (const opposite of sizes) for (const end of sizes) {
+    if (opposite > main || end > opposite) continue;
+    const total = STAND_CAPACITY[main] + STAND_CAPACITY[opposite] + STAND_CAPACITY[end] * 0.7 * 2;
+    const miss = Math.abs(total - capacity);
+    if (miss < gap) {
+      gap = miss;
+      best = [main, opposite, end, end];
+    }
+  }
+  return best.map((size) => ({ size, roof: size >= 2 })) as Ground["stands"];
 }
 
 /** Which generated club each of the file's clubs replaces: those with a
@@ -187,10 +373,12 @@ export function applyRoster(world: World, roster: Roster): void {
     throw new Error("A roster is laid over a new world only");
   }
   const rng = rngFor(world.seed, "roster");
+  const start = seasonStart(roster.season);
   const targets = places(world, roster);
   const changed = new Set(targets.map((c) => c.id));
   const shorts = new Set(world.clubs.filter((c) => !changed.has(c.id)).map((c) => c.short));
-  const touched: Club[] = [];
+  const fitted: Club[] = [];
+  const budgeted: Club[] = [];
   roster.clubs.forEach((entry, index) => {
     const club = targets[index];
     club.name = nameOf(entry.name);
@@ -200,24 +388,74 @@ export function applyRoster(world: World, roster: Roster): void {
       ...club.ground,
       name: entry.ground ? nameOf(entry.ground) : { en: `${club.name.en} Stadium`, ru: `Стадион «${club.name.ru}»` }
     };
-    if (entry.colours) club.crest = { ...club.crest, primary: entry.colours[0].toLowerCase(), secondary: entry.colours[1].toLowerCase() };
-    if (!entry.players) return;
-    // The new squad, at the level the club's generated one had.
-    const old = Object.values(world.players).filter((p) => p.club === club.id);
-    const level = old.length ? old.map(playerLevel).reduce((a, b) => a + b, 0) / old.length : TIER_LEVEL[club.tier];
-    for (const player of old) delete world.players[player.id];
-    for (const given of entry.players) {
-      const age = given.age !== undefined ? Math.round(given.age) : ageForSquad(rng);
-      const shift = age < 21 ? -1.8 : age < 24 ? -0.6 : age > 31 ? -0.3 : 0.4;
-      const wanted = given.level ?? Math.min(19, Math.max(3, level + shift + rng.normal() * 1.1));
-      const player = makePlayer(rng, world.nextId.player++, world.season, given.position, wanted, age, club.id);
-      player.last = given.last.trim();
-      player.first = given.first?.trim() ?? "";
-      if (given.nationality) player.nationality = given.nationality;
-      world.players[player.id] = player;
+    if (entry.stadium?.capacity) {
+      club.ground.stands = standsFor(entry.stadium.capacity);
+      club.ground.floodlights = club.ground.floodlights || entry.stadium.capacity >= 5000;
     }
-    touched.push(club);
+    if (entry.colours) club.crest = { ...club.crest, primary: entry.colours[0].toLowerCase(), secondary: entry.colours[1].toLowerCase() };
+    if (entry.reputation !== undefined) club.reputation = Math.round(entry.reputation);
+    if (entry.finances?.balance !== undefined) club.cash = Math.round(entry.finances.balance);
+    if (entry.coach) {
+      const manager = world.managers[club.manager];
+      if (manager) {
+        manager.last = entry.coach.last.trim();
+        manager.first = entry.coach.first?.trim() ?? "";
+        if (entry.coach.nationality) manager.nationality = entry.coach.nationality;
+        if (entry.coach.level !== undefined) manager.tactical = Math.round(entry.coach.level);
+        if (entry.coach.formation) manager.formation = entry.coach.formation;
+        club.tactics = styleTactics(manager.formation, manager.style);
+      }
+    }
+    let ownWages = false;
+    if (entry.players) {
+      // The new squad, at the level the club's generated one had.
+      const old = Object.values(world.players).filter((p) => p.club === club.id);
+      const level = old.length ? old.map(playerLevel).reduce((a, b) => a + b, 0) / old.length : TIER_LEVEL[club.tier];
+      for (const player of old) delete world.players[player.id];
+      for (const given of entry.players) {
+        const age = given.age !== undefined ? Math.round(given.age) : ageForSquad(rng);
+        const shift = age < 21 ? -1.8 : age < 24 ? -0.6 : age > 31 ? -0.3 : 0.4;
+        const wanted = given.level ?? Math.min(19, Math.max(3, level + shift + rng.normal() * 1.1));
+        const player = makePlayer(rng, world.nextId.player++, world.season, given.position, wanted, age, club.id);
+        player.last = given.last.trim();
+        player.first = given.first?.trim() ?? "";
+        if (given.nationality) player.nationality = given.nationality;
+        if (given.preferredFoot) player.foot = FEET[given.preferredFoot];
+        if (given.secondaryPositions) {
+          player.positions = { [given.position]: 2 };
+          for (const other of given.secondaryPositions) if (other !== given.position) player.positions[other] = 1;
+        }
+        if (given.number !== undefined) player.number = given.number;
+        const attrs = given.attributes;
+        if (attrs && Object.keys(attrs).length) {
+          // The ones given as given; the rest generated at the level they make together.
+          for (const key of ATTRIBUTES) if (attrs[key] !== undefined) player.attrs[key] = attrs[key]!;
+          if (given.level === undefined) {
+            const fill = attributesFor(rng, given.position, weightedRating(player.attrs, given.position));
+            for (const key of ATTRIBUTES) if (attrs[key] === undefined) player.attrs[key] = fill[key];
+          }
+        }
+        player.potential = Math.max(playerLevel(player), given.potential ?? player.potential);
+        if (given.contract?.weeklyWage !== undefined) {
+          player.contract.wage = Math.round(given.contract.weeklyWage);
+          ownWages = true;
+        }
+        if (given.contract?.expires && start !== null) player.contract.until = world.season - 1 + contractUntil(start, given.contract.expires);
+        world.players[player.id] = player;
+      }
+    }
+    // Wages the file gives are kept; generated ones are fitted to the income.
+    if (entry.players && !ownWages) fitted.push(club);
+    else budgeted.push(club);
   });
-  fitWages(world, touched);
+  fitWages(world, fitted);
+  for (const club of budgeted) setBudgets(world, club);
+  // The file's own budgets for the first season, over the board's.
+  roster.clubs.forEach((entry, index) => {
+    const club = targets[index];
+    if (entry.finances?.transferBudget !== undefined) club.transferBudget = Math.round(entry.finances.transferBudget);
+    if (entry.finances?.weeklyWageBudget !== undefined) club.wageBudget = Math.round(entry.finances.weeklyWageBudget);
+  });
   world.levelBase = meanLevel(world);
+  if (roster.name || roster.season) world.roster = { ...(roster.name ? { name: roster.name.trim() } : {}), ...(roster.season ? { season: roster.season } : {}) };
 }

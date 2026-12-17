@@ -706,25 +706,69 @@ Shipping real-name data is not an option. Bringing your own is:
 
 ### Roster import
 
-*Built in phase 5.* **Import a roster** on the careers list starts a career
-from a JSON file of your own clubs and players (`packages/engine/src/football/roster.ts`):
+*Built in phase 5; version 2 after it.* **Import a roster** on the careers list
+starts a career from a JSON file of your own clubs and players
+(`packages/engine/src/football/roster.ts`). Version 1 files are still read.
 
 ```json
-{ "format": "football-dynasty-roster", "version": 1, "clubs": [
-  { "name": { "en": "Riverside Albion", "ru": "Риверсайд Альбион" }, "short": "RVA",
-    "ground": "Mill Lane", "colours": ["#1d4ed8", "#ffffff"], "tier": 1,
-    "players": [{ "first": "Ann", "last": "Smith", "position": "GK", "age": 24, "level": 13, "nationality": "ENG" }] }
-] }
+{
+  "format": "football-dynasty-roster", "version": 2,
+  "name": "English Football Database", "season": "2025/26", "currency": "GBP", "attributeScale": 20,
+  "clubs": [
+    {
+      "id": "riverside-albion", "name": { "en": "Riverside Albion", "ru": "Риверсайд Альбион" }, "short": "RVA",
+      "tier": 1, "colours": ["#1d4ed8", "#ffffff"], "ground": { "en": "Mill Lane", "ru": "Милл-Лейн" },
+      "stadium": { "capacity": 32000 }, "reputation": 72,
+      "finances": { "balance": 45000000, "transferBudget": 12000000, "weeklyWageBudget": 750000 },
+      "coach": { "first": "David", "last": "Morgan", "nationality": "ENG", "level": 15, "formation": "4-3-3" },
+      "players": [
+        { "id": "player-10001", "first": "Ann", "last": "Smith", "position": "GK", "secondaryPositions": [],
+          "age": 24, "nationality": "ENG", "preferredFoot": "right", "level": 13, "potential": 16, "number": 1,
+          "attributes": { "goalkeeping": 15, "positioning": 14, "pace": 8 },
+          "contract": { "weeklyWage": 18000, "expires": "2029-06-30" } }
+      ]
+    },
+    { "name": "Hill Town", "tier": 4 }
+  ]
+}
 ```
 
-Only the club's name is needed. Up to 92 clubs, each division holding its usual
-number. A squad, when given, has 18–40 players with at least two goalkeepers;
-levels are 1–20. Clubs with a division take the strongest places in it first;
-the rest fill the divisions from the top. Whatever is left out is generated as
-usual, and wages are fitted to each club's income as at the start of any world.
+Only `format`, `version`, and each club's `name` are needed; each player needs
+`last` and `position`. Anything left out is generated as usual.
+
+- **The file.** `name` is shown beside the world. `season` ("2025/26") dates the
+  contracts. `currency` may only be "GBP" and `attributeScale` only 20, so a
+  file in other units is refused rather than misread.
+- **Places.** Up to 92 clubs, each division holding its usual number (20, 24,
+  24, 24). Clubs with a `tier` take the strongest places in it first, in the
+  order listed; the rest fill the divisions from the top.
+- **A club.** `short` is 2–4 capitals or digits. `reputation` is 1–100 (a
+  Premier club is about 75, a Third Division one about 28). `stadium.capacity`
+  (1,000–57,800) sizes the four stands as near as the game's sizes allow.
+  `finances` sets the cash and the first season's budgets; the board sets them
+  each summer after that. `coach` becomes the club's manager: `level` is their
+  tactical skill, `formation` one of 4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2.
+- **A squad** has 18–40 players with at least two goalkeepers. `level`,
+  `potential` and every attribute are 1–20; potential is never below the level.
+  Given `attributes` are kept, and the ones left out are generated to fit them
+  (the engine's names: pace, stamina, strength, passing, crossing, dribbling,
+  shooting, tackling, heading, goalkeeping, vision, positioning, composure,
+  workRate). `secondaryPositions` are positions he can also play.
+  `preferredFoot` is right, left or both. `number` (1–99, unique in the club)
+  is shown in the squad and on the 2D pitch, where a clash after a transfer
+  falls back to a free number. `contract.weeklyWage` is kept as given (a club
+  whose file gives wages is not fitted to its income); `contract.expires`
+  (YYYY-MM-DD, needs `season`) gives the last season covered, a contract to
+  30 June 2029 from 2025/26 covering four.
+- **Not used:** `crest`, `stadium.image` and `photo` (pictures can't travel in
+  JSON: a later zip import could carry them, each checked before it is
+  stored), and `marketValue` (the game works values out and keeps them moving).
+  They are accepted so a richer file needn't be cut down.
+
 The file is read as JSON and checked field by field, in the browser before it is
-sent and on the server again (up to 1 MB), and nothing in it is ever run. The
-dialog offers a sample file to start from.
+sent and on the server again (up to 1 MB), and nothing in it is ever run. Each
+problem is named by its path (`clubs[2].players[5].position`). The dialog
+offers a sample file showing every field.
 
 ## Server (`apps/server/src/football.ts`)
 

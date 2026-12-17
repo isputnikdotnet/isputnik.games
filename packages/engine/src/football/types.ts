@@ -71,6 +71,8 @@ export interface Player {
   /** On loan: the club that owns him, and the last season of the loan. He
    *  plays for `club`; his wage is paid by the borrower. */
   loan?: { from: number; until: number };
+  /** His shirt number, 1–99, from an imported roster; the 2D view numbers the rest. */
+  number?: number;
 }
 
 export type Personality = "thrifty" | "ambitious" | "youth";
@@ -405,6 +407,8 @@ export interface World {
   levelShift?: number;
   /** The member's record as a manager, across clubs (board.ts). */
   career?: Career;
+  /** The imported roster the world was made from (roster.ts): its name and season. */
+  roster?: { name?: string; season?: string };
   /** The member watches the world without a club of their own (observer mode):
    *  dates play on, and each one's match of the day can be watched. */
   observer?: boolean;

@@ -123,7 +123,7 @@ function WorldsPage() {
                 <span className="fb-observer-mark" aria-hidden="true"><Eye size={20} /></span>
                 <span>
                   <strong>{t("football.observer.title")}</strong>
-                  <span className="muted">{t("football.season", { season: world.season })} · {t("football.observer.short")}</span>
+                  <span className="muted">{t("football.season", { season: world.season })} · {t("football.observer.short")}{world.roster?.name ? ` · ${world.roster.name}` : ""}</span>
                 </span>
               </a>
             ) : world.club ? (
@@ -134,13 +134,14 @@ function WorldsPage() {
                   <span className="muted">
                     {t("football.season", { season: world.season })} · {tierName(world.club.tier)}
                     {world.position ? ` · ${t("football.place", { place: world.position })}` : ""}
+                    {world.roster?.name ? ` · ${world.roster.name}` : ""}
                   </span>
                 </span>
               </a>
             ) : (
               <div className="fb-world-main">
                 <span>
-                  <strong>{world.dismissed ? t("football.worlds.outOfWork") : t("football.worlds.noClub")}</strong>
+                  <strong>{world.dismissed ? t("football.worlds.outOfWork") : t("football.worlds.noClub")}{world.roster?.name ? ` · ${world.roster.name}` : ""}</strong>
                   <span className="muted">{world.dismissed ? t("football.worlds.outOfWorkLead", { season: world.season }) : t("football.worlds.noClubLead")}</span>
                 </span>
                 <span className="fb-world-actions">
@@ -369,7 +370,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
             <span className="fb-eyebrow">{t("games.football.name")}</span>
             <h1>{name(club.name)}</h1>
             <p className="muted">
-              {tierName(club.tier)} · {t("football.season", { season: world.season })} · {dateLabel(world)}
+              {tierName(club.tier)} · {t("football.season", { season: world.season })} · {dateLabel(world)}{world.roster?.name ? ` · ${world.roster.name}` : ""}
             </p>
           </div>
         </div>
@@ -490,7 +491,7 @@ function ObserverPage({ id, section, fixture, overview, version, refresh, setDat
           <div>
             <span className="fb-eyebrow">{t("games.football.name")}</span>
             <h1>{t("football.observer.title")}</h1>
-            <p className="muted">{t("football.season", { season: world.season })} · {dateLabel(world)}</p>
+            <p className="muted">{t("football.season", { season: world.season })} · {dateLabel(world)}{world.roster?.name ? ` · ${world.roster.name}` : ""}</p>
             {today && (
               <p className="muted">
                 {t("football.observer.today", { home: clubs.get(today.home) ? name(clubs.get(today.home)!.name) : "", away: clubs.get(today.away) ? name(clubs.get(today.away)!.name) : "" })}

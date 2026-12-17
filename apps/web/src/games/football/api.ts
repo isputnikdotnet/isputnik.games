@@ -22,6 +22,8 @@ export interface WorldMeta {
   rules: number;
   /** Watching the world without a club (observer mode). */
   observer: boolean;
+  /** The imported roster the world was made from, if any. */
+  roster: { name?: string; season?: string } | null;
   paused: number | null;
   /** Past half-time: the member's match is still being watched. */
   pausedSecond: boolean;
@@ -262,6 +264,8 @@ export interface PlayerView {
   nationality: string;
   age: number;
   foot: Football.Foot;
+  /** From an imported roster; null when the game numbers him. */
+  number: number | null;
   positions: Partial<Record<Football.Position, 1 | 2>>;
   position: Football.Position;
   level: number;
@@ -336,7 +340,7 @@ export interface MatchView {
     shootout?: unknown;
   } | null;
   summary: Football.MatchSummary | null;
-  people: Record<number, { first: string; last: string; position: string; level: number }>;
+  people: Record<number, { first: string; last: string; position: string; level: number; number: number | null }>;
   ground: GroundLook | null;
   crowd: number | null;
 }

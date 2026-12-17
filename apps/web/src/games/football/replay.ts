@@ -106,11 +106,32 @@ export function startingSlots(log: Football.Step[], sides: SideInput[], position
 }
 
 /** Builds the keyframes of a whole log. */
-export function buildReplay(log: Football.Step[], sides: SideInput[], positionOf: PositionOf): Replay {
+export function buildReplay(log: Football.Step[], sides: SideInput[], positionOf: PositionOf, numberOf?: (id: number) => number | null | undefined): Replay {
   const start = startingSlots(log, sides, positionOf);
   const numbers: Record<number, number> = {};
   const next = [12, 12];
-  start.forEach((slots) => slots.forEach((id, index) => { if (id) numbers[id] = index + 1; }));
+  // A player's own shirt (an imported roster) where his side has no one else
+  // wearing it; otherwise the starters 1–11 in slot order, then 12 upwards.
+  const worn: [Set<number>, Set<number>] = [new Set(), new Set()];
+  const own = (side: number, id: number) => {
+    const shirt = numberOf?.(id);
+    if (!shirt || worn[side].has(shirt)) return null;
+    worn[side].add(shirt);
+    return shirt;
+  };
+  const free = (side: number) => {
+    while (worn[side].has(next[side])) next[side]++;
+    worn[side].add(next[side]);
+    return next[side]++;
+  };
+  start.forEach((slots, side) => slots.forEach((id) => { if (id) { const shirt = own(side, id); if (shirt) numbers[id] = shirt; } }));
+  start.forEach((slots, side) => slots.forEach((id, index) => {
+    if (!id || id in numbers) return;
+    if (!worn[side].has(index + 1)) {
+      worn[side].add(index + 1);
+      numbers[id] = index + 1;
+    } else numbers[id] = free(side);
+  }));
   const current: [number[], number[]] = [[...start[0]], [...start[1]]];
   const frames: Keyframe[] = [];
   let period = 1;
@@ -145,7 +166,7 @@ export function buildReplay(log: Football.Step[], sides: SideInput[], positionOf
       push({ t, step: i, ball, lift: 0, side, actor: 0, opponent: 0, kickoff: true });
     } else if (action === ACTION.sub) {
       current[side] = current[side].map((id) => (id === player ? other : id));
-      if (!(other in numbers)) numbers[other] = next[side]++;
+      if (!(other in numbers)) numbers[other] = own(side, other) ?? free(side);
       push({ t, step: i, ball, lift: 0, side: holder, actor: 0, opponent: 0 });
     } else if ((action === ACTION.card && outcome === 2) || action === ACTION.injury) {
       // Sent off, or carried off with no change left: the slot empties (a

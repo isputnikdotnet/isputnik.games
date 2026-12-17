@@ -17,19 +17,42 @@ const FILE_MAX = 1024 * 1024;
 
 const SAMPLE_SHAPE: Football.Position[] = ["GK", "GK", "CB", "CB", "CB", "CB", "FB", "FB", "DM", "CM", "CM", "WM", "WM", "AM", "W", "W", "ST", "ST"];
 
-/** A small file to start from: two clubs, one with its own squad. */
-function sample(): Football.Roster {
+/** A small file to start from: two clubs, one with everything a file can say. */
+export function rosterSample(): Football.Roster {
   return {
     format: Football.ROSTER_FORMAT,
     version: Football.ROSTER_VERSION,
+    name: "My league",
+    season: "2025/26",
+    currency: "GBP",
+    attributeScale: 20,
     clubs: [
       {
+        id: "riverside-albion",
         name: { en: "Riverside Albion", ru: "Риверсайд Альбион" },
         short: "RVA",
-        ground: { en: "Mill Lane", ru: "Милл-Лейн" },
-        colours: ["#1d4ed8", "#ffffff"],
         tier: 1,
-        players: SAMPLE_SHAPE.map((position, i) => ({ first: "Player", last: `Number ${i + 1}`, position, age: 19 + (i % 14), level: 12 + (i % 5) }))
+        colours: ["#1d4ed8", "#ffffff"],
+        ground: { en: "Mill Lane", ru: "Милл-Лейн" },
+        stadium: { capacity: 32000 },
+        reputation: 72,
+        finances: { balance: 45000000, transferBudget: 12000000, weeklyWageBudget: 750000 },
+        coach: { first: "David", last: "Morgan", nationality: "ENG", level: 15, formation: "4-3-3" },
+        players: SAMPLE_SHAPE.map((position, i) => ({
+          id: `riverside-${i + 1}`,
+          first: "Player",
+          last: `Number ${i + 1}`,
+          position,
+          ...(position === "CB" ? { secondaryPositions: ["DM" as const] } : {}),
+          age: 19 + (i % 14),
+          nationality: "ENG",
+          preferredFoot: i % 4 === 0 ? ("left" as const) : ("right" as const),
+          number: i + 1,
+          ...(i === 0
+            ? { attributes: { pace: 8, stamina: 12, strength: 14, passing: 11, dribbling: 6, shooting: 3, tackling: 5, heading: 7, goalkeeping: 15, vision: 12, positioning: 14, composure: 13, workRate: 14 }, potential: 16 }
+            : { level: 12 + (i % 5) }),
+          contract: { weeklyWage: 8000 + i * 500, expires: `${2027 + (i % 3)}-06-30` }
+        }))
       },
       { name: "Hill Town", colours: ["#15803d", "#facc15"], tier: 4 }
     ]
@@ -37,7 +60,7 @@ function sample(): Football.Roster {
 }
 
 function downloadSample() {
-  const blob = new Blob([JSON.stringify(sample(), null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(rosterSample(), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

@@ -30,4 +30,4 @@ export {
   growthFactor, hireCoach, injuryFactor, moraleTarget, recoveryFactor, renewCoach, setTraining, staffOf, type CoachSkill, type Coaching
 } from "./training.js";
 export { Rng, deriveSeed, rngFor } from "./rng.js";
-export { ROSTER_FORMAT, ROSTER_SQUAD, ROSTER_VERSION, applyRoster, checkRoster, type Roster, type RosterClub, type RosterName, type RosterPlayer, type RosterProblem } from "./roster.js";
+export { ROSTER_CAPACITY_MAX, ROSTER_FORMAT, ROSTER_SQUAD, ROSTER_VERSION, applyRoster, checkRoster, standsFor, type Roster, type RosterClub, type RosterName, type RosterPlayer, type RosterProblem } from "./roster.js";

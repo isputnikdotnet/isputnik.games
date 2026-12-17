@@ -89,6 +89,12 @@ describe("football worlds", () => {
     expect(offers[0].name.en).toMatch(/^Imported Club \d+$/);
     const table = (await call("GET", `/worlds/${id}/competitions`)).json() as { clubs: { id: number; name: { en: string } }[] };
     expect(table.clubs.every((c) => c.name.en.startsWith("Imported Club"))).toBe(true);
+    // A version 2 file names itself on the careers list.
+    const named = await call("POST", "/worlds", mum, { roster: { format: "football-dynasty-roster", version: 2, name: "English Football Database", season: "2025/26", clubs: [{ name: "Riverside Albion", reputation: 80, stadium: { capacity: 32000 } }] } });
+    expect(named.statusCode).toBe(201);
+    const listed = (await call("GET", "/worlds")).json() as { worlds: { id: string; roster: { name: string } | null }[] };
+    expect(listed.worlds.find((w) => w.id === (named.json() as { id: string }).id)!.roster).toEqual({ name: "English Football Database", season: "2025/26" });
+    expect(listed.worlds.find((w) => w.id === id)!.roster).toBeNull();
     const bad = await call("POST", "/worlds", mum, { roster: { format: "football-dynasty-roster", version: 1, clubs: [{ name: "" }] } });
     expect(bad.statusCode).toBe(400);
     expect((bad.json() as { error: string }).error).toContain("clubs[0].name");

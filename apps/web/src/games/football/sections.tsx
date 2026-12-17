@@ -161,11 +161,14 @@ export function SquadSection({ worldId, version }: { worldId: string; version: n
   const starting = new Set(data.lineup.eleven);
   const bench = new Set(data.lineup.bench);
   const players = [...data.players].sort((a, b) => GROUP_ORDER.indexOf(a.position) - GROUP_ORDER.indexOf(b.position) || b.level - a.level);
+  // Shirt numbers come only from an imported roster.
+  const shirts = players.some((p) => p.number !== null);
   return (
     <div className="fb-card fb-scroll">
       <table className="fb-table fb-squad">
         <thead>
           <tr>
+            {shirts && <th className="num">{t("football.squad.number")}</th>}
             <th>{t("football.squad.pos")}</th>
             <th>{t("football.squad.name")}</th>
             <th className="num">{t("football.squad.age")}</th>
@@ -182,6 +185,7 @@ export function SquadSection({ worldId, version }: { worldId: string; version: n
         <tbody>
           {players.map((p) => (
             <tr key={p.id} className={starting.has(p.id) ? "is-starting" : bench.has(p.id) ? "is-bench" : ""}>
+              {shirts && <td className="num muted">{p.number ?? ""}</td>}
               <td><span className={`fb-pos is-${p.position}`}>{t(`football.positions.${p.position}`)}</span></td>
               <td>
                 <Button variant="text" className="fb-player-link" onClick={() => setOpen(p)}>

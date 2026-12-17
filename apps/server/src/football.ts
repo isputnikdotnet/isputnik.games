@@ -96,6 +96,8 @@ export function playerView(world: World, player: Player) {
     nationality: player.nationality,
     age: player.age,
     foot: player.foot,
+    /** From an imported roster; null when the game numbers him. */
+    number: player.number ?? null,
     positions: player.positions,
     position: best.position,
     level,
@@ -157,6 +159,8 @@ function worldMeta(row: WorldRow, world: World) {
     club: club ? { id: club.id, name: club.name, short: club.short, crest: club.crest, tier: club.tier } : null,
     /** Watching the world without a club (observer mode). */
     observer: club === null && !!world.observer,
+    /** The imported roster the world was made from, if any. */
+    roster: world.roster ?? null,
     /** Out of work after a dismissal: the next club comes from the job offers. */
     dismissed: club === null && !!world.jobOffers?.dismissed,
     /** Clubs offering the member a job while in work. */
@@ -641,10 +645,10 @@ export function match(db: Db, owner: string, id: string, fixtureId: number) {
   const state = row ? (JSON.parse(row.state) as Football.MatchState) : null;
   const ids = new Set<number>();
   if (state) for (const side of state.sides) for (const pid of [...side.slots, ...side.bench, ...side.played]) if (pid) ids.add(pid);
-  const people: Record<number, { first: string; last: string; position: string; level: number }> = {};
+  const people: Record<number, { first: string; last: string; position: string; level: number; number: number | null }> = {};
   for (const pid of ids) {
     const p = world.players[pid];
-    if (p) people[pid] = { first: p.first, last: p.last, position: Football.bestPosition(p).position, level: seen(world, p).level };
+    if (p) people[pid] = { first: p.first, last: p.last, position: Football.bestPosition(p).position, level: seen(world, p).level, number: p.number ?? null };
   }
   return {
     clubs: clubIndex(world),

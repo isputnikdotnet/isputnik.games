@@ -83,7 +83,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
   const replay = useMemo(() => {
     if (!data?.state) return null;
     const people = data.people;
-    return buildReplay(data.state.log, data.state.sides, (id) => people[id]?.position);
+    return buildReplay(data.state.log, data.state.sides, (id) => people[id]?.position, (id) => people[id]?.number);
   }, [data]);
   const holds = useMemo(() => {
     const map = new Map<number, Hold>();
