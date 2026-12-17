@@ -6,7 +6,7 @@ import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { footballApi, type TransferQuery, type TransfersView } from "./api";
 import { useLoad } from "./FootballPage";
-import { ClubLabel, clubMap, levelText, money, useClubName } from "./parts";
+import { ClubLabel, PlayerPhoto, clubMap, levelText, money, useClubName } from "./parts";
 import { PlayerDialog } from "./sections";
 import type { PlayerView } from "./api";
 import { useRefusal, WONT_COME } from "./refusals";
@@ -176,6 +176,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                   <td><span className={`fb-pos is-${row.position}`}>{t(`football.positions.${row.position}`)}</span></td>
                   <td>
                     <Button variant="bare" className="fb-name-link" disabled={busy} onClick={() => footballApi.player(worldId, row.id).then(setViewing).catch((err: Error) => setFailure(err.message))}>
+                      <PlayerPhoto worldId={worldId} player={row} size={24} />
                       {row.first} {row.last}
                     </Button>
                   </td>
@@ -227,6 +228,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                 <tr key={row.id}>
                   <td><span className={`fb-pos is-${row.position}`}>{t(`football.positions.${row.position}`)}</span></td>
                   <td>
+                    <PlayerPhoto worldId={worldId} player={row} size={24} />
                     {row.first} {row.last}
                     {row.loanFrom !== null && <span className="fb-tag">{t("football.transfers.loanTag")}</span>}
                     {row.forLoan && <span className="fb-tag">{t("football.transfers.forLoanTag")}</span>}

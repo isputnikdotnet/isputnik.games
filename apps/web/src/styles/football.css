@@ -1341,3 +1341,15 @@ td.fb-row-actions > * + * {
   justify-content: center;
   margin-bottom: 12px;
 }
+.fb-name-link .fb-photo,
+td > .fb-photo {
+  margin-right: 6px;
+}
+.fb-slot-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fb-slot-head .fb-photo {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}

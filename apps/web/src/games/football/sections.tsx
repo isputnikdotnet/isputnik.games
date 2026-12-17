@@ -408,7 +408,10 @@ export function TacticsSection({ worldId, version }: { worldId: string; version:
             const current = byId.get(id);
             return (
               <label key={index} className="fb-slot" style={{ left: `${6 + slot.across * 88}%`, bottom: `${2 + slot.depth * 110}%` }}>
-                <span className="fb-slot-pos">{t(`football.positions.${slot.position}`)}</span>
+                <span className="fb-slot-head">
+                  {current && <PlayerPhoto worldId={worldId} player={current} size={22} />}
+                  <span className="fb-slot-pos">{t(`football.positions.${slot.position}`)}</span>
+                </span>
                 <select value={id} onChange={(event) => place(index, Number(event.target.value))} className={current && fit(current, slot.position) === 0 ? "is-unfit" : ""}>
                   {[...data.players]
                     .sort((a, b) => fit(b, slot.position) - fit(a, slot.position) || b.level - a.level)

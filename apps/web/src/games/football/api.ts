@@ -162,6 +162,8 @@ export interface MarketRow {
   levelRange: [number, number] | null;
   value: number;
   wage: number;
+  /** His roster photo's name; null for the drawn face. */
+  photo: string | null;
 }
 
 export type GroundProject = { kind: "stand" | "roof"; side: 0 | 1 | 2 | 3 } | { kind: "floodlights" } | { kind: "training" } | { kind: "academy" };

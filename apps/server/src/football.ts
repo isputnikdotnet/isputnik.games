@@ -788,7 +788,9 @@ function rowOf(world: World, player: Player) {
     level: sight.level,
     levelRange: sight.levelRange,
     value: sight.value,
-    wage: player.contract.wage
+    wage: player.contract.wage,
+    /** His roster photo's name; the list shows his drawn face without one. */
+    photo: player.photo ?? null
   };
 }
 
