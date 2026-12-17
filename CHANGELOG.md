@@ -3,6 +3,13 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.38.0 — Football Dynasty: shared worlds
+
+- **Shared worlds.** Play one world together: ask members of the family in from the new Members window, and each takes a club of their own. Invitations wait on the Football Dynasty page, with Join and Decline.
+- **Ready, or on a schedule.** In a shared world a date plays once everyone with a club has pressed Ready, when the world's owner plays it, or at a time of day the owner sets. The page shows who is ready and tells you when the date has played. Matches play straight through, so nobody waits on anyone, and each of you watches your own match afterwards.
+- **Deals between members.** Bid for another member's player and they accept or decline, just as they would a bid from another club. Players another member puts up for sale appear on the transfer list.
+- **Leaving.** A member can leave a shared world, and the owner can remove one: their club goes back to a manager of the game's. Careers played alone are unchanged.
+
 ## 0.37.0 — Football Dynasty: richer roster files
 
 - **Richer roster files.** A roster file can now carry much more: the file's name and season, each club's reputation, money, stadium size and manager, and each player's attributes, potential, other positions, stronger foot, shirt number and contract. The world takes them as given and makes up the rest. Older roster files still import, and the sample file in the import window shows every field.
