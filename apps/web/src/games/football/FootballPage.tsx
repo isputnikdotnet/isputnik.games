@@ -282,7 +282,19 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
   const [watch, setWatch] = useState<number | null>(null);
 
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
-  useSharedPoll(id, overview, setData, refresh);
+  useSharedPoll(id, overview, setData, refresh, (fresh, before) => {
+    // The member's match on the date just played, if they had one.
+    const mine = fresh.club ? fresh.recent.find((f) => f.season === before.season && f.date === before.date) : undefined;
+    if (mine?.score && fresh.club) {
+      const home = mine.home === fresh.club.id;
+      const [ours, theirs] = home ? mine.score : [mine.score[1], mine.score[0]];
+      setNotice(t(ours > theirs ? "football.play.won" : ours < theirs ? "football.play.lost" : "football.play.drew", { score: `${ours}–${theirs}` }));
+      setWatch(mine.id);
+    } else {
+      setNotice(t("football.shared.played"));
+      setWatch(null);
+    }
+  });
   const membersDialog = members && overview && (
     <MembersDialog id={id} overview={overview} onClose={() => setMembers(false)} onChanged={(left) => {
       if (left) navigate(footballHref());

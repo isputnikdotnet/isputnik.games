@@ -2234,7 +2234,8 @@
       "leave": "Leave this world",
       "leaveTitle": "Leave this world?",
       "leaveBody": "Your club goes back to a manager of the game's, and your career in this world ends. The others play on.",
-      "watch": "Watch your match"
+      "watch": "Watch your match",
+      "played": "The date has been played."
     }
   }
 }

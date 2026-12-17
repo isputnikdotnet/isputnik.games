@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Clock, Play, UserPlus, Users } from "lucide-react";
 import { Button } from "../../shared/Button";
@@ -69,15 +69,24 @@ export function Invitations({ invitations, onAnswered }: { invitations: Invitati
 
 /** A shared world's page asks again every little while: who is ready, and
  *  whether the date has played (then every section loads again). */
-export function useSharedPoll(id: string, overview: Overview | null, setData: (value: Overview) => void, refresh: () => void) {
+export function useSharedPoll(id: string, overview: Overview | null, setData: (value: Overview) => void, refresh: () => void, onMoved?: (fresh: Overview, before: { season: number; date: number }) => void) {
   const shared = !!overview?.world.shared;
   const at = overview ? `${overview.world.season}:${overview.world.date}` : "";
+  const moved = useRef(onMoved);
+  useEffect(() => {
+    moved.current = onMoved;
+  });
   useEffect(() => {
     if (!shared) return;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       footballApi.overview(id).then((fresh) => {
-        if (`${fresh.world.season}:${fresh.world.date}` !== at) refresh();
+        if (`${fresh.world.season}:${fresh.world.date}` !== at) {
+          // Someone else's Ready (or the schedule) played the date.
+          const [season, date] = at.split(":").map(Number);
+          moved.current?.(fresh, { season, date });
+          refresh();
+        }
         else setData(fresh);
       }, () => undefined);
     }, POLL_MS);
@@ -251,7 +260,7 @@ export function MembersDialog({ id, overview, onClose, onChanged }: { id: string
                 setPicked(new Set());
                 onChanged();
               })} disabled={busy !== null || picked.size === 0}>
-                <UserPlus size={14} aria-hidden="true" /> {busy === "invite" ? t("football.shared.inviting") : t("football.shared.inviteButton", { count: picked.size })}
+                <UserPlus size={14} aria-hidden="true" /> {busy === "invite" ? t("football.shared.inviting") : picked.size ? t("football.shared.inviteButton", { count: picked.size }) : t("football.shared.invite")}
               </Button>
             </>
           )}
