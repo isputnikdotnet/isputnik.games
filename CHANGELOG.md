@@ -3,6 +3,10 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.39.1 — Security update
+
+- **Security update.** A library the server uses to compare version numbers (semver) is updated to fix a flaw that let a crafted version range tie the server up (CVE-2026-137201). Nothing changes in how the games look or play.
+
 ## 0.39.0 — My stats
 
 - **My stats.** A My stats button on the Games page opens a page of your own numbers: this month or all time, games played, won, lost and drawn, your current and best run of wins, your chess and puzzle ratings, a chart of the days you played over the last 13 weeks, and a table of every game you play. Choose a game in the table to see just its games in your history below, each one ready to step through.

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.39.1",
+    "label": "Security update",
+    "changes": [
+      "**Security update.** A library the server uses to compare version numbers (semver) is updated to fix a flaw that let a crafted version range tie the server up (CVE-2026-137201). Nothing changes in how the games look or play."
+    ]
+  },
+  {
     "version": "0.39.0",
     "label": "My stats",
     "changes": [

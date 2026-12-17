@@ -39,6 +39,9 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
   <Date>1797508800</Date>
   <Changes>
+### 2026.12.17 — 0.39.1 Security update
+- **Security update.** A library the server uses to compare version numbers (semver) is updated to fix a flaw that let a crafted version range tie the server up (CVE-2026-137201). Nothing changes in how the games look or play.
+
 ### 2026.12.17 — 0.39.0 My stats
 - **My stats.** A My stats button on the Games page opens a page of your own numbers: this month or all time, games played, won, lost and drawn, your current and best run of wins, your chess and puzzle ratings, a chart of the days you played over the last 13 weeks, and a table of every game you play. Choose a game in the table to see just its games in your history below, each one ready to step through.
 - **Your month counts every game.** The card beside the leaderboard used to count online matches only. It now counts games against the computer and two at one screen too, and leads to My stats. The old Game history addresses open the new page.
@@ -62,14 +65,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 - **Highlights.** The Highlights button in the 2D view skips from chance to chance and card to card.
 - **Just watch.** A world without a manager can be watched instead: the seasons play on, and each date's match of the day, between the best clubs playing, can be watched on the pitch. Take a club whenever you like.
 - **Your own clubs.** Import a roster starts a career from a JSON file of your own clubs and players: names, colours, grounds, divisions and squads. The file is checked before anything is made, and a sample shows the shape.
-
-### 2026.12.16 — 0.35.0 Football Dynasty: growing the club
-- **A new look.** Football Dynasty has a darker, stadium look: a side menu with icons in place of the row of tabs, the club's figures at a glance on the Club page, the next opponent face to face, and the road from the Third Division to the top.
-- **Grow your ground.** A new Ground page shows your stadium, its four sides from above, the crowds and the upkeep. Build it up one side at a time, add roofs and floodlights, all paid for up front and done over a few matchdays. While a stand is rebuilt, that side holds half its crowd. Other clubs build too, when their crowds outgrow their grounds.
-- **Crowds follow your name.** A bigger ground fills only as far as the club's reputation will draw. Win, and the crowds grow, then it is time to build.
-- **A training ground.** Raise it through five levels: each level lifts every one of your coaches, brings better youngsters through, and from level 4 one more of them each summer.
-- **The club's name.** The Board page shows your club's reputation, how it moved last summer and why (the division, where you finished, the ground), and what it decides: the crowds, the players who will join, the board's objective and the clubs that want you.
-- **Your ground on match day.** The 2D view now draws the home ground around the pitch: stands as big as the club has built, roofs, floodlights, and a crowd as full as the gate, in the home colours with the visitors at one end. The next-match card shows where you are playing.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>
