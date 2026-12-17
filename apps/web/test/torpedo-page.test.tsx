@@ -132,10 +132,16 @@ describe("TorpedoPage", () => {
   });
 
   it("plays a round to its card and sends a member's run to be replayed", async () => {
-    // The run's seed comes from Math.random. With some seeds the scripted shots
-    // earn a bonus round, and the card then waits for it to be fired in before
-    // the run is over and reported: pinned, so the run always ends here (the
-    // v0.25.2 image build failed on a seed that earned one).
+    // With some seeds the scripted shots earn a bonus round, and the card then
+    // waits for it to be fired in before the run is over and reported: the
+    // seed is pinned, so the run always ends here (the v0.25.2 image build and
+    // the 0.35.0 Tests run failed on seeds that earned one, about one in 60).
+    // The seed comes from crypto.getRandomValues; Math.random only where there
+    // is no crypto, and in the demo's gunner.
+    vi.spyOn(crypto, "getRandomValues").mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
+      if (array instanceof Uint32Array) array[0] = 7;
+      return array;
+    });
     vi.spyOn(Math, "random").mockReturnValue(0.42);
     vi.mocked(api.reportArcadeScore).mockResolvedValue({ recorded: true, score: 0, best: 2100 });
     render(<SessionContext.Provider value={member}><TorpedoPage /></SessionContext.Provider>);
