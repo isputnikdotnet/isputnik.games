@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Football } from "@isputnik/games-engine";
 import { footballApi, type ClubRef } from "./api";
+import { PlayerFace, faceFor } from "./face";
 
 /** The club's name in the interface language. */
 export function useClubName() {
@@ -150,10 +151,10 @@ export function useTierName() {
   return (tier: number) => t(`football.tiers.${tier as 1 | 2 | 3 | 4}`);
 }
 
-/** A player's picture from an imported roster; nothing when he has none, or
- *  it was never uploaded. */
-export function PlayerPhoto({ worldId, player, size }: { worldId: string; player: { id: number; photo: string | null }; size: number }) {
+/** A player's picture: the photo an imported roster gave him, or else his
+ *  drawn face (face.tsx), also when the photo was never uploaded. */
+export function PlayerPhoto({ worldId, player, size }: { worldId: string; player: { id: number; age: number; photo: string | null }; size: number }) {
   const [failed, setFailed] = useState(false);
-  if (!player.photo || failed) return null;
+  if (!player.photo || failed) return <PlayerFace look={faceFor(worldId, player.id, player.age)} size={size} />;
   return <img className="fb-photo" src={footballApi.photoUrl(worldId, player.id)} width={size} height={size} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }

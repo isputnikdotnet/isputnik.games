@@ -245,11 +245,9 @@ export function PlayerDialog({ worldId, player, onClose, scout }: {
         </Button>
       ) : undefined}
     >
-      {player.photo && (
-        <div className="fb-player-photo">
-          <PlayerPhoto worldId={worldId} player={player} size={120} />
-        </div>
-      )}
+      <div className="fb-player-photo">
+        <PlayerPhoto worldId={worldId} player={player} size={120} />
+      </div>
       {ranges && <MessageBox tone="info" title={t("football.player.guess")} />}
       <dl className="fb-facts">
         <dt>{t("football.squad.level")}</dt>
