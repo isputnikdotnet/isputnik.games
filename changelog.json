@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.37.0",
+    "label": "Football Dynasty: richer roster files",
+    "changes": [
+      "**Richer roster files.** A roster file can now carry much more: the file's name and season, each club's reputation, money, stadium size and manager, and each player's attributes, potential, other positions, stronger foot, shirt number and contract. The world takes them as given and makes up the rest. Older roster files still import, and the sample file in the import window shows every field.",
+      "**Shirt numbers.** Players imported with a shirt number wear it in the squad list and on the 2D pitch.",
+      "**Steadier tests.** A Torpedo test that sometimes failed by chance now passes every time."
+    ]
+  },
+  {
     "version": "0.36.0",
     "label": "Football Dynasty: cups, academy and more",
     "changes": [

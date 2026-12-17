@@ -3,6 +3,12 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.37.0 — Football Dynasty: richer roster files
+
+- **Richer roster files.** A roster file can now carry much more: the file's name and season, each club's reputation, money, stadium size and manager, and each player's attributes, potential, other positions, stronger foot, shirt number and contract. The world takes them as given and makes up the rest. Older roster files still import, and the sample file in the import window shows every field.
+- **Shirt numbers.** Players imported with a shirt number wear it in the squad list and on the 2D pitch.
+- **Steadier tests.** A Torpedo test that sometimes failed by chance now passes every time.
+
 ## 0.36.0 — Football Dynasty: cups, academy and more
 
 - **Two cups.** A National Cup and a League Cup run beside the league, on their own midweek dates: knockout rounds drawn at random, two-legged semi-finals in the League Cup, byes for the bigger clubs and prize money in every round. Follow the draws round by round on the Competitions page. Careers already under way get both cups from the next round of dates.
