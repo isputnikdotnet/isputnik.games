@@ -669,10 +669,10 @@ export function match(db: Db, owner: string, id: string, fixtureId: number) {
   const state = row ? (JSON.parse(row.state) as Football.MatchState) : null;
   const ids = new Set<number>();
   if (state) for (const side of state.sides) for (const pid of [...side.slots, ...side.bench, ...side.played]) if (pid) ids.add(pid);
-  const people: Record<number, { first: string; last: string; position: string; level: number; number: number | null }> = {};
+  const people: Record<number, { first: string; last: string; position: string; level: number; number: number | null; age: number; photo: string | null }> = {};
   for (const pid of ids) {
     const p = world.players[pid];
-    if (p) people[pid] = { first: p.first, last: p.last, position: Football.bestPosition(p).position, level: seen(world, p).level, number: p.number ?? null };
+    if (p) people[pid] = { first: p.first, last: p.last, position: Football.bestPosition(p).position, level: seen(world, p).level, number: p.number ?? null, age: p.age, photo: p.photo ?? null };
   }
   return {
     clubs: clubIndex(world),

@@ -715,7 +715,8 @@ td.fb-row-actions > * + * {
 
 .fb-moment {
   display: grid;
-  grid-template-columns: 3em 1fr;
+  grid-template-columns: 3em 32px 1fr;
+  align-items: center;
   gap: var(--space-2);
   padding: 5px var(--space-2);
   border-radius: 0 6px 6px 0;
@@ -1352,4 +1353,10 @@ td > .fb-photo {
 }
 .fb-slot-head .fb-photo {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.fb-moment > .fb-photo {
+  justify-self: center;
+}
+.fb-moment-noface {
+  width: 1px;
 }

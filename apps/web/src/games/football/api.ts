@@ -375,7 +375,8 @@ export interface MatchView {
     shootout?: unknown;
   } | null;
   summary: Football.MatchSummary | null;
-  people: Record<number, { first: string; last: string; position: string; level: number; number: number | null }>;
+  /** Everyone in the match; age and photo are for his face in the commentary. */
+  people: Record<number, { first: string; last: string; position: string; level: number; number: number | null; age: number; photo: string | null }>;
   ground: GroundLook | null;
   crowd: number | null;
 }

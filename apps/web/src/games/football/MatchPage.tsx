@@ -11,7 +11,7 @@ import { KEY_MOMENTS, moments, stepMinutes, type Moment, type MomentKind } from 
 import { LivePitch, type Hold, type Speed } from "./Pitch";
 import { buildReplay } from "./replay";
 import { useLoad } from "./FootballPage";
-import { Crest, clubMap, useClubName, useCompetitionName } from "./parts";
+import { Crest, PlayerPhoto, clubMap, useClubName, useCompetitionName } from "./parts";
 
 // One match of the member's club. Played with Watch, the page shows the half
 // on the 2D pitch as it happens (×1, ×2 or ×4, Skip to jump), stops at
@@ -237,7 +237,7 @@ export function MatchPage({ worldId, fixture, at, clubId, onPlayed }: {
             </div>
             <ol className="fb-moments" aria-live="polite">
               {[...visible].reverse().map((moment, index) => (
-                <MomentLine key={`${moment.minute}-${moment.kind}-${index}`} moment={moment} data={data} mine={mine} />
+                <MomentLine key={`${moment.minute}-${moment.kind}-${index}`} worldId={worldId} moment={moment} data={data} mine={mine} />
               ))}
             </ol>
           </article>
@@ -310,11 +310,14 @@ function MomentText({ moment, data }: { moment: Moment; data: MatchView }) {
   return <>{t(`football.moments.${moment.kind}`, { player: person(moment.player), other: person(moment.other), team: club ? name(club.name) : "", score: `${moment.score[0]}–${moment.score[1]}` })}</>;
 }
 
-function MomentLine({ moment, data, mine }: { moment: Moment; data: MatchView; mine: number }) {
+function MomentLine({ worldId, moment, data, mine }: { worldId: string; moment: Moment; data: MatchView; mine: number }) {
   const big = moment.kind === "goal" || moment.kind === "penaltyGoal" || moment.kind === "red";
+  // The line's player: the scorer, the one booked, the one coming on.
+  const who = data.people[moment.player];
   return (
     <li className={`fb-moment is-${moment.kind}${moment.side === mine ? " is-ours" : " is-theirs"}${big ? " is-big" : ""}`}>
       <span className="fb-moment-minute">{moment.minute}′</span>
+      {who ? <PlayerPhoto worldId={worldId} player={{ id: moment.player, age: who.age, photo: who.photo }} size={big ? 32 : 24} /> : <span className="fb-moment-noface" />}
       <span>
         <MomentText moment={moment} data={data} />
       </span>
