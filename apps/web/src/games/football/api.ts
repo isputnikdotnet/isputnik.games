@@ -409,6 +409,37 @@ const base = "/football/worlds";
 const send = <T>(path: string, method: string, body?: unknown) =>
   apiFetch<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
+/** A roster in the family's library (docs/football-plan.md › The library). */
+export interface LibraryItem {
+  id: string;
+  name: string;
+  owner: { id: string; name: string };
+  clubs: number;
+  players: number;
+  /** Pictures its roster names, and how many of them are in. */
+  pictures: { named: number; kept: number };
+  /** Careers started from it, by anyone. */
+  careers: number;
+  updatedAt: string;
+  /** Who added it, or an admin. */
+  canEdit: boolean;
+}
+
+const library = "/football/library";
+
+export const libraryApi = {
+  list: () => apiFetch<{ items: LibraryItem[]; max: number }>(library),
+  add: (roster: Football.Roster) => send<{ id: string }>(library, "POST", { roster }),
+  replace: (id: string, roster: Football.Roster) => send<{ ok: true }>(`${library}/${id}`, "PUT", { roster }),
+  remove: (id: string) => send<{ ok: true }>(`${library}/${id}`, "DELETE"),
+  /** The picture names its roster gives, each with its largest size in bytes. */
+  names: (id: string) => apiFetch<{ names: Record<string, number> }>(`${library}/${id}/names`),
+  uploadPictures: (id: string, pictures: { name: string; data: string }[]) =>
+    send<{ stored: number; skipped: { name: string; reason: string }[] }>(`${library}/${id}/pictures`, "POST", { pictures }),
+  /** A new career of the asker's own from the item. */
+  start: (id: string) => send<{ id: string; offers: Offer[] }>(base, "POST", { library: id })
+};
+
 export const footballApi = {
   worlds: () => apiFetch<{ worlds: WorldMeta[]; invitations: Invitation[] }>(base),
   invite: (id: string, members: string[]) => send<{ invited: number }>(`${base}/${id}/invite`, "POST", { members }),

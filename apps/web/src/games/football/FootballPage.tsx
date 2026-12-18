@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, Building2, CalendarDays, ChevronLeft, Dumbbell, Eye, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
+import { ArrowLeftRight, Building2, Library, CalendarDays, ChevronLeft, Dumbbell, Eye, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
 import { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
@@ -16,6 +16,7 @@ import { TrainingSection } from "./training";
 import { GroundSection } from "./ground";
 import { Stadium } from "./Stadium";
 import { RosterButton } from "./roster";
+import { LibraryPage } from "./library";
 import { Invitations, MembersDialog, SharedPlayBar, useSharedPoll } from "./shared";
 import type { DateView } from "./api";
 
@@ -24,7 +25,7 @@ import type { DateView } from "./api";
 // owns the world; each page asks it for what it shows.
 
 export function FootballPage({ world, section, fixture }: { world: string | null; section: FootballSection; fixture: number | null }) {
-  if (!world) return <WorldsPage />;
+  if (!world) return section === "library" ? <LibraryPage /> : <WorldsPage />;
   return (
     <PictureWorld.Provider value={world}>
       <WorldPage id={world} section={section} fixture={fixture} />
@@ -113,6 +114,9 @@ function WorldsPage() {
             <p className="muted">{t("football.worlds.lead")}</p>
           </div>
           <div className="fb-head-actions">
+            <Button variant="secondary" onClick={() => navigate(footballHref(undefined, "library"))}>
+              <Library size={16} aria-hidden="true" /> {t("football.library.button")}
+            </Button>
             <RosterButton disabled={busy} onMade={(made) => {
               setOffers({ ...made, dismissed: false });
               reload();
@@ -202,7 +206,7 @@ function WorldsPage() {
   );
 }
 
-function OffersDialog({ worldId, offers, dismissed, onClose, onTaken }: { worldId: string; offers: Offer[]; dismissed: boolean; onClose: () => void; onTaken?: () => void }) {
+export function OffersDialog({ worldId, offers, dismissed, onClose, onTaken }: { worldId: string; offers: Offer[]; dismissed: boolean; onClose: () => void; onTaken?: () => void }) {
   const tierName = useTierName();
   const { t } = useTranslation();
   const name = useClubName();

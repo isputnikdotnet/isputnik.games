@@ -45,6 +45,22 @@ export function wantedPictures(world: Football.World): Map<string, PictureKind> 
   return names;
 }
 
+/** The picture names a roster file gives, as wantedPictures reads them from a
+ *  world made from it. */
+export function rosterPictures(roster: Football.Roster): Map<string, PictureKind> {
+  const names = new Map<string, PictureKind>();
+  const add = (value: string | undefined, kind: PictureKind) => {
+    const name = value === undefined ? null : Football.photoName(value);
+    if (name && names.get(name) !== "ground") names.set(name, kind);
+  };
+  for (const club of roster.clubs) {
+    for (const player of club.players ?? []) add(player.photo, "player");
+    add(club.crest, "logo");
+    add(club.stadium?.image, "ground");
+  }
+  return names;
+}
+
 const limitOf = (kind: PictureKind) => (kind === "ground" ? GROUND_PICTURE_MAX : PICTURE_MAX);
 
 /** Keeps the pictures the world names; the rest are skipped. Only the world's
@@ -52,12 +68,17 @@ const limitOf = (kind: PictureKind) => (kind === "ground" ? GROUND_PICTURE_MAX :
 export function uploadPictures(db: Db, member: string, id: string, pictures: { name: string; data: string }[]) {
   const row = loadRow(db, member, id);
   if (row.owner_id !== member) throw new MatchError(403, "Only the world's owner can add pictures");
-  const wanted = wantedPictures(parseWorld(row.state));
-  const keep = db.prepare("INSERT OR IGNORE INTO football_pictures (hash, type, data) VALUES (?, ?, ?)");
   const link = db.prepare(`
     INSERT INTO football_world_pictures (world_id, name, hash) VALUES (?, ?, ?)
     ON CONFLICT (world_id, name) DO UPDATE SET hash = excluded.hash
   `);
+  return storePictures(db, wantedPictures(parseWorld(row.state)), pictures, (name, hash) => link.run(id, name, hash));
+}
+
+/** Checks pictures against the names wanted, keeps each once by its hash and
+ *  hands it to link; says what was stored and what was skipped, and why. */
+export function storePictures(db: Db, wanted: Map<string, PictureKind>, pictures: { name: string; data: string }[], link: (name: string, hash: string) => void) {
+  const keep = db.prepare("INSERT OR IGNORE INTO football_pictures (hash, type, data) VALUES (?, ?, ?)");
   let stored = 0;
   const skipped: { name: string; reason: "unused" | "notAPicture" | "tooBig" }[] = [];
   db.transaction(() => {
@@ -80,7 +101,7 @@ export function uploadPictures(db: Db, member: string, id: string, pictures: { n
       }
       const hash = createHash("sha256").update(data).digest("hex");
       keep.run(hash, type, data);
-      link.run(id, name, hash);
+      link(name, hash);
       stored++;
     }
   })();
@@ -107,7 +128,10 @@ export function pictureCount(db: Db, world: Football.World, id: string) {
   return { named: wanted.size, kept };
 }
 
-/** Drops pictures no world links to any more. */
+/** Drops pictures no world and no library item links to any more. */
 export function sweepPictures(db: Db) {
-  db.prepare("DELETE FROM football_pictures WHERE hash NOT IN (SELECT hash FROM football_world_pictures)").run();
+  db.prepare(`
+    DELETE FROM football_pictures
+    WHERE hash NOT IN (SELECT hash FROM football_world_pictures) AND hash NOT IN (SELECT hash FROM football_library_pictures)
+  `).run();
 }

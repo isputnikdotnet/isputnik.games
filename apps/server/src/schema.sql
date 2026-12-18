@@ -276,3 +276,32 @@ CREATE TABLE IF NOT EXISTS football_world_pictures (
   PRIMARY KEY (world_id, name)
 );
 CREATE INDEX IF NOT EXISTS football_world_pictures_hash ON football_world_pictures (hash);
+
+-- The library (docs/football-plan.md › The library): rosters any member adds
+-- for the family to start careers from, with their pictures. A career copies
+-- the roster when it starts (football_worlds.state), and is linked to its item
+-- so pictures the item gains later reach it too.
+CREATE TABLE IF NOT EXISTS football_library (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL,                   -- who added it; they and admins change it
+  name        TEXT NOT NULL,
+  roster      TEXT NOT NULL,                   -- the roster file, checked (roster.ts)
+  clubs       INTEGER NOT NULL,
+  players     INTEGER NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS football_library_pictures (
+  item_id   TEXT NOT NULL REFERENCES football_library (id) ON DELETE CASCADE,
+  name      TEXT NOT NULL,                     -- roster.ts › photoName
+  hash      TEXT NOT NULL REFERENCES football_pictures (hash),
+  PRIMARY KEY (item_id, name)
+);
+CREATE INDEX IF NOT EXISTS football_library_pictures_hash ON football_library_pictures (hash);
+
+CREATE TABLE IF NOT EXISTS football_library_worlds (
+  world_id  TEXT PRIMARY KEY REFERENCES football_worlds (id) ON DELETE CASCADE,
+  item_id   TEXT NOT NULL REFERENCES football_library (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS football_library_worlds_item ON football_library_worlds (item_id);

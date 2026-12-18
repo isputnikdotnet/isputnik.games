@@ -8,6 +8,7 @@ import type { Db } from "./db.js";
 import * as football from "./football.js";
 import * as shared from "./football-shared.js";
 import * as pictures from "./football-pictures.js";
+import * as library from "./football-library.js";
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -64,7 +65,12 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
 
   // A roster (football.ts › createWorld) can run to a few hundred KB.
   app.post(`${base}/worlds`, { preHandler: requireMember, bodyLimit: ROSTER_BODY_LIMIT }, async (request, reply) => {
-    const { seed, roster } = z.object({ seed: z.number().int().min(0).max(2 ** 31 - 1).optional(), roster: z.unknown().optional() }).parse(request.body ?? {});
+    const { seed, roster, library: item } = z.object({
+      seed: z.number().int().min(0).max(2 ** 31 - 1).optional(),
+      roster: z.unknown().optional(),
+      library: z.string().min(1).max(40).optional()
+    }).parse(request.body ?? {});
+    if (item !== undefined) return reply.code(201).send(library.worldFromItem(db, owner(request), item));
     return reply.code(201).send(football.createWorld(db, owner(request), seed, roster));
   });
 
@@ -309,6 +315,33 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     const picture = pictures.worldPicture(db, owner(request), params(request).id, name);
     // A name can be given a new picture: the ETag (its hash) tells the browser.
     return reply.type(picture.type).header("Cache-Control", "private, max-age=86400").header("ETag", `"${picture.hash}"`).send(picture.data);
+  });
+
+  // ── The library (football-library.ts) ──
+  const asker = (request: FastifyRequest): library.Asker => ({ id: owner(request), admin: request.identity!.role === "admin" });
+  const itemId = (request: FastifyRequest) => z.object({ item: z.string().min(1).max(40) }).parse(request.params).item;
+
+  app.get(`${base}/library`, { preHandler: requireMember }, async (request) => library.listLibrary(db, asker(request)));
+
+  app.post(`${base}/library`, { preHandler: requireMember, bodyLimit: ROSTER_BODY_LIMIT }, async (request, reply) => {
+    const { roster } = z.object({ roster: z.unknown() }).parse(request.body ?? {});
+    return reply.code(201).send(library.addItem(db, asker(request), roster));
+  });
+
+  app.put(`${base}/library/:item`, { preHandler: requireMember, bodyLimit: ROSTER_BODY_LIMIT }, async (request) => {
+    const { roster } = z.object({ roster: z.unknown() }).parse(request.body ?? {});
+    return library.replaceItem(db, asker(request), itemId(request), roster);
+  });
+
+  app.get(`${base}/library/:item/names`, { preHandler: requireMember }, async (request) => library.itemPictureNames(db, itemId(request)));
+
+  app.delete(`${base}/library/:item`, { preHandler: requireMember }, async (request) => library.deleteItem(db, asker(request), itemId(request)));
+
+  app.post(`${base}/library/:item/pictures`, { preHandler: requireMember, bodyLimit: pictures.PICTURES_BODY_LIMIT }, async (request) => {
+    const body = z.object({
+      pictures: z.array(z.object({ name: z.string().min(1).max(300), data: z.string().max(Math.ceil(pictures.GROUND_PICTURE_MAX * 1.4)) })).min(1).max(pictures.PICTURES_PER_UPLOAD)
+    }).parse(request.body ?? {});
+    return library.uploadItemPictures(db, asker(request), itemId(request), body.pictures);
   });
 
   // ── Shared worlds (football-shared.ts) ──

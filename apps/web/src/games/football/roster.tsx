@@ -32,7 +32,7 @@ async function base64Of(file: File): Promise<string> {
 
 /** The picture names a roster gives (roster.ts › photoName), each with the
  *  largest picture it may be: players' photos, clubs' logos, grounds' photos. */
-function pictureNames(roster: Football.Roster): Map<string, number> {
+export function pictureNames(roster: Football.Roster): Map<string, number> {
   const names = new Map<string, number>();
   const add = (value: string | undefined, max: number) => {
     const name = value ? Football.photoName(value) : null;
@@ -108,7 +108,7 @@ export function rosterSample(): Football.Roster {
   };
 }
 
-function downloadSample() {
+export function downloadSample() {
   const blob = new Blob([JSON.stringify(rosterSample(), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -118,38 +118,101 @@ function downloadSample() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-type Read =
+export type RosterRead =
   | { kind: "ok"; name: string; roster: Football.Roster }
   | { kind: "problems"; name: string; problems: Football.RosterProblem[] }
   | { kind: "unreadable"; name: string };
 
+/** Reads and checks a roster file; nothing in it is run. */
+export async function readRosterFile(file: File): Promise<RosterRead> {
+  if (file.size > FILE_MAX) return { kind: "unreadable", name: file.name };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    return { kind: "unreadable", name: file.name };
+  }
+  const problems = Football.checkRoster(parsed);
+  return problems.length ? { kind: "problems", name: file.name, problems } : { kind: "ok", name: file.name, roster: parsed as Football.Roster };
+}
+
+/** What a roster file turned out to be: ready, or what is wrong with it. */
+export function RosterReadNotice({ read }: { read: RosterRead }) {
+  const { t } = useTranslation();
+  if (read.kind === "unreadable") return <MessageBox tone="error" title={t("football.roster.unreadable", { name: read.name })}>{t("football.roster.unreadableLead")}</MessageBox>;
+  if (read.kind === "problems") {
+    return (
+      <MessageBox tone="error" title={t("football.roster.problemsTitle", { count: read.problems.length })}>
+        <ul className="fb-roster-problems">
+          {read.problems.map((p, i) => (
+            <li key={i}><code>{p.path}</code> {t(`football.roster.problems.${p.problem}`, { limit: p.limit ?? "" })}</li>
+          ))}
+        </ul>
+      </MessageBox>
+    );
+  }
+  const squads = read.roster.clubs.filter((c) => c.players).length;
+  const players = read.roster.clubs.reduce((sum, c) => sum + (c.players?.length ?? 0), 0);
+  return (
+    <MessageBox tone="success" title={t("football.roster.ready", { count: read.roster.clubs.length })}>
+      {squads ? t("football.roster.squads", { count: squads, players }) : t("football.roster.noSquads")}
+    </MessageBox>
+  );
+}
+
+/** The picked pictures a roster names, small enough to keep. */
+export function usablePictures(files: File[], named: Map<string, number>): File[] {
+  return files.filter((file) => file.size <= (named.get(Football.photoName(file.name) ?? "") ?? -1));
+}
+
+/** Picks pictures for the names a roster gives, and says how many fit. */
+export function PicturePicker({ named, files, onFiles, busy }: { named: Map<string, number>; files: File[]; onFiles: (files: File[]) => void; busy: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <label className="fb-roster-file">
+        <span>{t("football.roster.photos")}</span>
+        <input type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={(event) => onFiles([...(event.target.files ?? [])])} disabled={busy} />
+      </label>
+      <p className="muted">
+        {files.length
+          ? t("football.roster.photosPicked", { count: usablePictures(files, named).length, named: named.size })
+          : t("football.roster.photosHow", { count: named.size })}
+      </p>
+    </>
+  );
+}
+
+/** Sends pictures in batches the server takes; a batch that fails leaves the
+ *  rest to go on. Answers how many could not be sent. */
+export async function sendPictures(files: File[], send: (pictures: { name: string; data: string }[]) => Promise<unknown>, onProgress: (done: number) => void): Promise<number> {
+  let failed = 0;
+  let done = 0;
+  for (const batch of batches(files)) {
+    try {
+      await send(await Promise.all(batch.map(async (file) => ({ name: file.name, data: await base64Of(file) }))));
+    } catch {
+      failed += batch.length;
+    }
+    done += batch.length;
+    onProgress(done);
+  }
+  return failed;
+}
+
 export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade: (made: { id: string; offers: Offer[] }) => void }) {
   const { t } = useTranslation();
-  const [read, setRead] = useState<Read | null>(null);
+  const [read, setRead] = useState<RosterRead | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [pictures, setPictures] = useState<File[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const named = read?.kind === "ok" ? pictureNames(read.roster) : new Map<string, number>();
-  // The picked pictures the roster names, and small enough to keep.
-  const usable = pictures.filter((file) => file.size <= (named.get(Football.photoName(file.name) ?? "") ?? -1));
+  const usable = usablePictures(pictures, named);
 
   const choose = async (file: File | undefined) => {
     setFailure(null);
-    if (!file) return;
-    if (file.size > FILE_MAX) {
-      setRead({ kind: "unreadable", name: file.name });
-      return;
-    }
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(await file.text());
-    } catch {
-      setRead({ kind: "unreadable", name: file.name });
-      return;
-    }
-    const problems = Football.checkRoster(parsed);
-    setRead(problems.length ? { kind: "problems", name: file.name, problems } : { kind: "ok", name: file.name, roster: parsed as Football.Roster });
+    if (file) setRead(await readRosterFile(file));
   };
 
   const create = async () => {
@@ -158,20 +221,9 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
     setFailure(null);
     try {
       const made = await footballApi.create(read.roster);
-      // The world is made; its pictures follow in batches. A batch that fails
-      // leaves the rest to go on: the players show without a picture.
-      let failed = 0;
+      // The world is made; its pictures follow, and any that fail show drawn.
       setProgress({ done: 0, total: usable.length });
-      let done = 0;
-      for (const batch of batches(usable)) {
-        try {
-          await footballApi.uploadPictures(made.id, await Promise.all(batch.map(async (file) => ({ name: file.name, data: await base64Of(file) }))));
-        } catch {
-          failed += batch.length;
-        }
-        done += batch.length;
-        setProgress({ done, total: usable.length });
-      }
+      const failed = await sendPictures(usable, (batch) => footballApi.uploadPictures(made.id, batch), (done) => setProgress({ done, total: usable.length }));
       if (failed) setFailure(t("football.roster.photosFailed", { count: failed }));
       onMade(made);
     } catch (err) {
@@ -179,9 +231,6 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
       setBusy(false);
     }
   };
-
-  const squads = read?.kind === "ok" ? read.roster.clubs.filter((c) => c.players).length : 0;
-  const players = read?.kind === "ok" ? read.roster.clubs.reduce((sum, c) => sum + (c.players?.length ?? 0), 0) : 0;
 
   return (
     <Dialog
@@ -205,34 +254,8 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
         <span>{t("football.roster.file")}</span>
         <input type="file" accept="application/json,.json" onChange={(event) => void choose(event.target.files?.[0])} disabled={busy} />
       </label>
-      {read?.kind === "unreadable" && <MessageBox tone="error" title={t("football.roster.unreadable", { name: read.name })}>{t("football.roster.unreadableLead")}</MessageBox>}
-      {read?.kind === "problems" && (
-        <MessageBox tone="error" title={t("football.roster.problemsTitle", { count: read.problems.length })}>
-          <ul className="fb-roster-problems">
-            {read.problems.map((p, i) => (
-              <li key={i}><code>{p.path}</code> {t(`football.roster.problems.${p.problem}`, { limit: p.limit ?? "" })}</li>
-            ))}
-          </ul>
-        </MessageBox>
-      )}
-      {read?.kind === "ok" && (
-        <MessageBox tone="success" title={t("football.roster.ready", { count: read.roster.clubs.length })}>
-          {squads ? t("football.roster.squads", { count: squads, players }) : t("football.roster.noSquads")}
-        </MessageBox>
-      )}
-      {read?.kind === "ok" && named.size > 0 && (
-        <>
-          <label className="fb-roster-file">
-            <span>{t("football.roster.photos")}</span>
-            <input type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={(event) => setPictures([...(event.target.files ?? [])])} disabled={busy} />
-          </label>
-          <p className="muted">
-            {pictures.length
-              ? t("football.roster.photosPicked", { count: usable.length, named: named.size })
-              : t("football.roster.photosHow", { count: named.size })}
-          </p>
-        </>
-      )}
+      {read && <RosterReadNotice read={read} />}
+      {read?.kind === "ok" && named.size > 0 && <PicturePicker named={named} files={pictures} onFiles={setPictures} busy={busy} />}
       {failure && <MessageBox tone="error" title={t("football.roster.failed")}>{failure}</MessageBox>}
     </Dialog>
   );

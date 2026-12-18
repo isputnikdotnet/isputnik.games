@@ -1365,3 +1365,14 @@ td > .fb-photo {
   object-fit: contain;
   flex: none;
 }
+/* The library's rosters (library.tsx), in the careers list's rows. */
+.fb-world-main > .fb-library-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+  color: var(--accent);
+}

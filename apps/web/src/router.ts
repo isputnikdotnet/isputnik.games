@@ -16,7 +16,7 @@ export type Route =
 
 /** Football Dynasty's pages inside a world (docs/football-plan.md › Interface). */
 export const FOOTBALL_SECTIONS = ["club", "squad", "tactics", "training", "transfers", "fixtures", "competitions", "finances", "ground", "board"] as const;
-export type FootballSection = (typeof FOOTBALL_SECTIONS)[number] | "match";
+export type FootballSection = (typeof FOOTBALL_SECTIONS)[number] | "match" | "library";
 
 const ID = /^[A-Za-z0-9_-]+$/;
 
@@ -32,10 +32,12 @@ export function parseRoute(pathname: string): Route {
   // /games/stats — My stats: the member's numbers, then every finished game of theirs;
   // /games/history, its older address, opens the same page.
   if (rest === "stats" || rest === "history") return { name: "history", game: null };
-  // /games/football — the member's worlds; /games/football/w/<id>[/<section>]
-  // a world's pages; /games/football/w/<id>/match/<fixture> one match.
+  // /games/football — the member's worlds; /games/football/library the family's
+  // rosters; /games/football/w/<id>[/<section>] a world's pages;
+  // /games/football/w/<id>/match/<fixture> one match.
   if (parts[0] === "football") {
     if (parts.length === 1) return { name: "football", world: null, section: "club", fixture: null };
+    if (parts.length === 2 && parts[1] === "library") return { name: "football", world: null, section: "library", fixture: null };
     if (parts[1] !== "w" || !parts[2] || !ID.test(parts[2])) return { name: "notFound" };
     if (parts.length === 3) return { name: "football", world: parts[2], section: "club", fixture: null };
     if (parts.length === 4 && (FOOTBALL_SECTIONS as readonly string[]).includes(parts[3])) {
@@ -73,7 +75,7 @@ export function href(path = ""): string {
 
 /** A Football Dynasty address: the worlds, a world's section, or one match. */
 export function footballHref(world?: string, section: FootballSection = "club", fixture?: number): string {
-  if (!world) return href("football");
+  if (!world) return href(section === "library" ? "football/library" : "football");
   if (section === "match" && fixture !== undefined) return href(`football/w/${world}/match/${fixture}`);
   return href(section === "club" ? `football/w/${world}` : `football/w/${world}/${section}`);
 }
