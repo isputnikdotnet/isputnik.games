@@ -893,7 +893,9 @@ members see is phase 2.
    - Roster import.
 6. **Shared worlds.** Several members in one world, one club each. The date
    plays when all have pressed Ready, or on a schedule the world's owner sets.
-7. **Other countries** and international competitions (fictional).
+7. **The library.** Rosters and their pictures (player photos, club logos,
+   stadium photos) kept on the server for the whole family to reuse.
+8. **Other countries** and international competitions (fictional).
 
 ## What changed, and why
 
@@ -1022,6 +1024,62 @@ members may buy from each other.
   member's club; other members' listed players are on the transfer list.
 - **Not yet.** Shared-world invitations show in the game only, not in Home's
   invitations box.
+
+## The library (phase 7)
+
+Decided with the owner, 2026-12-17. Today a roster is imported once, into one
+new world, and its pictures are uploaded into that world alone. The library
+keeps them instead: any member adds a roster or pictures once, and every
+member can start careers from it. It lives on the home server only; nothing
+in it ships with the game, so a roster of real clubs with their logos is the
+family's own affair (Branding still holds for everything the repo ships).
+
+**What it holds.** Library items are rosters. A roster item is its JSON file
+(checked as today, `checkRoster`) plus its picture pack, each picture matched
+by file name as photos are now (`photoName`):
+- **player photos** — `players[].photo`, as today;
+- **club logos** — `clubs[].crest` names a picture. A club with one wears it
+  wherever its drawn crest appears (club header, tables, fixtures, the match
+  screen, the market); without one it keeps the drawn crest;
+- **stadium photos** — `clubs[].stadium.image` names a picture, shown on that
+  club's Ground page above the drawn plan, which stays for building.
+Pictures are PNG, JPEG or WebP by their bytes; up to 256 KB for photos and
+logos, 1 MB for a stadium.
+
+**Who does what.**
+- Every member sees the library: each roster's name, who added it, its
+  clubs and players, and how many of the pictures it names are there.
+- The member who added an item, or a home admin, changes or deletes it.
+  Anyone else can use it, or make a copy of their own to change.
+- Rosters are changed by uploading a new file over the item. Pictures are
+  managed in the app: add a pack (pick many files, as the import does now),
+  or set, swap or remove one club's logo, one stadium photo or one player's
+  photo. No editor for clubs and players in this phase.
+- Deleting an item never touches careers started from it.
+
+**Careers keep their copy.** New career offers a third start, "From the
+library", beside an invented world and importing a file (the one-off import
+stays). The world takes a copy of the roster when it is made, so later edits
+to the item reach only new careers: a player developed over five seasons is
+never changed under the manager. Pictures are the exception: a world made
+from an item shows that item's pictures as they are now, so a logo or face
+added later appears in running careers too, and a deleted item's pictures
+are kept until no world uses them.
+
+**Storage.** Pictures are stored once, by content hash, and referenced by
+library items and worlds (`football_pictures` by hash; `football_library`
+items; `football_library_pictures` item × name → hash; a world records its
+item). A picture no item and no world refers to is swept. The per-world
+`football_photos` of today's import move onto the same store. Library
+pictures count toward a household limit shown on the Library page.
+
+**Build in steps.**
+1. The shared picture store, and club logos and stadium photos in the
+   one-off import and the screens (the import dialog takes all three kinds).
+2. The Library page: add, replace and delete rosters with their packs;
+   New career from the library.
+3. Pictures one at a time from the club, Ground and player pages, for the
+   item's owner and admins; copy an item.
 
 ## Open points
 
