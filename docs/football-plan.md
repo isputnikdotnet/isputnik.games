@@ -1080,7 +1080,7 @@ pictures count toward a household limit shown on the Library page.
    one-off import and the screens (the import dialog takes all three kinds).
    Built 2026-12-17.
 2. The Library page: add, replace and delete rosters with their packs;
-   New career from the library.
+   New career from the library. Built 2026-12-17.
 3. Pictures one at a time from the club, Ground and player pages, for the
    item's owner and admins; copy an item.
 
