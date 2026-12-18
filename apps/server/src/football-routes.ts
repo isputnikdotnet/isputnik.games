@@ -314,7 +314,7 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
     const { name } = z.object({ name: z.string().min(1).max(120) }).parse(request.params);
     const picture = pictures.worldPicture(db, owner(request), params(request).id, name);
     // A name can be given a new picture: the ETag (its hash) tells the browser.
-    return reply.type(picture.type).header("Cache-Control", "private, max-age=86400").header("ETag", `"${picture.hash}"`).send(picture.data);
+    return reply.type(picture.type).header("Cache-Control", "private, max-age=60, stale-while-revalidate=86400").header("ETag", `"${picture.hash}"`).send(picture.data);
   });
 
   // ── The library (football-library.ts) ──
@@ -331,6 +331,31 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
   app.put(`${base}/library/:item`, { preHandler: requireMember, bodyLimit: ROSTER_BODY_LIMIT }, async (request) => {
     const { roster } = z.object({ roster: z.unknown() }).parse(request.body ?? {});
     return library.replaceItem(db, asker(request), itemId(request), roster);
+  });
+
+  app.post(`${base}/library/:item/copy`, { preHandler: requireMember }, async (request, reply) =>
+    reply.code(201).send(library.copyItem(db, asker(request), itemId(request))));
+
+  // One picture at a time, from inside a career.
+  const target = z.union([
+    z.object({ kind: z.enum(["logo", "ground"]), club: z.number().int().min(1) }),
+    z.object({ kind: z.literal("player"), player: z.number().int().min(1) })
+  ]);
+
+  app.get(`${base}/worlds/:id/picture-board`, { preHandler: requireMember }, async (request) => {
+    const { club } = z.object({ club: z.coerce.number().int().min(1) }).parse(request.query);
+    return library.picturesOf(db, asker(request), params(request).id, club);
+  });
+
+  app.put(`${base}/worlds/:id/picture`, { preHandler: requireMember, bodyLimit: 2 * 1024 * 1024 }, async (request) => {
+    const body = z.object({ target, data: z.string().min(1).max(Math.ceil(pictures.GROUND_PICTURE_MAX * 1.4)) }).parse(request.body ?? {});
+    return library.setPicture(db, asker(request), params(request).id, body.target, body.data);
+  });
+
+  app.delete(`${base}/worlds/:id/picture`, { preHandler: requireMember }, async (request) => {
+    const { kind, club, player } = z.object({ kind: z.enum(["logo", "ground", "player"]), club: z.coerce.number().int().min(1).optional(), player: z.coerce.number().int().min(1).optional() }).parse(request.query);
+    const which = kind === "player" ? target.parse({ kind, player }) : target.parse({ kind, club });
+    return library.clearPicture(db, asker(request), params(request).id, which);
   });
 
   app.get(`${base}/library/:item/names`, { preHandler: requireMember }, async (request) => library.itemPictureNames(db, itemId(request)));

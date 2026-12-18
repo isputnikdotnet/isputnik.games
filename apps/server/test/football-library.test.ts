@@ -83,4 +83,60 @@ describe("football library", () => {
     expect((await call("GET", `/worlds/${world}/pictures/town.png`, dad)).statusCode).toBe(200);
     expect((await call("POST", "/worlds", dad, { library: id })).statusCode).toBe(404);
   }, 60_000);
+
+  it("copies an item for someone else to change", async () => {
+    await open();
+    const { id } = (await call("POST", "/library", mum, { roster: rosterNamed("Mum's league") })).json() as { id: string };
+    await call("POST", `/library/${id}/pictures`, mum, { pictures: [{ name: "town.png", data: png(1) }] });
+    const copy = await call("POST", `/library/${id}/copy`, dad);
+    expect(copy.statusCode).toBe(201);
+    const mine = (await items(dad)).find((i) => i.id === (copy.json() as { id: string }).id)!;
+    expect(mine).toMatchObject({ name: "Mum's league (copy)", canEdit: true, pictures: { named: 2, kept: 1 } });
+    // Deleting the original leaves the copy whole.
+    await call("DELETE", `/library/${id}`, mum);
+    const kept = await call("POST", "/worlds", dad, { library: mine.id });
+    expect((await call("GET", `/worlds/${(kept.json() as { id: string }).id}/pictures/town.png`, dad)).statusCode).toBe(200);
+  }, 60_000);
+
+  it("sets and clears one picture from a career: to the item for its owner, to the career alone for others", async () => {
+    await open();
+    const { id } = (await call("POST", "/library", mum, { roster: rosterNamed("Family league") })).json() as { id: string };
+    const mine = ((await call("POST", "/worlds", mum, { library: id })).json() as { id: string }).id;
+    const his = ((await call("POST", "/worlds", dad, { library: id })).json() as { id: string }).id;
+    const clubOf = async (world: string, who: typeof mum) =>
+      ((await call("GET", `/worlds/${world}/competitions`, who)).json() as { clubs: { id: number; name: { en: string } }[] }).clubs.find((c) => c.name.en === "Library Town")!.id;
+    const town = await clubOf(mine, mum);
+    type Board = { club: { logo: string | null }; players: { id: number; last: string; photo: string | null }[]; item: { id: string } | null };
+    const board = async (world: string, who: typeof mum, club: number) => (await call("GET", `/worlds/${world}/picture-board?club=${club}`, who)).json() as Board;
+    const before = await board(mine, mum, town);
+    expect(before.item?.id).toBe(id);
+    expect(before.club.logo).toBeNull();
+    // Mum's logo goes to the item, and so to Dad's career.
+    const set = await call("PUT", `/worlds/${mine}/picture`, mum, { target: { kind: "logo", club: town }, data: png(3) });
+    expect(set.json()).toEqual({ name: "town.png", shared: true });
+    expect((await call("GET", `/worlds/${his}/pictures/town.png`, dad)).statusCode).toBe(200);
+    // A player without a photo gets one by a new name, in both careers.
+    const l5 = before.players.find((p) => p.last === "L5")!;
+    const named = (await call("PUT", `/worlds/${mine}/picture`, mum, { target: { kind: "player", player: l5.id }, data: png(4) })).json() as { name: string };
+    expect(named.name).toBe("player-l5");
+    const hisTown = await clubOf(his, dad);
+    expect((await board(his, dad, hisTown)).players.find((p) => p.last === "L5")!.photo).toBe("player-l5");
+    expect(((await call("GET", `/library/${id}/names`, mum)).json() as { names: Record<string, number> }).names).toHaveProperty("player-l5");
+    // Dad's own change stays in his career.
+    const dadSet = (await call("PUT", `/worlds/${his}/picture`, dad, { target: { kind: "ground", club: hisTown }, data: png(5) })).json() as { name: string; shared: boolean };
+    expect(dadSet.shared).toBe(false);
+    // A club the roster doesn't have stays in the career, even for the item's owner.
+    const other = ((await call("GET", `/worlds/${mine}/competitions`, mum)).json() as { clubs: { id: number; name: { en: string } }[] }).clubs.find((c) => c.name.en !== "Library Town")!;
+    const own = (await call("PUT", `/worlds/${mine}/picture`, mum, { target: { kind: "logo", club: other.id }, data: png(7) })).json() as { name: string; shared: boolean };
+    expect(own.shared).toBe(false);
+    expect(((await call("GET", `/library/${id}/names`, mum)).json() as { names: Record<string, number> }).names).not.toHaveProperty(own.name);
+    expect((await call("GET", `/worlds/${mine}/pictures/${dadSet.name}`, mum)).statusCode).toBe(404);
+    // Not someone else's career; and nothing that isn't a picture.
+    expect((await call("PUT", `/worlds/${mine}/picture`, dad, { target: { kind: "logo", club: town }, data: png(6) })).statusCode).toBe(404);
+    expect((await call("PUT", `/worlds/${mine}/picture`, mum, { target: { kind: "logo", club: town }, data: Buffer.from("nope").toString("base64") })).statusCode).toBe(400);
+    // Clearing the logo takes it from the item and both careers.
+    expect((await call("DELETE", `/worlds/${mine}/picture?kind=logo&club=${town}`, mum)).statusCode).toBe(200);
+    expect((await call("GET", `/worlds/${mine}/pictures/town.png`, mum)).statusCode).toBe(404);
+    expect((await call("GET", `/worlds/${his}/pictures/town.png`, dad)).statusCode).toBe(404);
+  }, 60_000);
 });

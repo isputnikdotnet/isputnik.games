@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, Building2, Library, CalendarDays, ChevronLeft, Dumbbell, Eye, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
+import { ArrowLeftRight, Building2, Images, Library, CalendarDays, ChevronLeft, Dumbbell, Eye, FastForward, House, Landmark, Play, Plus, Shield, Target, Trash2, Trophy, Users } from "lucide-react";
 import { Football } from "@isputnik/games-engine";
 import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
@@ -17,6 +17,7 @@ import { GroundSection } from "./ground";
 import { Stadium } from "./Stadium";
 import { RosterButton } from "./roster";
 import { LibraryPage } from "./library";
+import { PicturesDialog } from "./pictures";
 import { Invitations, MembersDialog, SharedPlayBar, useSharedPoll } from "./shared";
 import type { DateView } from "./api";
 
@@ -287,6 +288,7 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
   const [notice, setNotice] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [members, setMembers] = useState(false);
+  const [pictures, setPictures] = useState(false);
   const [watch, setWatch] = useState<number | null>(null);
 
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
@@ -457,11 +459,17 @@ function WorldPage({ id, section, fixture }: { id: string; section: FootballSect
               <Button variant="secondary" onClick={() => setMembers(true)} disabled={busy !== null}>
                 <Users size={16} aria-hidden="true" /> {t("football.shared.share")}
               </Button>
+              {(!world.shared || world.shared.isOwner) && (
+                <Button variant="secondary" onClick={() => setPictures(true)} disabled={busy !== null}>
+                  <Images size={16} aria-hidden="true" /> {t("football.pictures.button")}
+                </Button>
+              )}
             </>
           )}
         </div>
         )}
       </header>
+      {pictures && <PicturesDialog worldId={id} clubId={club.id} onClose={() => setPictures(false)} onChanged={refresh} />}
       {notice && (
         <MessageBox tone="success" title={notice}>
           {watch !== null && world.shared && (

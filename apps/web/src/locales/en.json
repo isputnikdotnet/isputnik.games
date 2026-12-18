@@ -2457,7 +2457,31 @@
       "deleteBody_one": "Nobody can start a career from it any more. The {{count}} career started from it keeps its clubs, players and pictures.",
       "deleteBody_other": "Nobody can start a career from it any more. Careers started from it ({{count}}) keep their clubs, players and pictures.",
       "deleteConfirm": "Delete roster",
-      "deleting": "Deleting…"
+      "deleting": "Deleting…",
+      "copy": "Make a copy",
+      "copying": "Copying…",
+      "copyHint": "A copy of your own, with its pictures, to change as you like"
+    },
+    "pictures": {
+      "button": "Pictures",
+      "title": "Pictures",
+      "leadShared": "Clubs and players from \"{{name}}\" get their pictures in the library too, and in every career started from it. The rest stay in this career.",
+      "leadOwn": "Changes are this career's own.",
+      "club": "Club",
+      "failed": "Unable to change the picture",
+      "logo": "Club logo",
+      "ground": "Ground photo",
+      "players_one": "{{count}} player",
+      "players_other": "{{count}} players",
+      "age_one": "{{count}} year old",
+      "age_other": "{{count}} years old",
+      "add": "Add",
+      "replace": "Replace",
+      "saving": "Saving…",
+      "remove": "Remove the picture of {{name}}",
+      "done": "Done",
+      "wrongType": "Choose a PNG, JPEG or WebP picture.",
+      "tooBig": "That picture is too big: up to {{size}} KB."
     }
   },
   "myStats": {

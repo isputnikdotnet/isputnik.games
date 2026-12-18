@@ -427,6 +427,26 @@ export interface LibraryItem {
 
 const library = "/football/library";
 
+/** One picture a career's owner sets: a club's logo or ground photo, or a player's photo. */
+export type PictureTarget = { kind: "logo" | "ground"; club: number } | { kind: "player"; player: number };
+
+/** A club's pictures, as the Pictures window shows them. */
+export interface PictureBoard {
+  club: { id: number; name: { en: string; ru: string }; crest: Football.Crest; logo: string | null; ground: string | null; groundName: { en: string; ru: string } };
+  players: { id: number; first: string; last: string; age: number; number: number | null; photo: string | null }[];
+  /** A career from a library item the member may change: changes go to it, and every career from it. */
+  item: { id: string; name: string } | null;
+}
+
+export const picturesApi = {
+  board: (world: string, club: number) => apiFetch<PictureBoard>(`${base}/${world}/picture-board?club=${club}`),
+  set: (world: string, target: PictureTarget, data: string) => send<{ name: string; shared: boolean }>(`${base}/${world}/picture`, "PUT", { target, data }),
+  clear: (world: string, target: PictureTarget) => {
+    const query = target.kind === "player" ? `kind=player&player=${target.player}` : `kind=${target.kind}&club=${target.club}`;
+    return send<{ ok: true }>(`${base}/${world}/picture?${query}`, "DELETE");
+  }
+};
+
 export const libraryApi = {
   list: () => apiFetch<{ items: LibraryItem[]; max: number }>(library),
   add: (roster: Football.Roster) => send<{ id: string }>(library, "POST", { roster }),
@@ -436,6 +456,7 @@ export const libraryApi = {
   names: (id: string) => apiFetch<{ names: Record<string, number> }>(`${library}/${id}/names`),
   uploadPictures: (id: string, pictures: { name: string; data: string }[]) =>
     send<{ stored: number; skipped: { name: string; reason: string }[] }>(`${library}/${id}/pictures`, "POST", { pictures }),
+  copy: (id: string) => send<{ id: string }>(`${library}/${id}/copy`, "POST"),
   /** A new career of the asker's own from the item. */
   start: (id: string) => send<{ id: string; offers: Offer[] }>(base, "POST", { library: id })
 };

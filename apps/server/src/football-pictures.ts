@@ -109,6 +109,17 @@ export function storePictures(db: Db, wanted: Map<string, PictureKind>, pictures
   return { stored, skipped };
 }
 
+/** Checks one picture for what it shows and keeps it; answers its hash. */
+export function keepPicture(db: Db, kind: PictureKind, base64: string): string {
+  const data = Buffer.from(base64, "base64");
+  if (data.length > limitOf(kind)) throw new MatchError(413, "That picture is too big");
+  const type = typeOf(data);
+  if (!type) throw new MatchError(400, "That is not a PNG, JPEG or WebP picture");
+  const hash = createHash("sha256").update(data).digest("hex");
+  db.prepare("INSERT OR IGNORE INTO football_pictures (hash, type, data) VALUES (?, ?, ?)").run(hash, type, data);
+  return hash;
+}
+
 /** A picture by its name in a world, for any member who can see the world. */
 export function worldPicture(db: Db, member: string, id: string, name: string): { type: string; data: Buffer; hash: string } {
   loadRow(db, member, id);

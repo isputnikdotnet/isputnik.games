@@ -66,7 +66,7 @@ export function Crest({ crest, size = 28, title }: { crest: Football.Crest; size
   return <DrawnCrest crest={crest} size={size} title={title} />;
 }
 
-function DrawnCrest({ crest, size, title }: { crest: Football.Crest; size: number; title?: string }) {
+export function DrawnCrest({ crest, size, title }: { crest: Football.Crest; size: number; title?: string }) {
   const id = useId().replace(/:/g, "");
   const shape = SHAPES[crest.shape % SHAPES.length];
   const emblem = EMBLEMS[crest.emblem % EMBLEMS.length];

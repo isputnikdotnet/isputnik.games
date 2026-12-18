@@ -23,7 +23,7 @@ const BATCH_COUNT = 40;
 const BATCH_BYTES = 8 * 1024 * 1024;
 
 /** A file's bytes as base64, for the photo upload. */
-async function base64Of(file: File): Promise<string> {
+export async function base64Of(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let text = "";
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

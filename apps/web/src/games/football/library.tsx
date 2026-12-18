@@ -4,7 +4,7 @@
 // start a career from it. A career keeps the roster it started with.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, FileUp, Images, Library, Play, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, Copy, FileUp, Images, Library, Play, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
@@ -29,6 +29,19 @@ export function LibraryPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const reload = () => setVersion((v) => v + 1);
   const close = () => setOpen(null);
+
+  const copy = async (item: LibraryItem) => {
+    setStarting(`copy:${item.id}`);
+    setFailure(null);
+    try {
+      await libraryApi.copy(item.id);
+      reload();
+    } catch (err) {
+      setFailure((err as Error).message);
+    } finally {
+      setStarting(null);
+    }
+  };
 
   const start = async (item: LibraryItem) => {
     setStarting(item.id);
@@ -87,6 +100,11 @@ export function LibraryPage() {
                       <FileUp size={14} aria-hidden="true" /> {t("football.library.replace")}
                     </Button>
                   </>
+                )}
+                {!item.canEdit && (
+                  <Button variant="secondary" disabled={starting !== null} onClick={() => copy(item)} title={t("football.library.copyHint")}>
+                    <Copy size={14} aria-hidden="true" /> {starting === `copy:${item.id}` ? t("football.library.copying") : t("football.library.copy")}
+                  </Button>
                 )}
                 <Button variant="primary" disabled={starting !== null} onClick={() => start(item)}>
                   <Play size={14} aria-hidden="true" /> {starting === item.id ? t("football.worlds.creating") : t("football.library.start")}
