@@ -3,6 +3,13 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.40.0 — Football Dynasty: the library
+
+- **The library.** A Library button on the Football Dynasty page opens the family's shelf of rosters. Add a roster file with its pictures once, and everyone can start careers from it. Whoever added a roster, or an admin, can replace its file, add pictures or delete it; careers already started keep their clubs, players and pictures. Anyone can make their own copy of someone else's roster to change.
+- **Club logos and ground photos.** A roster can now name a logo for each club and a photo of its ground, as well as a photo for each player. Logos take the drawn crest's place across the game, and the ground photo shows on the Ground page and before a match.
+- **Pictures, one at a time.** A Pictures button in your career lets you add, replace or remove any club's logo, its ground photo or any player's photo. In a career from a library roster you look after, the pictures also reach the library and every career started from it.
+- **Faces in the commentary.** The match commentary shows the face or photo of the player in each moment.
+
 ## 0.39.1 — Security update
 
 - **Security update.** A library the server uses to compare version numbers (semver) is updated to fix a flaw that let a crafted version range tie the server up (CVE-2026-137201). Nothing changes in how the games look or play.

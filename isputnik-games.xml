@@ -37,8 +37,14 @@ Family games for isputnik.home, in a container of their own. Board games: Dots, 
 This is an add-on for isputnik.home and does nothing on its own: it has no sign-in and no pages of its own. Install it beside the isputnik container; the family signs in once, in isputnik.home, and finds Games in its menu, at /games on the same address. Set it up from isputnik.home, on Control panel, Settings, Apps, Games. Before installing, press Generate secret there and copy it (it is shown once); paste it into the Gateway Secret field below, which is required. Once the container runs, enter its address on the same page (http://[your Unraid IP]:4200 as installed here) and press Test connection, which then says Paired. Who may play, and from where (home network only, or anywhere), is chosen on Security, App access. Needs isputnik.home 4.38 or newer.
   </Overview>
 
-  <Date>1797508800</Date>
+  <Date>1797595200</Date>
   <Changes>
+### 2026.12.18 — 0.40.0 Football Dynasty: the library
+- **The library.** A Library button on the Football Dynasty page opens the family's shelf of rosters. Add a roster file with its pictures once, and everyone can start careers from it. Whoever added a roster, or an admin, can replace its file, add pictures or delete it; careers already started keep their clubs, players and pictures. Anyone can make their own copy of someone else's roster to change.
+- **Club logos and ground photos.** A roster can now name a logo for each club and a photo of its ground, as well as a photo for each player. Logos take the drawn crest's place across the game, and the ground photo shows on the Ground page and before a match.
+- **Pictures, one at a time.** A Pictures button in your career lets you add, replace or remove any club's logo, its ground photo or any player's photo. In a career from a library roster you look after, the pictures also reach the library and every career started from it.
+- **Faces in the commentary.** The match commentary shows the face or photo of the player in each moment.
+
 ### 2026.12.17 — 0.39.1 Security update
 - **Security update.** A library the server uses to compare version numbers (semver) is updated to fix a flaw that let a crafted version range tie the server up (CVE-2026-137201). Nothing changes in how the games look or play.
 
@@ -57,14 +63,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 - **Richer roster files.** A roster file can now carry much more: the file's name and season, each club's reputation, money, stadium size and manager, and each player's attributes, potential, other positions, stronger foot, shirt number and contract. The world takes them as given and makes up the rest. Older roster files still import, and the sample file in the import window shows every field.
 - **Shirt numbers.** Players imported with a shirt number wear it in the squad list and on the 2D pitch.
 - **Steadier tests.** A Torpedo test that sometimes failed by chance now passes every time.
-
-### 2026.12.16 — 0.36.0 Football Dynasty: cups, academy and more
-- **Two cups.** A National Cup and a League Cup run beside the league, on their own midweek dates: knockout rounds drawn at random, two-legged semi-finals in the League Cup, byes for the bigger clubs and prize money in every round. Follow the draws round by round on the Competitions page. Careers already under way get both cups from the next round of dates.
-- **A youth academy.** Build it up through five levels on the Ground page. Each summer it brings through more and better prospects; sign the ones you want on the Training page before the first match, and the rest go elsewhere. The training ground now does what its name says: it lifts your coaches.
-- **Change things at any minute.** While you watch your own match, Change stops it there: switch the approach or bring someone on, and the match plays on from that moment. Nothing you have already seen changes. A match you are watching counts once you have seen it to the end or chosen To full time.
-- **Highlights.** The Highlights button in the 2D view skips from chance to chance and card to card.
-- **Just watch.** A world without a manager can be watched instead: the seasons play on, and each date's match of the day, between the best clubs playing, can be watched on the pitch. Take a club whenever you like.
-- **Your own clubs.** Import a roster starts a career from a JSON file of your own clubs and players: names, colours, grounds, divisions and squads. The file is checked before anything is made, and a sample shows the shape.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>
