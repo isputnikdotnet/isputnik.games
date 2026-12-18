@@ -1081,8 +1081,11 @@ pictures count toward a household limit shown on the Library page.
    Built 2026-12-17.
 2. The Library page: add, replace and delete rosters with their packs;
    New career from the library. Built 2026-12-17.
-3. Pictures one at a time from the club, Ground and player pages, for the
-   item's owner and admins; copy an item.
+3. Pictures one at a time; copy an item. Built 2026-12-17 as one Pictures
+   window in the career header (any club, its ground, its players) for the
+   career's owner: in a career from an item they may change, pictures of the
+   item's clubs and players go to the item and every career from it, the rest
+   stay in the career. Others copy an item to change their own.
 
 ## Open points
 
