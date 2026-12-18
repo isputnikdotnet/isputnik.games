@@ -145,6 +145,9 @@ export interface Crest {
   emblem: number;
   /** 0 plain, 1 stripes, 2 halves, 3 band. */
   pattern: number;
+  /** From an imported roster: the file name of the club's logo picture
+   *  (roster.ts › photoName), worn in place of the drawn crest. */
+  logo?: string;
 }
 
 /** 0 none, 1 terrace, 2 small stand, 3 large stand, 4 two-tier. */
@@ -158,6 +161,8 @@ export interface Ground {
   /** Main, opposite, north end, south end. */
   stands: [Stand, Stand, Stand, Stand];
   floodlights: boolean;
+  /** From an imported roster: the file name of a photo of the ground. */
+  photo?: string;
 }
 
 export interface Club {

@@ -760,16 +760,18 @@ Only `format`, `version`, and each club's `name` are needed; each player needs
   whose file gives wages is not fitted to its income); `contract.expires`
   (YYYY-MM-DD, needs `season`) gives the last season covered, a contract to
   30 June 2029 from 2025/26 covering four.
-- **Player photos:** `photo` names a picture file (a path or address counts
-  by its last part, case ignored). The member picks the pictures beside the
-  roster in the import dialog; the browser sends only those the roster names
-  (PNG, JPEG or WebP by their bytes, up to 256 KB each, 40 per request) after
-  the world is made, and the server keeps them with the world
-  (`football_photos`, deleted with it). The server never fetches a picture.
-  They show in the squad list and the player window; the game ships none.
-- **Not used:** `crest`, `stadium.image` and `marketValue` (the game works
-  values out and keeps them moving). They are accepted so a richer file
-  needn't be cut down.
+- **Pictures:** a player's `photo`, a club's `crest` (its logo) and its
+  `stadium.image` name picture files (a path or address counts by its last
+  part, case ignored). The member picks the pictures beside the roster in the
+  import dialog; the browser sends only those the roster names (PNG, JPEG or
+  WebP by their bytes; up to 256 KB, a stadium 1 MB) after the world is made,
+  in batches. The server stores each once by its hash (`football_pictures`)
+  and links the world's names to them (`football_world_pictures`); a picture
+  no world links to is swept. The server never fetches a picture. Faces show
+  wherever players are listed, logos wherever the drawn crest would be, the
+  stadium photo on the club's pages; the game ships none.
+- **Not used:** `marketValue` (the game works values out and keeps them
+  moving). It is accepted so a richer file needn't be cut down.
 
 The file is read as JSON and checked field by field, in the browser before it is
 sent and on the server again (up to 2 MB), and nothing in it is ever run. Each
@@ -1076,6 +1078,7 @@ pictures count toward a household limit shown on the Library page.
 **Build in steps.**
 1. The shared picture store, and club logos and stadium photos in the
    one-off import and the screens (the import dialog takes all three kinds).
+   Built 2026-12-17.
 2. The Library page: add, replace and delete rosters with their packs;
    New career from the library.
 3. Pictures one at a time from the club, Ground and player pages, for the

@@ -1,6 +1,6 @@
 // Small pieces every Football Dynasty page uses: a club's crest drawn from its
 // numbers, its name in the reader's language, money, and a table of a tier.
-import { useId, useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Football } from "@isputnik/games-engine";
 import { footballApi, type ClubRef } from "./api";
@@ -47,7 +47,26 @@ const EMBLEMS = [
   "M12 28l2-10 4 5 2-7 2 7 4-5 2 10z"
 ];
 
+/** The world whose roster pictures (logos, ground photos) the pages show;
+ *  null outside a world, where crests are drawn. */
+export const PictureWorld = createContext<string | null>(null);
+
+/** A picture a world's roster named, or null outside a world. */
+export function usePictureUrl(name: string | null | undefined): string | null {
+  const worldId = useContext(PictureWorld);
+  return worldId && name ? footballApi.pictureUrl(worldId, name) : null;
+}
+
 export function Crest({ crest, size = 28, title }: { crest: Football.Crest; size?: number; title?: string }) {
+  const logo = usePictureUrl(crest.logo);
+  const [failed, setFailed] = useState(false);
+  if (logo && !failed) {
+    return <img className="fb-crest fb-logo" src={logo} width={size} height={(size * 48) / 40} alt={title ?? ""} aria-hidden={title ? undefined : true} loading="lazy" onError={() => setFailed(true)} />;
+  }
+  return <DrawnCrest crest={crest} size={size} title={title} />;
+}
+
+function DrawnCrest({ crest, size, title }: { crest: Football.Crest; size: number; title?: string }) {
   const id = useId().replace(/:/g, "");
   const shape = SHAPES[crest.shape % SHAPES.length];
   const emblem = EMBLEMS[crest.emblem % EMBLEMS.length];
@@ -156,5 +175,5 @@ export function useTierName() {
 export function PlayerPhoto({ worldId, player, size }: { worldId: string; player: { id: number; age: number; photo: string | null }; size: number }) {
   const [failed, setFailed] = useState(false);
   if (!player.photo || failed) return <PlayerFace look={faceFor(worldId, player.id, player.age)} size={size} />;
-  return <img className="fb-photo" src={footballApi.photoUrl(worldId, player.id)} width={size} height={size} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return <img className="fb-photo" src={footballApi.pictureUrl(worldId, player.photo)} width={size} height={size} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }

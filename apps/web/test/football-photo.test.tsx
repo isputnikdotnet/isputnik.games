@@ -10,7 +10,7 @@ describe("football player photo", () => {
     expect(none.container.querySelector("svg.fb-face")).not.toBeNull();
     const some = render(<PlayerPhoto worldId="w1" player={{ id: 7, age: 24, photo: "face_7.png" }} size={24} />);
     const img = some.container.querySelector("img")!;
-    expect(img.getAttribute("src")).toBe("/games/api/football/worlds/w1/players/7/photo");
+    expect(img.getAttribute("src")).toBe("/games/api/football/worlds/w1/pictures/face_7.png");
     fireEvent.error(img);
     expect(some.container.querySelector("img")).toBeNull();
     expect(some.container.querySelector("svg.fb-face")).not.toBeNull();

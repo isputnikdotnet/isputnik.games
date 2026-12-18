@@ -191,3 +191,16 @@ describe("Football: roster nationalities", () => {
     expect(Football.NATIONS.length).toBe(160);
   });
 });
+
+describe("Football: roster pictures", () => {
+  it("keeps the names of a club's logo and its ground's photo", () => {
+    const good = roster([{ name: "Logo Town", tier: 1, crest: "C:\\logos\\Logo-Town.PNG", stadium: { capacity: 12000, image: "https://x.invalid/grounds/logo_park.jpg?v=2" }, players: squad("l") }]);
+    expect(Football.checkRoster(good)).toEqual([]);
+    const world = Football.createWorld(62);
+    Football.applyRoster(world, good);
+    const club = world.clubs.find((c) => (typeof c.name === "string" ? c.name : c.name.en) === "Logo Town")!;
+    expect(club.crest.logo).toBe("logo-town.png");
+    expect(club.ground.photo).toBe("logo_park.jpg");
+    expect(world.clubs.filter((c) => c.crest.logo).length).toBe(1);
+  });
+});

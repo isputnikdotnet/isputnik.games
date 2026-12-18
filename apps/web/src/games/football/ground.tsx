@@ -61,7 +61,7 @@ export function GroundSection({ worldId, version, onChanged }: { worldId: string
       {notice && <div className="fb-wide"><MessageBox tone="success" title={notice} /></div>}
 
       <article className="fb-card fb-wide fb-ground-hero">
-        <GroundPicture stage={data.stage} />
+        <GroundPicture stage={data.stage} photo={data.photo} />
         <div className="fb-ground-caption">
           <span className="fb-eyebrow">{t(`football.ground.stages.${data.stage}`)}</span>
           <h2>{name}</h2>

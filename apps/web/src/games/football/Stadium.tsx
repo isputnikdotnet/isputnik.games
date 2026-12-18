@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { usePictureUrl } from "./parts";
 
 /** Original vector ground artwork; decorative, so it never substitutes for fixture data. */
 export function Stadium() {
@@ -54,8 +55,9 @@ export function groundPhoto(stage: number): string | null {
   return key ? PHOTOS[key] : null;
 }
 
-/** A ground's picture: its stage's photo, or the drawing. Decorative. */
-export function GroundPicture({ stage }: { stage: 1 | 2 | 3 | 4 | 5 }) {
-  const photo = groundPhoto(stage);
+/** A ground's picture: the club's own photo from its roster (its picture
+ *  name), else its stage's photo, else the drawing. Decorative. */
+export function GroundPicture({ stage, photo: own }: { stage: 1 | 2 | 3 | 4 | 5; photo?: string | null }) {
+  const photo = usePictureUrl(own) ?? groundPhoto(stage);
   return photo ? <img className="fb-stadium fb-stadium-photo" src={photo} alt="" aria-hidden="true" /> : <Stadium />;
 }

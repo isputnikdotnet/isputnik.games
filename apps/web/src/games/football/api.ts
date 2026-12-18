@@ -42,7 +42,7 @@ export interface OverviewWorld extends WorldMeta {
   /** The member asking. */
   me: string;
   /** A world from a roster with pictures: how many players name one, and how many were uploaded. */
-  photos: { named: number; kept: number } | null;
+  pictures: { named: number; kept: number } | null;
 }
 
 /** A shared world as the member sees it (docs/football-plan.md › Shared worlds). */
@@ -175,6 +175,7 @@ export type GroundWorks =
 
 export interface GroundView {
   name: { en: string; ru: string };
+  photo: string | null;
   /** Main, opposite, north end, south end. */
   stands: { size: 0 | 1 | 2 | 3 | 4; roof: boolean; seats: number }[];
   floodlights: boolean;
@@ -202,6 +203,8 @@ export interface GroundLook {
   floodlights: boolean;
   capacity: number;
   stage: 1 | 2 | 3 | 4 | 5;
+  /** A roster's photo of the ground (its picture name); null for the drawing. */
+  photo: string | null;
 }
 
 export interface CoachView {
@@ -473,9 +476,10 @@ export const footballApi = {
   memberBid: (id: string, player: number, fee: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid`, "POST", { player, fee }),
   withdrawBid: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid/withdraw`, "POST", { player }),
   release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),
-  uploadPhotos: (id: string, photos: { name: string; data: string }[]) =>
-    send<{ stored: number; skipped: { name: string; reason: string }[] }>(`${base}/${id}/photos`, "POST", { photos }),
+  uploadPictures: (id: string, pictures: { name: string; data: string }[]) =>
+    send<{ stored: number; skipped: { name: string; reason: string }[] }>(`${base}/${id}/pictures`, "POST", { pictures }),
   /** Where a player's picture is served (an <img> asks for it itself). */
-  photoUrl: (id: string, player: number) => `${API_BASE}${base}/${id}/players/${player}/photo`,
+  /** Where a picture a world's roster named is served. */
+  pictureUrl: (id: string, name: string) => `${API_BASE}${base}/${id}/pictures/${encodeURIComponent(name)}`,
   match: (id: string, fixture: number) => apiFetch<MatchView>(`${base}/${id}/matches/${fixture}`)
 };

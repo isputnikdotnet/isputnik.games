@@ -14,10 +14,13 @@ import { footballApi, type Offer } from "./api";
 
 /** Files over this are refused before they are read. */
 const FILE_MAX = 2 * 1024 * 1024;
-/** One picture; the server refuses bigger. */
-const PHOTO_MAX = 256 * 1024;
-/** Pictures sent at once. */
-const PHOTO_BATCH = 40;
+/** A player's photo or a club's logo; the server refuses bigger. */
+const PICTURE_MAX = 256 * 1024;
+/** A photo of a ground. */
+const GROUND_PICTURE_MAX = 1024 * 1024;
+/** Pictures sent at once, and their bytes at most (the server takes 16 MB). */
+const BATCH_COUNT = 40;
+const BATCH_BYTES = 8 * 1024 * 1024;
 
 /** A file's bytes as base64, for the photo upload. */
 async function base64Of(file: File): Promise<string> {
@@ -27,14 +30,38 @@ async function base64Of(file: File): Promise<string> {
   return btoa(text);
 }
 
-/** The picture names a roster gives its players (roster.ts › photoName). */
-function photoNames(roster: Football.Roster): Set<string> {
-  const names = new Set<string>();
-  for (const club of roster.clubs) for (const player of club.players ?? []) {
-    const name = player.photo ? Football.photoName(player.photo) : null;
-    if (name) names.add(name);
+/** The picture names a roster gives (roster.ts › photoName), each with the
+ *  largest picture it may be: players' photos, clubs' logos, grounds' photos. */
+function pictureNames(roster: Football.Roster): Map<string, number> {
+  const names = new Map<string, number>();
+  const add = (value: string | undefined, max: number) => {
+    const name = value ? Football.photoName(value) : null;
+    if (name) names.set(name, Math.max(names.get(name) ?? 0, max));
+  };
+  for (const club of roster.clubs) {
+    add(club.crest, PICTURE_MAX);
+    add(club.stadium?.image, GROUND_PICTURE_MAX);
+    for (const player of club.players ?? []) add(player.photo, PICTURE_MAX);
   }
   return names;
+}
+
+/** Splits pictures into uploads the server takes. */
+function batches(files: File[]): File[][] {
+  const out: File[][] = [];
+  let batch: File[] = [];
+  let bytes = 0;
+  for (const file of files) {
+    if (batch.length && (batch.length === BATCH_COUNT || bytes + file.size > BATCH_BYTES)) {
+      out.push(batch);
+      batch = [];
+      bytes = 0;
+    }
+    batch.push(file);
+    bytes += file.size;
+  }
+  if (batch.length) out.push(batch);
+  return out;
 }
 
 const SAMPLE_SHAPE: Football.Position[] = ["GK", "GK", "CB", "CB", "CB", "CB", "FB", "FB", "DM", "CM", "CM", "WM", "WM", "AM", "W", "W", "ST", "ST"];
@@ -103,9 +130,9 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
   const [failure, setFailure] = useState<string | null>(null);
   const [pictures, setPictures] = useState<File[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const named = read?.kind === "ok" ? photoNames(read.roster) : new Set<string>();
+  const named = read?.kind === "ok" ? pictureNames(read.roster) : new Map<string, number>();
   // The picked pictures the roster names, and small enough to keep.
-  const usable = pictures.filter((file) => named.has(Football.photoName(file.name) ?? "") && file.size <= PHOTO_MAX);
+  const usable = pictures.filter((file) => file.size <= (named.get(Football.photoName(file.name) ?? "") ?? -1));
 
   const choose = async (file: File | undefined) => {
     setFailure(null);
@@ -135,14 +162,15 @@ export function RosterDialog({ onClose, onMade }: { onClose: () => void; onMade:
       // leaves the rest to go on: the players show without a picture.
       let failed = 0;
       setProgress({ done: 0, total: usable.length });
-      for (let i = 0; i < usable.length; i += PHOTO_BATCH) {
-        const batch = usable.slice(i, i + PHOTO_BATCH);
+      let done = 0;
+      for (const batch of batches(usable)) {
         try {
-          await footballApi.uploadPhotos(made.id, await Promise.all(batch.map(async (file) => ({ name: file.name, data: await base64Of(file) }))));
+          await footballApi.uploadPictures(made.id, await Promise.all(batch.map(async (file) => ({ name: file.name, data: await base64Of(file) }))));
         } catch {
           failed += batch.length;
         }
-        setProgress({ done: Math.min(usable.length, i + PHOTO_BATCH), total: usable.length });
+        done += batch.length;
+        setProgress({ done, total: usable.length });
       }
       if (failed) setFailure(t("football.roster.photosFailed", { count: failed }));
       onMade(made);

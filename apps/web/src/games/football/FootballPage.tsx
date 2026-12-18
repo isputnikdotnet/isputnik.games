@@ -7,7 +7,7 @@ import { Dialog } from "../../shared/Dialog";
 import { MessageBox } from "../../shared/MessageBox";
 import { FOOTBALL_SECTIONS, follow, footballHref, navigate, type FootballSection } from "../../router";
 import { footballApi, type Offer, type Overview, type WorldMeta } from "./api";
-import { Crest, money, useClubName, useTierName } from "./parts";
+import { Crest, PictureWorld, money, useClubName, useTierName } from "./parts";
 import { ClubSection, CompetitionsSection, FinancesSection, FixturesSection, SquadSection, TacticsSection } from "./sections";
 import { MatchPage, tellFrom } from "./MatchPage";
 import { TransfersSection } from "./transfers";
@@ -25,7 +25,11 @@ import type { DateView } from "./api";
 
 export function FootballPage({ world, section, fixture }: { world: string | null; section: FootballSection; fixture: number | null }) {
   if (!world) return <WorldsPage />;
-  return <WorldPage id={world} section={section} fixture={fixture} />;
+  return (
+    <PictureWorld.Provider value={world}>
+      <WorldPage id={world} section={section} fixture={fixture} />
+    </PictureWorld.Provider>
+  );
 }
 
 /** Asks the server again whenever `key` changes (a world, a section, a date

@@ -8,7 +8,7 @@ import { Football } from "@isputnik/games-engine";
 import type { Db } from "./db.js";
 import { MatchError } from "./matches.js";
 import { focusOn, isShared, sharedView } from "./football-shared.js";
-import { photoCount } from "./football-photos.js";
+import { pictureCount, sweepPictures } from "./football-pictures.js";
 
 type World = Football.World;
 type Player = Football.Player;
@@ -282,6 +282,7 @@ export function deleteWorld(db: Db, owner: string, id: string) {
   const row = loadRow(db, owner, id);
   if (row.owner_id !== owner) throw new MatchError(403, "Only the world's owner can delete it; leave it instead");
   db.prepare("DELETE FROM football_worlds WHERE id = ? AND owner_id = ?").run(id, owner);
+  sweepPictures(db);
 }
 
 /** The match of the day kept for an observer to watch, or the member's own. */
@@ -311,7 +312,7 @@ export function overview(db: Db, owner: string, id: string) {
     ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || n.kind === "cupWon" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
-    world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner), me: owner, photos: photoCount(db, world, id) },
+    world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner), me: owner, pictures: pictureCount(db, world, id) },
     clubs: clubIndex(world),
     club: club && {
       id: club.id,
@@ -941,7 +942,9 @@ function groundLook(club: Club) {
     stands: club.ground.stands.map((s) => ({ size: s.size, roof: s.roof })),
     floodlights: club.ground.floodlights,
     capacity,
-    stage: stageOf(capacity)
+    stage: stageOf(capacity),
+    /** A roster's photo of the ground, by its picture name; null for the drawing. */
+    photo: club.ground.photo ?? null
   };
 }
 
@@ -962,6 +965,7 @@ export function ground(db: Db, owner: string, id: string) {
     name: club.ground.name,
     stands: club.ground.stands.map((stand, side) => ({ ...stand, seats: Football.sideSeats(club.ground, side) })),
     floodlights: club.ground.floodlights,
+    photo: club.ground.photo ?? null,
     capacity,
     inUse: Football.seatsInUse(club),
     stage: stageOf(capacity),

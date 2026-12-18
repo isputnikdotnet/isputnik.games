@@ -7,9 +7,10 @@
 // (names, positions, ages, levels). Version 2 adds the file's name and season,
 // a club's reputation, money, stadium size and manager, and a player's
 // attributes, potential, other positions, foot, shirt number and contract.
-// Pictures of crests and stadiums, and market values, are accepted and not used.
-// A player's photo names a picture file: the pictures themselves are uploaded
-// with the roster (the server keeps them), never fetched from anywhere.
+// Pictures — a player's photo, a club's crest (its logo), its stadium's image —
+// name picture files: the pictures themselves are uploaded with the roster
+// (the server keeps them), never fetched from anywhere. Market values are
+// accepted and not used.
 
 import { ageForSquad, attributesFor, fitWages, makePlayer, meanLevel, STAND_CAPACITY, TIER_LEVEL, TIER_SIZES } from "./generate.js";
 import { styleTactics, setBudgets } from "./ai.js";
@@ -78,10 +79,11 @@ export interface RosterClub {
   tier?: 1 | 2 | 3 | 4;
   /** 1–100; the division's usual when missing. */
   reputation?: number;
+  /** capacity sizes the ground; image is the file name of a photo of it. */
   stadium?: { capacity?: number; image?: string };
   finances?: { balance?: number; transferBudget?: number; weeklyWageBudget?: number };
   coach?: { first?: string; last: string; nationality?: string; level?: number; formation?: Formation };
-  /** Accepted, not used: the game draws its crests. */
+  /** The club's logo picture's file name, worn in place of the drawn crest. */
   crest?: string;
   /** The squad; generated players stay when missing. */
   players?: RosterPlayer[];
@@ -398,6 +400,10 @@ export function applyRoster(world: World, roster: Roster): void {
       club.ground.floodlights = club.ground.floodlights || entry.stadium.capacity >= 5000;
     }
     if (entry.colours) club.crest = { ...club.crest, primary: entry.colours[0].toLowerCase(), secondary: entry.colours[1].toLowerCase() };
+    const logo = entry.crest === undefined ? null : photoName(entry.crest);
+    if (logo) club.crest = { ...club.crest, logo };
+    const groundPhoto = entry.stadium?.image === undefined ? null : photoName(entry.stadium.image);
+    if (groundPhoto) club.ground.photo = groundPhoto;
     if (entry.reputation !== undefined) club.reputation = Math.round(entry.reputation);
     if (entry.finances?.balance !== undefined) club.cash = Math.round(entry.finances.balance);
     if (entry.coach) {

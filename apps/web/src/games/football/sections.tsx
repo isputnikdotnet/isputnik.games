@@ -43,7 +43,7 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
       <article className="fb-card fb-match-preview">
         <h2><CalendarDays size={19} aria-hidden="true" />{t("football.club.next")}</h2>
         <div className="fb-ground-art">
-          {next ? <GroundPicture stage={next.ground.stage} /> : <Stadium />}
+          {next ? <GroundPicture stage={next.ground.stage} photo={next.ground.photo} /> : <Stadium />}
           <span>{next ? `${name(next.ground.name)} · ${competitionName(next)}` : name(club.ground.name)}</span>
         </div>
         {next ? (

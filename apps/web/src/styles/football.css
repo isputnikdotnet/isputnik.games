@@ -1360,3 +1360,8 @@ td > .fb-photo {
 .fb-moment-noface {
   width: 1px;
 }
+/* A club's own logo from its roster, in place of the drawn crest. */
+.fb-logo {
+  object-fit: contain;
+  flex: none;
+}
