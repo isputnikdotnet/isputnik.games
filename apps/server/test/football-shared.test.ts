@@ -166,6 +166,31 @@ describe("football shared worlds", () => {
     expect(after.player.club).toBe(mumClub);
   });
 
+  it("swaps players between members, with cash asked back", async () => {
+    await open();
+    const { id, mumClub } = await family();
+    type Row = { id: number; value: number; position: string; first: string; last: string };
+    const market = async (who: typeof mum) => (await call("GET", `/worlds/${id}/transfers`, who)).json() as {
+      mine: Row[]; bids: { player: number; fee: number; swap: Row | null }[]; myBids: { swap: Row | null }[];
+    };
+    const mine = (await market(mum)).mine.filter((p) => p.position !== "GK").sort((a, b) => b.value - a.value)[0];
+    const target = (await market(dad)).mine.filter((p) => p.position !== "GK")[0];
+    // No player, no cash: not a bid. Someone else's player can't be offered.
+    expect((await call("POST", `/worlds/${id}/transfers/member-bid`, mum, { player: target.id, fee: 0 })).statusCode).toBe(400);
+    expect((await call("POST", `/worlds/${id}/transfers/member-bid`, mum, { player: target.id, fee: 0, swap: target.id })).json()).toMatchObject({ error: "notYours" });
+    expect((await call("POST", `/worlds/${id}/transfers/member-bid`, mum, { player: target.id, fee: -1000, swap: mine.id })).json()).toEqual({ ok: true });
+    expect((await market(mum)).myBids[0].swap?.id).toBe(mine.id);
+    expect((await market(dad)).bids[0]).toMatchObject({ player: target.id, fee: -1000, swap: { id: mine.id, last: mine.last } });
+    expect((await call("POST", `/worlds/${id}/transfers/bids`, dad, { player: target.id, club: mumClub, accept: true })).statusCode).toBe(200);
+    expect((await market(mum)).mine.map((p) => p.id)).toContain(target.id);
+    expect((await market(dad)).mine.map((p) => p.id)).toContain(mine.id);
+    // Both members read of it.
+    for (const who of [mum, dad]) {
+      const { news } = (await call("GET", `/worlds/${id}`, who)).json() as { news: { kind: string; swappedName: string | null }[] };
+      expect(news.find((n) => n.kind === "swap")?.swappedName).toBe(`${mine.first} ${mine.last}`);
+    }
+  });
+
   it("works out the next scheduled moment in the owner's time zone", () => {
     // 20:00 in London in winter is 20:00 UTC; in summer, 19:00 UTC.
     expect(nextDue("20:00", "Europe/London", new Date("2026-01-10T12:00:00Z")).toISOString()).toBe("2026-01-10T20:00:00.000Z");

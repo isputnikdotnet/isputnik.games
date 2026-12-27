@@ -5,12 +5,13 @@
 import { squadOf } from "./ai.js";
 import { windowOpen } from "./calendar.js";
 import { weeklyWages } from "./finance.js";
-import { askingWage, groupOf, SQUAD_FLOOR, SQUAD_MAX, starterLevel, worth } from "./market.js";
+import { askingWage, groupOf, SQUAD_FLOOR, SQUAD_MAX, starterLevel, voidSwapBids, worth } from "./market.js";
 import { playerLevel } from "./ratings.js";
 import type { Rng } from "./rng.js";
 import type { Bid, Club, News, Player, World } from "./types.js";
 import { TransferRefused } from "./refusal.js";
 import { isMemberClub } from "./seats.js";
+import { heldFor } from "./swaps.js";
 
 /** At most this many borrowed at once, and this many lent. */
 export const LOANS_IN = 4;
@@ -62,6 +63,7 @@ function lend(world: World, player: Player, to: Club, news: News[]): void {
   if (world.talks) world.talks = world.talks.filter((t) => t.player !== player.id);
   const member = isMemberClub(world, to.id);
   news.push({ season: world.season, date: world.date, kind: member ? "loanIn" : "loanOut", club: member ? to.id : from, player: player.id, other: member ? from : to.id });
+  voidSwapBids(world, news);
 }
 
 /** The member borrows a spare player until the season ends. */
@@ -79,6 +81,7 @@ export function setForLoan(world: World, playerId: number, on: boolean): void {
   const club = memberClub(world);
   const player = world.players[playerId];
   if (!player || player.club !== club.id || player.loan) throw new TransferRefused("notYours");
+  if (on && heldFor(world, playerId) !== null) throw new TransferRefused("held");
   const list = new Set(club.forLoan ?? []);
   if (on) list.add(playerId);
   else list.delete(playerId);

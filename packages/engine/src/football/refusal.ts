@@ -6,7 +6,11 @@ export type TransferRefusal =
   | "onLoan" | "loanLimit" | "notLoanable"
   | "noCoach" | "staffFull" | "coachNotYet" | "askedAlready" | "noCash" | "building" | "cantBuild"
   /** His club is another member's: a bid goes to them (bidForPlayer), no talks. */
-  | "otherMember";
+  | "otherMember"
+  /** Swaps (swaps.ts): promised in another deal; no use to that club; its wage
+   *  budget can't take him; too few keepers left; gone since the bid; more
+   *  cash asked than the players are worth; the other member's side can't pay. */
+  | "held" | "swapNoUse" | "swapWages" | "keepers" | "swapGone" | "swapCash" | "otherSide";
 
 export class TransferRefused extends Error {
   constructor(public code: TransferRefusal) {

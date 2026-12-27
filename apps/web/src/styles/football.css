@@ -67,6 +67,7 @@
 .fb-world-main {
   flex: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
@@ -79,7 +80,10 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1;
+  /* A card's buttons go below its text when they don't fit beside it; without
+     a basis here they squeezed it to one letter a line. */
+  flex: 1 1 180px;
+  overflow-wrap: break-word;
 }
 
 /* Roster import. */
@@ -131,8 +135,9 @@
 }
 
 .fb-world-main > .fb-world-actions {
-  flex: none;
+  flex: 0 1 auto;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -1039,6 +1044,41 @@ td.fb-row-actions > * + * {
   font-weight: 600;
 }
 
+/* In the talks the window's own gaps are enough. */
+.fb-talks .message-box {
+  width: 100%;
+  margin: 0;
+}
+
+/* Player swaps: the picker, the agreed deal, and both sides of a member's offer. */
+.fb-swap select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 36px;
+}
+
+.fb-swap {
+  width: 100%;
+}
+
+.fb-talk-deal {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.fb-swap-sides {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.fb-swap-sides dd {
+  display: grid;
+  margin: 0;
+}
+
 /* ── Phone ───────────────────────────────────────────────────────────── */
 
 @media (max-width: 740px) {
@@ -1359,6 +1399,78 @@ td > .fb-photo {
 }
 .fb-moment-noface {
   width: 1px;
+}
+
+/* Player scouting dossier: also scoped on the portal outside .fb-page. */
+.dialog-card.fb-player-dialog {
+  --ink: #eaf3f7; --muted: #a8bdcb; --line: #ffffff20;
+  --surface-raised: #203345; --mint: #75e6ad;
+  color: var(--ink); background: #101f2e; border: 1px solid #405467;
+  width: min(800px, calc(100vw - 24px));
+}
+.fb-player-dialog .dialog-head { background: linear-gradient(120deg, #20394c, #101f2e); border-bottom: 1px solid var(--line); }
+.fb-player-overview { display: grid; grid-template-columns: minmax(170px, .8fr) minmax(0, 1.2fr); gap: 20px; margin-bottom: 18px; }
+.fb-player-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; overflow: hidden; border: 1px solid #7595a855; border-radius: 14px; background: radial-gradient(ellipse at 50% 20%, #426b79, transparent 65%), repeating-linear-gradient(125deg, #ffffff04 0 1px, transparent 1px 18px), #192f40; box-shadow: inset 0 0 40px #07192566; }
+.fb-player-card-position { display: flex; justify-content: space-between; width: 100%; color: #a9dbcc; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.fb-player-card > .fb-face, .fb-player-card > .fb-photo { border: 3px solid #a1c5cd55; border-radius: 50%; box-shadow: 0 8px 22px #0004; }
+.fb-player-card-name { text-align: center; font-size: 13px; color: #b7ccd8; }
+.fb-player-card-name strong { display: block; color: #fff; font-size: 23px; overflow-wrap: anywhere; }
+.fb-player-level { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.fb-player-level > strong { color: #a1f3c7; font-size: 32px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.fb-player-level > span, .fb-player-potential { font-size: 12px; color: #b7ccd8; }
+.fb-player-potential { display: flex; justify-content: space-between; width: 100%; gap: 10px; border-top: 1px solid #ffffff25; padding-top: 10px; }
+.fb-player-potential strong { color: #f0d495; }
+.fb-skill-profile { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.fb-skill-profile h3 { margin: 0; font-size: 13px; color: #bdd0dc; letter-spacing: .06em; }
+.fb-skill-profile svg { width: 100%; max-height: 280px; overflow: visible; }
+.fb-skill-profile small { text-align: center; color: #a8bdcb; font-size: 11px; }
+.fb-radar-grid { fill: none; stroke: #a8c5d32e; stroke-width: 1; }
+.fb-radar-area { fill: #70e3ae33; stroke: #86f2bc; stroke-width: 2; }
+.fb-radar-area.is-estimate { fill: #9fc6ec20; stroke: #9fc6ec; stroke-dasharray: 4 3; }
+.fb-radar-lower { fill: #9fc6ec30; stroke: #9fc6ec80; }
+.fb-skill-profile text { fill: #bdcfdb; font-size: 10px; }
+.fb-skill-profile .fb-radar-number { fill: #f4fafc; font-size: 13px; font-weight: 700; }
+.fb-player-season { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #ffffff20; background: #182c3d; border-radius: 10px; padding: 12px 0; }
+.fb-player-season > div { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; padding: 0 5px; }
+.fb-player-season > div + div { border-left: 1px solid #ffffff20; }
+.fb-player-season strong { font-size: 25px; color: #edf8ff; font-variant-numeric: tabular-nums; }
+.fb-player-season span { font-size: 11px; color: #b2c7d5; }
+.fb-player-readiness { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 18px 0; }
+.fb-player-readiness > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: #b2c7d5; }
+.fb-condition { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; --condition: #7ce0ae; }
+.fb-condition.is-fair { --condition: #f0cc80; }
+.fb-condition.is-low { --condition: #ff9c99; }
+.fb-condition strong { color: var(--condition); min-width: 3ch; text-align: right; font-size: 12px; }
+.fb-condition-track { display: block; width: 48px; height: 5px; background: #7893a329; border-radius: 4px; overflow: hidden; }
+.fb-condition-track > span { display: block; height: 100%; background: var(--condition); border-radius: inherit; }
+.fb-player-unavailable { display: flex; flex-wrap: wrap; gap: 12px; color: #ffb6aa; font-size: 12px; }
+.fb-player-dialog .fb-facts { padding: 16px; background: #ffffff05; border: 1px solid #ffffff12; border-radius: 10px; font-size: 13px; }
+.fb-player-dialog .fb-attrs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fb-player-dialog .fb-attrs > section { background: #192c3b; border: 1px solid #ffffff14; border-radius: 10px; padding: 14px; }
+.fb-player-dialog .fb-attrs h3 { color: #adc4d4; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; border-bottom: 1px solid #ffffff16; padding-bottom: 10px; }
+.fb-player-dialog .fb-attr { grid-template-columns: minmax(0, 1fr) 50px 5ch; padding: 6px 0; --attribute: #b7cbd9; }
+/* The plain .is-good colour is for figures on a light page; the label keeps the window's own. */
+.fb-player-dialog .fb-attr { color: var(--ink); }
+.fb-player-dialog .fb-attr.is-elite { --attribute: #8aefb5; }
+.fb-player-dialog .fb-attr.is-good { --attribute: #9ccbf7; }
+.fb-player-dialog .fb-attr.is-fair { --attribute: #edcc8d; }
+.fb-player-dialog .fb-attr.is-low { --attribute: #dfaaaa; }
+.fb-player-dialog .fb-attr strong { color: var(--attribute); }
+.fb-player-dialog .fb-attr-bar > span { background: var(--attribute); }
+.fb-level-badge { display: inline-block; min-width: 4ch; padding: 5px 7px; color: #a1f3c7; background: #70e3ae16; border: 1px solid #70e3ae33; border-radius: 6px; }
+.fb-squad tbody td { padding-block: 11px; }
+.fb-squad .fb-player-link { display: inline-flex; align-items: center; gap: 8px; text-align: left; }
+.fb-squad tbody tr:hover { background: #a8d8f008; }
+.fb-ground-hero { min-height: clamp(280px, 35vw, 430px); }
+.fb-ground-hero::after { background: linear-gradient(0deg, #08141afa, #08141a22 45%, transparent 70%); }
+.fb-ground-art .fb-stadium { aspect-ratio: 900 / 420; }
+@media (max-width: 520px) {
+  .fb-player-overview { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .fb-player-card { max-width: 260px; width: 100%; box-sizing: border-box; justify-self: center; }
+  .fb-skill-profile { max-width: 330px; width: 100%; justify-self: center; }
+  .fb-player-dialog .fb-attrs { grid-template-columns: minmax(0, 1fr); }
+  .fb-player-readiness { gap: 12px; }
+  .fb-player-readiness > div { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 /* A club's own logo from its roster, in place of the drawn crest. */
 .fb-logo {

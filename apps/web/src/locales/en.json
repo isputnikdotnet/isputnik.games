@@ -1539,7 +1539,9 @@
       "cupOut": "{{cup}}, {{round}}: {{other}} knock {{club}} out.",
       "cupWon": "{{club}} win the {{cup}}, beating {{other}} in the final.",
       "prospectsLeft_one": "An academy prospect nobody signed has left.",
-      "prospectsLeft_other": "{{count}} academy prospects nobody signed have left."
+      "prospectsLeft_other": "{{count}} academy prospects nobody signed have left.",
+      "swap": "{{club}} and {{other}} swap players: {{player}} for {{swapped}}.",
+      "bidVoid": "{{club}}'s swap bid for {{player}} is off: the player they offered has gone."
     },
     "table": {
       "club": "Club",
@@ -1609,6 +1611,10 @@
       "ST": "ST"
     },
     "player": {
+      "skillProfile": "Skill profile",
+      "assists": "Assists",
+      "attributeScale": "Attributes / 20 · larger shape means stronger skills",
+      "estimatedProfile": "Estimated range · scout for an exact profile",
       "age_one": "{{count}} year old",
       "age_other": "{{count}} years old",
       "potential": "Potential",
@@ -1874,7 +1880,14 @@
         "noCash": "The bank doesn't hold that much",
         "building": "Something is being built already",
         "cantBuild": "That can't be built",
-        "otherMember": "Another member manages his club: make them a bid."
+        "otherMember": "Another member manages his club: make them a bid.",
+        "held": "Promised in another deal",
+        "swapNoUse": "No use to them",
+        "swapWages": "They can't pay his wage",
+        "keepers": "Leaves too few goalkeepers",
+        "swapGone": "One of the players has moved: call the deal off",
+        "swapCash": "More cash than the players are worth",
+        "otherSide": "The other club can't afford its side of the deal"
       },
       "allPlayers": "All clubs",
       "allLead": "Every other club's players. Make an offer: a club keeps its three best, and both the fee and his terms are talked over.",
@@ -2482,6 +2495,35 @@
       "done": "Done",
       "wrongType": "Choose a PNG, JPEG or WebP picture.",
       "tooBig": "That picture is too big: up to {{size}} KB."
+    },
+    "swap": {
+      "label": "Your player in the deal",
+      "none": "None: cash only",
+      "hint": "One of your players can go the other way and count toward the fee.",
+      "counts": "{{player}} counts for {{worth}} here (his value is {{value}}).",
+      "cash": "Cash with him",
+      "sum": "You offer {{deal}}: {{total}} in all.",
+      "moreThanPrice": "He counts for more than their price, and they pay nothing on top. Selling him may bring you more.",
+      "fullSquad": "Your squad is full: you can sign him only if one of yours goes the other way.",
+      "offer": "Offer the swap",
+      "only": "{{player}}",
+      "with": "{{player}} and {{cash}}",
+      "asking": "{{player}} (asking {{cash}} back)",
+      "held": "{{player}} stays with you until the deal is done, and can't be sold, lent or released meanwhile.",
+      "heldTag": "In a deal",
+      "callOff": "Call off the deal",
+      "cashSide": "The cash",
+      "youPay": "You pay it",
+      "theyPay": "They pay it",
+      "acceptTitle": "Swap {{player}} for {{swap}}?",
+      "acceptBody": "Both players move at once, on the wages they are on. Other offers for them lapse.",
+      "acceptConfirm": "Swap players",
+      "swapping": "Swapping…",
+      "done": "{{player}} swapped for {{swap}}",
+      "goes": "You give",
+      "comes": "You get",
+      "plus": "and {{cash}}",
+      "facts": "{{position}}, {{age}}, level {{level}}, worth {{value}}, {{wage}} a week"
     }
   },
   "myStats": {

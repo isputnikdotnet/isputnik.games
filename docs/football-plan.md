@@ -897,7 +897,9 @@ members see is phase 2.
    plays when all have pressed Ready, or on a schedule the world's owner sets.
 7. **The library.** Rosters and their pictures (player photos, club logos,
    stadium photos) kept on the server for the whole family to reuse.
-8. **Other countries** and international competitions (fictional).
+8. **Player swaps.** One of your players as part of an offer, with AI clubs and
+   between members.
+9. **Other countries** and international competitions (fictional).
 
 ## What changed, and why
 
@@ -1086,6 +1088,75 @@ pictures count toward a household limit shown on the Library page.
    career's owner: in a career from an item they may change, pictures of the
    item's clubs and players go to the item and every career from it, the rest
    stay in the career. Others copy an item to change their own.
+
+## Player swaps (phase 8)
+
+Asked for by the owner and built 2026-12-27 (`football/swaps.ts`, `exchange()` in
+`market.ts`). Every transfer before it was for money. A swap puts one of your players into the offer, so a deal can be a
+player for a player, with cash to make up the difference.
+
+**With an AI club.** It is part of the fee talk, not a new kind of talk. Beside
+the fee and the sell-on share, the offer takes **one** of your players:
+- He counts toward the fee by what he is worth *to that club*: 90% of his
+  value if he would start there, 60% if he would only join the squad, and
+  nothing if the club has no use for him (it says so, and no try is used up).
+  The club judges his real level, so a poor player can't be passed off as a
+  good one.
+- The screen shows what he counts for before you offer. The rest is today's
+  haggling: counters in cash, and a third refusal ends the talks.
+- The fee can go down to nothing, but an AI club pays no cash on top. If your
+  player is worth more than theirs, sell him instead.
+- He has a say: he won't drop two divisions, and his wage must fit the club's
+  budget. He moves on terms set by the rules an ordinary sale uses.
+- Once the fee is agreed, he is held for the deal: he can't be listed, sold,
+  lent, released or renewed until your talks with the other player end. If
+  those fail, or the window shuts, he stays, with no effect on his morale.
+
+**Between members.** A bid for another member's player may include one of
+yours and cash **either way**. As now, the other member accepts or declines,
+there is no counter, the bid lapses after two dates, and both players move on
+the wages they are on. Your player isn't held while the bid waits; if he has
+gone by the time it is accepted, the bid is void and both members are told.
+
+**Rules for both.**
+- Both players move and the money is paid in one transaction, or nothing
+  happens. Everything is checked again at that moment.
+- Only in an open window, and not under a transfer ban. Players on loan,
+  either way, can't be part of a swap; nor can academy prospects.
+- Squad limits (18 to 28, two goalkeepers) and wage budgets are checked on the
+  squads as they will be *after* the swap, so a club with 28 can still swap.
+- The ledger shows both sides in full: the swapped player's agreed worth as a
+  sale and the other's whole price as a purchase, so the balance moves by the
+  cash alone. Only cash counts against the transfer budget or adds to it.
+- A sell-on share owed on either player is paid in cash on the worth agreed
+  for him. The offer shows it first, and it must be affordable.
+
+*As built:*
+- "Would start" is the part he'd have in that club's squad (`roleAt`): key or
+  regular counts 90%, next in line 60%, further back is no use. The
+  back-and-forth test loses money at these figures, so they stand.
+- He never counts for more than the club asks for its player.
+- *Call off the deal* ends an agreed fee and frees the held player; the club
+  remembers the offers it turned down.
+- Between members a swapped player counts at his market value when the bid is
+  made, and more cash back than he is worth is refused. The bid is void as
+  soon as he leaves, by news to both.
+
+**Left out:** more than one player a side, swaps offered by AI clubs, and
+swaps between AI clubs. With the last left out, the 30-season balance should
+not move; run `npm run test:football-long` to confirm it.
+
+**Build in steps.**
+1. Engine: the swap in `offerFee` and `offerTerms` (`contracts.ts`), with
+   optional fields on a talk, so running worlds need no conversion. Tests:
+   - money reconciles, including sell-on shares and the transfer budget;
+   - squad limits after the swap, with both clubs full and with goalkeepers;
+   - a held player can't leave, and is free again when the talks end;
+   - no profit from swapping back and forth with AI clubs over a season.
+2. The fee talk's screen: *Add a player*, a list of your players with what
+   each counts for there, and the deal summed up before you offer. en + ru.
+3. Between members: the bid with a player and cash either way, and the answer
+   screen showing both sides.
 
 ## Open points
 

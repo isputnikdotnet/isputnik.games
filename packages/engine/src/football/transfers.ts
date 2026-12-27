@@ -7,13 +7,14 @@
 import { squadOf } from "./ai.js";
 import { SEASON_DATES, windowOpen } from "./calendar.js";
 import { post, weeklyWages } from "./finance.js";
-import { SQUAD_FLOOR, SQUAD_MAX, askingWage, groupOf, marketValue, sign, starterLevel, worth } from "./market.js";
+import { SQUAD_FLOOR, SQUAD_MAX, askingWage, exchange, groupOf, marketValue, sign, starterLevel, voidSwapBids, worth } from "./market.js";
 import { playerLevel } from "./ratings.js";
 import { rngFor } from "./rng.js";
 import type { Bid, Club, LedgerEntry, News, Player, World } from "./types.js";
 import { TransferRefused, type TransferRefusal } from "./refusal.js";
 import { acceptLoan, loanOffers } from "./loans.js";
 import { isMemberClub } from "./seats.js";
+import { heldFor, sellOnOwed, shortOfKeepers } from "./swaps.js";
 
 export { TransferRefused, type TransferRefusal } from "./refusal.js";
 
@@ -120,6 +121,7 @@ export function setListed(world: World, playerId: number, price: number | null):
   const club = memberClub(world);
   if (world.players[playerId]?.club !== club.id) throw new TransferRefused("notYours");
   if (world.players[playerId].loan) throw new TransferRefused("onLoan");
+  if (price !== null && heldFor(world, playerId) !== null) throw new TransferRefused("held");
   club.listed = { ...(club.listed ?? {}) };
   if (price === null) delete club.listed[playerId];
   else club.listed[playerId] = round1000(Math.max(0, price));
@@ -132,6 +134,7 @@ export function setListed(world: World, playerId: number, price: number | null):
 export function makeBids(world: World, news: News[]): void {
   const club = world.clubs.find((c) => c.id === world.userClub);
   if (!club) return;
+  voidSwapBids(world, news);
   const open = windowOpen(world.phase, world.date);
   const live = (world.bids ?? []).filter((bid) => open && bid.season === world.season && world.date - bid.date <= 2 && world.players[bid.player]?.club === club.id);
   // Bids for other members' players are theirs to keep or lose.
@@ -191,8 +194,11 @@ export function makeBids(world: World, news: News[]): void {
 }
 
 /** A member bids for another member's player. The bid waits for the other
- *  member's answer, like a bid from any club, and lapses as one does. */
-export function bidForPlayer(world: World, playerId: number, fee: number): Bid {
+ *  member's answer, like a bid from any club, and lapses as one does. With
+ *  one of the bidder's players in it (`swapId`), the fee is the cash beside
+ *  him, and negative when the bidder asks for cash. He isn't held: if he goes
+ *  before the answer, the bid is void. */
+export function bidForPlayer(world: World, playerId: number, fee: number, swapId?: number): Bid {
   const club = memberClub(world);
   const player = world.players[playerId];
   if (!player || player.club === null || player.club === club.id || !isMemberClub(world, player.club)) throw new TransferRefused("notListed");
@@ -200,12 +206,53 @@ export function bidForPlayer(world: World, playerId: number, fee: number): Bid {
   if (!windowOpen(world.phase, world.date)) throw new TransferRefused("windowClosed");
   if (player.loan) throw new TransferRefused("onLoan");
   if (club.transferBan) throw new TransferRefused("ban");
-  if (fee <= 0) throw new TransferRefused("noFee");
+  if (swapId === undefined && fee <= 0) throw new TransferRefused("noFee");
   if (fee > club.transferBudget) throw new TransferRefused("budget");
-  if (squadOf(world, club.id).length >= SQUAD_MAX) throw new TransferRefused("squadFull");
+  if (swapId === undefined && squadOf(world, club.id).length >= SQUAD_MAX) throw new TransferRefused("squadFull");
   const bid: Bid = { player: player.id, club: club.id, fee: round1000(fee), max: round1000(fee), season: world.season, date: world.date, member: true };
+  if (swapId !== undefined) {
+    const swap = world.players[swapId];
+    if (!swap || swap.club !== club.id) throw new TransferRefused("notYours");
+    bid.swap = { player: swap.id, worth: round1000(marketValue(world, swap)) };
+    const seller = world.clubs.find((c) => c.id === player.club)!;
+    const refusal = memberSwapRefusal(world, bid, player, swap, club, seller);
+    if (refusal) throw new TransferRefused(refusal);
+  }
   world.bids = [...(world.bids ?? []).filter((b) => !(b.player === player.id && b.club === club.id)), bid];
   return bid;
+}
+
+/** Why a swap between two members can't be made at all, whoever asks. */
+function memberSwapRefusal(world: World, bid: Bid, player: Player, swap: Player, buyer: Club, seller: Club): TransferRefusal | null {
+  if (player.loan || swap.loan) return "onLoan";
+  if (heldFor(world, swap.id) !== null || heldFor(world, player.id) !== null) return "held";
+  if (bid.swap!.worth + bid.fee < 0) return "swapCash";
+  if (shortOfKeepers(world, buyer.id, swap, player) || shortOfKeepers(world, seller.id, player, swap)) return "keepers";
+  return null;
+}
+
+/** The answering member's club takes a swap: everything is checked again,
+ *  their own side first, on the squads as they will be after it. */
+function acceptSwap(world: World, bid: Bid, player: Player, club: Club, out: LedgerEntry[], news: News[]): void {
+  const buyer = world.clubs.find((c) => c.id === bid.club)!;
+  const swap = world.players[bid.swap!.player];
+  if (!swap || swap.club !== buyer.id) throw new TransferRefused("swapGone");
+  const refusal = memberSwapRefusal(world, bid, player, swap, buyer, club);
+  if (refusal) throw new TransferRefused(refusal);
+  const { worth } = bid.swap!;
+  const cash = bid.fee;
+  if (club.transferBan) throw new TransferRefused("ban");
+  // Both keep the wage they are on; a side whose bill doesn't grow is never over.
+  const over = (side: Club, comes: number, goes: number) => comes > goes && weeklyWages(world, side.id) - goes + comes > side.wageBudget * 1.05;
+  if (-cash > club.transferBudget) throw new TransferRefused("budget");
+  if (over(club, swap.contract.wage, player.contract.wage)) throw new TransferRefused("wages");
+  const owed = sellOnOwed(player, worth + cash);
+  if (owed > 0 && club.cash + cash < owed) throw new TransferRefused("noCash");
+  const theirs = sellOnOwed(swap, worth);
+  if (buyer.transferBan || cash > buyer.transferBudget || over(buyer, player.contract.wage, swap.contract.wage) || (theirs > 0 && buyer.cash - cash < theirs)) {
+    throw new TransferRefused("otherSide");
+  }
+  exchange(world, { buyer, seller: club, player, swap, worth, cash, wage: player.contract.wage, swapWage: swap.contract.wage }, out, news);
 }
 
 /** A member takes back a bid of theirs. */
@@ -244,8 +291,13 @@ export function acceptBid(world: World, playerId: number, bidder: number, out: L
   const bid = (world.bids ?? []).find((b) => b.player === playerId && b.club === bidder);
   const player = world.players[playerId];
   if (!bid || !player || player.club !== club.id) throw new TransferRefused("notListed");
+  if (heldFor(world, playerId) !== null) throw new TransferRefused("held");
   if (bid.loan) {
     acceptLoan(world, bid, news);
+    return bid;
+  }
+  if (bid.swap) {
+    acceptSwap(world, bid, player, club, out, news);
     return bid;
   }
   if (squadOf(world, club.id).length <= SQUAD_FLOOR) throw new TransferRefused("squadFloor");
@@ -274,6 +326,7 @@ export function release(world: World, playerId: number, out: LedgerEntry[], news
   if (!player || player.club !== club.id) throw new TransferRefused("notYours");
   if (player.loan) throw new TransferRefused("onLoan");
   if (world.paused) throw new TransferRefused("halfTime");
+  if (heldFor(world, playerId) !== null) throw new TransferRefused("held");
   if (squadOf(world, club.id).length <= SQUAD_FLOOR) throw new TransferRefused("squadFloor");
   const cost = releaseCost(world, player);
   if (cost > 0) post(world, out, club, "release", -cost, player.id);
@@ -281,5 +334,6 @@ export function release(world: World, playerId: number, out: LedgerEntry[], news
   if (club.listed) delete club.listed[player.id];
   world.bids = (world.bids ?? []).filter((bid) => bid.player !== player.id);
   news.push({ season: world.season, date: world.date, kind: "released", club: club.id, player: player.id, ...(cost ? { amount: cost } : {}) });
+  voidSwapBids(world, news);
   return cost;
 }

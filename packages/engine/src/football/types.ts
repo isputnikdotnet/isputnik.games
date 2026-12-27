@@ -226,6 +226,10 @@ export interface Bid {
   loan?: boolean;
   /** Made by another member of a shared world: they answer it, not the game. */
   member?: boolean;
+  /** A member's bid: the bidder's player who goes the other way, at his value
+   *  when it was made. The fee is then the cash beside him, and may be
+   *  negative: the bidder asks for cash. */
+  swap?: { player: number; worth: number };
 }
 
 /** The member's talks with a player (and, for a transfer, his club). They
@@ -240,6 +244,9 @@ export interface Talk {
   wageTries: number;
   /** The fee and sell-on share agreed with his club. */
   fee?: number;
+  /** One of the member's players who goes the other way, what he counts for,
+   *  and the club that takes him (swaps.ts). The fee is then the cash beside him. */
+  swap?: { player: number; worth: number; club: number };
   sellOn?: number;
   /** Who broke the talks off; nothing more until the next window. */
   off?: "club" | "player";
@@ -335,7 +342,8 @@ export type NewsKind =
   | "objectiveWarning" | "managerSacked" | "dismissed" | "jobOffer" | "appointed"
   | "renewed" | "contractEnding" | "contractEnded" | "loanOut" | "loanIn" | "loanBack" | "unhappy"
   | "coachHired" | "coachLeft" | "budgetRaised" | "wagesRaised" | "worksStarted" | "worksDone"
-  | "cupDraw" | "cupOut" | "cupWon" | "prospectsLeft";
+  | "cupDraw" | "cupOut" | "cupWon" | "prospectsLeft"
+  | "swap" | "bidVoid";
 
 export interface News {
   season: number;
@@ -345,6 +353,8 @@ export interface News {
   player?: number;
   other?: number;
   amount?: number;
+  /** The player who went the other way in a swap. */
+  swapped?: number;
   /** Cup news: which cup, and the round. */
   cup?: Cup;
   round?: string;

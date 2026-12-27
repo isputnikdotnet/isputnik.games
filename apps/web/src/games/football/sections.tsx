@@ -9,7 +9,8 @@ import { MessageBox } from "../../shared/MessageBox";
 import { follow, footballHref } from "../../router";
 import { footballApi, type Competitions, type FixtureView, type Lineup, type BoardStanding, type NewsItem, type Overview, type PlayerView, type SquadView } from "./api";
 import { ClubLabel, LeagueTable, clubMap, levelText, money, useClubName, useCompetitionName, useNationName, useTierName, PlayerPhoto } from "./parts";
-import { GroundPicture, Stadium } from "./Stadium";
+import { GroundPicture, stadiumStage } from "./Stadium";
+import { ConditionMeter, PlayerStats, ratingTone } from "./PlayerStats";
 import { useDateLabel, useLoad } from "./FootballPage";
 
 // The pages inside a world: Club, Squad, Tactics, Fixtures, Competitions and
@@ -43,7 +44,7 @@ export function ClubSection({ worldId, overview }: { worldId: string; overview: 
       <article className="fb-card fb-match-preview">
         <h2><CalendarDays size={19} aria-hidden="true" />{t("football.club.next")}</h2>
         <div className="fb-ground-art">
-          {next ? <GroundPicture stage={next.ground.stage} photo={next.ground.photo} /> : <Stadium />}
+          {next ? <GroundPicture stage={next.ground.stage} ground={next.ground} /> : <GroundPicture stage={stadiumStage(club.ground.capacity)} ground={club.ground} />}
           <span>{next ? `${name(next.ground.name)} · ${competitionName(next)}` : name(club.ground.name)}</span>
         </div>
         {next ? (
@@ -126,7 +127,7 @@ export function NewsLine({ item, clubs }: { item: NewsItem; clubs: Map<number, O
     <span>
       <span className="muted">{t("football.season", { season: item.season })} · </span>
       {t(`football.news.${item.kind}`, {
-        club: clubName, amount, count: item.amount ?? 0, player: item.playerName ?? "", other: item.otherName ? name(item.otherName) : "", manager: item.managerName ?? "",
+        club: clubName, amount, count: item.amount ?? 0, player: item.playerName ?? "", swapped: item.swappedName ?? "", other: item.otherName ? name(item.otherName) : "", manager: item.managerName ?? "",
         cup: item.cup ? t(`football.cups.${item.cup}`) : "", round: item.round ? t(`football.cups.rounds.${item.round as "r1"}`) : ""
       })}
     </span>
@@ -189,16 +190,16 @@ export function SquadSection({ worldId, version }: { worldId: string; version: n
               <td><span className={`fb-pos is-${p.position}`}>{t(`football.positions.${p.position}`)}</span></td>
               <td>
                 <Button variant="text" className="fb-player-link" onClick={() => setOpen(p)}>
-                  <PlayerPhoto worldId={worldId} player={p} size={24} />
+                  <PlayerPhoto worldId={worldId} player={p} size={36} />
                   {p.first} {p.last}
                 </Button>
                 {p.injury > 0 && <span className="fb-flag is-bad" title={t("football.squad.injured", { count: p.injury })}><Ambulance size={13} aria-label={t("football.squad.injured", { count: p.injury })} /></span>}
                 {p.suspension > 0 && <span className="fb-flag is-bad" title={t("football.squad.suspended", { count: p.suspension })}><Ban size={13} aria-label={t("football.squad.suspended", { count: p.suspension })} /></span>}
               </td>
               <td className="num">{p.age}</td>
-              <td className="num strong">{p.level.toFixed(1)}</td>
-              <td className={`num${p.fitness < 75 ? " is-bad" : ""}`}>{p.fitness}</td>
-              <td className="num">{p.morale}</td>
+              <td className="num strong"><span className="fb-level-badge">{levelText(p)}</span></td>
+              <td className="num"><ConditionMeter value={p.fitness} /></td>
+              <td className="num"><ConditionMeter value={p.morale} /></td>
               <td className="num">{p.stats.apps}</td>
               <td className="num">{p.stats.goals}</td>
               <td className="num">{p.stats.rating?.toFixed(1) ?? "–"}</td>
@@ -234,6 +235,7 @@ export function PlayerDialog({ worldId, player, onClose, scout }: {
   return (
     <Dialog
       wide
+      className="fb-player-dialog"
       title={`${player.first} ${player.last}`}
       lead={`${t(`football.positions.${player.position}`)} · ${t("football.player.age", { count: player.age })} · ${nationName(player.nationality)}`}
       onClose={onClose}
@@ -245,15 +247,9 @@ export function PlayerDialog({ worldId, player, onClose, scout }: {
         </Button>
       ) : undefined}
     >
-      <div className="fb-player-photo">
-        <PlayerPhoto worldId={worldId} player={player} size={120} />
-      </div>
+      <PlayerStats worldId={worldId} player={player} />
       {ranges && <MessageBox tone="info" title={t("football.player.guess")} />}
       <dl className="fb-facts">
-        <dt>{t("football.squad.level")}</dt>
-        <dd>{levelText(player)}</dd>
-        <dt>{t("football.player.potential")}</dt>
-        <dd>{player.potential[0].toFixed(1)}–{player.potential[1].toFixed(1)}</dd>
         <dt>{t("football.player.positions")}</dt>
         <dd>{positions}</dd>
         <dt>{t("football.player.foot")}</dt>
@@ -262,15 +258,13 @@ export function PlayerDialog({ worldId, player, onClose, scout }: {
         <dd>{t("football.player.contractValue", { wage: money(player.contract.wage), season: player.contract.until })}</dd>
         <dt>{t("football.player.value")}</dt>
         <dd>{money(player.value)}</dd>
-        <dt>{t("football.player.season")}</dt>
-        <dd>{t("football.player.seasonValue", { apps: player.stats.apps, goals: player.stats.goals, assists: player.stats.assists })}</dd>
       </dl>
       <div className="fb-attrs">
         {ATTR_GROUPS.map((group) => (
           <section key={group.key}>
             <h3>{t(`football.attrGroups.${group.key}`)}</h3>
             {group.attrs.map((attr) => (
-              <div key={attr} className="fb-attr">
+              <div key={attr} className={`fb-attr is-${ranges ? "estimate" : ratingTone(player.attrs[attr])}`}>
                 <span>{t(`football.attrs.${attr}`)}</span>
                 {ranges ? (
                   <span className="fb-attr-bar is-range" aria-hidden="true">

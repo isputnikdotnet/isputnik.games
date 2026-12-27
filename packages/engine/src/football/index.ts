@@ -13,8 +13,9 @@ export {
 export { available, pickLineup, setBudgets, squadOf, styleTactics } from "./ai.js";
 export { attendance, expectedIncome, prizeMoney, upkeep, weeklyWages, TICKET_PRICE, TV_MONEY } from "./finance.js";
 export { SQUAD_FLOOR, SQUAD_MAX, askingWage, groupOf, marketValue, paySellOn } from "./market.js";
+export { heldFor, sellOnOwed, swapFor, type SwapView } from "./swaps.js";
 export {
-  SELL_ON_SHARES, ambitionOf, askingPrice, blockedFor, canRenew, demandFor, haggle, joinDemand, marketIndex, maxYears, naturalTier, offerFee, offerRenewal, offerTerms,
+  SELL_ON_SHARES, ambitionOf, askingPrice, blockedFor, callOff, canRenew, demandFor, haggle, joinDemand, marketIndex, maxYears, naturalTier, offerFee, offerRenewal, offerTerms,
   roleAt, talkFor, wageForYears, wageGuide, windowKey, type Answer, type Demand, type MarketIndex, type Role
 } from "./contracts.js";
 export { acceptJob, declineJobs, ensureObjectives, judge, leaveWorld, objectiveFor, offerJobs, type BoardState, type Career, type JobOffers, type Objective, type ObjectiveKind, type Outcome, type Verdict } from "./board.js";

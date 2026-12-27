@@ -309,7 +309,7 @@ export function overview(db: Db, owner: string, id: string) {
     ? world.fixtures.filter((f) => f.score && (f.home === club.id || f.away === club.id)).sort((a, b) => b.date - a.date).slice(0, 5)
     : [];
   const news = club
-    ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || (n.kind === "transfer" && n.other === club.id) || n.kind === "champion" || n.kind === "cupWon" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
+    ? world.news.filter((n) => n.club === club.id || MEMBER_NEWS.has(n.kind) || ((n.kind === "transfer" || n.kind === "swap" || n.kind === "bidVoid") && n.other === club.id) || n.kind === "champion" || n.kind === "cupWon" || (n.kind === "promoted" && n.season === world.season - 1)).slice(-30).reverse()
     : [];
   return {
     world: { ...worldMeta(row, world), shared: sharedView(db, row, world, owner), me: owner, pictures: pictureCount(db, world, id) },
@@ -344,12 +344,14 @@ const MEMBER_NEWS = new Set<Football.NewsKind>(["dismissed", "appointed", "jobOf
 /** A news item with the names it mentions, for the page to say them. */
 function newsView(world: World, item: Football.News) {
   const player = item.player !== undefined ? world.players[item.player] : undefined;
+  const swapped = item.swapped !== undefined ? world.players[item.swapped] : undefined;
   const other = item.other !== undefined && item.kind !== "managerSacked" ? world.clubs.find((c) => c.id === item.other) : undefined;
   const manager = item.manager !== undefined ? world.managers[item.manager] : undefined;
   const coach = item.coach !== undefined ? world.coaches?.[item.coach] : undefined;
   return {
     ...item,
     playerName: player ? `${player.first} ${player.last}` : null,
+    swappedName: swapped ? `${swapped.first} ${swapped.last}` : null,
     otherName: other?.name ?? null,
     managerName: manager ? `${manager.first} ${manager.last}` : coach ? `${coach.first} ${coach.last}` : null
   };
@@ -868,7 +870,9 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
         canRenew: !p.loan && Football.canRenew(world, p),
         morale: Math.round(p.morale),
         loanFrom: p.loan?.from ?? null,
-        forLoan: (club.forLoan ?? []).includes(p.id)
+        forLoan: (club.forLoan ?? []).includes(p.id),
+        /** Promised in a deal whose fee is agreed: he stays put till it's done or off. */
+        held: Football.heldFor(world, p.id) !== null
       }))
       .sort((a, b) => b.level - a.level),
     // Bids for the member's own players (a shared world holds everyone's).
@@ -881,6 +885,8 @@ export function transfers(db: Db, owner: string, id: string, query: TransferQuer
       loan: !!bid.loan,
       /** From another member, who waits for the answer: no counter. */
       member: !!bid.member,
+      /** The bidder's player who would come the other way, as the member sees him. */
+      swap: bid.swap && world.players[bid.swap.player] ? rowOf(world, world.players[bid.swap.player]) : null,
       playerName: world.players[bid.player] ? `${world.players[bid.player].first} ${world.players[bid.player].last}` : ""
     })),
     myBids: myBids(world, club)
@@ -897,6 +903,16 @@ export function talks(db: Db, owner: string, id: string, playerId: number, kind:
   if (!found) throw new MatchError(404, "No such player");
   const listed = Football.transferList(world).find((l) => l.player.id === playerId && l.club);
   const talk = Football.talkFor(world, playerId, kind, false);
+  const blocked = kind === "join" ? Football.blockedFor(world, found, club) : null;
+  // A full squad only rules out a plain signing: one player for another still goes.
+  const swapOnly = blocked === "squadFull" && Football.blockedFor(world, found, club, undefined, true) === null;
+  // What each of the member's own would count for there, those they'd take first.
+  const swaps = kind === "join" && found.club !== null && (!blocked || swapOnly)
+    ? Football.squadOf(world, club.id)
+        .map((p) => ({ ...rowOf(world, p), ...Football.swapFor(world, p, found, club) }))
+        .sort((a, b) => Number(a.refusal !== null) - Number(b.refusal !== null) || b.worth - a.worth || b.level - a.level)
+    : [];
+  const mine = talk?.swap ? world.players[talk.swap.player] : undefined;
   return {
     clubs: clubIndex(world),
     player: { ...rowOf(world, found), club: found.club, until: found.contract.until, morale: Math.round(found.morale) },
@@ -905,14 +921,32 @@ export function talks(db: Db, owner: string, id: string, playerId: number, kind:
     maxYears: Football.maxYears(found),
     sellOnShares: Football.SELL_ON_SHARES,
     budget: club.transferBudget,
-    wageRoom: Math.max(0, Math.round(club.wageBudget * 1.05) - Football.weeklyWages(world, club.id)),
-    blocked: kind === "join" ? Football.blockedFor(world, found, club) : null,
-    talk: talk ? { feeTries: talk.feeTries, wageTries: talk.wageTries, fee: talk.fee ?? null, sellOn: talk.sellOn ?? 0, off: talk.off ?? null } : null
+    // The wage of a player going the other way is free for the one coming in.
+    wageRoom: Math.max(0, Math.round(club.wageBudget * 1.05) - Football.weeklyWages(world, club.id) + (mine?.contract.wage ?? 0)),
+    blocked: swapOnly || (blocked === "squadFull" && talk?.swap) ? null : blocked,
+    swapOnly,
+    swaps,
+    talk: talk
+      ? {
+          feeTries: talk.feeTries,
+          wageTries: talk.wageTries,
+          fee: talk.fee ?? null,
+          sellOn: talk.sellOn ?? 0,
+          swap: talk.swap ? { player: talk.swap.player, worth: talk.swap.worth, name: mine ? `${mine.first} ${mine.last}` : "" } : null,
+          off: talk.off ?? null
+        }
+      : null
   };
 }
 
-export function offerFee(db: Db, owner: string, id: string, playerId: number, fee: number, sellOn: number) {
-  return transact(db, owner, id, (world) => Football.offerFee(world, playerId, fee, sellOn));
+export function offerFee(db: Db, owner: string, id: string, playerId: number, fee: number, sellOn: number, swap?: number) {
+  return transact(db, owner, id, (world) => Football.offerFee(world, playerId, fee, sellOn, swap));
+}
+
+/** The member calls off a deal whose fee is agreed; the player held for it is free. */
+export function callOff(db: Db, owner: string, id: string, playerId: number) {
+  transact(db, owner, id, (world) => Football.callOff(world, playerId));
+  return { ok: true as const };
 }
 
 export function offerTerms(db: Db, owner: string, id: string, playerId: number, wage: number, years: number) {
@@ -1136,14 +1170,14 @@ export function listPlayer(db: Db, owner: string, id: string, playerId: number, 
 function myBids(world: World, club: Club) {
   return (world.bids ?? []).filter((bid) => bid.member && bid.club === club.id).map((bid) => {
     const player = world.players[bid.player];
-    return { player: bid.player, club: player?.club ?? null, fee: bid.fee, playerName: player ? `${player.first} ${player.last}` : "" };
+    return { player: bid.player, club: player?.club ?? null, fee: bid.fee, swap: bid.swap && world.players[bid.swap.player] ? rowOf(world, world.players[bid.swap.player]) : null, playerName: player ? `${player.first} ${player.last}` : "" };
   });
 }
 
 /** A bid for another member's player (football-shared.ts › Shared worlds). */
-export function bidForPlayer(db: Db, owner: string, id: string, playerId: number, fee: number) {
+export function bidForPlayer(db: Db, owner: string, id: string, playerId: number, fee: number, swap?: number) {
   transact(db, owner, id, (world) => {
-    Football.bidForPlayer(world, playerId, fee);
+    Football.bidForPlayer(world, playerId, fee, swap);
   });
   return { ok: true as const };
 }

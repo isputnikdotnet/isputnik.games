@@ -11,6 +11,7 @@ import { PlayerDialog } from "./sections";
 import type { PlayerView } from "./api";
 import { useRefusal, WONT_COME } from "./refusals";
 import { TalksDialog } from "./talks";
+import { SwapPicker, useDealText } from "./swap";
 
 // Transfers (docs/football-plan.md › Transfers): talk to a club about any
 // player it will part with, sign free agents at any time, renew your own
@@ -23,11 +24,13 @@ type Source = "list" | "free" | "all";
 type Age = 0 | 23 | 28;
 
 type Mine = TransfersView["mine"][number];
+type PlayerRow = NonNullable<TransfersView["bids"][number]["swap"]>;
 
 export function TransfersSection({ worldId, version, onChanged }: { worldId: string; version: number; onChanged: () => void }) {
   const { t } = useTranslation();
   const name = useClubName();
   const refusal = useRefusal();
+  const dealText = useDealText();
   const [group, setGroup] = useState<Group>("all");
   const [source, setSource] = useState<Source>("list");
   const [age, setAge] = useState<Age>(0);
@@ -49,6 +52,8 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
   if (error) return <MessageBox tone="error" title={t("football.transfers.failed")}>{error}</MessageBox>;
   if (!data) return <p className="muted">{t("app.loading")}</p>;
   const clubs = clubMap(data.clubs);
+
+  const swapName = (bid: { swap: PlayerRow | null }) => (bid.swap ? `${bid.swap.first} ${bid.swap.last}` : null);
 
   /** Runs a change, then asks for everything again: the club and the market both move. */
   const act = async (work: () => Promise<unknown>, done: string) => {
@@ -101,7 +106,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
               return (
                 <li key={`${bid.player}-${bid.club}`} className="fb-bid">
                   <span>
-                    {t(bid.member ? "football.shared.memberBidLine" : bid.loan ? "football.transfers.loanBidLine" : bid.approach ? "football.transfers.approachLine" : "football.transfers.bidLine", { club: bidder ? name(bidder.name) : "", fee: money(bid.fee), player: bid.playerName })}
+                    {t(bid.member ? "football.shared.memberBidLine" : bid.loan ? "football.transfers.loanBidLine" : bid.approach ? "football.transfers.approachLine" : "football.transfers.bidLine", { club: bidder ? name(bidder.name) : "", fee: dealText(bid.fee, swapName(bid)), player: bid.playerName })}
                     {bid.final && <span className="fb-tag">{t("football.transfers.final")}</span>}
                   </span>
                   <span className="fb-bid-actions">
@@ -124,7 +129,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
               const seller = bid.club === null ? undefined : clubs.get(bid.club);
               return (
                 <li key={bid.player} className="fb-bid">
-                  <span>{t("football.shared.myBidLine", { player: bid.playerName, club: seller ? name(seller.name) : "", fee: money(bid.fee) })}</span>
+                  <span>{t("football.shared.myBidLine", { player: bid.playerName, club: seller ? name(seller.name) : "", fee: dealText(bid.fee, swapName(bid)) })}</span>
                   <span className="fb-bid-actions">
                     <Button variant="secondary" disabled={busy} onClick={() => act(() => footballApi.withdrawBid(worldId, bid.player), t("football.shared.bidWithdrawn"))}>{t("football.shared.withdraw")}</Button>
                   </span>
@@ -188,7 +193,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                   <td className="num">
                     {row.refusal === "otherMember" ? (
                       <Button variant="secondary" className="fb-row-button" disabled={busy || !data.window} onClick={() => setBidding(row)}>{t("football.shared.bid")}</Button>
-                    ) : row.refusal ? (
+                    ) : row.refusal && !(row.refusal === "squadFull" && row.club !== null) ? (
                       <span className="muted fb-refusal">{refusal(row.refusal)}</span>
                     ) : (
                       <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setTalking({ id: row.id, kind: "join" })}>
@@ -232,6 +237,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                     {row.first} {row.last}
                     {row.loanFrom !== null && <span className="fb-tag">{t("football.transfers.loanTag")}</span>}
                     {row.forLoan && <span className="fb-tag">{t("football.transfers.forLoanTag")}</span>}
+                    {row.held && <span className="fb-tag">{t("football.swap.heldTag")}</span>}
                   </td>
                   <td className="num">{row.age}</td>
                   <td className="num strong">{row.level.toFixed(1)}</td>
@@ -241,7 +247,7 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
                   </td>
                   <td className="num">{row.listed === null ? "–" : money(row.listed)}</td>
                   <td className="num fb-row-actions">
-                    {row.loanFrom === null && <>
+                    {row.loanFrom === null && !row.held && <>
                     {row.canRenew && <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setTalking({ id: row.id, kind: "renew" })}>{t("football.transfers.renew")}</Button>}
                     {row.listed === null ? (
                       <Button variant="secondary" className="fb-row-button" disabled={busy} onClick={() => setListing(row)}>{t("football.transfers.list")}</Button>
@@ -346,10 +352,13 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
         <BidDialog
           row={bidding}
           club={bidding.club !== null && clubs.get(bidding.club) ? name(clubs.get(bidding.club)!.name) : ""}
+          mine={data.mine}
+          squadFull={data.squadSize >= data.squadMax}
+          failure={failure}
           busy={busy}
           onClose={() => setBidding(null)}
-          onBid={async (fee) => {
-            const done = await act(() => footballApi.memberBid(worldId, bidding.id, fee), t("football.shared.bidSent", { player: `${bidding.first} ${bidding.last}` }));
+          onBid={async (fee, swap) => {
+            const done = await act(() => footballApi.memberBid(worldId, bidding.id, fee, swap), t("football.shared.bidSent", { player: `${bidding.first} ${bidding.last}` }));
             if (done) setBidding(null);
           }}
         />
@@ -406,8 +415,9 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
         <Dialog
           title={accepting.loan
             ? t("football.transfers.acceptLoanTitle", { player: accepting.playerName, club: clubs.get(accepting.club) ? name(clubs.get(accepting.club)!.name) : "" })
+            : accepting.swap ? t("football.swap.acceptTitle", { player: accepting.playerName, swap: swapName(accepting)! })
             : t("football.transfers.acceptTitle", { player: accepting.playerName, fee: money(accepting.fee) })}
-          confirmLabel={busy ? t("football.transfers.selling") : accepting.loan ? t("football.transfers.acceptLoanConfirm") : t("football.transfers.acceptConfirm")}
+          confirmLabel={accepting.swap ? (busy ? t("football.swap.swapping") : t("football.swap.acceptConfirm")) : busy ? t("football.transfers.selling") : accepting.loan ? t("football.transfers.acceptLoanConfirm") : t("football.transfers.acceptConfirm")}
           cancelLabel={t("football.cancel")}
           busy={busy}
           onClose={close}
@@ -415,23 +425,54 @@ export function TransfersSection({ worldId, version, onChanged }: { worldId: str
             const club = clubs.get(accepting.club) ? name(clubs.get(accepting.club)!.name) : "";
             await act(
               () => footballApi.answerBid(worldId, accepting.player, accepting.club, true),
-              accepting.loan ? t("football.transfers.loanAccepted", { player: accepting.playerName, club }) : t("football.transfers.sold", { player: accepting.playerName, fee: money(accepting.fee) })
+              accepting.loan ? t("football.transfers.loanAccepted", { player: accepting.playerName, club }) : accepting.swap ? t("football.swap.done", { player: accepting.playerName, swap: swapName(accepting)! }) : t("football.transfers.sold", { player: accepting.playerName, fee: money(accepting.fee) })
             );
             close();
           }}
         >
-          <p>{accepting.loan ? t("football.transfers.acceptLoanBody") : t("football.transfers.acceptBody", { club: clubs.get(accepting.club) ? name(clubs.get(accepting.club)!.name) : "" })}</p>
+          {accepting.swap && <SwapSides bid={accepting} mine={data.mine.find((row) => row.id === accepting.player) ?? null} />}
+          <p>{accepting.loan ? t("football.transfers.acceptLoanBody") : accepting.swap ? t("football.swap.acceptBody") : t("football.transfers.acceptBody", { club: clubs.get(accepting.club) ? name(clubs.get(accepting.club)!.name) : "" })}</p>
         </Dialog>
       )}
     </div>
   );
 }
 
-/** A bid for another member's player: it waits for their answer. */
-function BidDialog({ row, club, busy, onClose, onBid }: { row: TransfersView["market"][number]; club: string; busy: boolean; onClose: () => void; onBid: (fee: number) => void }) {
+/** Both sides of a swap another member offers: who goes, who comes, and the cash. */
+function SwapSides({ bid, mine }: { bid: TransfersView["bids"][number]; mine: Mine | null }) {
   const { t } = useTranslation();
-  const [price, setPrice] = useState(String(Math.round((row.fee ?? row.value) / 1000)));
-  const value = Math.max(0, Math.round(Number(price) || 0)) * 1000;
+  const facts = (row: PlayerRow) => t("football.swap.facts", { position: t(`football.positions.${row.position}`), age: row.age, level: levelText(row), value: money(row.value), wage: money(row.wage) });
+  return (
+    <dl className="fb-swap-sides">
+      <dt>{t("football.swap.goes")}</dt>
+      <dd><strong>{bid.playerName}</strong>{mine && <span className="muted">{facts(mine)}</span>}{bid.fee < 0 && <span>{t("football.swap.plus", { cash: money(-bid.fee) })}</span>}</dd>
+      <dt>{t("football.swap.comes")}</dt>
+      <dd><strong>{bid.swap!.first} {bid.swap!.last}</strong><span className="muted">{facts(bid.swap!)}</span>{bid.fee > 0 && <span>{t("football.swap.plus", { cash: money(bid.fee) })}</span>}</dd>
+    </dl>
+  );
+}
+
+/** A bid for another member's player: it waits for their answer. One of the
+ *  member's own may go the other way, with cash either way. */
+function BidDialog({ row, club, mine, squadFull, failure, busy, onClose, onBid }: {
+  row: TransfersView["market"][number];
+  club: string;
+  mine: Mine[];
+  squadFull: boolean;
+  failure: string | null;
+  busy: boolean;
+  onClose: () => void;
+  onBid: (fee: number, swap?: number) => void;
+}) {
+  const { t } = useTranslation();
+  const [swapId, setSwapId] = useState<number | null>(null);
+  const [asks, setAsks] = useState(false);
+  const swap = mine.find((m) => m.id === swapId) ?? null;
+  const [typed, setPrice] = useState<string | null>(null);
+  const gap = (row.fee ?? row.value) - (swap?.value ?? 0);
+  const price = typed ?? String(Math.round(Math.abs(gap) / 1000));
+  const amount = Math.max(0, Math.round(Number(price) || 0)) * 1000;
+  const value = swap && asks && amount > 0 ? -amount : amount;
   return (
     <Dialog
       title={t("football.shared.bidTitle", { player: `${row.first} ${row.last}`, club })}
@@ -439,10 +480,30 @@ function BidDialog({ row, club, busy, onClose, onBid }: { row: TransfersView["ma
       cancelLabel={t("football.cancel")}
       busy={busy}
       onClose={onClose}
-      onConfirm={value > 0 ? () => onBid(value) : undefined}
+      onConfirm={swap || (value > 0 && !squadFull) ? () => onBid(value, swap?.id) : undefined}
     >
+      {failure && <MessageBox tone="error" title={t("football.transfers.refusedTitle")}>{failure}</MessageBox>}
+      {squadFull && <p className="muted">{t("football.swap.fullSquad")}</p>}
+      <SwapPicker
+        value={swapId}
+        disabled={busy}
+        options={mine.filter((m) => m.loanFrom === null && !m.held).map((m) => ({ row: m, worth: m.value }))}
+        onChange={(id) => {
+          setSwapId(id);
+          setPrice(null);
+          setAsks(((row.fee ?? row.value) - (mine.find((m) => m.id === id)?.value ?? 0)) < 0);
+        }}
+      />
+      {swap && (
+        <Choice<"pay" | "ask">
+          label={t("football.swap.cashSide")}
+          value={asks ? "ask" : "pay"}
+          options={[{ value: "pay", label: t("football.swap.youPay") }, { value: "ask", label: t("football.swap.theyPay") }]}
+          onChange={(side) => setAsks(side === "ask")}
+        />
+      )}
       <label className="fb-price">
-        <span>{t("football.shared.bidLabel")}</span>
+        <span>{swap ? t("football.swap.cash") : t("football.shared.bidLabel")}</span>
         <span className="fb-price-input">
           £<input type="number" min={0} step={5} value={price} onChange={(event) => setPrice(event.target.value)} />k
         </span>

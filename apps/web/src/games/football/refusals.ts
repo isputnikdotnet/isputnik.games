@@ -5,7 +5,8 @@ import type { Football } from "@isputnik/games-engine";
 
 const KNOWN_REFUSALS = new Set([
   "windowClosed", "ban", "budget", "wages", "squadFull", "squadFloor", "tooBig", "tooFarDown", "notListed", "notYours", "halfTime", "priceChanged",
-  "notForSale", "unhappy", "ambition", "playingTime", "talksOff", "noFee", "notYet", "onLoan", "loanLimit", "notLoanable", "noCoach", "staffFull", "coachNotYet", "askedAlready", "noCash", "building", "cantBuild", "otherMember"
+  "notForSale", "unhappy", "ambition", "playingTime", "talksOff", "noFee", "notYet", "onLoan", "loanLimit", "notLoanable", "noCoach", "staffFull", "coachNotYet", "askedAlready", "noCash", "building", "cantBuild", "otherMember",
+  "held", "swapNoUse", "swapWages", "keepers", "swapGone", "swapCash", "otherSide"
 ]);
 export const WONT_COME = new Set(["tooBig", "tooFarDown", "notForSale"]);
 

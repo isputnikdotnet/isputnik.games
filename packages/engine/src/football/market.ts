@@ -8,6 +8,7 @@ import { valueFor, wageFor } from "./generate.js";
 import { post, weeklyWages } from "./finance.js";
 import { bestPosition, playerLevel } from "./ratings.js";
 import type { Rng } from "./rng.js";
+import { TransferRefused } from "./refusal.js";
 import type { Club, LedgerEntry, News, Player, Position, World } from "./types.js";
 import { isMemberClub } from "./seats.js";
 
@@ -128,6 +129,70 @@ export function sign(world: World, club: Club, player: Player, fee: number, out:
   if (world.bids) world.bids = world.bids.filter((bid) => bid.player !== player.id);
   player.club = club.id;
   player.contract = { wage, until: world.season + 2 };
+  voidSwapBids(world, news);
+}
+
+export interface Exchange {
+  /** Who gets `player`, and who gets `swap`. */
+  buyer: Club;
+  seller: Club;
+  player: Player;
+  swap: Player;
+  /** What `swap` counts for. */
+  worth: number;
+  /** The cash from buyer to seller; negative the other way. */
+  cash: number;
+  /** The wages the two sign for. */
+  wage: number;
+  swapWage: number;
+}
+
+/** A swap: both players move, and the cash, in one step. Each side's ledger
+ *  shows both players at their whole price, so the balance moves by the cash
+ *  alone; only the cash counts against a transfer budget, or adds to one. */
+export function exchange(world: World, deal: Exchange, out: LedgerEntry[], news: News[]): void {
+  const { buyer, seller, player, swap, worth, cash } = deal;
+  const price = worth + cash;
+  if (price < 0) throw new TransferRefused("swapCash");
+  paySellOn(world, player, price, out);
+  paySellOn(world, swap, worth, out);
+  const sale = (from: Club, to: Club, who: Player, amount: number) => {
+    if (amount <= 0) return;
+    post(world, out, to, "transferOut", -amount, who.id);
+    post(world, out, from, "transferIn", amount, who.id);
+  };
+  sale(seller, buyer, player, price);
+  sale(buyer, seller, swap, worth);
+  if (cash !== 0) {
+    const [payer, paid] = cash > 0 ? [buyer, seller] : [seller, buyer];
+    const amount = Math.abs(cash);
+    payer.transferBudget = Math.max(0, payer.transferBudget - amount);
+    if (!paid.transferBan && paid.boardLoan === 0) paid.transferBudget += Math.round(amount / 2000) * 1000;
+  }
+  const gone = new Set([player.id, swap.id]);
+  if (world.talks) world.talks = world.talks.filter((t) => !gone.has(t.player));
+  if (world.bids) world.bids = world.bids.filter((bid) => !gone.has(bid.player));
+  if (seller.listed) delete seller.listed[player.id];
+  if (buyer.listed) delete buyer.listed[swap.id];
+  player.club = buyer.id;
+  player.contract = { wage: deal.wage, until: world.season + 2 };
+  swap.club = seller.id;
+  swap.contract = { wage: deal.swapWage, until: world.season + 2 };
+  news.push({ season: world.season, date: world.date, kind: "swap", club: buyer.id, player: player.id, other: seller.id, swapped: swap.id });
+  voidSwapBids(world, news);
+}
+
+/** Bids whose player to swap has gone, or can't go, are void; both members are told. */
+export function voidSwapBids(world: World, news: News[]): void {
+  if (!world.bids?.some((bid) => bid.swap)) return;
+  world.bids = world.bids.filter((bid) => {
+    if (!bid.swap) return true;
+    const swap = world.players[bid.swap.player];
+    if (swap && swap.club === bid.club && !swap.loan) return true;
+    const owner = world.players[bid.player]?.club ?? null;
+    news.push({ season: world.season, date: world.date, kind: "bidVoid", club: bid.club, player: bid.player, ...(owner !== null ? { other: owner } : {}) });
+    return false;
+  });
 }
 
 /** Free agents to bring a squad up to the floor, two keepers included. Run

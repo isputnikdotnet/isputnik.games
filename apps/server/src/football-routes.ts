@@ -182,8 +182,19 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
   });
 
   app.post(`${base}/worlds/:id/talks/fee`, { preHandler: requireMember }, async (request) => {
-    const { player, fee, sellOn } = z.object({ player: z.number().int().min(1), fee: z.number().int().min(0).max(1e10), sellOn: z.number().int().min(0).max(50).default(0) }).parse(request.body ?? {});
-    return football.offerFee(db, owner(request), params(request).id, player, fee, sellOn);
+    const { player, fee, sellOn, swap } = z.object({
+      player: z.number().int().min(1),
+      fee: z.number().int().min(0).max(1e10),
+      sellOn: z.number().int().min(0).max(50).default(0),
+      // One of the member's players, who goes the other way.
+      swap: z.number().int().min(1).optional()
+    }).parse(request.body ?? {});
+    return football.offerFee(db, owner(request), params(request).id, player, fee, sellOn, swap);
+  });
+
+  app.post(`${base}/worlds/:id/talks/call-off`, { preHandler: requireMember }, async (request) => {
+    const { player } = z.object({ player: z.number().int().min(1) }).parse(request.body ?? {});
+    return football.callOff(db, owner(request), params(request).id, player);
   });
 
   const termsSchema = z.object({ player: z.number().int().min(1), wage: z.number().int().min(0).max(1e8), years: z.number().int().min(1).max(5) });
@@ -210,8 +221,11 @@ export function registerFootball(app: FastifyInstance, db: Db, api: string, requ
 
   // Another member's player: a bid waits for their answer.
   app.post(`${base}/worlds/:id/transfers/member-bid`, { preHandler: requireMember }, async (request) => {
-    const { player, fee } = z.object({ player: z.number().int().min(1), fee: z.number().int().min(1).max(1e10) }).parse(request.body ?? {});
-    return football.bidForPlayer(db, owner(request), params(request).id, player, fee);
+    // With a player going the other way the cash may be nothing, or asked for (negative).
+    const { player, fee, swap } = z.object({ player: z.number().int().min(1), fee: z.number().int().min(-1e10).max(1e10), swap: z.number().int().min(1).optional() })
+      .refine((bid) => bid.fee > 0 || bid.swap !== undefined)
+      .parse(request.body ?? {});
+    return football.bidForPlayer(db, owner(request), params(request).id, player, fee, swap);
   });
 
   app.post(`${base}/worlds/:id/transfers/member-bid/withdraw`, { preHandler: requireMember }, async (request) => {

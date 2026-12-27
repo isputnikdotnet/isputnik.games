@@ -7,7 +7,7 @@ import { squadOf } from "./ai.js";
 import { LEAGUE_AT, leagueBefore, windowOpen } from "./calendar.js";
 import { weeklyWages } from "./finance.js";
 import { TIER_LEVEL, wageFor } from "./generate.js";
-import { groupOf, marketValue, shiftOf, sign, SQUAD_FLOOR, SQUAD_MAX, worth, type Group } from "./market.js";
+import { askingWage, exchange, groupOf, marketValue, shiftOf, sign, SQUAD_FLOOR, SQUAD_MAX, worth, type Group } from "./market.js";
 import { playerLevel } from "./ratings.js";
 import { rngFor } from "./rng.js";
 import { benchFactor, coachingOf } from "./training.js";
@@ -15,6 +15,7 @@ import { TransferRefused, type TransferRefusal } from "./refusal.js";
 import { transferList } from "./transfers.js";
 import type { Club, LedgerEntry, News, Player, Talk, World } from "./types.js";
 import { isMemberClub } from "./seats.js";
+import { heldFor, sellOnOwed, swapFor } from "./swaps.js";
 
 export type Role = "key" | "regular" | "squad" | "fringe";
 
@@ -182,6 +183,7 @@ export function offerRenewal(world: World, playerId: number, wage: number, years
   const own = player && (player.loan ? player.loan.from === club.id : player.club === club.id);
   if (!player || !own) throw new TransferRefused("notYours");
   if (world.paused) throw new TransferRefused("halfTime");
+  if (heldFor(world, playerId) !== null) throw new TransferRefused("held");
   if (!canRenew(world, player)) throw new TransferRefused("notYet");
   years = clamp(Math.round(years), 1, maxYears(player));
   const talk = talkFor(world, playerId, "renew")!;
@@ -251,15 +253,16 @@ export function askingPrice(world: World, player: Player, index = marketIndex(wo
   return round1000(marketValue(world, player) * 1.5 * last);
 }
 
-/** Why the member can't talk to a player at all, before a word is said. */
-export function blockedFor(world: World, player: Player, buyer: Club, index = marketIndex(world)): TransferRefusal | null {
+/** Why the member can't talk to a player at all, before a word is said. With
+ *  a player going the other way a full squad is no bar: it stays as big. */
+export function blockedFor(world: World, player: Player, buyer: Club, index = marketIndex(world), swapping = false): TransferRefusal | null {
   if (world.paused) return "halfTime";
   if (player.club === buyer.id) return "notYours";
   if (player.loan) return "onLoan";
   if (isMemberClub(world, player.club)) return "otherMember";
   if (buyer.transferBan && player.club !== null) return "ban";
   if (player.club !== null && !windowOpen(world.phase, world.date)) return "windowClosed";
-  if ((index.sizes.get(buyer.id) ?? 0) >= SQUAD_MAX) return "squadFull";
+  if (!swapping && (index.sizes.get(buyer.id) ?? 0) >= SQUAD_MAX) return "squadFull";
   const seller = player.club === null ? null : world.clubs.find((c) => c.id === player.club)!;
   if (seller && buyer.tier - seller.tier >= 2) return "tooFarDown";
   if (player.club !== null && askingPrice(world, player, index) === null) return "notForSale";
@@ -267,34 +270,52 @@ export function blockedFor(world: World, player: Player, buyer: Club, index = ma
 }
 
 /** The member's offer to a club for its player. A sell-on share counts for
- *  part of the fee. */
-export function offerFee(world: World, playerId: number, fee: number, sellOn: number): Answer {
+ *  part of the fee, and so does one of the member's players going the other
+ *  way (swaps.ts); the club pays no cash on top of its own player. */
+export function offerFee(world: World, playerId: number, fee: number, sellOn: number, swapId?: number): Answer {
   const buyer = memberClub(world);
   const player = world.players[playerId];
   if (!player || player.club === null) throw new TransferRefused("notListed");
-  const blocked = blockedFor(world, player, buyer);
+  const blocked = blockedFor(world, player, buyer, undefined, swapId !== undefined);
   if (blocked) throw new TransferRefused(blocked);
   if (fee > buyer.transferBudget) throw new TransferRefused("budget");
+  const mine = swapId === undefined ? null : world.players[swapId];
+  if (mine === undefined) throw new TransferRefused("notYours");
+  const swap = mine ? swapFor(world, mine, player, buyer) : null;
+  // No use to them: they say so, and it isn't a refusal that counts.
+  if (swap?.refusal) throw new TransferRefused(swap.refusal);
   const share = SELL_ON_SHARES.includes(sellOn as never) ? sellOn : 0;
   const talk = talkFor(world, playerId, "join")!;
   if (talk.off) throw new TransferRefused("talksOff");
   if (talk.fee !== undefined) return { outcome: "accepted" };
   const index = marketIndex(world);
   const asking = askingPrice(world, player, index)!;
-  const credit = marketValue(world, player) * SELL_ON_WORTH * (share / 10);
+  const credit = marketValue(world, player) * SELL_ON_WORTH * (share / 10) + (swap?.worth ?? 0);
   const answer = haggle(fee + credit, asking, talk.feeTries, round1000);
   // A club never asks more than the price it put on the list.
   if (answer.counter && index.listed.has(player.id)) answer.counter = Math.min(answer.counter, asking);
   if (answer.outcome === "accepted") {
     talk.fee = round1000(fee);
     talk.sellOn = share;
+    // Worth more than they ask: the deal is still only worth what they ask.
+    if (mine && swap) talk.swap = { player: mine.id, worth: Math.min(swap.worth, asking), club: player.club };
   } else {
     talk.feeTries++;
-    // The counter is a fee: the sell-on share already offered still counts.
+    // The counter is a fee: the share and the player already offered still count.
     if (answer.counter) answer.counter = Math.max(round1000(fee) + 1000, round1000(answer.counter - credit));
     if (answer.outcome === "walkedOut") talk.off = "club";
   }
   return answer;
+}
+
+/** The member calls off a deal whose fee was agreed. The player held for it
+ *  is free again; the club remembers the offers it turned down. */
+export function callOff(world: World, playerId: number): void {
+  const talk = talkFor(world, playerId, "join", false);
+  if (!talk || talk.fee === undefined) throw new TransferRefused("notListed");
+  delete talk.fee;
+  delete talk.sellOn;
+  delete talk.swap;
 }
 
 /** The member's offer to the player: a wage and a length. With his club's
@@ -303,14 +324,23 @@ export function offerTerms(world: World, playerId: number, wage: number, years: 
   const buyer = memberClub(world);
   const player = world.players[playerId];
   if (!player) throw new TransferRefused("notListed");
-  const blocked = blockedFor(world, player, buyer);
-  if (blocked) throw new TransferRefused(blocked);
   const talk = talkFor(world, playerId, "join")!;
+  const blocked = blockedFor(world, player, buyer, undefined, talk.swap !== undefined);
+  if (blocked) throw new TransferRefused(blocked);
   if (talk.off) throw new TransferRefused("talksOff");
+  // The club that agreed to the swap still has the one, and the member the other.
+  const mine = talk.swap ? world.players[talk.swap.player] : undefined;
+  if (talk.swap) {
+    if (!mine || mine.club !== buyer.id || player.club !== talk.swap.club) throw new TransferRefused("swapGone");
+    const { refusal } = swapFor(world, mine, player, buyer);
+    if (refusal) throw new TransferRefused(refusal);
+    const owed = sellOnOwed(mine, talk.swap.worth);
+    if (owed > 0 && buyer.cash - (talk.fee ?? 0) < owed) throw new TransferRefused("noCash");
+  }
   if (player.club !== null && talk.fee === undefined) throw new TransferRefused("noFee");
   const fee = talk.fee ?? 0;
   if (fee > buyer.transferBudget) throw new TransferRefused("budget");
-  if (weeklyWages(world, buyer.id) + wage > buyer.wageBudget * 1.05) throw new TransferRefused("wages");
+  if (weeklyWages(world, buyer.id) - (mine?.contract.wage ?? 0) + wage > buyer.wageBudget * 1.05) throw new TransferRefused("wages");
   years = clamp(Math.round(years), 1, maxYears(player));
   const demand = joinDemand(world, player, buyer);
   if (demand.refusal) {
@@ -320,7 +350,12 @@ export function offerTerms(world: World, playerId: number, wage: number, years: 
   const answer = haggle(wage, wageForYears(demand, years), talk.wageTries, round10);
   if (answer.outcome === "accepted") {
     const seller = player.club;
-    sign(world, buyer, player, fee, out, news, round10(wage));
+    if (talk.swap && mine) {
+      const club = world.clubs.find((c) => c.id === seller)!;
+      exchange(world, { buyer, seller: club, player, swap: mine, worth: talk.swap.worth, cash: fee, wage: round10(wage), swapWage: askingWage(world, mine) }, out, news);
+    } else {
+      sign(world, buyer, player, fee, out, news, round10(wage));
+    }
     player.contract.until = contractUntil(world, years);
     if (talk.sellOn && seller !== null) player.sellOn = { club: seller, percent: talk.sellOn };
     world.talks = world.talks!.filter((t) => t !== talk);

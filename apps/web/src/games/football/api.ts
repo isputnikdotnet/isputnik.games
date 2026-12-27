@@ -148,7 +148,7 @@ export interface Overview {
   news: NewsItem[];
 }
 
-export type NewsItem = Football.News & { playerName: string | null; otherName: Name | null; managerName: string | null };
+export type NewsItem = Football.News & { playerName: string | null; swappedName?: string | null; otherName: Name | null; managerName: string | null };
 
 export interface MarketRow {
   id: number;
@@ -264,12 +264,12 @@ export interface TransfersView {
   scoutCost: number;
   /** `fee` is the list price; null for a player whose price is talked over. */
   market: (MarketRow & { club: number | null; fee: number | null; askWage: number; refusal: Football.TransferRefusal | null; loanRefusal: Football.TransferRefusal | null })[];
-  mine: (MarketRow & { listed: number | null; releaseCost: number; until: number; canRenew: boolean; morale: number; loanFrom: number | null; forLoan: boolean })[];
+  mine: (MarketRow & { listed: number | null; releaseCost: number; until: number; canRenew: boolean; morale: number; loanFrom: number | null; forLoan: boolean; held: boolean })[];
   loans: { in: number; out: number; maxIn: number; maxOut: number };
   loanedOut: (MarketRow & { club: number | null; until: number; canRenew: boolean })[];
-  bids: { player: number; club: number; fee: number; final: boolean; approach: boolean; loan: boolean; member: boolean; playerName: string }[];
+  bids: { player: number; club: number; fee: number; final: boolean; approach: boolean; loan: boolean; member: boolean; swap: MarketRow | null; playerName: string }[];
   /** The member's bids for other members' players (a shared world). */
-  myBids: { player: number; club: number | null; fee: number; playerName: string }[];
+  myBids: { player: number; club: number | null; fee: number; swap: MarketRow | null; playerName: string }[];
 }
 
 export interface TransferQuery {
@@ -290,7 +290,11 @@ export interface TalksView {
   budget: number;
   wageRoom: number;
   blocked: Football.TransferRefusal | null;
-  talk: { feeTries: number; wageTries: number; fee: number | null; sellOn: number; off: "club" | "player" | null } | null;
+  /** The squad is full: only a deal with a player going the other way can be made. */
+  swapOnly: boolean;
+  /** The member's own players, and what each counts for with this club. */
+  swaps: (MarketRow & Football.SwapView)[];
+  talk: { feeTries: number; wageTries: number; fee: number | null; sellOn: number; swap: { player: number; worth: number; name: string } | null; off: "club" | "player" | null } | null;
 }
 
 export interface PlayerView {
@@ -516,7 +520,8 @@ export const footballApi = {
     return apiFetch<TransfersView>(`${base}/${id}/transfers${search ? `?${search}` : ""}`);
   },
   talks: (id: string, player: number, kind: TalkKind) => apiFetch<TalksView>(`${base}/${id}/talks/${player}?kind=${kind}`),
-  offerFee: (id: string, player: number, fee: number, sellOn: number) => send<Football.Answer>(`${base}/${id}/talks/fee`, "POST", { player, fee, sellOn }),
+  offerFee: (id: string, player: number, fee: number, sellOn: number, swap?: number) => send<Football.Answer>(`${base}/${id}/talks/fee`, "POST", { player, fee, sellOn, ...(swap !== undefined ? { swap } : {}) }),
+  callOff: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/talks/call-off`, "POST", { player }),
   offerTerms: (id: string, player: number, wage: number, years: number, kind: TalkKind) =>
     send<Football.Answer>(`${base}/${id}/talks/${kind === "renew" ? "renew" : "terms"}`, "POST", { player, wage, years }),
   setListed: (id: string, player: number, price: number | null) => send<{ ok: true }>(`${base}/${id}/transfers/listed`, "PUT", { player, price }),
@@ -525,7 +530,7 @@ export const footballApi = {
   scout: (id: string, player: number) => send<{ cost: number; player: PlayerView }>(`${base}/${id}/scout`, "POST", { player }),
   borrow: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/loans/borrow`, "POST", { player }),
   offerForLoan: (id: string, player: number, on: boolean) => send<{ ok: true }>(`${base}/${id}/loans/offered`, "PUT", { player, on }),
-  memberBid: (id: string, player: number, fee: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid`, "POST", { player, fee }),
+  memberBid: (id: string, player: number, fee: number, swap?: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid`, "POST", { player, fee, ...(swap !== undefined ? { swap } : {}) }),
   withdrawBid: (id: string, player: number) => send<{ ok: true }>(`${base}/${id}/transfers/member-bid/withdraw`, "POST", { player }),
   release: (id: string, player: number) => send<{ cost: number }>(`${base}/${id}/transfers/release`, "POST", { player }),
   uploadPictures: (id: string, pictures: { name: string; data: string }[]) =>

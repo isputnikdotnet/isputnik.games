@@ -370,4 +370,27 @@ describe("football after a dismissal", () => {
     expect(taken.news.some((n) => n.kind === "appointed")).toBe(true);
     db.close();
   });
+
+  it("offers a player in a swap, holds him, and lets him go when the deal is called off", async () => {
+    await open();
+    const { id } = await career(9);
+    type Swap = { id: number; worth: number; refusal: string | null };
+    const market = async () => (await call("GET", `/worlds/${id}/transfers`)).json() as { market: { id: number; fee: number; refusal: string | null }[]; mine: { id: number; held: boolean }[] };
+    for (const row of (await market()).market.filter((m) => m.refusal === null)) {
+      const talk = (await call("GET", `/worlds/${id}/talks/${row.id}`)).json() as { swaps: Swap[]; budget: number };
+      const swap = talk.swaps.find((s) => s.refusal === null && row.fee - s.worth < talk.budget);
+      if (!swap) continue;
+      const refused = talk.swaps.find((s) => s.refusal !== null);
+      if (refused) expect((await call("POST", `/worlds/${id}/talks/fee`, mum, { player: row.id, fee: 0, swap: refused.id })).json()).toMatchObject({ error: refused.refusal });
+      const fee = Math.max(0, row.fee - swap.worth);
+      expect((await call("POST", `/worlds/${id}/talks/fee`, mum, { player: row.id, fee, swap: swap.id })).json()).toEqual({ outcome: "accepted" });
+      expect((await call("GET", `/worlds/${id}/talks/${row.id}`)).json()).toMatchObject({ talk: { fee, swap: { player: swap.id } } });
+      expect((await market()).mine.find((p) => p.id === swap.id)?.held).toBe(true);
+      expect((await call("PUT", `/worlds/${id}/transfers/listed`, mum, { player: swap.id, price: 1000 })).json()).toMatchObject({ error: "held" });
+      expect((await call("POST", `/worlds/${id}/talks/call-off`, mum, { player: row.id })).json()).toEqual({ ok: true });
+      expect((await market()).mine.find((p) => p.id === swap.id)?.held).toBe(false);
+      return;
+    }
+    throw new Error("No swap to be made in this world");
+  });
 });
