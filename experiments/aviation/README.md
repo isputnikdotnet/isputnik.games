@@ -18,6 +18,7 @@ npm run build
 - `src/airline/` — the countries and offers, the makers' aircraft (`market.ts`), who wants to
   fly where and what a flight costs (`economy.ts`), the months and the promises
   (`game.ts`), the rivals (`rivals.ts`) and what happens in the world (`events.ts`).
+- `src/airline/makers.ts` — early orders, parts of makers and the airline's own aircraft.
 - `src/airline/lists.ts` — the player's own aircraft and airlines, from a CSV file.
 - `src/pictures/` — side views of the aircraft, made by the owner with an AI tool. An
   aircraft without one gets a drawing (`SideView.tsx`). `tools/picture.mjs` cleans a new

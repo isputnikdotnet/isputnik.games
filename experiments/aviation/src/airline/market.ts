@@ -1,6 +1,7 @@
 import { ENGINES, LIMITS, TEMPLATES } from "../engine/catalog.ts";
 import { settle } from "../engine/future.ts";
 import type { Design, Livery } from "../engine/types.ts";
+import { seedOf } from "./chance.ts";
 
 // What the makers sell. The makers and names are invented; the figures are rounded
 // from airliners that fly today, so that each aircraft is good at what its kind is
@@ -125,8 +126,18 @@ export function sell(models: readonly Model[], old: readonly Model[] = []): void
   MODELS = models;
   known = new Map([...STANDARD, ...old, ...models].map((model) => [model.id, model]));
 }
-export const isModel = (id: unknown): id is string => typeof id === "string" && known.has(id);
-export const modelOf = (id: string): Model => known.get(id)!;
+export const isModel = (id: unknown): id is string => typeof id === "string" && (known.has(id) || drawn.has(id));
+export const modelOf = (id: string): Model => (drawn.get(id) ?? known.get(id))!;
+
+/** Aircraft players drew themselves. The same drawing always has the same id. */
+const drawn = new Map<string, Model>();
+export const isDrawn = (id: string): boolean => drawn.has(id);
+export function draw(spec: Spec, design: Design, aisles: number): Model {
+  const id = `own-${seedOf(JSON.stringify([design, spec.country])).toString(36)}`;
+  const model: Model = { ...spec, id, economy: spec.seats - spec.business, aisles, lease: spec.price * LEASE, design };
+  drawn.set(id, model);
+  return model;
+}
 
 /** Aircraft of the first list, and what flies in their place now. */
 const FOLLOWED: Record<string, string> = { p50: "cg72", p100: "td90", ax90: "sb106", p240: "ax220", ax150: "ax200x", ax330: "ax325", ax500: "ax525", t95: "tg98", t210: "tg181", l190: "lr168", l290: "ax300" };

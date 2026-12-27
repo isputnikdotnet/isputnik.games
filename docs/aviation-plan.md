@@ -219,7 +219,7 @@ a globe, being country, city, money, and name with colours.
 "easier", "fair" and "hard" labels come from what the computer player earned in three years with
 its own money, and the starting money was tried the same way.
 
-**Owning part of a maker** (proposed, phase A4), in three steps, each dearer than the last:
+**Owning part of a maker** (built in phase A4), in three steps, each dearer than the last:
 1. *Launch customer:* order early, pay less, wait longer.
 2. *Shareholder:* buy part of a maker. Cheaper aircraft, first places in the queue, and a
    share of what it earns from rivals. If its aircraft fail, the money is lost.
@@ -238,7 +238,7 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
 | **A1 Founding** | Built 2026-12-27 | the owner likes the choices |
 | **A2 First aircraft and routes** | Built 2026-12-27 | a computer player shows that sensible play makes money and careless play doesn't, and choosing routes is fun |
 | **A3 Promises and rivals** | Built 2026-12-27 | each country feels different to play |
-| **A4 Makers** | The three steps above; briefs and the designer join the career | both ways of playing can win |
+| **A4 Makers** | Built 2026-12-27 | both ways of playing can win |
 | **A5 Into the games app** | Saved on the server, English and Russian, family comparison | |
 
 #### A2 as built
@@ -293,6 +293,30 @@ routes is fun is for the owner to say.
   file with a mistake is refused whole, with the lines to mend. Lists stay in the browser.
 - **No real names in the project.** It is public, so real names may only come from a
   player's own file.
+
+#### A4 as built
+
+- **Order early** (in the shop): 1, 3 or 6 aircraft for 16, 21 or 25% less. 30% now, the rest
+  when they come, in about a year; one order in five is late. Who can't pay then loses the first money.
+- **Part of a maker** (`makers.ts`): steps of 5%, up to 30%. Each percent takes 0.4% off its price
+  and rent, 10% brings orders two months sooner, and it pays out about 6% a year. Its worth
+  wanders: over four years 1.15 times on average, but one in ten loses 40% or more. A maker is
+  worth far less than a real one, or no airline here could buy any of it.
+- **Your own aircraft:** a design saved in the designer is developed in two to four years.
+  Partners pay for all but the airline's 2 to 40%. A setback half-way costs time and money. The
+  airline then pays what one costs to build, and earns its part of every sale. How many
+  others buy depends on the cost of a seat against the best aircraft in the shop. It counts as
+  built at home for promises.
+- **Briefs join in:** an aircraft that answers a brief with 60 points or more gets that airline's order.
+- **Money put into development** is not a loss, so it breaks no profit promise, but it can empty
+  the bank. The screen warns when it would.
+- **An owned aircraft ages from the day it was bought**, not from the airline's first day, and
+  is never sold for more than it cost.
+- **The computer player**, nine years in four countries: each way wins and none is the only one. Alone
+  it ends worth $500–2,400 million. With makers it ends between a little less and twice that.
+
+Not in it: helping a maker to design a new aircraft as its launch customer, and other
+airlines competing with your aircraft for sales.
 
 ### Phase 0 — Does it work? (built, waiting for the owner)
 

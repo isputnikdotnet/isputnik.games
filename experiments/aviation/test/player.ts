@@ -1,8 +1,11 @@
-import { answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../src/airline/game.ts";
+import { develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../src/airline/game.ts";
 import { HOURS, fly, hoursOf, marketOf } from "../src/airline/economy.ts";
 import { MODELS, modelOf, type Model } from "../src/airline/market.ts";
 import { PLACES, mayFly, type Place } from "../src/airline/places.ts";
 import { LOW } from "../src/airline/rivals.ts";
+import { leaseOf, orderPrice } from "../src/airline/makers.ts";
+import { suggest } from "../src/engine/suggest.ts";
+import type { Design } from "../src/engine/types.ts";
 import type { Choice, Founding } from "../src/airline/founding.ts";
 
 // Two computer players. The sensible one compares routes and keeps money back; the
@@ -36,7 +39,7 @@ export function keen(home: Place): readonly Model[] {
 
 /** The best use of one more aircraft of each model, or of the free hours of one. */
 function ideas(home: Place, state: State, only: (to: Place) => boolean): Idea[] {
-  const models = keen(home);
+  const models = [...keen(home), ...state.lines.map(({ model }) => modelOf(model))];
   const out: Idea[] = [];
   const flown = new Set(state.routes.map(({ to }) => to));
   for (const to of PLACES) {
@@ -52,7 +55,7 @@ function ideas(home: Place, state: State, only: (to: Place) => boolean): Idea[] 
         for (const price of [0.85, 1, 1.15]) {
           const made = fly(home, to, market, { model, flights, price }, 1, { fuel: 1, crew: state.wages }).profit / 1e6;
           // Free hours cost nothing more; new ones their share of the rent and office.
-          const share = flights <= spare ? 0 : (model.lease + 0.045) * Math.max(0.5, (flights * hours) / HOURS);
+          const share = flights <= spare ? 0 : (leaseOf(state, model.id) + 0.045) * Math.max(0.5, (flights * hours) / HOURS);
           out.push({ to, model: model.id, flights, price, gain: made - 0.012 - share });
         }
       }
@@ -74,7 +77,7 @@ function tend(home: Place, state: State): State {
     const price = route.foe && by(best) - by(LOW) < 150_000 && state.cash > 5 ? LOW : best;
     next = { ...next, routes: next.routes.map((each) => (each.to === route.to ? { ...each, price } : each)) };
     const plain = resultOf(home, usual(next), { ...route, price: 1 }).profit / 1e6;
-    const rent = (modelOf(route.model).lease * route.flights * hoursOf(modelOf(route.model), marketOf(home, PLACES.find(({ id }) => id === route.to)!).distance)) / HOURS;
+    const rent = (leaseOf(state, route.model) * route.flights * hoursOf(modelOf(route.model), marketOf(home, PLACES.find(({ id }) => id === route.to)!).distance)) / HOURS;
     if (state.month - route.opened > 6 && plain < rent * 0.8 && !route.foe) next = drop(next, route.to);
   }
   for (const { model } of next.fleet) next = part(home, next, model, "return").state ?? next;
@@ -99,7 +102,55 @@ function save(founding: Founding, home: Place, state: State, careful: boolean): 
   return next;
 }
 
-export function sensible(choice: Choice, years: number, seed?: number): Played {
+/** What a rich airline does besides flying. */
+export type Way = "none" | "early" | "share" | "maker";
+const drawings = new Map<string, Design>();
+/** An aircraft in place of what the airline flies most. */
+function drawing(state: State): Design {
+  const top = [...state.fleet].sort((one, two) => (two.owned + two.rented) * modelOf(two.model).price - (one.owned + one.rented) * modelOf(one.model).price)[0]!.model;
+  const { seats, range, runway } = modelOf(top);
+  const made = drawings.get(top) ?? suggest({ kind: "any", passengers: seats, distance: Math.round(range / 100) * 100, airport: runway > 2300 ? "large" : "most", comfort: "standard" }, "thrifty").design;
+  drawings.set(top, made);
+  return made;
+}
+
+function invest(founding: Founding, home: Place, state: State, way: Way): State {
+  const keep = 25 + 8 * Math.max(0, -forecast(founding, home, state).profit);
+  if (way === "early") {
+    // One more of what it rents most, in place of a rented one later.
+    const top = [...state.fleet].sort((one, two) => two.rented - one.rented)[0];
+    if (!top || top.rented < 3 || state.orders.length) return state;
+    const count = [6, 3].find((each) => each <= top.rented && state.cash - orderPrice(state, top.model, each) * each > keep);
+    return count ? order(state, top.model, count).state ?? state : state;
+  }
+  if (way === "share") {
+    const maker = [...state.fleet].sort((one, two) => two.rented * leaseOf(state, two.model) - one.rented * leaseOf(state, one.model)).map(({ model }) => modelOf(model).maker)[0];
+    const next = maker && share(state, maker, "buy").state;
+    return next && next.cash > keep ? next : state;
+  }
+  const own = state.lines[0]?.model;
+  if (own) {
+    // Its own aircraft takes the place of others where it earns more.
+    for (const route of state.routes) {
+      if (route.model === own || barred(home, PLACES.find(({ id }) => id === route.to)!, own)) continue;
+      const flights = Math.max(1, Math.round((route.flights * modelOf(route.model).seats) / modelOf(own).seats));
+      const got = rent(drop(state, route.to), own).state;
+      const made = got && plan(home, got, { to: route.to, model: own, flights, price: route.price }).state;
+      if (!made) continue;
+      const next = part(home, { ...made, routes: made.routes.map((each) => (each.to === route.to ? { ...route, model: own, flights } : each)) }, route.model, "return").state;
+      if (next && forecast(founding, home, next).profit > forecast(founding, home, state).profit + 0.05) return next;
+    }
+  }
+  if (way === "maker" && !state.project && !state.lines.length && state.fleet.length) for (const some of [40, 20, 10, 5, 2]) {
+    const next = develop(home, state, drawing(state), some).state;
+    // All of it, a setback too, from the bank and half of what it earns now.
+    const earns = state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0) / 24;
+    if (next && next.cash - (next.project!.monthly - earns) * (next.project!.until - next.month + 6) > keep) return next;
+  }
+  return state;
+}
+
+export function sensible(choice: Choice, years: number, seed?: number, way: Way = "none"): Played {
   const { founding, home, state: first } = begin(choice, seed)!;
   let state = first;
   let low = state.cash;
@@ -117,7 +168,7 @@ export function sensible(choice: Choice, years: number, seed?: number): Played {
     for (let round = 0; round < (careful ? 0 : 3); round += 1) {
       const all = ideas(home, state, () => true).map((idea) => ({ ...idea, score: idea.gain / Math.max(0.4, idea.flights * hoursOf(modelOf(idea.model), marketOf(home, idea.to).distance) / HOURS) + (wanted(idea.to) ? 0.5 : 0) }));
       const burn = Math.max(0, -forecast(founding, home, state).profit);
-      const pays = ({ model, flights, to }: Idea): boolean => flights <= most(home, state, to, model) || state.cash >= modelOf(model).lease * 9 + burn * 8 + 1.5;
+      const pays = ({ model, flights, to }: Idea): boolean => flights <= most(home, state, to, model) || state.cash >= leaseOf(state, model) * 9 + burn * 8 + 1.5;
       const best = all.filter(pays).filter(({ gain, to }) => gain > (wanted(to) ? -0.5 : 0.06)).sort((one, two) => two.score - one.score)[0];
       if (!best) break;
       let next = state;
@@ -130,6 +181,7 @@ export function sensible(choice: Choice, years: number, seed?: number): Played {
       if (!made.state) break;
       state = made.state;
     }
+    state = invest(founding, home, state, way);
     state = pass(founding, home, state);
     low = Math.min(low, state.cash);
   }

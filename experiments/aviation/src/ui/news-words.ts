@@ -52,6 +52,13 @@ export function newsWords(home: string, news: News): Words {
     case "bankrupt": return { title: `${news.rival} is bankrupt`, text: "It has left all of your routes.", mood: "good" };
     case "kept": return { title: "You kept your promise", text: `${pledgeWords(news.pledge!)}. ${news.sum ? `Your backers put in ${sum(news.sum)} more.` : ""}`, mood: "good" };
     case "broken": return { title: "You broke your promise", text: `${pledgeWords(news.pledge!)}. ${news.sum ? `Your backers want ${sum(news.sum)} back within three years, and put in no more.` : "Your backers put in no more money."}`, mood: "bad" };
+    case "delivered": return { title: `${news.count} × ${modelOf(news.model!).name} ${news.count === 1 ? "has" : "have"} come`, text: "You ordered early. They are yours now: give them a route.", mood: "good" };
+    case "late": return { title: `Your ${modelOf(news.model!).name} will be late`, text: `The maker needs ${news.count} months more.`, mood: "bad" };
+    case "unpaid": return { title: `You couldn't pay for ${news.count} × ${modelOf(news.model!).name}`, text: `The maker sold them to others, and keeps your ${sum(news.sum ?? 0)}.`, mood: "bad" };
+    case "flop": return { title: `A new aircraft from ${news.maker} has failed`, text: "Your part has lost almost half of its worth, and pays nothing for a year.", mood: "bad" };
+    case "hit": return { title: `Everyone wants the new aircraft from ${news.maker}`, text: "Your part is worth a third more.", mood: "good" };
+    case "setback": return { title: `${modelOf(news.model!).name}: the tests found a fault`, text: `It takes ${news.count} months longer, and ${sum(news.sum ?? 0)} more.`, mood: "bad" };
+    case "finished": return { title: `${modelOf(news.model!).name} is ready`, text: "You can rent or buy it now, and other airlines can too.", mood: "good" };
     default: return eventWords(home, { ...news, kind: news.kind });
   }
 }

@@ -135,7 +135,7 @@ export function App() {
     const list = [entry, ...saved.filter((item) => item !== same)];
     if (!storeSaved(list)) return setNotice({ text: "Unable to save: this browser's storage is full or switched off.", bad: true });
     setSaved(list);
-    setNotice({ text: same ? `${design.name} saved again.` : `${design.name} saved.` });
+    setNotice({ text: same ? `${design.name} saved again.` : `${design.name} saved. Your airline can build it, under Makers.` });
   };
   const keep = (active: string | null, answers = briefs.answers): void => {
     setBriefs({ active, answers });

@@ -1,11 +1,9 @@
 import { begin, soundState } from "./airline/game.ts";
 import { readAircraft, readAirlines, writeAircraft, writeAirlines } from "./airline/lists.ts";
-import { STANDARD, sell, type Model } from "./airline/market.ts";
+import { STANDARD, isDrawn, sell, type Model } from "./airline/market.ts";
 import { nameRivals, type Named } from "./airline/rivals.ts";
 import type { Airline } from "./airline/airline.ts";
-import { ENGINES, LIMITS, OWN, TECHS, TEMPLATES } from "./engine/catalog.ts";
-import { evaluate } from "./engine/performance.ts";
-import { settle } from "./engine/future.ts";
+import { soundDesign as sound } from "./engine/sound.ts";
 import type { Design } from "./engine/types.ts";
 
 // The experiment keeps designs in this browser. In the real game they would be
@@ -22,37 +20,6 @@ const ANSWERS = "aviation-experiment.briefs";
 const AIRLINE = "aviation-experiment.airline";
 const LISTS = "aviation-experiment.lists";
 const SAVED = "aviation-experiment.designs";
-
-/** A stored design made safe to use: anything missing or out of bounds falls
- *  back to the starting aircraft's. */
-export function sound(value: unknown): Design | null {
-  if (typeof value !== "object" || value === null) return null;
-  const given = value as Partial<Design>;
-  const base = TEMPLATES.narrow;
-  const design: Design = { ...base, livery: { ...base.livery } };
-  for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
-    const number = given[key];
-    if (typeof number === "number" && Number.isFinite(number)) design[key] = Math.min(LIMITS[key][1], Math.max(LIMITS[key][0], number));
-  }
-  if (typeof given.name === "string" && given.name.trim()) design.name = given.name.slice(0, 40);
-  if (given.material === "aluminium" || given.material === "lithium" || given.material === "composite") design.material = given.material;
-  if (given.tip === "none" || given.tip === "winglet" || given.tip === "raked") design.tip = given.tip;
-  if (given.engines === 2 || given.engines === 4) design.engines = given.engines;
-  if (given.body === "tube" || given.body === "blended") design.body = given.body;
-  if (typeof given.strut === "boolean") design.strut = given.strut;
-  if (given.place === "wing" || given.place === "tail" || given.place === "buried" || given.place === "top") design.place = given.place;
-  if (typeof given.ownTech === "string" && Object.hasOwn(TECHS, given.ownTech)) design.ownTech = given.ownTech;
-  if (given.engine === OWN || ENGINES.some((engine) => engine.id === given.engine)) design.engine = given.engine!;
-  for (const key of ["base", "accent", "tail", "belly"] as const) {
-    const colour = given.livery?.[key];
-    if (typeof colour === "string" && /^#[0-9a-f]{6}$/i.test(colour)) design.livery[key] = colour;
-  }
-  if (typeof given.livery?.title === "string") design.livery.title = given.livery.title.slice(0, 24);
-  const whole = settle(design);
-  // Kept before a design said how far it must fly: as far as it did.
-  if (typeof given.distance !== "number") whole.distance = Math.min(LIMITS.distance[1], Math.max(LIMITS.distance[0], Math.floor((evaluate(whole).range ?? 0) / 100) * 100));
-  return whole;
-}
 
 function read(key: string): unknown {
   try {
@@ -102,7 +69,7 @@ export function loadLists(): Lists {
 /** Keeps new lists and puts them in use. `flying` are the aircraft the airline has,
  *  which stay known when no list sells them any more. False when they can't be kept. */
 export function storeLists({ aircraft, airlines }: Lists, flying: readonly Model[]): boolean {
-  const stays = flying.filter(({ id }) => !STANDARD.some((model) => model.id === id) && !aircraft?.some((model) => model.id === id));
+  const stays = flying.filter(({ id }) => !isDrawn(id) && !STANDARD.some((model) => model.id === id) && !aircraft?.some((model) => model.id === id));
   const done = write(LISTS, { aircraft: aircraft && writeAircraft(aircraft), airlines: airlines && writeAirlines(airlines), old: stays.length ? writeAircraft(stays) : null });
   sell(aircraft ?? STANDARD, stays);
   nameRivals(airlines ?? []);

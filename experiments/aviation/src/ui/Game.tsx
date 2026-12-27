@@ -27,7 +27,7 @@ export function Game() {
     setLost(!storeAirline(next));
   };
   const useLists = (next: Lists): void => {
-    const models = [...new Set([...(airline?.state.fleet ?? []), ...(airline?.state.routes ?? [])].map(({ model }) => model))].map(modelOf);
+    const models = [...new Set([...(airline?.state.fleet ?? []), ...(airline?.state.routes ?? []), ...(airline?.state.orders ?? [])].map(({ model }) => model))].map(modelOf);
     const done = storeLists(next, models);
     setLists(next);
     // Rivals who are not on the list any more leave their routes.
