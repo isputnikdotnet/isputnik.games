@@ -1,0 +1,240 @@
+# Aviation Dynasty — plan, 2026-12-27
+
+An aircraft design game, working id `aviation`. You draw an airliner, see it in
+3D in a hangar, and read what it would do: how many people it carries, how far,
+from how long a runway, on how much fuel. Later you design to an airline's
+order, and later still you run the company that builds it.
+
+**Shape it. See it. Find out if it flies. Make it better.**
+
+Status: a prototype of Creative Mode was built on 2026-12-27 in
+`experiments/aviation/`, on the branch `experiment/aviation`. It is not part of
+the games app. Everything after phase 0 below is a proposal: the owner decides
+at the end of phase 0 whether the game goes on.
+
+This plan replaces the design proposal of 27 December 2026 ("Aviation Dynasty:
+Game overview and Phase 1 development proposal"). What changed, and why, is at
+the end.
+
+## Decided by the owner
+
+- Creative Mode comes first: design an aircraft and see how it works. If that
+  works, it becomes a big part of a larger game.
+- It starts as an experiment to see how 3D looks and runs in a browser.
+- The experiment is not part of the normal deployment.
+
+## Principles
+
+- **One design, one truth.** A design is one small record. The 3D shape, the
+  cabin plan and every figure are worked out from it, so the picture can't
+  disagree with the numbers.
+- **Every choice costs something.** More seats, more fuel, a longer wing or a
+  faster cruise always takes something away elsewhere.
+- **Say what is wrong and what to do.** A bad design gets a sentence with its
+  figures and a remedy, not a red light. It can still be saved.
+- **Nothing on screen that does nothing.** A control appears when it changes
+  the aircraft or its figures, not before.
+- **A game's estimates.** The figures are close enough to real airliners to
+  feel right. They are not engineering, and the screen says so.
+- **Fictional by default** (see Names and pictures).
+
+## Where it runs
+
+**No container of its own.** The 3D is drawn by the player's own graphics chip
+and the figures take well under a millisecond in the browser. A server only has
+to keep designs, which the games server already does for football careers.
+
+If the game is adopted, it moves into the games app the way football did:
+
+| Part | Now | Then |
+|---|---|---|
+| Design, layout, cabin, figures | `experiments/aviation/src/engine/` | `packages/engine/src/aviation/` |
+| 3D, paint, hangar | `experiments/aviation/src/scene/` | `apps/web/src/games/aviation/scene/` |
+| Screens | `experiments/aviation/src/ui/` | `apps/web/src/games/aviation/` |
+| Saved designs | this browser's storage | the games server, tables prefixed `aviation_` |
+
+Two rules for that move:
+- **Three.js loads only when this game is opened.** The games app is one script
+  today, so this is its first split. The prototype's whole script is 860 KB,
+  235 KB compressed.
+- **It stays out of the offline set.** The offline worker (`sw/worker.js`)
+  stores every built file on every device; `vite.config.ts` has to leave this
+  game's files out of that list. Like football, it needs the server.
+
+## The engine
+
+*As built in the prototype.* Plain TypeScript with no screen, browser or
+network in it, in SI units.
+
+**What the player sets:** fuselage length and diameter, material; wing span,
+area, sweep and tips; engine, two or four, under the wing or on the tail;
+cruise speed; how full the tanks are; business rows, economy row spacing and
+seat width; name and colours.
+
+**What comes out:** seats, empty and take-off weight, range with a full cabin,
+runway, thrust, fuel per seat, cruise height, airport gate size, the weight of
+each part, and the findings.
+
+**The weight loop.** Fuel and passengers need structure, and structure needs
+more structure to carry it. The engine goes round until the weight settles. If
+it runs away, no such aircraft exists: the figures are blank and the finding
+says so. Every combination of the sliders' ends is tested to give either finite
+figures or that answer.
+
+**Methods:** Raymer's weight equations, Torenbeek's tank volume, Breguet's
+range, Korn's drag rise. `MODEL` names the version of the formulas and is
+raised whenever one changes.
+
+**Against real airliners** (A320neo, 737-8, A220-300, 787-9, A350-900): weights
+within 10%; seats, range and runway within 15%. The test holds it there.
+
+**Owed:**
+- The real figures in the test were written from memory. Check them against the
+  makers' published airport planning documents and note the source of each.
+- Regional jets and four-engine aircraft have no real aircraft to be held to.
+  Add one or two of each.
+- Balance: the wing is placed for the player, so an aircraft is never nose- or
+  tail-heavy. Leave it so unless a phase needs it.
+- Cargo in the hold is not counted, and landing distance is not worked out.
+
+**Findings are codes with figures, never sentences.** The words live with the
+screen, in English and Russian.
+
+## The 3D
+
+*As built.* The aircraft is generated from the same layout the figures use. The
+hangar and the paint are drawn in code, so there are no model files, nothing to
+license and nothing extra to download.
+
+- It draws only when something changes. A still picture costs nothing.
+- Views: perspective, top, side, front and the cabin plan, with the side, top
+  and front drawings always below.
+- The full-size paint takes about a tenth of a second to reach the graphics
+  chip, so a small copy stands in while a slider moves.
+
+**Measured** on the dev PC (Radeon RX 6800), 27 December 2026:
+
+| | Time |
+|---|---:|
+| Turning the aircraft, one frame | under 2 ms |
+| One step of a slider | 17–32 ms |
+
+That is a fast graphics card. **Nothing slower has been measured**, and no real
+phone or tablet: that is phase 0's open question.
+
+**The look** is a clean 3D model, not the near-photograph of the approved
+concept picture. Getting nearer means better materials, lighting and small
+detail (doors, flaps, antennas, wear), not another technique.
+
+**Phones.** The page fits a phone-sized window, but no real phone has been
+tried. The largest aircraft is slightly
+cut off there, which phase 2 fixes.
+
+## Phases
+
+### Phase 0 — Does it work? (built, waiting for the owner)
+
+The prototype. What is left is to find out:
+- how it runs on a weak laptop, a tablet and a phone (aim: 30 frames a second
+  while turning, and a slider that doesn't feel stuck);
+- whether the family enjoys it and comes back to it.
+
+**Go on if** both answers are yes. If only the speed fails, try a plain
+background without the hangar and its reflection before giving up.
+
+### Phase 1 — Airline briefs
+
+Creative Mode has no aim: after two or three aircraft there is nothing to try
+for. A brief is an airline's request, for example:
+
+> 150 seats or more, 5,000 km with a full cabin, a runway of 2,000 m, gate
+> size C. Lowest fuel per seat wins.
+
+- Eight to ten briefs, easy to hard, each with limits to meet and one figure to
+  do best on. They cover different answers: a small airport, a long ocean
+  route, a crowded short hop, a cheap metal aircraft.
+- The brief sits beside the figures and shows, live, which limits are met.
+- A design that meets them all gets a score. Creative Mode stays as it is,
+  beside the briefs.
+- Every brief must be possible, and must not be won by pushing one slider to its
+  end. A test searches for the best answer to each and checks both.
+
+This can still be built in the experiment, before anything is adopted.
+
+### Phase 2 — Into the games app
+
+- The move described under Where it runs, a lobby card, English and Russian,
+  and the largest aircraft fitting on a phone.
+- **Designs on the server**, a member's own: opened from any device and in the
+  backups. `aviation_designs`: id, owner, name, the design as JSON, the formula
+  version, times.
+- The server checks every field against the sliders' limits, and never stores a
+  figure the browser sent.
+- **A family leaderboard for each brief.** The browser sends the design; the
+  server works out the score itself, as it does for the arcade games.
+- When the formulas change, scores are worked out again from the stored designs.
+  A design that no longer meets its brief says so.
+- Old saves in the browser can be sent to the server once.
+
+### Phase 3 — More to design
+
+In this order, each useful alone:
+1. **Compare** two designs side by side.
+2. **Families:** a longer or shorter aircraft from the same wing and engines,
+   with the shared parts shown.
+3. **More aircraft:** turboprops, freighters, business jets.
+4. **A closer look:** better materials and detail, a daylight apron as a second
+   setting.
+
+### Phase 4 — The manufacturer
+
+A career, kept on the server like a football world. You have money, a design
+takes time and must be certified, and computer airlines order what suits their
+routes at a price they can pay. Here, and not before, these start to matter:
+suppliers against your own parts, avionics, shared components, factories.
+
+It needs a plan of its own, written after phase 3, with a balance test like
+football's before any screen is built.
+
+### Phase 5 — The airline
+
+Airports, routes, timetables and passengers, using OurAirports for real
+geography. Its own plan too, and only if phase 4 is fun.
+
+**On the ideas list, not planned:** supersonic and other experimental aircraft,
+governments and subsidies, crews and training, mergers, several players in one
+world, content packs.
+
+## Names and pictures
+
+- The repository is public. It ships fictional makers, aircraft, engines and
+  airlines only: no real names in the game, no logos, no photographs.
+- Real aircraft appear only as figures in the tests.
+- A player may type any name and choose any colours. Uploading a logo waits for
+  phase 3 or later; the football picture store could hold it.
+
+## What changed from the proposal
+
+- **Airline briefs were added.** The proposal's first release was an editor
+  with no aim.
+- **The first release is much smaller.** The proposal's phase 1 had eight
+  screens, nine kinds of aircraft, versioned components, families, liveries and
+  import packs.
+- **Suppliers, avionics and components wait for phase 4.** Without money they
+  change nothing.
+- **Designs are kept on the server, not in the browser.** The proposal was
+  local-first. The other long games here are not, and a browser's storage is in
+  no backup.
+- **No component versions.** A design holds everything it needs, so nothing can
+  change it from outside.
+- **No export or content packs** until someone asks for them.
+- **Computer airlines come before the world.** The proposal put a whole
+  simulated world before the first airline.
+
+## Open points
+
+For the owner:
+- **Go or stop after phase 0**, once it has run on slower devices.
+- **Briefs** as the aim of the first real release: agreed or not?
+- **Phones:** full editing, as now, or looking and small changes only?
+- **The name** in English and Russian. "Aviation Dynasty" is the working title.

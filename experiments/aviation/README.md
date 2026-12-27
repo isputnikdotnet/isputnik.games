@@ -22,5 +22,7 @@ airliners: weights within 10%, seats, range and runway within 15%. The real figu
 rounded and were written from memory; check them against a source before relying
 on them.
 
+The plan: [docs/aviation-plan.md](../../docs/aviation-plan.md).
+
 Not in it yet: airline briefs and scores, suppliers, avionics, saving on the
 server (designs are kept in the browser), Russian.
