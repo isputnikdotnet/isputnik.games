@@ -1,0 +1,26 @@
+# Aviation Dynasty — the Aircraft Designer experiment
+
+A trial of Creative Mode: design an airliner, see it in 3D and see what it would
+do. It is **not part of the games app**: it isn't an npm workspace, the Docker
+image doesn't copy it, and it lives on the branch `experiment/aviation`.
+
+```
+npm install
+npm run dev     # http://localhost:5190
+npm test        # the figures against real airliners
+npm run build
+```
+
+- `src/engine/` — the design record, the layout, the cabin and the flight figures. Plain
+  TypeScript with no screen in it, so it can move to `packages/engine` as it is.
+- `src/scene/` — the 3D: the aircraft is built from the same layout the figures
+  use; the hangar and the paint are drawn in code, so there are no asset files.
+- `src/ui/` — the screen. English only for now; the engine sends codes, not words.
+
+The figures are game estimates. `test/engine.test.ts` holds them to five real
+airliners: weights within 10%, seats, range and runway within 15%. The real figures there are
+rounded and were written from memory; check them against a source before relying
+on them.
+
+Not in it yet: airline briefs and scores, suppliers, avionics, saving on the
+server (designs are kept in the browser), Russian.

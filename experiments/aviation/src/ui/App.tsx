@@ -1,0 +1,355 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Armchair, CheckCircle2, CircleAlert, Fan, FolderOpen, Fuel, Layers, Maximize2, MapPin, Paintbrush, Pencil, Plane, Plus, Redo2,
+  Route, Ruler, Save, Trash2, TriangleAlert, Undo2, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
+} from "lucide-react";
+import { ENGINES, LIMITS, TEMPLATES, engineOf } from "../engine/catalog.ts";
+import { evaluate, type Performance } from "../engine/performance.ts";
+import type { Design, Livery, Material } from "../engine/types.ts";
+import { Viewer, type FlatView, type View } from "../scene/viewer.ts";
+import { loadDraft, loadSaved, saveDraft, storeSaved, type Saved } from "../storage.ts";
+import { CabinPlan } from "./CabinPlan.tsx";
+import { wordsOf } from "./words.ts";
+
+type Part = "airframe" | "wings" | "propulsion" | "cabin" | "livery";
+type Screen = View | "cabin";
+
+const PARTS: { id: Part; name: string; icon: LucideIcon }[] = [
+  { id: "airframe", name: "Airframe", icon: Plane },
+  { id: "wings", name: "Wings", icon: Wind },
+  { id: "propulsion", name: "Propulsion", icon: Fan },
+  { id: "cabin", name: "Cabin", icon: Armchair },
+  { id: "livery", name: "Livery", icon: Paintbrush }
+];
+const SCREENS: { id: Screen; name: string }[] = [
+  { id: "perspective", name: "Perspective" }, { id: "top", name: "Top" }, { id: "side", name: "Side" }, { id: "front", name: "Front" }, { id: "cabin", name: "Cabin" }
+];
+const MATERIALS: Record<Material, string> = { aluminium: "Aluminium", lithium: "Aluminium-lithium", composite: "Composite" };
+const whole = (value: number): string => Math.round(value).toLocaleString("en-GB");
+/** To the nearest ten: these are estimates. */
+const tens = (value: number): string => whole(Math.round(value / 10) * 10);
+const tonnes = (kg: number): string => (kg / 1000).toLocaleString("en-GB", { maximumFractionDigits: kg < 1e5 ? 1 : 0 });
+
+/** The design with its undo history. Moves of one slider count as one step. */
+function useDesign(): { design: Design; change: (patch: Partial<Design>, step: string) => void; undo: (() => void) | null; redo: (() => void) | null } {
+  const [history, setHistory] = useState(() => ({ list: [loadDraft() ?? TEMPLATES.narrow], at: 0, step: "", when: 0 }));
+  const design = history.list[history.at]!;
+  const change = useCallback((patch: Partial<Design>, step: string) => {
+    const when = Date.now();
+    setHistory((now) => {
+      const next = { ...now.list[now.at]!, ...patch };
+      const same = step !== "" && step === now.step && when - now.when < 900 && now.at > 0;
+      const list = [...now.list.slice(0, same ? now.at : now.at + 1), next].slice(-100);
+      return { list, at: list.length - 1, step, when };
+    });
+  }, []);
+  const move = (by: number) => () => setHistory((now) => ({ ...now, at: Math.min(now.list.length - 1, Math.max(0, now.at + by)), step: "" }));
+  return { design, change, undo: history.at > 0 ? move(-1) : null, redo: history.at < history.list.length - 1 ? move(1) : null };
+}
+
+export function App() {
+  const { design, change, undo, redo } = useDesign();
+  const result = useMemo(() => evaluate(design), [design]);
+  const [part, setPart] = useState<Part>("airframe");
+  const [screen, setScreen] = useState<Screen>("perspective");
+  const [measuring, setMeasuring] = useState(true);
+  const [library, setLibrary] = useState(false);
+  const [saved, setSaved] = useState<Saved[]>(loadSaved);
+  const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [broken, setBroken] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const viewer = useRef<Viewer | null>(null);
+  const strip = useRef<Partial<Record<FlatView, HTMLCanvasElement>>>({});
+  const latest = useRef({ design, result });
+
+  useEffect(() => {
+    let made: Viewer;
+    try {
+      made = new Viewer(host.current!);
+    } catch (error) {
+      console.error(error);
+      setBroken(true);
+      return;
+    }
+    viewer.current = made;
+    made.update(latest.current.design, latest.current.result);
+    made.setStrip(strip.current);
+    // For measuring from the console: viewer.benchmark().
+    (window as unknown as { viewer?: Viewer }).viewer = made;
+    return () => {
+      viewer.current = null;
+      made.dispose();
+    };
+  }, []);
+
+  // A slider can move several times between two pictures: draw the last only.
+  useEffect(() => {
+    latest.current = { design, result };
+    const frame = requestAnimationFrame(() => viewer.current?.update(design, result));
+    const timer = setTimeout(() => { if (!saveDraft(design)) setNotice({ text: "This browser would not keep your changes.", bad: true }); }, 400);
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [design, result]);
+
+  useEffect(() => { if (screen !== "cabin") viewer.current?.setView(screen); }, [screen]);
+  useEffect(() => { viewer.current?.setMeasuring(measuring); }, [measuring]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    const press = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setLibrary(false);
+      if (!(event.ctrlKey || event.metaKey) || (event.target instanceof HTMLInputElement && event.target.type === "text")) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey && undo) { event.preventDefault(); undo(); }
+      if ((key === "y" || (key === "z" && event.shiftKey)) && redo) { event.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [undo, redo]);
+
+  const open = (next: Design): void => {
+    change(next, "");
+    setLibrary(false);
+    if (screen === "cabin") setScreen("perspective");
+    requestAnimationFrame(() => requestAnimationFrame(() => viewer.current?.reset()));
+  };
+  const save = (): void => {
+    const same = saved.find((item) => item.design.name === design.name);
+    const entry: Saved = { id: same?.id ?? crypto.randomUUID(), savedAt: new Date().toISOString(), design };
+    const list = [entry, ...saved.filter((item) => item !== same)];
+    if (!storeSaved(list)) return setNotice({ text: "Unable to save: this browser's storage is full or switched off.", bad: true });
+    setSaved(list);
+    setNotice({ text: same ? `${design.name} saved again.` : `${design.name} saved.` });
+  };
+  const remove = (id: string): void => {
+    const list = saved.filter((item) => item.id !== id);
+    if (storeSaved(list)) setSaved(list);
+  };
+
+  return (
+    <div className="app">
+      <header className="top">
+        <div className="brand"><Plane aria-hidden />Aviation Dynasty</div>
+        <button type="button" className="plain" onClick={() => setLibrary(true)}><FolderOpen aria-hidden />Designs</button>
+        <span className="gap" />
+        <button type="button" className="plain square" onClick={undo ?? undefined} disabled={!undo} aria-label="Undo" title="Undo"><Undo2 aria-hidden /></button>
+        <button type="button" className="plain square" onClick={redo ?? undefined} disabled={!redo} aria-label="Redo" title="Redo"><Redo2 aria-hidden /></button>
+        <span className="mode"><Pencil aria-hidden />Creative Mode</span>
+        <button type="button" className="save" onClick={save}><Save aria-hidden />Save design</button>
+      </header>
+
+      <aside className="left">
+        <input className="name" type="text" value={design.name} maxLength={40} aria-label="Aircraft name" onChange={(event) => change({ name: event.target.value }, "name")} />
+        <nav className="parts" aria-label="Parts of the aircraft">
+          {PARTS.map(({ id, name, icon: Icon }) => (
+            <button key={id} type="button" aria-current={part === id} onClick={() => setPart(id)}><Icon aria-hidden />{name}</button>
+          ))}
+        </nav>
+        <section className="controls" aria-label={PARTS.find((item) => item.id === part)!.name}>
+          <Controls part={part} design={design} result={result} change={change} />
+        </section>
+      </aside>
+
+      <main className="centre">
+        <div className="stage">
+          <div className="canvas" ref={host} hidden={broken} />
+          {broken && <p className="broken">This browser could not start 3D graphics. The figures and the cabin plan still work.</p>}
+          {screen === "cabin" && <CabinPlan design={design} result={result} />}
+          <div className="views" role="group" aria-label="View">
+            {SCREENS.map(({ id, name }) => <button key={id} type="button" aria-pressed={screen === id} onClick={() => setScreen(id)}>{name}</button>)}
+          </div>
+          {screen !== "cabin" && !broken && (
+            <div className="tools" role="group" aria-label="Picture">
+              <button type="button" aria-pressed={measuring} aria-label="Measurements" title="Measurements" onClick={() => setMeasuring(!measuring)}><Ruler aria-hidden /></button>
+              <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => viewer.current?.zoom(1.25)}><ZoomIn aria-hidden /></button>
+              <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => viewer.current?.zoom(0.8)}><ZoomOut aria-hidden /></button>
+              <button type="button" aria-label="Show the whole aircraft" title="Show the whole aircraft" onClick={() => viewer.current?.reset()}><Maximize2 aria-hidden /></button>
+            </div>
+          )}
+          {notice && <p className={notice.bad ? "notice bad" : "notice"} role="status">{notice.text}</p>}
+        </div>
+        <div className="strip">
+          {(["side", "top", "front"] as const).map((view) => (
+            <button key={view} type="button" onClick={() => setScreen(view)} aria-label={`Open the ${view} view`}>
+              <canvas ref={(canvas) => { if (canvas) strip.current[view] = canvas; else delete strip.current[view]; }} />
+              <span>{view[0]!.toUpperCase() + view.slice(1)}</span>
+            </button>
+          ))}
+        </div>
+      </main>
+
+      <Figures result={result} design={design} />
+
+      {library && (
+        <div className="veil" onClick={(event) => { if (event.target === event.currentTarget) setLibrary(false); }}>
+          <div className="library" role="dialog" aria-modal="true" aria-labelledby="library-title">
+            <header><h2 id="library-title">Designs</h2><button type="button" className="plain square" autoFocus aria-label="Close" onClick={() => setLibrary(false)}><X aria-hidden /></button></header>
+            <h3>Start a new aircraft</h3>
+            <div className="starts">
+              {(Object.entries({ regional: "Regional jet", narrow: "Narrow-body", wide: "Wide-body", jumbo: "Four-engine giant" }) as [keyof typeof TEMPLATES, string][]).map(([id, name]) => (
+                <button key={id} type="button" onClick={() => open(TEMPLATES[id])}><Plus aria-hidden /><b>{name}</b><small>{evaluate(TEMPLATES[id]).cabin.seats} seats</small></button>
+              ))}
+            </div>
+            <h3>Saved in this browser</h3>
+            {saved.length === 0 ? <p className="empty">Nothing yet. Save design keeps a copy here under the aircraft's name.</p> : (
+              <ul>{saved.map((item) => <SavedRow key={item.id} item={item} onOpen={() => open(item.design)} onDelete={() => remove(item.id)} />)}</ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SavedRow({ item, onOpen, onDelete }: { item: Saved; onOpen: () => void; onDelete: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const { cabin, range } = useMemo(() => evaluate(item.design), [item.design]);
+  return (
+    <li>
+      <button type="button" className="open" onClick={onOpen}>
+        <b>{item.design.name}</b>
+        <small>{cabin.seats} seats{range === null ? "" : `, ${tens(range)} km`}</small>
+      </button>
+      {asking ? (
+        <><button type="button" className="danger" onClick={onDelete}>Delete design</button><button type="button" className="plain" onClick={() => setAsking(false)}>Keep</button></>
+      ) : <button type="button" className="plain square" aria-label={`Delete ${item.design.name}`} onClick={() => setAsking(true)}><Trash2 aria-hidden /></button>}
+    </li>
+  );
+}
+
+type Change = (patch: Partial<Design>, step: string) => void;
+
+function Controls({ part, design, result, change }: { part: Part; design: Design; result: Performance; change: Change }) {
+  const slider = (key: keyof typeof LIMITS, name: string, unit: string, step: number, show: { factor?: number; digits?: number } = {}): ReactNode => (
+    <Slider key={key} name={name} unit={unit} step={step} limits={LIMITS[key]} value={design[key]} factor={show.factor} digits={show.digits} onChange={(value) => change({ [key]: value }, key)} />
+  );
+  const engine = engineOf(design.engine);
+  if (part === "airframe") return (
+    <>
+      {slider("length", "Length", "m", 0.5, { digits: 1 })}
+      {slider("diameter", "Diameter", "m", 0.05, { digits: 2 })}
+      <Choice name="Material" value={design.material} options={Object.entries(MATERIALS)} onChange={(value) => change({ material: value as Material }, "")} />
+    </>
+  );
+  if (part === "wings") return (
+    <>
+      {slider("span", "Wingspan", "m", 0.5, { digits: 1 })}
+      {slider("area", "Area", "m²", 1)}
+      {slider("sweep", "Sweep", "°", 1)}
+      <Choice name="Wing tips" value={design.tip} options={[["none", "Plain"], ["winglet", "Winglets"], ["raked", "Raked"]]} onChange={(value) => change({ tip: value as Design["tip"] }, "")} />
+      <p className="hint">Aspect ratio {result.layout.aspect.toFixed(1)}. Long thin wings save fuel but weigh more.</p>
+    </>
+  );
+  if (part === "propulsion") return (
+    <>
+      <Choice name="Engine" value={design.engine} options={ENGINES.map((item) => [item.id, `${item.name}, ${item.thrust} kN`])} onChange={(value) => change({ engine: value }, "")} />
+      <p className="hint">Fan {engine.fan.toFixed(2)} m, {tonnes(engine.weight)} t each.</p>
+      <Pick name="How many" value={String(design.engines)} options={[["2", "Two"], ["4", "Four"]]} onChange={(value) => change({ engines: value === "4" ? 4 : 2 }, "")} />
+      <Pick name="Where" value={design.place} options={[["wing", "Under the wing"], ["tail", "On the tail"]]} onChange={(value) => change({ place: value as Design["place"] }, "")} />
+      {slider("cruiseMach", "Cruise speed", "Mach", 0.01, { digits: 2 })}
+      {slider("fuelFill", "Fuel in the tanks", "%", 0.01, { factor: 100 })}
+      <p className="hint">{tonnes(result.fuel)} t of {tonnes(result.tank)} t. A bigger wing holds more.</p>
+    </>
+  );
+  if (part === "cabin") return (
+    <>
+      {slider("businessRows", "Business rows", "", 1)}
+      {slider("pitch", "Economy row spacing", "in", 1)}
+      {slider("seatWidth", "Economy seat width", "in", 0.5, { digits: 1 })}
+      <p className="hint">{result.cabin.business} business and {result.cabin.economy} economy seats. How many fit across depends on the fuselage's diameter.</p>
+    </>
+  );
+  const paint = (patch: Partial<Livery>, step: string): void => change({ livery: { ...design.livery, ...patch } }, step);
+  return (
+    <>
+      <label className="field"><span>Name on the side</span><input type="text" value={design.livery.title} maxLength={24} onChange={(event) => paint({ title: event.target.value }, "title")} /></label>
+      {([["base", "Fuselage"], ["tail", "Tail"], ["accent", "Accent"], ["belly", "Belly"]] as const).map(([key, name]) => (
+        <label key={key} className="field colour"><span>{name}</span><input type="color" value={design.livery[key]} onChange={(event) => paint({ [key]: event.target.value }, key)} /></label>
+      ))}
+    </>
+  );
+}
+
+function Slider({ name, unit, step, limits, value, factor = 1, digits = 0, onChange }: {
+  name: string; unit: string; step: number; limits: readonly [number, number]; value: number; factor?: number; digits?: number; onChange: (value: number) => void;
+}) {
+  const [typing, setTyping] = useState<string | null>(null);
+  const [low, high] = limits;
+  const commit = (): void => {
+    const number = Number(typing) / factor;
+    if (typing !== null && typing.trim() !== "" && Number.isFinite(number)) onChange(Math.min(high, Math.max(low, number)));
+    setTyping(null);
+  };
+  return (
+    <div className="slider">
+      <span>{name}</span>
+      <label className="number">
+        <input type="text" inputMode="decimal" aria-label={`${name}, typed`} value={typing ?? (value * factor).toFixed(digits)} onChange={(event) => setTyping(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") commit(); }} />
+        {unit && <i>{unit}</i>}
+      </label>
+      <input type="range" aria-label={name} min={low} max={high} step={step} value={value} style={{ "--at": `${((value - low) / (high - low)) * 100}%` } as React.CSSProperties} onChange={(event) => onChange(Number(event.target.value))} />
+    </div>
+  );
+}
+
+function Choice({ name, value, options, onChange }: { name: string; value: string; options: string[][]; onChange: (value: string) => void }) {
+  return (
+    <label className="field"><span>{name}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>{options.map(([id, words]) => <option key={id} value={id}>{words}</option>)}</select>
+    </label>
+  );
+}
+
+function Pick({ name, value, options, onChange }: { name: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
+  return (
+    <div className="field"><span>{name}</span>
+      <div className="pick" role="group" aria-label={name}>{options.map(([id, words]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{words}</button>)}</div>
+    </div>
+  );
+}
+
+const WEIGHTS: Record<keyof NonNullable<Performance["weights"]>, string> = {
+  fuselage: "Fuselage", wing: "Wing", tail: "Tail", gear: "Landing gear", engines: "Engines", systems: "Systems", cabin: "Cabin"
+};
+
+function Figures({ result, design }: { result: Performance; design: Design }) {
+  const none = "—";
+  const rows: [LucideIcon, string, string][] = [
+    [Armchair, "Seats", whole(result.cabin.seats)],
+    [MapPin, "Range, full cabin", result.range === null ? none : `${tens(result.range)} km`],
+    [Weight, "Empty weight", result.emptyWeight === null ? none : `${tonnes(result.emptyWeight)} t`],
+    [Weight, "Take-off weight", result.takeoffWeight === null ? none : `${tonnes(result.takeoffWeight)} t`],
+    [Fan, "Total thrust", `${whole(result.thrust)} kN`],
+    [Route, "Runway", result.runway === null ? none : `${tens(result.runway)} m`],
+    [Fuel, "Fuel per seat", result.fuelPerSeat === null ? none : `${result.fuelPerSeat.toFixed(2)} L/100 km`],
+    [Wind, "Cruise", `${whole(result.cruiseSpeed)} km/h`]
+  ];
+  const worst = result.findings[0]?.severity;
+  const title = worst === "error" ? "This won't fly" : worst === "warning" ? "Flies, with problems" : "Concept ready";
+  const Mark = worst === "error" ? CircleAlert : worst === "warning" ? TriangleAlert : CheckCircle2;
+  return (
+    <aside className="right">
+      <h2>Flight performance</h2>
+      <dl className="figures">{rows.map(([Icon, name, value]) => <div key={name}><Icon aria-hidden /><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      <p className="hint">Game estimates. Airport gate {result.gate}, cruising {result.cruiseAltitude === null ? "nowhere" : `at ${(result.cruiseAltitude / 1000).toFixed(1)} km`}.</p>
+      <h2>Design check</h2>
+      <div className={`check ${worst ?? "good"}`} role="status">
+        <p><Mark aria-hidden /><b>{title}</b></p>
+        {result.findings.length > 0 && <ul>{result.findings.map((finding) => <li key={finding.code}>{wordsOf(finding)}</li>)}</ul>}
+      </div>
+      {result.weights && result.emptyWeight && (
+        <>
+          <h2><Layers aria-hidden />Where the weight goes</h2>
+          <ul className="weights">
+            {(Object.entries(result.weights) as [keyof typeof WEIGHTS, number][]).sort((a, b) => b[1] - a[1]).map(([key, kg]) => (
+              <li key={key}><span>{WEIGHTS[key]}</span><i style={{ width: `${(kg / result.emptyWeight!) * 180}%` }} /><b>{tonnes(kg)} t</b></li>
+            ))}
+          </ul>
+          <p className="hint">{MATERIALS[design.material]} structure.</p>
+        </>
+      )}
+    </aside>
+  );
+}

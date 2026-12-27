@@ -1,0 +1,70 @@
+import { ENGINES, LIMITS, TEMPLATES } from "./engine/catalog.ts";
+import type { Design } from "./engine/types.ts";
+
+// The experiment keeps designs in this browser. In the real game they would be
+// the server's, like football careers.
+
+export interface Saved {
+  id: string;
+  savedAt: string;
+  design: Design;
+}
+
+const DRAFT = "aviation-experiment.draft";
+const SAVED = "aviation-experiment.designs";
+
+/** A stored design made safe to use: anything missing or out of bounds falls
+ *  back to the starting aircraft's. */
+export function sound(value: unknown): Design | null {
+  if (typeof value !== "object" || value === null) return null;
+  const given = value as Partial<Design>;
+  const base = TEMPLATES.narrow;
+  const design: Design = { ...base, livery: { ...base.livery } };
+  for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
+    const number = given[key];
+    if (typeof number === "number" && Number.isFinite(number)) design[key] = Math.min(LIMITS[key][1], Math.max(LIMITS[key][0], number));
+  }
+  if (typeof given.name === "string" && given.name.trim()) design.name = given.name.slice(0, 40);
+  if (given.material === "aluminium" || given.material === "lithium" || given.material === "composite") design.material = given.material;
+  if (given.tip === "none" || given.tip === "winglet" || given.tip === "raked") design.tip = given.tip;
+  if (given.engines === 2 || given.engines === 4) design.engines = given.engines;
+  if (given.place === "wing" || given.place === "tail") design.place = given.place;
+  if (ENGINES.some((engine) => engine.id === given.engine)) design.engine = given.engine!;
+  for (const key of ["base", "accent", "tail", "belly"] as const) {
+    const colour = given.livery?.[key];
+    if (typeof colour === "string" && /^#[0-9a-f]{6}$/i.test(colour)) design.livery[key] = colour;
+  }
+  if (typeof given.livery?.title === "string") design.livery.title = given.livery.title.slice(0, 24);
+  return design;
+}
+
+function read(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const loadDraft = (): Design | null => sound(read(DRAFT));
+export const saveDraft = (design: Design): boolean => write(DRAFT, design);
+
+export function loadSaved(): Saved[] {
+  const list = read(SAVED);
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((item: Partial<Saved>) => {
+    const design = sound(item?.design);
+    return design && typeof item.id === "string" ? [{ id: item.id, savedAt: String(item.savedAt ?? ""), design }] : [];
+  });
+}
+
+export const storeSaved = (list: Saved[]): boolean => write(SAVED, list);

@@ -1,0 +1,452 @@
+import {
+  BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh,
+  MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry, Vector2, Vector3, type Material
+} from "three";
+import { DIHEDRAL, chordAt, sectionAt, type Layout } from "../engine/layout.ts";
+import type { Performance } from "../engine/performance.ts";
+import type { Design } from "../engine/types.ts";
+import { newPaint, paintFin, paintFuselage, paintWing } from "./livery.ts";
+
+// The aircraft's shape, built from the same layout the figures come from. x is
+// nose to tail from 0, y up from the centre line, z to the side.
+
+interface Station {
+  /** The leading edge. */
+  x: number;
+  y: number;
+  z: number;
+  chord: number;
+  /** Thickness against the chord. */
+  thick: number;
+  /** Which way is "up" from the surface here. */
+  up: Vector3;
+}
+
+const HALF = 22;
+
+/** Makes every face look outwards. Which way round a surface comes out depends
+ *  on the direction it was drawn in; the volume it encloses tells. */
+function outward(position: number[], index: number[]): number[] {
+  let volume = 0;
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i]! * 3, index[i + 1]! * 3, index[i + 2]! * 3];
+    const [ax, ay, az] = [position[a]! - position[0]!, position[a + 1]! - position[1]!, position[a + 2]! - position[2]!];
+    const [bx, by, bz] = [position[b]! - position[0]!, position[b + 1]! - position[1]!, position[b + 2]! - position[2]!];
+    const [cx, cy, cz] = [position[c]! - position[0]!, position[c + 1]! - position[1]!, position[c + 2]! - position[2]!];
+    volume += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+  }
+  if (volume < 0) for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2]!, index[i + 1]!];
+  return index;
+}
+
+/** A surface drawn through aerofoil sections. u goes once round the section
+ *  from the trailing edge, over the top; v from root to tip. */
+function loft(stations: Station[], camber = 0): BufferGeometry {
+  const around = HALF * 2 + 1;
+  const position: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const lengths = [0];
+  for (let i = 1; i < stations.length; i += 1) {
+    const a = stations[i - 1]!;
+    const b = stations[i]!;
+    lengths.push(lengths[i - 1]! + Math.hypot(b.y - a.y, b.z - a.z));
+  }
+  stations.forEach((at, row) => {
+    for (let k = 0; k < around; k += 1) {
+      const s = k / (around - 1);
+      const angle = s * 2 * Math.PI;
+      const c = (1 + Math.cos(angle)) / 2;
+      const shape = 5 * at.thick * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4);
+      const off = (s <= 0.5 ? shape : -shape) + camber * 4 * c * (1 - c);
+      position.push(at.x + c * at.chord, at.y + at.up.y * off * at.chord, at.z + at.up.z * off * at.chord);
+      uv.push(s, lengths[row]! / (lengths.at(-1)! || 1));
+      if (row && k) {
+        const here = row * around + k;
+        index.push(here, here - 1, here - around, here - 1, here - around - 1, here - around);
+      }
+    }
+  });
+  // Close the tip.
+  const first = (stations.length - 1) * around;
+  for (let k = 1; k < HALF; k += 1) {
+    index.push(first + k, first + k + 1, first + 2 * HALF - k, first + k, first + 2 * HALF - k, first + 2 * HALF - k + 1);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  geometry.setIndex(outward(position, index));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function fuselage(design: Design, layout: Layout): BufferGeometry {
+  const around = 72;
+  const xs: number[] = [];
+  for (let i = 0; i <= 44; i += 1) xs.push(layout.noseLength * (i / 44) ** 2);
+  const start = design.length - layout.tailLength;
+  for (let i = 1; i < 8; i += 1) xs.push(layout.noseLength + (start - layout.noseLength) * (i / 8));
+  for (let i = 0; i <= 48; i += 1) xs.push(start + layout.tailLength * (1 - (1 - i / 48) ** 1.5));
+  const position: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  xs.forEach((x, row) => {
+    const { top, bottom, half } = sectionAt(design, layout, x);
+    for (let k = 0; k <= around; k += 1) {
+      const angle = (k / around) * 2 * Math.PI;
+      position.push(x, (top + bottom) / 2 + ((top - bottom) / 2) * Math.cos(angle), half * Math.sin(angle));
+      uv.push(x / design.length, 1 - k / around);
+      if (row && k) {
+        const here = row * (around + 1) + k;
+        const before = here - around - 1;
+        index.push(here, before, here - 1, before, before - 1, here - 1);
+      }
+    }
+  });
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  geometry.setIndex(outward(position, index));
+  geometry.computeVertexNormals();
+  // The seam along the top is two rows of points: give both the same normal.
+  const normal = geometry.getAttribute("normal");
+  for (let row = 0; row < xs.length; row += 1) {
+    const a = row * (around + 1);
+    const b = a + around;
+    const sum = new Vector3().fromBufferAttribute(normal, a).add(new Vector3().fromBufferAttribute(normal, b));
+    if (row === 0) sum.set(-1, 0, 0);
+    sum.normalize();
+    normal.setXYZ(a, sum.x, sum.y, sum.z);
+    normal.setXYZ(b, sum.x, sum.y, sum.z);
+  }
+  return geometry;
+}
+
+const tan = (deg: number): number => Math.tan((deg * Math.PI) / 180);
+
+/** One wing's stations, root to tip, and the share of its length the tip device starts at. */
+export function wingStations(design: Design, layout: Layout): { stations: Station[]; tipFrom: number } {
+  const half = design.span / 2;
+  const KINK = 0.37;
+  const up = (deg: number): Vector3 => new Vector3(0, Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180));
+  const trailing = (share: number): number => layout.wingX + share * half * layout.leadingSlope + chordAt(layout, share);
+  const stations: Station[] = [];
+
+  // The tip is measured first, so that the whole span comes out as designed.
+  const curve: { dz: number; dy: number; dx: number; angle: number; s: number }[] = [];
+  let reach = 0;
+  if (design.tip === "winglet") {
+    const long = half * 0.135;
+    let y = 0;
+    let x = 0;
+    for (let i = 1; i <= 14; i += 1) {
+      const s = i / 14;
+      const angle = DIHEDRAL + (76 - DIHEDRAL) * Math.min(1, s * 2.2) ** 1.2;
+      const step = long / 14;
+      reach += step * Math.cos((angle * Math.PI) / 180);
+      y += step * Math.sin((angle * Math.PI) / 180);
+      x += step * (layout.leadingSlope + 0.35 * s);
+      curve.push({ dz: reach, dy: y, dx: x, angle, s });
+    }
+  }
+  const main = design.tip === "winglet" ? half - reach : design.tip === "raked" ? half * 0.88 : half;
+  const shares = [0, 0.06, 0.12, 0.2, 0.28, KINK, 0.45, 0.55, 0.65, 0.75, 0.85, 0.93, 1];
+  for (const step of shares) {
+    const z = main * step;
+    const share = z / half;
+    const x = layout.wingX + z * layout.leadingSlope;
+    const plain = chordAt(layout, share);
+    const chord = share < KINK ? Math.max(plain, trailing(KINK) - x) : plain;
+    // The wing bends up a little towards the tip.
+    const y = layout.wingY + z * tan(DIHEDRAL) + half * 0.018 * share ** 2.4;
+    stations.push({ x, y, z, chord, thick: layout.thickness * (1.18 - 0.38 * share), up: up(DIHEDRAL) });
+  }
+  const last = stations.at(-1)!;
+  let tipLength = 0;
+  if (design.tip === "winglet") {
+    for (const at of curve) {
+      stations.push({ x: last.x + at.dx, y: last.y + at.dy, z: last.z + at.dz, chord: last.chord * (1 - 0.62 * at.s), thick: 0.09, up: up(at.angle) });
+    }
+    tipLength = half * 0.135 * 0.82;
+  } else if (design.tip === "raked") {
+    for (let i = 1; i <= 6; i += 1) {
+      const s = i / 6;
+      const z = main + (half - main) * s;
+      stations.push({
+        x: last.x + (z - main) * (layout.leadingSlope + 0.75 * s), y: last.y + (z - main) * (tan(DIHEDRAL) + 0.08 * s), z,
+        chord: last.chord * (1 - 0.72 * s ** 1.3), thick: 0.09, up: up(DIHEDRAL + 5 * s)
+      });
+    }
+    tipLength = (half - main) * 0.6;
+  } else {
+    tipLength = half * 0.02;
+  }
+  const long = main + (design.tip === "winglet" ? half * 0.135 : half - main);
+  return { stations, tipFrom: 1 - tipLength / long };
+}
+
+export function finBase(design: Design, layout: Layout): { x: number; y: number; chord: number; tipChord: number; slope: number } {
+  const taper = layout.tTail ? 0.62 : 0.34;
+  const chord = (2 * layout.finArea) / (layout.finHeight * (1 + taper));
+  const x = design.length - layout.tailLength * 0.07 - chord;
+  return { x, y: sectionAt(design, layout, x + chord * 0.55).top, chord, tipChord: chord * taper, slope: layout.tTail ? 0.62 : 0.86 };
+}
+
+export class Aircraft {
+  readonly group = new Group();
+  private readonly shapes = new Group();
+  private readonly paint: { draft: ReturnType<typeof newPaint>; body: ReturnType<typeof newPaint>; fin: ReturnType<typeof newPaint>; wing: ReturnType<typeof newPaint>; stab: ReturnType<typeof newPaint> };
+  private readonly body: MeshPhysicalMaterial;
+  private readonly fin: MeshPhysicalMaterial;
+  private readonly wing: MeshStandardMaterial;
+  private readonly stab: MeshStandardMaterial;
+  private readonly cowl = new MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.12 });
+  private readonly fairing = new MeshPhysicalMaterial({ roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+  private readonly metal = new MeshStandardMaterial({ color: "#d5dade", metalness: 0.95, roughness: 0.22, side: DoubleSide });
+  private readonly dark = new MeshStandardMaterial({ color: "#1a1e23", metalness: 0.4, roughness: 0.6, side: DoubleSide });
+  private readonly blade = new MeshStandardMaterial({ color: "#5d6670", metalness: 0.85, roughness: 0.35, side: DoubleSide });
+  private readonly strut = new MeshStandardMaterial({ color: "#eef1f3", metalness: 0.1, roughness: 0.45 });
+  private readonly tyre = new MeshStandardMaterial({ color: "#15171a", roughness: 0.85 });
+  private painted = "";
+  private coloured = "";
+  private winged = "";
+  /** Set while the fuselage wears the small quick paint. */
+  private rough: { design: Design; result: Performance } | null = null;
+
+  constructor(anisotropy: number, fine: boolean) {
+    this.paint = { draft: newPaint(1024, 512), body: fine ? newPaint(4096, 2048) : newPaint(2048, 1024), fin: newPaint(1024, 512), wing: newPaint(1024, 1024), stab: newPaint(512, 512) };
+    for (const { texture } of Object.values(this.paint)) texture.anisotropy = anisotropy;
+    this.body = new MeshPhysicalMaterial({ map: this.paint.body.texture, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.1 });
+    this.fin = new MeshPhysicalMaterial({ map: this.paint.fin.texture, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.1 });
+    this.wing = new MeshStandardMaterial({ map: this.paint.wing.texture, roughness: 0.4, metalness: 0.25 });
+    this.stab = new MeshStandardMaterial({ map: this.paint.stab.texture, roughness: 0.4, metalness: 0.25 });
+    paintWing(this.paint.stab, null, 1);
+    this.group.add(this.shapes);
+  }
+
+  private add(geometry: BufferGeometry, material: Material, into: Group = this.shapes): Mesh {
+    const mesh = new Mesh(geometry, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    into.add(mesh);
+    return mesh;
+  }
+
+  build(design: Design, result: Performance): void {
+    this.clear();
+    const { layout } = result;
+    const { radius: r } = layout;
+
+    this.add(fuselage(design, layout), this.body);
+
+    const { stations, tipFrom } = wingStations(design, layout);
+    this.pair(loft(stations, 0.012), this.wing);
+
+    // Where the wing meets the belly.
+    const fairing = this.add(new SphereGeometry(1, 48, 24), this.fairing);
+    const rootLong = stations[0]!.chord;
+    fairing.scale.set(rootLong * 0.8, r * 0.5, r * 0.97);
+    fairing.position.set(layout.wingX + rootLong * 0.52, -r * 0.62, 0);
+
+    // Flap track fairings under the trailing edge.
+    for (const share of [0.22, 0.42, 0.6]) {
+      const z = (design.span / 2) * share;
+      const station = stations.reduce((best, at) => (Math.abs(at.z - z) < Math.abs(best.z - z) ? at : best));
+      for (const side of [-1, 1]) {
+        const pod = this.add(new SphereGeometry(1, 20, 12), this.wing);
+        pod.scale.set(station.chord * 0.24, station.chord * 0.032, station.chord * 0.028);
+        pod.position.set(station.x + station.chord * 0.84, station.y - station.chord * 0.035, side * station.z);
+      }
+    }
+
+    const fin = finBase(design, layout);
+    const side = new Vector3(0, 0, 1);
+    const finTop = fin.y + layout.finHeight;
+    const finAt = (s: number): Station => ({
+      x: fin.x + layout.finHeight * s * fin.slope, y: fin.y - r * 0.22 * (1 - s) + layout.finHeight * s, z: 0,
+      chord: fin.chord + (fin.tipChord - fin.chord) * s, thick: 0.11, up: side
+    });
+    this.add(loft([0, 0.25, 0.5, 0.75, 0.94, 1].map(finAt)), this.fin);
+
+    // Tailplane: through the fuselage, or on top of the fin.
+    const stabHalf = layout.stabSpan / 2;
+    const stabRoot = (2 * layout.stabArea) / (layout.stabSpan * 1.38);
+    const stabX = layout.tTail
+      ? fin.x + layout.finHeight * fin.slope + fin.tipChord * 0.1
+      : design.length - layout.tailLength * 0.05 - stabRoot;
+    const stabY = layout.tTail ? finTop : sectionAt(design, layout, stabX + stabRoot * 0.4).top - r * 0.42;
+    const flat = new Vector3(0, 1, 0);
+    this.pair(loft([0, 0.3, 0.6, 0.9, 1].map((s) => ({
+      x: stabX + stabHalf * s * 0.68, y: stabY + stabHalf * s * (layout.tTail ? -0.02 : 0.09), z: stabHalf * s,
+      chord: stabRoot * (1 - 0.62 * s), thick: 0.1, up: flat
+    }))), this.stab);
+    if (layout.tTail) {
+      const cap = this.add(new SphereGeometry(1, 24, 12), this.fin);
+      cap.scale.set(fin.tipChord * 0.62, 0.09 * fin.tipChord, 0.09 * fin.tipChord);
+      cap.position.set(fin.x + layout.finHeight * fin.slope + fin.tipChord * 0.45, finTop, 0);
+    }
+
+    for (const at of layout.engines) this.engine(design, layout, at, stations);
+    this.gear(result);
+
+    // Repaint only when something that shows has changed.
+    const key = JSON.stringify([design.livery, design.length, design.diameter, design.tip, design.span, design.businessRows, design.seatWidth, design.place, design.pitch]);
+    if (key !== this.painted) {
+      this.painted = key;
+      // The full-size paint takes a tenth of a second to reach the graphics
+      // chip: too slow to follow a slider, so a small one stands in for it.
+      paintFuselage(this.paint.draft, design, result);
+      this.body.map = this.paint.draft.texture;
+      this.rough = { design, result };
+    }
+    const colours = JSON.stringify(design.livery);
+    if (colours !== this.coloured) {
+      this.coloured = colours;
+      paintFin(this.paint.fin, design);
+      this.cowl.color.set(design.livery.base);
+      this.fairing.color.set(design.livery.belly);
+    }
+    const wingKey = `${design.livery.accent} ${tipFrom.toFixed(3)}`;
+    if (wingKey !== this.winged) {
+      this.winged = wingKey;
+      paintWing(this.paint.wing, design.livery.accent, tipFrom);
+    }
+  }
+
+  /** Puts the sharp paint on once the design has stopped moving. */
+  finish(): boolean {
+    if (!this.rough) return false;
+    paintFuselage(this.paint.body, this.rough.design, this.rough.result);
+    this.body.map = this.paint.body.texture;
+    this.rough = null;
+    return true;
+  }
+
+  private pair(geometry: BufferGeometry, material: Material): void {
+    this.add(geometry, material);
+    this.add(geometry, material).scale.z = -1;
+  }
+
+  private engine(design: Design, layout: Layout, at: { x: number; y: number; z: number }, wing: Station[]): void {
+    const pod = new Group();
+    pod.position.set(at.x, at.y, at.z);
+    this.shapes.add(pod);
+    const R = layout.nacelleRadius;
+    const long = layout.nacelleLength;
+    const turned = (points: [number, number][], material: Material): Mesh => {
+      const geometry = new LatheGeometry(points.map(([x, radius]) => new Vector2(radius * R, x * long)), 56);
+      geometry.rotateZ(-Math.PI / 2);
+      return this.add(geometry, material, pod);
+    };
+    // Lathe turns about y; laid along x, the profile runs front to back.
+    const intake = 0.8;
+    turned([[0.035, 0.95], [0.1, 0.99], [0.25, 1.03], [0.42, 1.03], [0.62, 0.97], [0.8, 0.86], [0.92, 0.77]], this.cowl);
+    turned([[0.16, intake], [0.06, 0.82], [0.015, 0.855], [0, 0.895], [0.01, 0.93], [0.035, 0.95]], this.metal);
+    turned([[0.92, 0.77], [0.9, 0.73], [0.6, 0.72], [0.3, intake], [0.16, intake]], this.dark);
+    turned([[0.27, 0.01], [0.27, intake]], this.dark);
+    turned([[0.6, 0.56], [0.85, 0.55], [1.02, 0.44], [1.1, 0.38]], this.metal);
+    turned([[1.0, 0.36], [1.12, 0.24], [1.26, 0.02]], this.dark);
+    turned([[0.09, 0.004], [0.11, 0.07], [0.16, 0.16], [0.22, 0.23], [0.25, 0.25]], this.cowl);
+
+    // Fan blades: thin twisted strips, one mesh for them all.
+    const count = 20;
+    const position: number[] = [];
+    const index: number[] = [];
+    for (let blade = 0; blade < count; blade += 1) {
+      for (let step = 0; step <= 6; step += 1) {
+        const s = step / 6;
+        const radius = R * (0.22 + (intake - 0.235) * s);
+        const twist = 0.45 + 0.65 * s;
+        const wide = R * (0.13 + 0.07 * s);
+        const sweep = (blade / count) * 2 * Math.PI + 0.22 * s * s;
+        for (const edge of [-1, 1]) {
+          const angle = sweep + (edge * wide * Math.sin(twist)) / radius / 1.2;
+          position.push(long * 0.2 + edge * wide * Math.cos(twist) * 0.6, radius * Math.cos(angle), radius * Math.sin(angle));
+        }
+        if (step) {
+          const here = blade * 14 + step * 2;
+          index.push(here, here + 1, here - 1, here, here - 1, here - 2);
+        }
+      }
+    }
+    const blades = new BufferGeometry();
+    blades.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+    blades.setIndex(index);
+    blades.computeVertexNormals();
+    this.add(blades, this.blade, pod);
+
+    // The pylon.
+    if (design.place === "wing") {
+      const reach = Math.abs(at.z);
+      const near = wing.reduce((best, station) => (Math.abs(station.z - reach) < Math.abs(best.z - reach) ? station : best));
+      const edge = layout.wingX + reach * layout.leadingSlope;
+      const under = layout.wingY + reach * tan(DIHEDRAL) - near.chord * 0.01;
+      const up = new Vector3(0, 0, 1);
+      this.add(loft([
+        { x: at.x + long * 0.3, y: at.y + R * 0.8, z: at.z, chord: long * 0.95, thick: 0.13, up },
+        { x: at.x + long * 0.36, y: at.y + R * 1.05, z: at.z, chord: edge + near.chord * 0.4 - (at.x + long * 0.36), thick: 0.1, up },
+        { x: edge - near.chord * 0.01, y: under, z: at.z, chord: near.chord * 0.6, thick: 0.08, up }
+      ]), this.cowl);
+    } else {
+      const up = new Vector3(0, 1, 0);
+      this.add(loft([
+        { x: at.x + long * 0.22, y: at.y, z: at.z, chord: long * 0.72, thick: 0.12, up },
+        { x: at.x + long * 0.12, y: at.y - 0.05, z: Math.sign(at.z) * layout.radius * 0.35, chord: long * 0.95, thick: 0.12, up }
+      ]), this.cowl);
+    }
+  }
+
+  private gear({ layout, takeoffWeight }: Performance): void {
+    const heavy = takeoffWeight ?? 80000;
+    const wheel = Math.min(0.72, 0.4 + heavy / 700000);
+    const leg = (x: number, z: number, axles: number, size: number, top: number): void => {
+      const foot = layout.ground + size;
+      const strut = this.add(new CylinderGeometry(size * 0.27, size * 0.2, top - foot, 14), this.strut);
+      strut.position.set(x, (top + foot) / 2, z);
+      const brace = this.add(new CylinderGeometry(size * 0.12, size * 0.12, (top - foot) * 0.95, 10), this.strut);
+      brace.position.set(x + (top - foot) * 0.24, (top + foot) / 2 + (top - foot) * 0.1, z);
+      brace.rotation.z = -0.5;
+      const spread = axles > 1 ? size * 2.25 : 0;
+      if (axles > 1) {
+        const beam = this.add(new BoxGeometry(spread * (axles - 1), size * 0.22, size * 0.26), this.strut);
+        beam.position.set(x, foot, z);
+      }
+      for (let axle = 0; axle < axles; axle += 1) {
+        const wx = x + (axle - (axles - 1) / 2) * spread;
+        const bar = this.add(new CylinderGeometry(size * 0.12, size * 0.12, size * 1.5, 10), this.strut);
+        bar.rotation.x = Math.PI / 2;
+        bar.position.set(wx, foot, z);
+        for (const side of [-1, 1]) {
+          const w = size * 0.32;
+          const tyre = new LatheGeometry([[0.55, -w], [0.86, -w], [0.97, -w * 0.7], [1, 0], [0.97, w * 0.7], [0.86, w], [0.55, w]].map(([a, b]) => new Vector2(a! * size, b!)), 32);
+          const mesh = this.add(tyre, this.tyre);
+          mesh.rotation.x = Math.PI / 2;
+          mesh.position.set(wx, foot, z + side * size * 0.62);
+          const hub = this.add(new CylinderGeometry(size * 0.56, size * 0.56, w * 1.5, 24), this.strut);
+          hub.rotation.x = Math.PI / 2;
+          hub.position.copy(mesh.position);
+        }
+      }
+    };
+    const { radius: r } = layout;
+    const axles = heavy > 290000 ? 3 : heavy > 105000 ? 2 : 1;
+    leg(layout.noseGearX, 0, 1, wheel * 0.72, -r * 0.75);
+    for (const side of [-1, 1]) {
+      leg(layout.mainGearX, side * layout.mainGearZ, axles, wheel, layout.wingY + layout.mainGearZ * tan(DIHEDRAL));
+      if (heavy > 380000) leg(layout.mainGearX + wheel * 3, side * r * 0.45, 2, wheel, -r * 0.8);
+      const door = this.add(new BoxGeometry(wheel * 2, (-r - layout.ground) * 0.55, 0.05), this.fairing);
+      door.position.set(layout.noseGearX - wheel * 0.4, -r - (-r - layout.ground) * 0.18, side * wheel * 0.75);
+    }
+  }
+
+  private clear(): void {
+    this.shapes.traverse((item) => { if (item instanceof Mesh) (item.geometry as BufferGeometry).dispose(); });
+    this.shapes.clear();
+  }
+
+  dispose(): void {
+    this.clear();
+    for (const { texture } of Object.values(this.paint)) texture.dispose();
+    for (const material of [this.body, this.fin, this.wing, this.stab, this.cowl, this.fairing, this.metal, this.dark, this.blade, this.strut, this.tyre]) material.dispose();
+  }
+}
