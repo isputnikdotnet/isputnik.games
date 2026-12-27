@@ -416,3 +416,9 @@ a.brand, a.plain { color: inherit; text-decoration: none; }
 .card .go .bordered, .card .go .save { padding: 0 9px; font-size: 14px; }
 .lists .card .go { flex-wrap: wrap; }
 @media (max-width: 560px) { .airline .top .long { display: none; } }
+.card .title { flex-wrap: wrap; }
+.side { display: block; flex: 1 0 100%; margin: 8px 0 10px; }
+.side svg { display: block; height: auto; }
+.side .photo { position: relative; display: block; isolation: isolate; }
+.side img { display: block; width: 100%; }
+.side .photo i { position: absolute; inset: 0; mask-size: 100% 100%; mix-blend-mode: multiply; }

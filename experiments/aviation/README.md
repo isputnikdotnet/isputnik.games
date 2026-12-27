@@ -19,6 +19,9 @@ npm run build
   fly where and what a flight costs (`economy.ts`), the months and the promises
   (`game.ts`), the rivals (`rivals.ts`) and what happens in the world (`events.ts`).
 - `src/airline/lists.ts` — the player's own aircraft and airlines, from a CSV file.
+- `src/pictures/` — side views of the aircraft, made by the owner with an AI tool. An
+  aircraft without one gets a drawing (`SideView.tsx`). `tools/picture.mjs` cleans a new
+  picture and cuts out its fin, so that it can be painted.
 - `src/scene/` — the 3D: the aircraft is built from the same layout the figures
   use; the hangar and the paint are drawn in code, so there are no asset files.
 - `src/ui/` — the screen. English only for now; the engine sends codes, not words.

@@ -13,6 +13,7 @@ import { dateOf, gain, sum, tone } from "./airline-money.ts";
 import { BACKERS, pledgeWords } from "./airline-words.ts";
 import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words.ts";
 import { PaintedAircraft } from "./Hangar.tsx";
+import { SideView } from "./SideView.tsx";
 import { World } from "./World.tsx";
 import { money, tens, whole } from "./words.ts";
 
@@ -105,7 +106,7 @@ export function Headquarters({ airline, lost, onLists, onChange, onClose }: { ai
             {fresh.length > 0 && <section className="news" aria-label="News" aria-live="polite">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.place ? () => visit(placeOf(each.place!)!) : undefined} />)}</section>}
             {refused && <p className="check warning" role="alert">{refused}</p>}
             {tab === "office" && <Office desk={desk} name={airline.name} onClose={onClose} onTab={go} onVisit={visit} />}
-            {tab === "fleet" && <Aircraft desk={desk} shown={shown} onShow={setShown} />}
+            {tab === "fleet" && <Aircraft desk={desk} paint={airline.paint} shown={shown} onShow={setShown} />}
             {tab === "routes" && (place ? <RouteDesk key={place.id} desk={desk} to={place} onBack={() => visit(null)} onFleet={() => go("fleet")} /> : <Routes desk={desk} onPick={visit} onFleet={() => go("fleet")} />)}
             <footer>
               <p className="total"><span>In the bank</span><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
@@ -229,7 +230,7 @@ type Kind = (typeof KINDS)[number]["id"];
 /** Up to 110 seats an aircraft is small. */
 const kindOf = ({ seats, aisles }: Model): Kind => (aisles > 1 ? "two" : seats <= 110 ? "small" : "one");
 
-function Aircraft({ desk: { home, state, act }, shown, onShow }: { desk: Desk; shown: string | null; onShow: (id: string) => void }) {
+function Aircraft({ desk: { home, state, act }, paint, shown, onShow }: { desk: Desk; paint: Airline["paint"]; shown: string | null; onShow: (id: string) => void }) {
   const [kind, setKind] = useState<Kind>(() => (MODELS.some((model) => kindOf(model) === "one") ? "one" : kindOf(MODELS[0]!)));
   const onSale = MODELS.filter((model) => kindOf(model) === kind).sort((one, two) => one.seats - two.seats);
   return (
@@ -241,6 +242,7 @@ function Aircraft({ desk: { home, state, act }, shown, onShow }: { desk: Desk; s
         return (
           <section key={id} className="card">
             <h3>{count} × {modelOf(id).name}</h3>
+            <SideView model={modelOf(id)} paint={paint} />
             <p className="hint">{[rented && `${rented} rented, ${sum(rented * modelOf(id).lease)} a month`, owned && `${owned} your own`].filter(Boolean).join("; ")}</p>
             <div className="use"><i style={{ width: `${Math.min(100, used * 100)}%` }} /></div>
             <p className="hint">Busy {Math.round(used * 100)}% of the time</p>
@@ -261,7 +263,7 @@ function Aircraft({ desk: { home, state, act }, shown, onShow }: { desk: Desk; s
         const short = model.runway > home.runway;
         return (
           <section key={model.id} className={shown === model.id ? "card chosen" : "card"}>
-            <button type="button" className="title" onClick={() => onShow(model.id)} title="See it in your colours"><b>{model.name}</b><small>See it</small></button>
+            <button type="button" className="title" onClick={() => onShow(model.id)} title="See it in your colours"><b>{model.name}</b><small>See it</small><SideView model={model} paint={paint} /></button>
             <dl className="facts">
               <div><dt>Seats</dt><dd>{model.seats}</dd></div>
               <div><dt>Flies</dt><dd>{tens(model.range)} km</dd></div>
