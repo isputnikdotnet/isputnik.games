@@ -46,7 +46,7 @@ export interface EngineSpec {
   fan: number;
   /** Bare weight of one, kg. */
   weight: number;
-  /** Cruise fuel burn, kg of fuel an hour for each kg of thrust. */
+  /** Fuel burn at Mach 0.8, kg of fuel an hour for each kg of thrust. */
   sfc: number;
 }
 

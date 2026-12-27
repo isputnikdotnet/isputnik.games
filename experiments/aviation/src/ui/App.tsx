@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Armchair, CheckCircle2, CircleAlert, Fan, FolderOpen, Fuel, Layers, Maximize2, MapPin, Paintbrush, Pencil, Plane, Plus, Redo2,
-  Route, Ruler, Save, Trash2, TriangleAlert, Undo2, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
+  Route, Ruler, Save, Trash2, TriangleAlert, Undo2, WandSparkles, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
 } from "lucide-react";
 import { ENGINES, LIMITS, TEMPLATES, engineOf } from "../engine/catalog.ts";
 import { evaluate, type Performance } from "../engine/performance.ts";
@@ -9,7 +9,8 @@ import type { Design, Livery, Material } from "../engine/types.ts";
 import { Viewer, type FlatView, type View } from "../scene/viewer.ts";
 import { loadDraft, loadSaved, newId, saveDraft, storeSaved, type Saved } from "../storage.ts";
 import { CabinPlan } from "./CabinPlan.tsx";
-import { wordsOf } from "./words.ts";
+import { Wizard } from "./Wizard.tsx";
+import { tens, whole, wordsOf } from "./words.ts";
 
 type Part = "airframe" | "wings" | "propulsion" | "cabin" | "livery";
 type Screen = View | "cabin";
@@ -25,9 +26,6 @@ const SCREENS: { id: Screen; name: string }[] = [
   { id: "perspective", name: "Perspective" }, { id: "top", name: "Top" }, { id: "side", name: "Side" }, { id: "front", name: "Front" }, { id: "cabin", name: "Cabin" }
 ];
 const MATERIALS: Record<Material, string> = { aluminium: "Aluminium", lithium: "Aluminium-lithium", composite: "Composite" };
-const whole = (value: number): string => Math.round(value).toLocaleString("en-GB");
-/** To the nearest ten: these are estimates. */
-const tens = (value: number): string => whole(Math.round(value / 10) * 10);
 const tonnes = (kg: number): string => (kg / 1000).toLocaleString("en-GB", { maximumFractionDigits: kg < 1e5 ? 1 : 0 });
 
 /** The design with its undo history. Moves of one slider count as one step. */
@@ -54,6 +52,7 @@ export function App() {
   const [screen, setScreen] = useState<Screen>("perspective");
   const [measuring, setMeasuring] = useState(true);
   const [library, setLibrary] = useState(false);
+  const [wizard, setWizard] = useState(false);
   const [saved, setSaved] = useState<Saved[]>(loadSaved);
   const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null);
   const [broken, setBroken] = useState(false);
@@ -99,7 +98,7 @@ export function App() {
   }, [notice]);
   useEffect(() => {
     const press = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") setLibrary(false);
+      if (event.key === "Escape") { setLibrary(false); setWizard(false); }
       if (!(event.ctrlKey || event.metaKey) || (event.target instanceof HTMLInputElement && event.target.type === "text")) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey && undo) { event.preventDefault(); undo(); }
@@ -112,6 +111,7 @@ export function App() {
   const open = (next: Design): void => {
     change(next, "");
     setLibrary(false);
+    setWizard(false);
     if (screen === "cabin") setScreen("perspective");
     requestAnimationFrame(() => requestAnimationFrame(() => viewer.current?.reset()));
   };
@@ -133,11 +133,12 @@ export function App() {
       <header className="top">
         <div className="brand"><Plane aria-hidden />Aviation Dynasty</div>
         <button type="button" className="plain" onClick={() => setLibrary(true)}><FolderOpen aria-hidden />Designs</button>
+        <button type="button" className="plain helper" onClick={() => setWizard(true)} aria-label="Help me design" title="Help me design"><WandSparkles aria-hidden /><span>Help me design</span></button>
         <span className="gap" />
         <button type="button" className="plain square" onClick={undo ?? undefined} disabled={!undo} aria-label="Undo" title="Undo"><Undo2 aria-hidden /></button>
         <button type="button" className="plain square" onClick={redo ?? undefined} disabled={!redo} aria-label="Redo" title="Redo"><Redo2 aria-hidden /></button>
         <span className="mode"><Pencil aria-hidden />Creative Mode</span>
-        <button type="button" className="save" onClick={save}><Save aria-hidden />Save design</button>
+        <button type="button" className="save" onClick={save}><Save aria-hidden /><span>Save<span className="long"> design</span></span></button>
       </header>
 
       <aside className="left">
@@ -182,6 +183,7 @@ export function App() {
 
       <Figures result={result} design={design} />
 
+      {wizard && <Wizard onClose={() => setWizard(false)} onPick={(next) => { setPart("airframe"); open(next); }} />}
       {library && (
         <div className="veil" onClick={(event) => { if (event.target === event.currentTarget) setLibrary(false); }}>
           <div className="library" role="dialog" aria-modal="true" aria-labelledby="library-title">

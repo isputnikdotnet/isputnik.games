@@ -7,7 +7,7 @@ import type { Design, Finding } from "./types.ts";
 // equations, Torenbeek's tank volume, Breguet's range, Korn's drag rise), set
 // against real airliners in test/engine.test.ts. A game's estimate, not
 // engineering. Bump MODEL when a formula changes.
-export const MODEL = "aviation-1";
+export const MODEL = "aviation-3";
 
 const G = 9.81;
 const LB = 0.45359237;
@@ -115,9 +115,29 @@ function cruise(design: Design, layout: Layout, weight: number): { ratio: number
   const pressure = Math.max(wanted, pressureAt(12500));
   const lift = (weight * G) / (design.area * 0.7 * mach * mach * pressure);
   const divergence = 0.955 / cos - layout.thickness / cos ** 2 - lift / (10 * cos ** 3);
-  const onset = divergence - 0.05;
+  const onset = divergence - 0.07;
   const wave = mach > onset ? 20 * (mach - onset) ** 4 + (mach > divergence ? 0.35 * (mach - divergence) ** 1.5 : 0) : 0;
   return { ratio: lift / (friction + induced * lift * lift + wave), height: heightAt(pressure), divergence };
+}
+
+const AIR = 1.225;
+
+/** Runway to take off, metres. Long enough to speed up, change one's mind at the
+ *  last moment and stop again: past a point more thrust hardly helps, because
+ *  the stopping stays. Fitted to the airliners in test/engine.test.ts. */
+function takeoffRun(loading: number, push: number, sweep: number): number {
+  const lift = 2.6 * Math.cos((sweep * Math.PI) / 180);
+  const square = (1.44 * 2 * loading * G) / (AIR * lift);
+  // Very weak engines would never get there: long, but a number.
+  const gain = G * Math.max(0.88 * push - 0.03, 0.01);
+  return (0.9 * square) / (2 * gain) + 1.9 * Math.sqrt(square) + (0.9 * square) / (2 * 3.2);
+}
+
+/** Runway to land, metres, with the two thirds in hand that airlines keep. */
+function landingRun(loading: number, sweep: number): number {
+  const lift = 2.9 * Math.cos((sweep * Math.PI) / 180);
+  const square = (1.51 * 2 * loading * G) / (AIR * lift);
+  return 1.67 * (square / (2 * 4.2) + 320);
 }
 
 export function evaluate(design: Design): Performance {
@@ -168,12 +188,15 @@ export function evaluate(design: Design): Performance {
   const reserve = Math.min(fuel, (empty + payload) * 0.045);
   const trip = Math.max(0, fuel - reserve - takeoff * 0.008);
   const speed = design.cruiseMach * sound;
-  const range = trip > 0 ? (speed * 3.6 * flight.ratio * Math.log(takeoff / (takeoff - trip))) / engine.sfc : 0;
+  // A jet burns more for the same push the faster it goes.
+  const burn = engine.sfc * (design.cruiseMach / 0.8) ** 0.7;
+  const range = trip > 0 ? (speed * 3.6 * flight.ratio * Math.log(takeoff / (takeoff - trip))) / burn : 0;
 
-  const liftMax = 2.4 * Math.cos((design.sweep * Math.PI) / 180);
   const loading = takeoff / design.area;
   const push = (thrust * 1000) / (takeoff * G);
-  const runway = (2.08 * loading) / (liftMax * push) + (design.engines === 2 ? 60 : 0);
+  // What is on board when it lands at the end of a short flight.
+  const landing = Math.min(takeoff, empty + payload + fuel * 0.25);
+  const runway = Math.max(takeoffRun(loading, push, design.sweep), landingRun(landing / design.area, design.sweep));
 
   const needed = design.engines === 4 ? 0.21 : 0.255;
   if (push < needed * 0.75) find("lowThrust", "error", { needed: needed * takeoff * G / 1000, thrust });

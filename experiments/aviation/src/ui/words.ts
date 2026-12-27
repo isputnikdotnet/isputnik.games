@@ -2,7 +2,9 @@ import type { Finding, FindingCode } from "../engine/types.ts";
 
 // English only while this is an experiment; the engine sends codes and figures,
 // so Russian is one more table like this.
-const whole = (value: number): string => Math.round(value).toLocaleString("en-GB");
+export const whole = (value: number): string => Math.round(value).toLocaleString("en-GB");
+/** To the nearest ten: these are estimates. */
+export const tens = (value: number): string => whole(Math.round(value / 10) * 10);
 
 const FINDINGS: Record<FindingCode, (values: Record<string, number>) => string> = {
   cannotFly: () => "No such aircraft can be built: every extra tonne needs more structure than it carries. Make it smaller or give it a bigger wing.",

@@ -81,6 +81,13 @@ it runs away, no such aircraft exists: the figures are blank and the finding
 says so. Every combination of the sliders' ends is tested to give either finite
 figures or that answer.
 
+**Speed costs fuel** (formulas version 2): a jet burns more for the same push
+the faster it flies. Without that, the fastest aircraft was also the thriftiest.
+
+**Runway** (formulas version 3) is the longer of two: speeding up, changing your
+mind at the last moment and stopping; and landing with the usual margin. More
+thrust stops helping, because the stopping stays.
+
 **Methods:** Raymer's weight equations, Torenbeek's tank volume, Breguet's
 range, Korn's drag rise. `MODEL` names the version of the formulas and is
 raised whenever one changes.
@@ -96,6 +103,20 @@ within 10%; seats, range and runway within 15%. The test holds it there.
 - Balance: the wing is placed for the player, so an aircraft is never nose- or
   tail-heavy. Leave it so unless a phase needs it.
 - Cargo in the hold is not counted, and landing distance is not worked out.
+
+**The helper** (`suggest.ts`, asked for by the owner and built 2026-12-27).
+*Help me design* asks how many passengers, how far, what airports and what cabin,
+and offers three aircraft: the one that burns least, a faster one, and a simple
+metal one. Each opens in the designer to be changed.
+- It knows no formula of its own. It tries shapes on the engine and keeps the
+  best, so a suggestion always agrees with the figures on the screen.
+- An airport limits three things: runway, span at the gate, and the weight the
+  runway bears. With the runway alone, a 500-seat giant with a huge wing was
+  offered for a small airport.
+- The same answers give the same aircraft. Three take well under a second.
+- When nothing can do it all, it offers the nearest and says what each misses.
+- The briefs of phase 1 can use the same search to check that each is possible.
+  The helper would then give the answer away, so it can't be open during one.
 
 **Findings are codes with figures, never sentences.** The words live with the
 screen, in English and Russian.
