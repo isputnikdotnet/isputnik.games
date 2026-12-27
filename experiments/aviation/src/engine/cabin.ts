@@ -1,3 +1,4 @@
+import { layoutOf, sectionAt } from "./layout.ts";
 import type { Design } from "./types.ts";
 
 const INCH = 0.0254;
@@ -13,6 +14,8 @@ export interface CabinRow {
   /** Seats in each block, window to window: [3, 3] or [2, 4, 2]. */
   blocks: number[];
   seatWidth: number;
+  /** The cabin's width at this row. */
+  width: number;
 }
 
 export interface Cabin {
@@ -21,11 +24,11 @@ export interface Cabin {
   width: number;
   rows: CabinRow[];
   /** Doors, lavatories and galleys, front to back. */
-  zones: { kind: "door" | "service" | "exit"; x: number; length: number }[];
+  zones: { kind: "door" | "service" | "exit"; x: number; length: number; width: number }[];
   business: number;
   economy: number;
   seats: number;
-  aisles: 1 | 2;
+  aisles: number;
   lavatories: number;
 }
 
@@ -47,6 +50,7 @@ function across(width: number, seat: number): { abreast: number; aisles: 1 | 2 }
 }
 
 export function cabinOf(design: Design): Cabin {
+  if (design.body === "blended") return blendedCabin(design);
   const width = design.diameter - WALLS;
   const start = design.diameter * 1.0;
   const end = Math.max(start, design.length - design.diameter * 1.5);
@@ -62,11 +66,11 @@ export function cabinOf(design: Design): Cabin {
   // A wide cabin has a galley and lavatories at every pair of doors.
   const exit = lie ? 2.6 : 0.45;
   const zones: Cabin["zones"] = [
-    { kind: "door", x: start, length: 1 },
-    { kind: "service", x: start + 1, length: service }
+    { kind: "door", x: start, length: 1, width },
+    { kind: "service", x: start + 1, length: service, width }
   ];
   const back = end - service - 1;
-  zones.push({ kind: "service", x: back, length: service }, { kind: "door", x: end - 1, length: 1 });
+  zones.push({ kind: "service", x: back, length: service, width }, { kind: "door", x: end - 1, length: 1, width });
 
   // Exits over the wing, one pair for each stretch of cabin.
   const length = back - (start + 1 + service);
@@ -80,12 +84,12 @@ export function cabinOf(design: Design): Cabin {
   let nextExit = 0;
   const place = (kind: CabinRow["kind"], pitch: number, abreast: number, seat: number): boolean => {
     if (nextExit < exitAt.length && x >= exitAt[nextExit]!) {
-      zones.push({ kind: "exit", x, length: exit });
+      zones.push({ kind: "exit", x, length: exit, width });
       x += exit;
       nextExit += 1;
     }
     if (abreast < 1 || x + pitch > back) return false;
-    rows.push({ kind, x, pitch, blocks: blocksOf(abreast, aisles).filter((count) => count > 0), seatWidth: seat });
+    rows.push({ kind, x, pitch, blocks: blocksOf(abreast, aisles).filter((count) => count > 0), seatWidth: seat, width });
     x += pitch;
     return true;
   };
@@ -95,4 +99,52 @@ export function cabinOf(design: Design): Cabin {
 
   const seats = business + economy;
   return { start, end, width, rows, zones, business, economy, seats, aisles, lavatories: Math.max(1, Math.ceil(seats / 55)) };
+}
+
+/** A hall rather than a tube: aisles side by side, each with three seats to
+ *  either hand, and more of them the wider the body gets. */
+function blendedCabin(design: Design): Cabin {
+  const layout = layoutOf(design);
+  const widthAt = (x: number): number => Math.max(0, sectionAt(design, layout, x).half * 2 * 0.84 - WALLS);
+  const seat = (design.seatWidth + 2) * INCH;
+  const bay = 6 * seat + AISLE;
+  const start = design.length * 0.2;
+  const end = design.length * 0.7;
+  const zones: Cabin["zones"] = [];
+  const rows: CabinRow[] = [];
+  const service = 1.9;
+  const zone = (kind: "door" | "service" | "exit", x: number, length: number): void => { zones.push({ kind, x, length, width: widthAt(x + length / 2) }); };
+  zone("door", start, 1);
+  zone("service", start + 1, service);
+  const back = end - service - 1;
+  zone("service", back, service);
+  zone("door", end - 1, 1);
+  const middle = (start + 1 + service + back) / 2;
+  let x = start + 1 + service;
+  let crossed = false;
+  let business = 0;
+  let economy = 0;
+  let aisles = 0;
+  const place = (kind: CabinRow["kind"], pitch: number, each: number, wide: number): number => {
+    if (!crossed && x >= middle) {
+      zone("exit", x, 1.6);
+      x += 1.6;
+      crossed = true;
+    }
+    if (x + pitch > back) return -1;
+    // The row must fit where it is narrower, at its front.
+    const width = widthAt(x);
+    const count = Math.min(8, Math.floor(width / bay));
+    // From wall to wall: half a bay, then pairs of halves between the aisles.
+    const blocks = count ? [each / 2, ...Array.from({ length: count - 1 }, () => each), each / 2] : [];
+    if (count) rows.push({ kind, x, pitch, blocks, seatWidth: wide, width: count * bay });
+    aisles = Math.max(aisles, count);
+    x += pitch;
+    return count * each;
+  };
+  for (let row = 0; row < design.businessRows; row += 1) business += Math.max(0, place("business", 1.2, 4, (6 * seat) / 4));
+  if (business) x += 0.3;
+  for (let added = place("economy", design.pitch * INCH, 6, seat); added >= 0; added = place("economy", design.pitch * INCH, 6, seat)) economy += added;
+  const seats = business + economy;
+  return { start, end, width: widthAt((start + end) / 2), rows, zones, business, economy, seats, aisles, lavatories: Math.max(1, Math.ceil(seats / 55)) };
 }

@@ -9,7 +9,7 @@ import { STYLES, suggest, type Comfort, type Suggestion, type Wishes } from "../
 export function checkFor(sizes: number[]): void {
   const asked: { wishes: Wishes; answers: Suggestion[] }[] = [];
   for (const passengers of sizes) for (const distance of [500, 2000, 5000, 9000, 13000]) for (const comfort of ["dense", "standard", "roomy"] as Comfort[]) {
-    const wishes: Wishes = { passengers, distance, airport: "large", comfort };
+    const wishes: Wishes = { kind: "any", passengers, distance, airport: "large", comfort };
     asked.push({ wishes, answers: STYLES.map((style) => suggest(wishes, style)) });
   }
 

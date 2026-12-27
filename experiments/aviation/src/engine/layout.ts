@@ -1,16 +1,28 @@
 import { engineOf } from "./catalog.ts";
-import type { Design } from "./types.ts";
+import type { Design, EngineSpec } from "./types.ts";
 
 // Where everything sits. The 3D aircraft, the cabin plan and the weights all
 // read this, so the picture can't disagree with the numbers. x runs from the
 // nose (0) to the tail, y up from the fuselage's centre line, z to the side.
 
 export const TAPER = 0.26;
-export const DIHEDRAL = 5.5;
 const rad = (deg: number): number => (deg * Math.PI) / 180;
 
 export interface Layout {
+  /** Half the height of the fuselage. */
   radius: number;
+  /** The wing's rise towards the tip, degrees. */
+  dihedral: number;
+  /** What lifts: the wing, and much of a blended body. */
+  liftArea: number;
+  /** Seen from above, a blended body's own area; 0 for a tube. */
+  bodyArea: number;
+  /** The span it parks with: a strut-braced wing folds its tips up. */
+  gateSpan: number;
+  /** Where the strut meets the wing, a share of the half span; 0 without. */
+  strutAt: number;
+  /** Fins stand here, to each side; 0 is the middle. */
+  finZ: number;
   noseLength: number;
   tailLength: number;
   rootChord: number;
@@ -44,7 +56,8 @@ export function chordAt(layout: Layout, share: number): number {
 }
 
 export function layoutOf(design: Design): Layout {
-  const engine = engineOf(design.engine);
+  if (design.body === "blended") return blendedLayout(design);
+  const engine = engineOf(design);
   const radius = design.diameter / 2;
   const half = design.span / 2;
   const noseLength = Math.min(design.diameter * 1.45, design.length * 0.25);
@@ -55,23 +68,30 @@ export function layoutOf(design: Design): Layout {
   const meanChord = (2 / 3) * rootChord * ((1 + TAPER + TAPER * TAPER) / (1 + TAPER));
   const leadingSlope = Math.tan(rad(design.sweep)) + (0.25 * (rootChord - tipChord)) / half;
   const meanZ = (half / 3) * ((1 + 2 * TAPER) / (1 + TAPER));
-  const onTail = design.place === "tail";
+  const onTail = design.place === "tail" || design.place === "buried";
+  const dihedral = design.strut ? 0.5 : 5.5;
   // The mean chord's quarter point sits where the aircraft balances: further
   // back when the engines hang on the tail.
   const balance = design.length * (onTail ? 0.55 : 0.475);
   const wingX = Math.max(noseLength * 0.8, balance - 0.25 * meanChord - meanZ * leadingSlope);
-  const wingY = -radius * 0.62;
+  const wingY = radius * (design.strut ? 0.93 : -0.62);
 
   const arm = Math.max(design.length * 0.42, 5);
   const finArea = Math.min((0.085 * design.area * design.span) / arm, design.length * 1.6);
   const stabArea = Math.min((1.0 * design.area * meanChord) / arm, design.area * 0.42);
-  const finHeight = Math.sqrt(finArea * (onTail ? 1.15 : 1.65));
+  const finHeight = Math.sqrt(finArea * (onTail || design.strut ? 1.15 : 1.65));
   const stabSpan = Math.sqrt(stabArea * 4.8);
 
-  const nacelleRadius = engine.fan * 0.62;
-  const nacelleLength = engine.fan * 1.85;
+  const { nacelleRadius, nacelleLength } = nacelleOf(engine);
   const engines: Layout["engines"] = [];
-  if (onTail) {
+  if (design.place === "buried") {
+    // Half sunk into the sides of the tail, where they swallow the slow air
+    // the fuselage drags along.
+    const x = design.length - tailLength * 0.55;
+    for (const side of [-1, 1]) for (let each = 0; each < design.engines / 2; each += 1) {
+      engines.push({ x, y: radius * 0.52, z: side * (Math.max(radius * 0.5, nacelleRadius * 1.02) + nacelleRadius * 2.05 * each) });
+    }
+  } else if (onTail) {
     const x = design.length - tailLength * 0.93 - nacelleLength * 0.35;
     for (const side of [-1, 1]) {
       engines.push({ x, y: radius * 0.38, z: side * (radius * 0.95 + nacelleRadius * 1.25) });
@@ -82,29 +102,112 @@ export function layoutOf(design: Design): Layout {
     for (const share of shares) {
       const z = Math.max(share * half, radius + nacelleRadius * 1.5);
       const edge = wingX + z * leadingSlope;
-      const y = wingY + z * Math.tan(rad(DIHEDRAL)) - nacelleRadius * 1.12;
-      for (const side of [-1, 1]) engines.push({ x: edge - nacelleLength * 0.74, y, z: side * z });
+      const y = wingY + z * Math.tan(rad(dihedral)) - nacelleRadius * 1.12;
+      for (const side of [-1, 1]) engines.push({ x: edge - nacelleLength * (design.strut ? 0.95 : 0.74), y, z: side * z });
     }
   }
   const lowest = Math.min(-radius - 0.42 * radius ** 0.5 - 0.75, ...engines.map((at) => at.y - nacelleRadius * 1.08 - 0.5));
 
-  const layout: Layout = {
-    radius, noseLength, tailLength, rootChord, tipChord, meanChord, wingX, wingY, leadingSlope,
+  return {
+    radius, dihedral, liftArea: design.area, bodyArea: 0, gateSpan: design.span * (design.strut ? 0.75 : 1), strutAt: design.strut ? 0.56 : 0, finZ: 0, noseLength, tailLength, rootChord, tipChord, meanChord, wingX, wingY, leadingSlope,
     aspect: (design.span * design.span) / design.area,
-    thickness: 0.128 - 0.0004 * design.sweep,
-    finArea, finHeight, stabArea, stabSpan, tTail: onTail,
+    thickness: (0.128 - 0.0004 * design.sweep) * (design.strut ? 0.88 : 1),
+    finArea, finHeight, stabArea, stabSpan, tTail: onTail || design.strut,
     engines, nacelleRadius, nacelleLength,
     ground: lowest,
     noseGearX: noseLength * 0.92,
     mainGearX: balance + 0.27 * meanChord,
-    mainGearZ: Math.max(radius * 1.05 + 0.5, Math.min(half * 0.19, radius * 1.75))
+    mainGearZ: design.strut ? radius * 1.12 : Math.max(radius * 1.05 + 0.5, Math.min(half * 0.19, radius * 1.75))
   };
-  return layout;
+}
+
+/** The room an engine takes: its cowl, or the sweep of its open blades. */
+function nacelleOf(engine: EngineSpec): { nacelleRadius: number; nacelleLength: number } {
+  return engine.open ? { nacelleRadius: engine.fan * 0.5, nacelleLength: engine.fan * 1.25 } : { nacelleRadius: engine.fan * 0.62, nacelleLength: engine.fan * 1.85 };
+}
+
+export const bodyWidth = (design: Design): number => design.diameter * 3;
+
+/** A blended body's half width at a share of its length. */
+function blendedHalf(design: Design, s: number): number {
+  const full = bodyWidth(design) / 2;
+  const nose = Math.sqrt(Math.max(0, 1 - (1 - Math.min(s / 0.09, 1)) ** 2)) * Math.min(1.9, full);
+  const grown = Math.min(1, Math.max(0, (s - 0.05) / 0.42));
+  const out = nose + (full - Math.min(1.9, full)) * grown ** 1.15 * (1.6 - 0.6 * grown);
+  const back = Math.min(1, Math.max(0, (s - 0.72) / 0.28));
+  return out * (1 - 0.42 * back ** 1.4);
+}
+
+/** No tail and no tube: the cabin is inside a wide lifting body, the wings grow
+ *  from its sides and the engines sit on its back. */
+function blendedLayout(design: Design): Layout {
+  const L = design.length;
+  const wide = bodyWidth(design);
+  const height = Math.min(6.2, Math.max(4, L * 0.125));
+  const half = design.span / 2;
+  const rootChord = (2 * design.area) / (design.span * (1 + TAPER));
+  const tipChord = rootChord * TAPER;
+  const leadingSlope = Math.tan(rad(design.sweep)) + (0.25 * (rootChord - tipChord)) / half;
+  let bodyArea = 0;
+  for (let i = 0; i < 40; i += 1) bodyArea += (2 * blendedHalf(design, (i + 0.5) / 40) * L) / 40;
+  // The part of the wing that would be inside the body is not there twice.
+  const outside = Math.max(0.2, 1 - wide / design.span);
+  const liftArea = design.area * outside + bodyArea * 0.62;
+  const { nacelleRadius, nacelleLength } = nacelleOf(engineOf(design));
+  const engines: Layout["engines"] = [];
+  for (const side of [-1, 1]) for (let each = 0; each < design.engines / 2; each += 1) {
+    engines.push({ x: L * 0.74, y: height * 0.42 + nacelleRadius * 0.95, z: side * nacelleRadius * (1.25 + 2.4 * each) });
+  }
+  // Both fins together.
+  const finArea = design.area * 0.055;
+  return {
+    radius: height / 2, dihedral: 4, liftArea, bodyArea, gateSpan: design.span, strutAt: 0, finZ: wide * 0.27,
+    noseLength: L * 0.14, tailLength: L * 0.3, rootChord, tipChord,
+    meanChord: (2 / 3) * rootChord * ((1 + TAPER + TAPER * TAPER) / (1 + TAPER)),
+    // Its leading edge carries on from the body's.
+    wingX: L * 0.4 - (wide / 2) * leadingSlope, wingY: 0, leadingSlope,
+    aspect: (design.span * design.span) / design.area,
+    thickness: 0.128 - 0.0004 * design.sweep,
+    finArea, finHeight: Math.sqrt(finArea * 0.75), stabArea: 0, stabSpan: 0, tTail: false,
+    engines, nacelleRadius, nacelleLength,
+    ground: -height * 0.4 - 1.9, noseGearX: L * 0.13, mainGearX: L * 0.6, mainGearZ: wide * 0.27
+  };
+}
+
+/** How sharp the body's sides are: a tube is round, a blended body draws in to
+ *  an edge the wing can grow from. */
+const sideOf = (layout: Layout): number => (layout.bodyArea ? 1.35 : 1);
+
+/** A point on the fuselage, so far round from the top over the +z side. */
+export function skinAt(design: Design, layout: Layout, x: number, angle: number): { y: number; z: number } {
+  const { top, bottom, half } = sectionAt(design, layout, x);
+  const up = Math.cos(angle);
+  return { y: (top + bottom) / 2 + ((top - bottom) / 2) * Math.sign(up) * Math.abs(up) ** sideOf(layout), z: half * Math.sin(angle) };
+}
+
+/** Way round to a height above the centre line, on the +z side. */
+export function angleAt(design: Design, layout: Layout, x: number, y: number): number {
+  const { top, bottom } = sectionAt(design, layout, x);
+  const share = Math.min(1, Math.max(-1, (y - (top + bottom) / 2) / Math.max((top - bottom) / 2, 1e-3)));
+  return Math.acos(Math.sign(share) * Math.abs(share) ** (1 / sideOf(layout)));
+}
+
+/** The top of the fuselage, so far to the side of its middle. */
+export function roofAt(design: Design, layout: Layout, x: number, z: number): number {
+  const { half } = sectionAt(design, layout, x);
+  return skinAt(design, layout, x, Math.asin(Math.min(1, Math.abs(z) / Math.max(half, 1e-3)))).y;
 }
 
 /** The fuselage's outline at x: top, bottom and half width about the centre line. */
 export function sectionAt(design: Design, layout: Layout, x: number): { top: number; bottom: number; half: number } {
   const { radius: r, noseLength, tailLength } = layout;
+  if (design.body === "blended") {
+    // An aerofoil from nose to tail, as wide as the body is there.
+    const s = Math.min(1, Math.max(0, x / design.length));
+    const thick = Math.min(1, 2.05 * Math.sqrt(s) * (1 - s) ** 0.62 * (1 + 0.12 * s)) + 0.025 * s;
+    const close = s > 0.985 ? Math.sqrt(Math.max(0, 1 - ((s - 0.985) / 0.015) ** 2)) : 1;
+    return { top: 2 * r * 0.6 * thick * close, bottom: -2 * r * 0.4 * thick * close, half: blendedHalf(design, s) * Math.max(close, 0.9) };
+  }
   if (x < noseLength) {
     const back = 1 - Math.max(x, 0) / noseLength;
     const tip = -0.3 * r;

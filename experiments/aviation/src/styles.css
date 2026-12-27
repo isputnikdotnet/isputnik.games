@@ -144,7 +144,7 @@ rect.economy { fill: var(--cyan); }
 
 .helper { border-color: var(--line); color: var(--cyan); }
 .wizard h2:focus { outline: none; }
-.wizard.wide { width: min(1040px, 100%); }
+.wizard.wide { width: min(1240px, 100%); }
 .wizard footer { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
 .wizard footer > span { flex: 1; color: var(--soft); font-size: 14px; }
 .question { min-height: 236px; padding-top: 14px; }
@@ -163,7 +163,7 @@ rect.economy { fill: var(--cyan); }
 .cards button[aria-pressed="true"] span { color: var(--text); }
 .asked { margin: 2px 0 14px; color: var(--soft); }
 .short { display: flex; gap: 9px; margin: 0 0 14px; padding: 10px 13px; border: 1px solid #b98a2c; border-radius: 6px; background: #2d2715; }
-.answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; }
 .answers article { display: flex; flex-direction: column; gap: 9px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise); }
 .answers h3 { margin: 0; font-size: 17px; color: var(--text); }
 .answers p { margin: 0; font-size: 14px; color: var(--soft); }
@@ -185,3 +185,27 @@ rect.economy { fill: var(--cyan); }
   .working { min-height: 60px; }
   .top .save { padding: 0 10px; }
 }
+
+.tomorrow { display: flex; gap: 9px; margin: 0; padding: 10px 11px; border: 1px solid #5b4b9a; border-radius: 7px; background: #211d3f; color: #cfc8f2; font-size: 13px; line-height: 1.45; }
+.tomorrow svg { flex: none; width: 17px; height: 17px; margin-top: 1px; color: #a896ff; }
+.tomorrow b { color: #e6e1ff; }
+.starts svg.lucide-rocket { color: #a896ff; }
+.answers .next { display: flex; gap: 7px; color: #cfc8f2; }
+.answers .next svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: #a896ff; }
+.answers article.own { border-color: var(--cyan); }
+.answers .engine { color: var(--text); font-weight: 600; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.badges span { padding: 2px 8px; border-radius: 5px; background: var(--deep); color: var(--text); font-size: 12.5px; }
+.fleet { display: grid; grid-template-columns: auto 1fr 52px; align-items: center; gap: 14px; margin: 0 0 14px; }
+.fleet b { text-align: right; font-variant-numeric: tabular-nums; }
+.more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 10px; }
+.cards.two { grid-template-columns: 1fr 1fr; }
+.cards.two button { align-content: start; }
+.cards i { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 12px; font-weight: 500; font-style: normal; color: #a896ff; }
+.cards i svg { width: 13px; height: 13px; }
+@media (max-width: 600px) { .cards.two, .more { grid-template-columns: 1fr; } .fleet { grid-template-columns: 1fr auto; } .wizard .fleet input[type="range"] { grid-row: 2; grid-column: 1 / -1; } }
+.wizard .fleet input[type="range"] { grid-column: auto; margin: 0; }
+.answers .badges { min-height: 23px; }
+.answers .outline { height: 130px; }
+@media (min-width: 901px) { .answers article > h3 + p { min-height: 42px; } .answers article .engine { min-height: 40px; } }
+@media (max-width: 600px) { .wizard .fleet input[type="range"] { grid-row: 2; grid-column: 1 / -1; } }

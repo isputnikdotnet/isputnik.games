@@ -1,5 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { sectionAt } from "../engine/layout.ts";
+import { angleAt as wayTo, sectionAt } from "../engine/layout.ts";
 import type { Performance } from "../engine/performance.ts";
 import type { Design } from "../engine/types.ts";
 
@@ -28,11 +28,8 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
   const px = (x: number): number => (x / length) * W;
   const round = (angle: number): number => (angle / (2 * Math.PI)) * H;
   /** Way round to a height above the centre line, on the +z side. */
-  const angleAt = (x: number, y: number): number => {
-    const { top, bottom } = sectionAt(design, layout, x);
-    const height = Math.max((top - bottom) / 2, 1e-3);
-    return Math.acos(Math.min(1, Math.max(-1, (y - (top + bottom) / 2) / height)));
-  };
+  const angleAt = (x: number, y: number): number => wayTo(design, layout, x, y);
+  const blended = design.body === "blended";
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = livery.base;
   g.fillRect(0, 0, W, H);
@@ -83,9 +80,9 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
   };
 
   const windowY = r * 0.16;
-  const doors = cabin.zones.filter((zone) => zone.kind !== "service").map((zone) => ({ ...zone, middle: zone.x + zone.length / 2 }));
+  const doors = cabin.zones.filter((zone) => zone.kind !== "service" && (!blended || zone.x < length * 0.35)).map((zone) => ({ ...zone, middle: zone.x + zone.length / 2 }));
   sides((_, flip) => {
-    for (let x = cabin.start + 1.6; x < cabin.end - 1.4; x += 0.54) {
+    for (let x = cabin.start + 1.6; x < (blended ? length * 0.37 : cabin.end - 1.4); x += 0.54) {
       if (doors.some((door) => Math.abs(door.middle - x) < (door.kind === "door" || cabin.aisles === 2 ? 0.85 : 0.1))) continue;
       box(x, windowY, 0.31, 0.44, 0.14, flip, null, "#c3cad1");
       box(x, windowY, 0.23, 0.35, 0.11, flip, null, "#131c26");
@@ -118,9 +115,11 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
 
   // The airline's name over the windows, forward of the wing.
   if (livery.title.trim()) {
-    const size = Math.min(r * 0.5, 1.5);
-    const at = { x: cabin.start + 1.9, y: windowY + 0.42 + size * 0.42 };
-    const middle = round(angleAt(at.x, Math.min(at.y, r * 0.86)));
+    // A blended body wears it on its back, where there is room.
+    const size = blended ? 1.9 : Math.min(r * 0.5, 1.5);
+    const at = { x: blended ? length * 0.3 : cabin.start + 1.9, y: windowY + 0.42 + size * 0.42 };
+    const middle = blended ? H * 0.07 : round(angleAt(at.x, Math.min(at.y, r * 0.86)));
+    const tall = blended ? H / (2 * Math.PI * sectionAt(design, layout, length * 0.4).half) : metre.y;
     for (const flip of [false, true]) {
       g.save();
       g.font = `700 100px "Segoe UI", Inter, system-ui, sans-serif`;
@@ -129,7 +128,7 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
       g.letterSpacing = "8px";
       const wide = g.measureText(livery.title).width;
       g.translate(px(at.x), flip ? H - middle : middle);
-      const scale = { x: (size * metre.x) / 100, y: (size * metre.y) / 100 };
+      const scale = { x: (size * metre.x) / 100, y: (size * tall) / 100 };
       if (flip) { g.scale(-scale.x, -scale.y); g.translate(-wide, 0); } else g.scale(scale.x, scale.y);
       g.fillText(livery.title, 0, 0);
       g.restore();

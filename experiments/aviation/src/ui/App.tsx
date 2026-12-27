@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Armchair, CheckCircle2, CircleAlert, Fan, FolderOpen, Fuel, Layers, Maximize2, MapPin, Paintbrush, Pencil, Plane, Plus, Redo2,
-  Route, Ruler, Save, Trash2, TriangleAlert, Undo2, WandSparkles, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
+  Rocket, Route, Ruler, Save, Trash2, TriangleAlert, Undo2, WandSparkles, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
 } from "lucide-react";
-import { ENGINES, LIMITS, TEMPLATES, engineOf } from "../engine/catalog.ts";
+import { ENGINES, LIMITS, MAKERS, OWN, TEMPLATES, engineOf } from "../engine/catalog.ts";
+import { costOf } from "../engine/cost.ts";
+import { fuelled } from "../engine/fuel.ts";
+import { futureOf, settle } from "../engine/future.ts";
 import { evaluate, type Performance } from "../engine/performance.ts";
-import type { Design, Livery, Material } from "../engine/types.ts";
+import type { Design, Livery, Material, Tech } from "../engine/types.ts";
 import { Viewer, type FlatView, type View } from "../scene/viewer.ts";
 import { loadDraft, loadSaved, newId, saveDraft, storeSaved, type Saved } from "../storage.ts";
 import { CabinPlan } from "./CabinPlan.tsx";
 import { Wizard } from "./Wizard.tsx";
-import { tens, whole, wordsOf } from "./words.ts";
+import { FUTURE, TECH, money, tens, whole, wordsOf } from "./words.ts";
 
 type Part = "airframe" | "wings" | "propulsion" | "cabin" | "livery";
 type Screen = View | "cabin";
@@ -35,7 +38,9 @@ function useDesign(): { design: Design; change: (patch: Partial<Design>, step: s
   const change = useCallback((patch: Partial<Design>, step: string) => {
     const when = Date.now();
     setHistory((now) => {
-      const next = { ...now.list[now.at]!, ...patch };
+      const settled = settle(now.list[now.at]!, patch);
+      // Paint and names change no figure; anything else may change the fuel.
+      const next = "name" in patch && !("distance" in patch) || ("livery" in patch && !("distance" in patch)) ? settled : fuelled(settled).design;
       const same = step !== "" && step === now.step && when - now.when < 900 && now.at > 0;
       const list = [...now.list.slice(0, same ? now.at : now.at + 1), next].slice(-100);
       return { list, at: list.length - 1, step, when };
@@ -181,7 +186,7 @@ export function App() {
         </div>
       </main>
 
-      <Figures result={result} design={design} />
+      <Figures result={result} design={design} change={change} />
 
       {wizard && <Wizard onClose={() => setWizard(false)} onPick={(next) => { setPart("airframe"); open(next); }} />}
       {library && (
@@ -192,6 +197,12 @@ export function App() {
             <div className="starts">
               {(Object.entries({ regional: "Regional jet", narrow: "Narrow-body", wide: "Wide-body", jumbo: "Four-engine giant" }) as [keyof typeof TEMPLATES, string][]).map(([id, name]) => (
                 <button key={id} type="button" onClick={() => open(TEMPLATES[id])}><Plus aria-hidden /><b>{name}</b><small>{evaluate(TEMPLATES[id]).cabin.seats} seats</small></button>
+              ))}
+            </div>
+            <h3>Start with future technology</h3>
+            <div className="starts">
+              {(Object.entries({ strut: "Strut-braced wing", blended: "Blended wing body", tail: "Engines in the tail" }) as [keyof typeof TEMPLATES, string][]).map(([id, name]) => (
+                <button key={id} type="button" onClick={() => open(TEMPLATES[id])}><Rocket aria-hidden /><b>{name}</b><small>{evaluate(TEMPLATES[id]).cabin.seats} seats</small></button>
               ))}
             </div>
             <h3>Saved in this browser</h3>
@@ -221,17 +232,33 @@ function SavedRow({ item, onOpen, onDelete }: { item: Saved; onOpen: () => void;
   );
 }
 
+/** Marks a part nobody has flown yet. */
+function Tomorrow({ children }: { children: ReactNode }) {
+  return <p className="tomorrow"><Rocket aria-hidden /><span><b>Future technology.</b> {children}</span></p>;
+}
+
+/** A shape's own size comes with it: a tube's length and width would make a
+ *  blended wing far too big. */
+function reshaped(design: Design, body: Design["body"]): Partial<Design> {
+  if (body === design.body) return {};
+  const to = body === "blended" ? TEMPLATES.blended : TEMPLATES.wide;
+  return { body, length: to.length, diameter: to.diameter, span: to.span, area: to.area, sweep: to.sweep, engine: to.engine, engines: to.engines, place: to.place, distance: design.distance, cruiseMach: to.cruiseMach, businessRows: to.businessRows };
+}
+
 type Change = (patch: Partial<Design>, step: string) => void;
 
 function Controls({ part, design, result, change }: { part: Part; design: Design; result: Performance; change: Change }) {
   const slider = (key: keyof typeof LIMITS, name: string, unit: string, step: number, show: { factor?: number; digits?: number } = {}): ReactNode => (
     <Slider key={key} name={name} unit={unit} step={step} limits={LIMITS[key]} value={design[key]} factor={show.factor} digits={show.digits} onChange={(value) => change({ [key]: value }, key)} />
   );
-  const engine = engineOf(design.engine);
+  const engine = engineOf(design);
   if (part === "airframe") return (
     <>
+      <Pick name="Shape" value={design.body} options={[["tube", "Tube"], ["blended", "Blended wing"]]} onChange={(value) => change(reshaped(design, value as Design["body"]), "")} />
+      {design.body === "blended" && <Tomorrow>{FUTURE.blended.about}</Tomorrow>}
+      {slider("distance", "Distance to fly", "km", 100)}
       {slider("length", "Length", "m", 0.5, { digits: 1 })}
-      {slider("diameter", "Diameter", "m", 0.05, { digits: 2 })}
+      {design.body === "blended" ? slider("diameter", "Body width", "m", 0.05, { factor: 3, digits: 1 }) : slider("diameter", "Diameter", "m", 0.05, { digits: 2 })}
       <Choice name="Material" value={design.material} options={Object.entries(MATERIALS)} onChange={(value) => change({ material: value as Material }, "")} />
     </>
   );
@@ -241,18 +268,37 @@ function Controls({ part, design, result, change }: { part: Part; design: Design
       {slider("area", "Area", "m²", 1)}
       {slider("sweep", "Sweep", "°", 1)}
       <Choice name="Wing tips" value={design.tip} options={[["none", "Plain"], ["winglet", "Winglets"], ["raked", "Raked"]]} onChange={(value) => change({ tip: value as Design["tip"] }, "")} />
+      {design.body === "tube" && <Pick name="Held up by" value={design.strut ? "strut" : "itself"} options={[["itself", "Itself"], ["strut", "A strut"]]} onChange={(value) => change({ strut: value === "strut" }, "")} />}
+      {design.strut && <Tomorrow>{FUTURE.strut.about}</Tomorrow>}
       <p className="hint">Aspect ratio {result.layout.aspect.toFixed(1)}. Long thin wings save fuel but weigh more.</p>
     </>
   );
   if (part === "propulsion") return (
     <>
-      <Choice name="Engine" value={design.engine} options={ENGINES.map((item) => [item.id, `${item.name}, ${item.thrust} kN`])} onChange={(value) => change({ engine: value }, "")} />
-      <p className="hint">Fan {engine.fan.toFixed(2)} m, {tonnes(engine.weight)} t each.</p>
+      <label className="field"><span>Engine</span>
+        <select value={design.engine} onChange={(event) => change({ engine: event.target.value, ...(event.target.value === OWN && design.engine !== OWN ? { ownThrust: Math.min(LIMITS.ownThrust[1], Math.max(LIMITS.ownThrust[0], engine.thrust)) } : {}) }, "")}>
+          <option value={OWN}>Develop your own</option>
+          {MAKERS.map((maker) => (
+            <optgroup key={maker} label={maker}>{ENGINES.filter((item) => item.maker === maker).map((item) => <option key={item.id} value={item.id}>{item.name}, {item.thrust} kN</option>)}</optgroup>
+          ))}
+        </select>
+      </label>
+      {design.engine === OWN && (
+        <>
+          <Pick name="How far it reaches" value={design.ownTech} options={Object.entries(TECH).map(([id, { name }]) => [id, name])} onChange={(value) => change({ ownTech: value as Tech }, "")} />
+          <p className="hint">{TECH[design.ownTech].about}</p>
+          {slider("ownThrust", "Thrust", "kN", 5)}
+        </>
+      )}
+      {engine.open && <Tomorrow>{FUTURE.open.about}</Tomorrow>}
+      <p className="hint">Fan {engine.fan.toFixed(2)} m, {tonnes(engine.weight)} t and {money(engine.price)} each.</p>
       <Pick name="How many" value={String(design.engines)} options={[["2", "Two"], ["4", "Four"]]} onChange={(value) => change({ engines: value === "4" ? 4 : 2 }, "")} />
-      <Pick name="Where" value={design.place} options={[["wing", "Under the wing"], ["tail", "On the tail"]]} onChange={(value) => change({ place: value as Design["place"] }, "")} />
+      {design.body === "blended"
+        ? <p className="hint">On a blended wing the engines sit on its back, where the body hides their noise from the ground.</p>
+        : <Choice name="Where" value={design.place} options={[["wing", "Under the wing"], ["tail", "On the tail"], ["buried", "Set into the tail"]]} onChange={(value) => change({ place: value as Design["place"] }, "")} />}
+      {design.place === "buried" && <Tomorrow>{FUTURE.buried.about}</Tomorrow>}
       {slider("cruiseMach", "Cruise speed", "Mach", 0.01, { digits: 2 })}
-      {slider("fuelFill", "Fuel in the tanks", "%", 0.01, { factor: 100 })}
-      <p className="hint">{tonnes(result.fuel)} t of {tonnes(result.tank)} t. A bigger wing holds more.</p>
+      <p className="hint">Tanked {tonnes(result.fuel)} t of {tonnes(result.tank)} t, for the {tens(design.distance)} km set under Airframe. A bigger wing holds more.</p>
     </>
   );
   if (part === "cabin") return (
@@ -260,7 +306,7 @@ function Controls({ part, design, result, change }: { part: Part; design: Design
       {slider("businessRows", "Business rows", "", 1)}
       {slider("pitch", "Economy row spacing", "in", 1)}
       {slider("seatWidth", "Economy seat width", "in", 0.5, { digits: 1 })}
-      <p className="hint">{result.cabin.business} business and {result.cabin.economy} economy seats. How many fit across depends on the fuselage's diameter.</p>
+      <p className="hint">{result.cabin.business} business and {result.cabin.economy} economy seats. How many fit across depends on {design.body === "blended" ? "the body's width" : "the fuselage's diameter"}.</p>
     </>
   );
   const paint = (patch: Partial<Livery>, step: string): void => change({ livery: { ...design.livery, ...patch } }, step);
@@ -316,7 +362,7 @@ const WEIGHTS: Record<keyof NonNullable<Performance["weights"]>, string> = {
   fuselage: "Fuselage", wing: "Wing", tail: "Tail", gear: "Landing gear", engines: "Engines", systems: "Systems", cabin: "Cabin"
 };
 
-function Figures({ result, design }: { result: Performance; design: Design }) {
+function Figures({ result, design, change }: { result: Performance; design: Design; change: Change }) {
   const none = "—";
   const rows: [LucideIcon, string, string][] = [
     [Armchair, "Seats", whole(result.cabin.seats)],
@@ -328,6 +374,8 @@ function Figures({ result, design }: { result: Performance; design: Design }) {
     [Fuel, "Fuel per seat", result.fuelPerSeat === null ? none : `${result.fuelPerSeat.toFixed(2)} L/100 km`],
     [Wind, "Cruise", `${whole(result.cruiseSpeed)} km/h`]
   ];
+  const future = futureOf(design);
+  const cost = costOf(design, result);
   const worst = result.findings[0]?.severity;
   const title = worst === "error" ? "This won't fly" : worst === "warning" ? "Flies, with problems" : "Concept ready";
   const Mark = worst === "error" ? CircleAlert : worst === "warning" ? TriangleAlert : CheckCircle2;
@@ -336,11 +384,27 @@ function Figures({ result, design }: { result: Performance; design: Design }) {
       <h2>Flight performance</h2>
       <dl className="figures">{rows.map(([Icon, name, value]) => <div key={name}><Icon aria-hidden /><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       <p className="hint">Game estimates. Airport gate {result.gate}, cruising {result.cruiseAltitude === null ? "nowhere" : `at ${(result.cruiseAltitude / 1000).toFixed(1)} km`}.</p>
+      {future.length > 0 && <Tomorrow>{future.map((what) => FUTURE[what].name).join(", ")}. No real airliner to check these figures against.</Tomorrow>}
       <h2>Design check</h2>
       <div className={`check ${worst ?? "good"}`} role="status">
         <p><Mark aria-hidden /><b>{title}</b></p>
         {result.findings.length > 0 && <ul>{result.findings.map((finding) => <li key={finding.code}>{wordsOf(finding)}</li>)}</ul>}
       </div>
+      <h2>Cost</h2>
+      <Slider name="How many you will build" unit="" step={50} limits={LIMITS.fleet} value={design.fleet} onChange={(fleet) => change({ fleet }, "fleet")} />
+      {cost && (
+        <>
+          <dl className="figures plain-figures">
+            <div><dt>Developing the aircraft</dt><dd>{money(cost.airframe)}</dd></div>
+            {cost.engine > 0 && <div><dt>Developing the engine</dt><dd>{money(cost.engine)}</dd></div>}
+            <div><dt>Building each</dt><dd>{money(cost.body)}</dd></div>
+            <div><dt>Its engines</dt><dd>{money(cost.power)}</dd></div>
+            <div><dt>Price to break even</dt><dd>{money(cost.price)}</dd></div>
+            <div><dt>Flying a seat 100 km</dt><dd>${cost.perSeat.toFixed(2)}</dd></div>
+          </dl>
+          <p className="hint">That is ${cost.fuelPerSeat.toFixed(2)} of fuel and ${cost.ownPerSeat.toFixed(2)} for the aircraft and its upkeep. Crew and airport fees come on top.</p>
+        </>
+      )}
       {result.weights && result.emptyWeight && (
         <>
           <h2><Layers aria-hidden />Where the weight goes</h2>

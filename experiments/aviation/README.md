@@ -25,5 +25,5 @@ on them.
 
 The plan: [docs/aviation-plan.md](../../docs/aviation-plan.md).
 
-Not in it yet: airline briefs and scores, suppliers, avionics, saving on the
+Not in it yet: airline briefs and scores, avionics, saving on the
 server (designs are kept in the browser), Russian.

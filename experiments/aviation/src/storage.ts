@@ -1,4 +1,6 @@
-import { ENGINES, LIMITS, TEMPLATES } from "./engine/catalog.ts";
+import { ENGINES, LIMITS, OWN, TECHS, TEMPLATES } from "./engine/catalog.ts";
+import { evaluate } from "./engine/performance.ts";
+import { settle } from "./engine/future.ts";
 import type { Design } from "./engine/types.ts";
 
 // The experiment keeps designs in this browser. In the real game they would be
@@ -28,14 +30,20 @@ export function sound(value: unknown): Design | null {
   if (given.material === "aluminium" || given.material === "lithium" || given.material === "composite") design.material = given.material;
   if (given.tip === "none" || given.tip === "winglet" || given.tip === "raked") design.tip = given.tip;
   if (given.engines === 2 || given.engines === 4) design.engines = given.engines;
-  if (given.place === "wing" || given.place === "tail") design.place = given.place;
-  if (ENGINES.some((engine) => engine.id === given.engine)) design.engine = given.engine!;
+  if (given.body === "tube" || given.body === "blended") design.body = given.body;
+  if (typeof given.strut === "boolean") design.strut = given.strut;
+  if (given.place === "wing" || given.place === "tail" || given.place === "buried" || given.place === "top") design.place = given.place;
+  if (typeof given.ownTech === "string" && Object.hasOwn(TECHS, given.ownTech)) design.ownTech = given.ownTech;
+  if (given.engine === OWN || ENGINES.some((engine) => engine.id === given.engine)) design.engine = given.engine!;
   for (const key of ["base", "accent", "tail", "belly"] as const) {
     const colour = given.livery?.[key];
     if (typeof colour === "string" && /^#[0-9a-f]{6}$/i.test(colour)) design.livery[key] = colour;
   }
   if (typeof given.livery?.title === "string") design.livery.title = given.livery.title.slice(0, 24);
-  return design;
+  const whole = settle(design);
+  // Kept before a design said how far it must fly: as far as it did.
+  if (typeof given.distance !== "number") whole.distance = Math.min(LIMITS.distance[1], Math.max(LIMITS.distance[0], Math.floor((evaluate(whole).range ?? 0) / 100) * 100));
+  return whole;
 }
 
 function read(key: string): unknown {

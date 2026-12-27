@@ -4,6 +4,7 @@ import {
   PCFShadowMap, PMREMGenerator, PerspectiveCamera, Scene, Vector3, WebGLRenderTarget, WebGLRenderer, type Material
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { bodyWidth, sectionAt } from "../engine/layout.ts";
 import type { Performance } from "../engine/performance.ts";
 import type { Design } from "../engine/types.ts";
 import { Aircraft, finBase } from "./aircraft.ts";
@@ -149,7 +150,7 @@ export class Viewer {
     Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: reach * 4 });
     this.sun.shadow.camera.updateProjectionMatrix();
     this.renderer.shadowMap.needsUpdate = true;
-    this.controls.minDistance = design.diameter * 1.4;
+    this.controls.minDistance = (design.body === "blended" ? bodyWidth(design) * 0.75 : design.diameter * 1.4);
     this.controls.maxDistance = Math.min(HANGAR.wide * 0.66, Math.max(design.length, design.span) * 1.5);
     this.measure();
     this.stripDue = true;
@@ -234,10 +235,14 @@ export class Viewer {
     const { design, result, view } = this;
     this.measures = [];
     if (this.measuring && design && result) {
-      const { length: L, span, diameter } = design;
+      const { length: L, span } = design;
+      const blended = design.body === "blended";
+      const middle = sectionAt(design, result.layout, L * 0.4);
+      const diameter = middle.top - middle.bottom;
       const nose = -L / 2;
       const tail = L / 2;
-      const centre = -result.layout.ground;
+      const centre = -result.layout.ground + (middle.top + middle.bottom) / 2;
+      const round = blended ? "" : "⌀ ";
       const tall = this.height();
       const add = (text: string, from: [number, number, number], to: [number, number, number], across: [number, number, number]): void => {
         this.measures.push({ text, from: new Vector3(...from), to: new Vector3(...to), across: new Vector3(...across) });
@@ -247,14 +252,14 @@ export class Viewer {
         const beside = Math.min(span * 0.3, 12) + diameter;
         add(metres(L), [nose, 0.05, beside], [tail, 0.05, beside], [0, 0, 1]);
         add(metres(span), [tail + 3, 0.05, -span / 2], [tail + 3, 0.05, span / 2], [1, 0, 0]);
-        add(`⌀ ${metres(diameter)}`, [nose - 1, centre - diameter / 2, 0], [nose - 1, centre + diameter / 2, 0], [1, 0, 0]);
+        add(`${round}${metres(diameter)}`, [nose - 1, centre - diameter / 2, 0], [nose - 1, centre + diameter / 2, 0], [1, 0, 0]);
       } else if (view === "top") {
         add(metres(L), [nose, 40, span / 2 + 2], [tail, 40, span / 2 + 2], [0, 0, 1]);
         add(metres(span), [tail + 2, 40, -span / 2], [tail + 2, 40, span / 2], [1, 0, 0]);
       } else if (view === "side") {
         add(metres(L), [nose, -1.6, 50], [tail, -1.6, 50], [0, 1, 0]);
         add(metres(tall), [tail + 2, 0, 50], [tail + 2, tall, 50], [1, 0, 0]);
-        add(`⌀ ${metres(diameter)}`, [nose - 1.5, centre - diameter / 2, 50], [nose - 1.5, centre + diameter / 2, 50], [1, 0, 0]);
+        add(`${round}${metres(diameter)}`, [nose - 1.5, centre - diameter / 2, 50], [nose - 1.5, centre + diameter / 2, 50], [1, 0, 0]);
       } else {
         add(metres(span), [-60, -1.6, -span / 2], [-60, -1.6, span / 2], [0, 1, 0]);
         add(metres(tall), [-60, 0, span / 2 + 2], [-60, tall, span / 2 + 2], [0, 0, 1]);

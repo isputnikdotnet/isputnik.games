@@ -102,24 +102,60 @@ within 10%; seats, range and runway within 15%. The test holds it there.
   Add one or two of each.
 - Balance: the wing is placed for the player, so an aircraft is never nose- or
   tail-heavy. Leave it so unless a phase needs it.
-- Cargo in the hold is not counted, and landing distance is not worked out.
+- Cargo in the hold is not counted.
+
+**Distance is set, fuel follows** (owner, 2026-12-27). A design says how far it
+must fly with every seat taken, and carries just the fuel for that. If full tanks
+fall short, the design check says so.
+
+**Engines have makers.** Halden (small and middle-sized, thrifty), Vantor (big),
+Northgate (older, cheap, thirstier) and Corvane (open fans). All invented; see
+Names and pictures. Or the aircraft develops its **own engine**: any thrust, and
+proven, modern or bold technology.
+
+**Cost** (`cost.ts`): developing the aircraft and its own engine, building one, the
+price at which the number built earns it all back, and flying a seat 100 km (fuel,
+plus the aircraft and its upkeep; no crew or airport fees). `test/cost.test.ts` holds
+prices and development to within a third of what real airliners are said to cost,
+from memory. Balance aimed for: at 200 aircraft a maker's engine is usually
+cheaper, at 500 it is close, from about 1,000 an own engine pays.
 
 **The helper** (`suggest.ts`, asked for by the owner and built 2026-12-27).
-*Help me design* asks how many passengers, how far, what airports and what cabin,
-and offers three aircraft: the one that burns least, a faster one, and a simple
-metal one. Each opens in the designer to be changed.
+*Help me design* asks how many passengers, what type, and how far (with airports,
+cabin and what matters most beside it). Then each engine maker, and an own engine,
+offers an aircraft drawn round its engine, with its figures and costs. Each opens
+in the designer to be changed.
 - It knows no formula of its own. It tries shapes on the engine and keeps the
   best, so a suggestion always agrees with the figures on the screen.
 - An airport limits three things: runway, span at the gate, and the weight the
   runway bears. With the runway alone, a 500-seat giant with a huge wing was
   offered for a small airport.
-- The same answers give the same aircraft. Three take well under a second.
+- The same answers give the same aircraft. All seven searches take under a second.
 - When nothing can do it all, it offers the nearest and says what each misses.
 - The briefs of phase 1 can use the same search to check that each is possible.
   The helper would then give the answer away, so it can't be open during one.
 
 **Findings are codes with figures, never sentences.** The words live with the
 screen, in English and Russian.
+
+## Future technology (formulas version 4)
+
+Owner, 2026-12-27: ideas the industry has not built yet. Each gives something and
+asks for something. They are marked on screen as future technology, because no real
+airliner exists to check their figures against; the sizes of the gains are guesses
+in the range that studies talk about.
+
+| | Gives | Asks |
+| --- | --- | --- |
+| Blended wing body | Everything lifts: least fuel for giants, short runways | Heavy when small, engines only on its back |
+| Strut-braced wing | A longer, thinner, lighter wing; tips fold at the gate | Slower cruise, less room for fuel |
+| Open-fan engines | Far less fuel | Heavy, and poor above Mach 0.79 |
+| Engines set into the tail | 6% less fuel | A heavier tail, small fans only |
+
+- `future.ts` says which parts a design uses and keeps the parts that can't go
+  together apart (`settle`).
+- The helper uses them only when that type was asked for. Open fans are offered
+  for strut-braced and blended wings only.
 
 ## The 3D
 
