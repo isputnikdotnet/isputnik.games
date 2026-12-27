@@ -252,3 +252,83 @@ rect.economy { fill: var(--cyan); }
 @media (max-width: 900px) {
   .brief-chip { position: absolute; left: 12px; bottom: 12px; display: block; padding: 7px 13px; border: 1px solid var(--cyan); border-radius: 6px; background: #0c2530; color: var(--text); text-decoration: none; font-weight: 600; }
 }
+a.brand, a.plain { color: inherit; text-decoration: none; }
+.waiting { padding: 30px; }
+
+.airline { display: grid; height: 100dvh; grid: 56px minmax(0, 1fr) / minmax(0, 1fr) 420px; }
+.airline .stage { background: radial-gradient(circle at 50% 45%, #14303f, #08121a 75%); }
+.world canvas { cursor: grab; }
+.pin { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; height: 0; padding: 0; border: 0; background: none; white-space: nowrap; }
+.pin i { width: 14px; height: 14px; margin-left: -7px; border: 2px solid #fff; border-radius: 50%; background: var(--deep); box-shadow: 0 1px 5px rgb(0 0 0 / 0.6); }
+.pin span { padding: 1px 7px; border-radius: 4px; background: rgb(9 20 28 / 0.8); font-size: 13.5px; }
+.pin.quiet span { display: none; }
+.pin:hover { z-index: 2; }
+.pin:hover span { display: block; background: var(--deep); }
+.pin.chosen { z-index: 1; }
+.pin.chosen i { width: 18px; height: 18px; margin-left: -9px; background: #ffb52e; }
+.pin.chosen span { background: #ffb52e; color: #1c1503; font-weight: 600; }
+
+.founding { padding: 18px 18px 0; gap: 14px; }
+.founding h1 { margin: 0; font-size: 23px; font-weight: 600; line-height: 1.25; outline: none; overflow-wrap: anywhere; }
+.founding section { display: grid; gap: 8px; }
+.founding section h2 { font-size: 14px; color: var(--soft); }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; margin: 0; padding: 0; }
+.steps button { display: flex; align-items: center; gap: 6px; width: 100%; height: 34px; padding: 0; border: 0; border-bottom: 3px solid var(--line); background: none; font-size: 14px; color: var(--soft); }
+.steps button:disabled { opacity: 1; }
+.steps li[aria-current] button { border-color: var(--cyan); color: var(--text); font-weight: 600; }
+.steps button:not(:disabled) { border-color: var(--deep); color: var(--text); }
+.steps svg.lucide { width: 15px; height: 15px; color: var(--cyan); }
+.choices { display: grid; gap: 9px; }
+.choices.two { grid-template-columns: 1fr 1fr; }
+.choices > button, .offer { border: 1px solid var(--line); border-radius: 8px; background: var(--raise); text-align: left; }
+.choices > button { display: grid; gap: 4px; align-content: start; padding: 11px 13px; }
+.choices > button:hover, .offer:hover { border-color: var(--cyan); }
+.choices > button[aria-pressed="true"], .offer.chosen { border-color: #ffb52e; box-shadow: inset 0 0 0 1px #ffb52e; }
+.choices b { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.choices small { color: var(--soft); font-size: 13.5px; }
+.choices small.easy { color: #7fd6a8; }
+.choices small.hard { color: #f2a08f; }
+.choices dl, .about dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px 14px; margin: 5px 0 0; }
+.rated { display: grid; gap: 4px; }
+.rated dt { font-size: 13px; color: var(--soft); }
+.rated dd { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin: 0; }
+.rated i { height: 6px; border-radius: 2px; background: #2d4757; }
+.rated i.good { background: #7fd6a8; }
+.rated i.bad { background: #f2a08f; }
+.offer > button { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; width: 100%; padding: 12px 13px; border: 0; background: none; text-align: left; }
+.offer strong { font-size: 17px; white-space: nowrap; }
+.offer small, .offer ul { grid-column: 1 / -1; }
+.offer ul { margin: 2px 0 0; padding-left: 18px; font-size: 14px; }
+.offer fieldset { display: grid; gap: 8px; margin: 0 13px 12px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); }
+.offer legend { float: left; font-weight: 600; font-size: 14px; }
+.offer label { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: start; font-size: 14px; cursor: pointer; }
+.offer label b { color: #7fd6a8; white-space: nowrap; }
+.offer input { width: 17px; height: 17px; margin: 1px 0 0; accent-color: #ffb52e; }
+.offer > .hint { padding: 0 13px 12px; }
+.founding footer { position: sticky; bottom: 0; display: grid; gap: 12px; margin: auto -18px 0; padding: 14px 18px; border-top: 1px solid var(--line); background: var(--panel); }
+.about { display: grid; gap: 7px; }
+.about dl { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.about dl.three { grid-template-columns: repeat(3, 1fr); }
+.choices > button { scroll-margin: 90px 0 330px; }
+.about p { display: flex; gap: 9px; margin: 0; font-size: 14px; }
+.about svg.lucide { color: var(--soft); margin-top: 1px; }
+.go { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.go .plain:first-child { margin-right: auto; padding-left: 0; }
+.go > span { flex: 1 1 100%; }
+.total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
+.total b { font-size: 21px; }
+.paints { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.paints button { height: 44px; border: 2px solid var(--line); border-radius: 7px; }
+.paints button[aria-pressed="true"] { border-color: #ffb52e; }
+.flagship { display: flex; align-items: center; gap: 16px; }
+.flagship i { flex: none; width: 34px; height: 50px; margin-left: 6px; border-right: 7px solid; border-radius: 3px 13px 2px 2px; transform: skewX(-14deg); }
+.promises { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.promises li { display: grid; grid-template-columns: 58px 1fr; gap: 8px; }
+.promises b { color: #ffb52e; font-weight: 600; }
+@media (max-width: 900px) {
+  .airline { display: flex; flex-direction: column; height: auto; min-height: 100dvh; }
+  .airline .brand { font-size: 16px; gap: 8px; }
+  .airline .stage { position: sticky; top: 56px; z-index: 2; flex: none; height: 34dvh; }
+  .founding { overflow: visible; flex: 1; }
+  .founding footer { z-index: 1; }
+}

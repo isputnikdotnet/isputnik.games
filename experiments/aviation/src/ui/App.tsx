@@ -155,7 +155,7 @@ export function App() {
   return (
     <div className="app">
       <header className="top">
-        <div className="brand"><Plane aria-hidden />Aviation Dynasty</div>
+        <a className="brand" href="#airline" title="To the airline" aria-label="Aviation Dynasty, to the airline"><Plane aria-hidden />Aviation Dynasty</a>
         <button type="button" className="plain" onClick={() => setLibrary(true)}><FolderOpen aria-hidden />Designs</button>
         <button type="button" className="plain helper" onClick={() => setListing(true)} aria-label="Airline briefs" title="Airline briefs"><ClipboardList aria-hidden /><span>Briefs</span></button>
         {!brief && <button type="button" className="plain helper" onClick={() => setWizard(true)} aria-label="Help me design" title="Help me design"><WandSparkles aria-hidden /><span>Help me design</span></button>}
@@ -194,7 +194,7 @@ export function App() {
               <button type="button" aria-label="Show the whole aircraft" title="Show the whole aircraft" onClick={() => viewer.current?.reset()}><Maximize2 aria-hidden /></button>
             </div>
           )}
-          {marked && <a className="brief-chip" href="#brief">{marked.score === null ? `${marked.limits.filter(({ met }) => !met).length + (marked.flies ? 0 : 1) + (marked.sound ? 0 : 1)} left to meet` : `${marked.score} points`}</a>}
+          {marked && <button type="button" className="brief-chip" onClick={() => document.getElementById("brief")?.scrollIntoView()}>{marked.score === null ? `${marked.limits.filter(({ met }) => !met).length + (marked.flies ? 0 : 1) + (marked.sound ? 0 : 1)} left to meet` : `${marked.score} points`}</button>}
           {notice && <p className={notice.bad ? "notice bad" : "notice"} role="status">{notice.text}</p>}
         </div>
         <div className="strip">

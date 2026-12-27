@@ -1,3 +1,5 @@
+import { found } from "./airline/founding.ts";
+import type { Airline } from "./airline/airline.ts";
 import { ENGINES, LIMITS, OWN, TECHS, TEMPLATES } from "./engine/catalog.ts";
 import { evaluate } from "./engine/performance.ts";
 import { settle } from "./engine/future.ts";
@@ -14,6 +16,7 @@ export interface Saved {
 
 const DRAFT = "aviation-experiment.draft";
 const ANSWERS = "aviation-experiment.briefs";
+const AIRLINE = "aviation-experiment.airline";
 const SAVED = "aviation-experiment.designs";
 
 /** A stored design made safe to use: anything missing or out of bounds falls
@@ -77,6 +80,15 @@ export function loadBriefs(): { active: string | null; answers: Answers } {
   return { active: typeof kept?.active === "string" ? kept.active : null, answers };
 }
 export const storeBriefs = (active: string | null, answers: Answers): boolean => write(ANSWERS, { active, answers });
+
+export function loadAirline(): Airline | null {
+  const kept = read(AIRLINE) as Partial<Airline> | null;
+  const { choice, name, paint } = kept ?? {};
+  if (!choice || typeof name !== "string" || !paint || !Array.isArray(choice.extras) || !found(choice)) return null;
+  if (![paint.base, paint.accent, paint.tail, paint.belly].every((colour) => typeof colour === "string" && /^#[0-9a-f]{6}$/i.test(colour))) return null;
+  return { choice, name: name.slice(0, 24), paint };
+}
+export const storeAirline = (airline: Airline | null): boolean => write(AIRLINE, airline);
 
 export const loadDraft = (): Design | null => sound(read(DRAFT));
 export const saveDraft = (design: Design): boolean => write(DRAFT, design);

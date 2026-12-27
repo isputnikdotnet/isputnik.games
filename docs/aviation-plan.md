@@ -1,16 +1,15 @@
 # Aviation Dynasty — plan, 2026-12-27
 
-An aircraft design game, working id `aviation`. You draw an airliner, see it in
-3D in a hangar, and read what it would do: how many people it carries, how far,
-from how long a runway, on how much fuel. Later you design to an airline's
-order, and later still you run the company that builds it.
+A game about building an airline, working id `aviation`. You choose a country and
+a city, find someone to pay for the start, buy aircraft, open routes and grow. On
+the way you can put money into an aircraft maker, or design aircraft of your own,
+for an advantage over your rivals.
 
-**Shape it. See it. Find out if it flies. Make it better.**
+**Choose a home. Find the money. Fly people. Grow.**
 
-Status: a prototype of Creative Mode was built on 2026-12-27 in
-`experiments/aviation/`, on the branch `experiment/aviation`. It is not part of
-the games app. Everything after phase 0 below is a proposal: the owner decides
-at the end of phase 0 whether the game goes on.
+Status: the aircraft designer and its briefs were built on 2026-12-27 in
+`experiments/aviation/`, on the branch `experiment/aviation`, and so was the
+airline's founding (phase A1). None of it is part of the games app.
 
 This plan replaces the design proposal of 27 December 2026 ("Aviation Dynasty:
 Game overview and Phase 1 development proposal"). What changed, and why, is at
@@ -22,6 +21,14 @@ the end.
   works, it becomes a big part of a larger game.
 - It starts as an experiment to see how 3D looks and runs in a browser.
 - The experiment is not part of the normal deployment.
+
+- **The airline is the main game** (2026-12-27). Building aircraft, or investing in
+  a company that does, is a route the player may take for an advantage.
+- The player chooses a country and a city, and the money at the start depends on it.
+- Where a country has a national airline, the government can pay for one, and may ask
+  for something, such as flying abroad. Elsewhere (USA, Canada, the European Union)
+  the money comes from investors.
+- A few countries, not all. Each has its own offers, difficulty and opportunities.
 
 ## Principles
 
@@ -186,7 +193,55 @@ detail (doors, flaps, antennas, wear), not another technique.
 tried. The largest aircraft is slightly
 cut off there, which phase 2 fixes.
 
+## The airline
+
+**Founding, as built** (`src/airline/`, `Founding.tsx`, `globe.ts`): four steps beside
+a globe, being country, city, money, and name with colours.
+
+- 20 countries and 221 cities with their real airports, grouped by how many people
+  want to fly (owner asked for many cities, Japan, Scandinavia, Switzerland and Belarus). Only what the player chose is
+  kept; the money and promises are worked out from it.
+- **Private countries** (USA, Canada, Germany, France, Spain, Poland, Switzerland, Sweden,
+  Norway, Denmark, Finland, Japan, Australia): own money
+  with a bank loan, private investors, or a big fund that takes 49%.
+- **National airline countries** (United Arab Emirates, Qatar, Saudi Arabia, Russia,
+  Belarus, China, New Zealand): own money, investors, or the government. The government pays the
+  most, owns most of the airline and wants promises kept. Australia's large airline is
+  private and New Zealand's is mostly the state's, so the two differ.
+- **Promises:** a profit, a number of aircraft, home cities, foreign countries, or
+  aircraft built in the country, each with a year. Most backers pay more for one more
+  promise.
+- **The city matters:** investors pay more for a big city, a government more for a
+  small one. No city is better than another in its country at passengers, rivals and
+  fees all at once, and every city is checked to lie inside its country.
+
+**All of these are guesses until routes exist:** the money, the ratings from 1 to 5, and
+the "easier", "fair" and "hard" labels. City sizes and runways are rounded and from
+memory. The balance test of phase A2 sets the money.
+
+**Owning part of a maker** (proposed, phase A4), in three steps, each dearer than the last:
+1. *Launch customer:* order early, pay less, wait longer.
+2. *Shareholder:* buy part of a maker. Cheaper aircraft, first places in the queue, and a
+   share of what it earns from rivals. If its aircraft fail, the money is lost.
+3. *Own maker:* the designer opens. You pay for the development, fly the aircraft you
+   drew and sell it to other airlines.
+
+An airline must be able to win without any of this.
+
 ## Phases
+
+The airline phases (A1 to A5) come first now. The numbered phases below are the
+designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
+
+| | What | Done when |
+| --- | --- | --- |
+| **A1 Founding** | Built 2026-12-27 | the owner likes the choices |
+| **A2 First aircraft and routes** | Buy or lease from a few invented makers; open routes with a price and a number of flights; months pass; money comes and goes | a computer player shows that sensible play makes money and careless play doesn't, and choosing routes is fun |
+| **A3 Promises and rivals** | Backers check their promises; rival airlines take passengers; events | each country feels different to play |
+| **A4 Makers** | The three steps above; briefs and the designer join the career | both ways of playing can win |
+| **A5 Into the games app** | Saved on the server, English and Russian, family comparison | |
+
+A2 begins with the figures and the balance test, before its screens.
 
 ### Phase 0 — Does it work? (built, waiting for the owner)
 
@@ -254,7 +309,7 @@ In this order, each useful alone:
 4. **A closer look:** better materials and detail, a daylight apron as a second
    setting.
 
-### Phase 4 — The manufacturer
+### Phase 4 — The manufacturer (now A4)
 
 A career, kept on the server like a football world. You have money, a design
 takes time and must be certified, and computer airlines order what suits their
@@ -264,17 +319,19 @@ suppliers against your own parts, avionics, shared components, factories.
 It needs a plan of its own, written after phase 3, with a balance test like
 football's before any screen is built.
 
-### Phase 5 — The airline
+### Phase 5 — The airline (now A1 to A3)
 
 Airports, routes, timetables and passengers, using OurAirports for real
 geography. Its own plan too, and only if phase 4 is fun.
 
 **On the ideas list, not planned:** supersonic and other experimental aircraft,
-governments and subsidies, crews and training, mergers, several players in one
+crews and training, mergers, several players in one
 world, content packs.
 
 ## Names and pictures
 
+- Countries, cities and airports are real places. The globe's coastlines are Natural
+  Earth's, in the public domain. No borders are drawn.
 - The repository is public. It ships fictional makers, aircraft, engines and
   airlines only: no real names in the game, no logos, no photographs.
 - Real aircraft appear only as figures in the tests.
