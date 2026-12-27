@@ -1,4 +1,4 @@
-import { found } from "./airline/founding.ts";
+import { begin, soundState } from "./airline/game.ts";
 import type { Airline } from "./airline/airline.ts";
 import { ENGINES, LIMITS, OWN, TECHS, TEMPLATES } from "./engine/catalog.ts";
 import { evaluate } from "./engine/performance.ts";
@@ -83,10 +83,12 @@ export const storeBriefs = (active: string | null, answers: Answers): boolean =>
 
 export function loadAirline(): Airline | null {
   const kept = read(AIRLINE) as Partial<Airline> | null;
-  const { choice, name, paint } = kept ?? {};
-  if (!choice || typeof name !== "string" || !paint || !Array.isArray(choice.extras) || !found(choice)) return null;
+  const { choice, name, paint, state } = kept ?? {};
+  if (!choice || typeof name !== "string" || !paint || !Array.isArray(choice.extras) ) return null;
+  const first = begin(choice);
+  if (!first) return null;
   if (![paint.base, paint.accent, paint.tail, paint.belly].every((colour) => typeof colour === "string" && /^#[0-9a-f]{6}$/i.test(colour))) return null;
-  return { choice, name: name.slice(0, 24), paint };
+  return { choice, name: name.slice(0, 24), paint, state: soundState(first.home, state) ?? first.state };
 }
 export const storeAirline = (airline: Airline | null): boolean => write(AIRLINE, airline);
 

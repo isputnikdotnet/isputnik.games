@@ -21,5 +21,5 @@ export function Game() {
     setLost(!storeAirline(next));
   };
   if (designer) return <Suspense fallback={<p className="hint waiting">Opening the hangar…</p>}><App /></Suspense>;
-  return airline ? <Headquarters airline={airline} lost={lost} onClose={() => keep(null)} /> : <Founding onFound={keep} />;
+  return airline ? <Headquarters airline={airline} lost={lost} onChange={(state) => keep({ ...airline, state })} onClose={() => keep(null)} /> : <Founding onFound={keep} />;
 }

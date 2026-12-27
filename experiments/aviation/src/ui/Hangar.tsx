@@ -5,10 +5,8 @@ import { evaluate } from "../engine/performance.ts";
 import type { Design } from "../engine/types.ts";
 import { Viewer } from "../scene/viewer.ts";
 
-const RESULT = evaluate(TEMPLATES.regional);
-
-/** A small airliner in the airline's colours. */
-export function PaintedAircraft({ name, paint }: { name: string; paint: Airline["paint"] }) {
+/** An airliner in the airline's colours. */
+export function PaintedAircraft({ name, paint, design: shape = TEMPLATES.regional }: { name: string; paint: Airline["paint"]; design?: Design }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const [broken, setBroken] = useState(false);
@@ -24,9 +22,14 @@ export function PaintedAircraft({ name, paint }: { name: string; paint: Airline[
     }
   }, []);
   useEffect(() => {
-    const design: Design = { ...TEMPLATES.regional, livery: { ...paint, title: name.toUpperCase() } };
-    const frame = requestAnimationFrame(() => viewer.current?.update(design, RESULT));
+    const design: Design = { ...shape, livery: { ...paint, title: name.toUpperCase() } };
+    const frame = requestAnimationFrame(() => viewer.current?.update(design, evaluate(design)));
     return () => cancelAnimationFrame(frame);
-  }, [name, paint]);
+  }, [name, paint, shape]);
+  useEffect(() => {
+    // Another aircraft is another size: stand back to see it all.
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => viewer.current?.reset()));
+    return () => cancelAnimationFrame(frame);
+  }, [shape]);
   return <div className="canvas" ref={host}>{broken && <p className="broken">This browser could not start 3D graphics.</p>}</div>;
 }

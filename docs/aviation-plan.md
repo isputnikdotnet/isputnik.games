@@ -9,7 +9,7 @@ for an advantage over your rivals.
 
 Status: the aircraft designer and its briefs were built on 2026-12-27 in
 `experiments/aviation/`, on the branch `experiment/aviation`, and so was the
-airline's founding (phase A1). None of it is part of the games app.
+airline's founding (phase A1), and the first aircraft and routes (phase A2). None of it is part of the games app.
 
 This plan replaces the design proposal of 27 December 2026 ("Aviation Dynasty:
 Game overview and Phase 1 development proposal"). What changed, and why, is at
@@ -215,9 +215,9 @@ a globe, being country, city, money, and name with colours.
   small one. No city is better than another in its country at passengers, rivals and
   fees all at once, and every city is checked to lie inside its country.
 
-**All of these are guesses until routes exist:** the money, the ratings from 1 to 5, and
-the "easier", "fair" and "hard" labels. City sizes and runways are rounded and from
-memory. The balance test of phase A2 sets the money.
+**Still from memory:** the ratings from 1 to 5, city sizes and runways (rounded). The
+"easier", "fair" and "hard" labels are still guesses too. The starting money was tried by the
+computer player of phase A2 in every country and held up.
 
 **Owning part of a maker** (proposed, phase A4), in three steps, each dearer than the last:
 1. *Launch customer:* order early, pay less, wait longer.
@@ -236,12 +236,29 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
 | | What | Done when |
 | --- | --- | --- |
 | **A1 Founding** | Built 2026-12-27 | the owner likes the choices |
-| **A2 First aircraft and routes** | Buy or lease from a few invented makers; open routes with a price and a number of flights; months pass; money comes and goes | a computer player shows that sensible play makes money and careless play doesn't, and choosing routes is fun |
+| **A2 First aircraft and routes** | Built 2026-12-27 | a computer player shows that sensible play makes money and careless play doesn't, and choosing routes is fun |
 | **A3 Promises and rivals** | Backers check their promises; rival airlines take passengers; events | each country feels different to play |
 | **A4 Makers** | The three steps above; briefs and the designer join the career | both ways of playing can win |
 | **A5 Into the games app** | Saved on the server, English and Russian, family comparison | |
 
-A2 begins with the figures and the balance test, before its screens.
+#### A2 as built
+
+- **Twelve aircraft from four invented makers**, 51 to about 500 seats. Rent (three months'
+  rent at once, not returned) or buy; sell or give back what isn't needed.
+- **Routes from the home city only**, to about 285 cities. People wanting to fly depend on
+  both cities, the distance and the country. The player picks aircraft, flights a week and
+  ticket price, and sees the result before opening. A new route takes six months to become known.
+- **Months pass** one or three at a time. Costs are fuel, crew, upkeep, airport fees,
+  passengers, rent, office and loan interest. The office costs more as the airline grows.
+- **Three months in debt** and the bank closes the airline.
+- **Hopeless cities say so** on the founding screen: a few towns have hardly any route that pays.
+- **The computer player** starts from each country's biggest city with every offer. Playing
+  sensibly it never goes into debt and earns $15–250 million in year 3; playing carelessly
+  with its own money it goes bankrupt at least two times in three.
+
+Simple on purpose: rivals don't react, there are no seasons or surprises, aircraft don't
+age, and promises are shown but not checked. Whether choosing routes is fun is for the
+owner to say.
 
 ### Phase 0 — Does it work? (built, waiting for the owner)
 

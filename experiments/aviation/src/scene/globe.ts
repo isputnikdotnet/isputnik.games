@@ -5,9 +5,10 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { GeometryCollection, Topology } from "topojson-specification";
 
-export interface Pin { id: string; name: string; lat: number; lon: number; chosen?: boolean }
+export interface Pin { id: string; name: string; lat: number; lon: number; chosen?: boolean; tone?: "flown" | "faint" }
 export interface Look { lat: number; lon: number; away: number }
 
+const rank = ({ chosen, tone }: Pin): number => (chosen ? 2 : tone === "flown" ? 1 : 0);
 const RADIANS = Math.PI / 180;
 /** x to the Atlantic, y to the north pole: as SphereGeometry lays out its picture. */
 export function onGlobe(lat: number, lon: number, height = 1): Vector3 {
@@ -173,7 +174,7 @@ export class Globe {
     this.pins = pins.map((pin) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = pin.chosen ? "pin chosen" : "pin";
+      button.className = `pin${pin.chosen ? " chosen" : ""}${pin.tone ? ` ${pin.tone}` : ""}`;
       button.title = pin.name;
       button.append(document.createElement("i"), Object.assign(document.createElement("span"), { textContent: pin.name }));
       button.addEventListener("click", () => this.onPick(pin.id));
@@ -235,12 +236,12 @@ export class Globe {
       const y = (0.5 - spot.y * 0.5) * height;
       each.button.style.transform = `translate(${x}px, ${y}px)`;
       return [{ ...each, x, y }];
-    }).sort((one, two) => Number(two.pin.chosen ?? false) - Number(one.pin.chosen ?? false));
+    }).sort((one, two) => rank(two.pin) - rank(one.pin));
     // A name shows where it covers no other name and no other pin.
-    const taken: { pin: Pin; box: [number, number, number, number] }[] = shown.map(({ pin, x, y }) => ({ pin, box: [x - 9, y - 9, x + 9, y + 9] }));
+    const taken: { pin: Pin; box: [number, number, number, number] }[] = shown.filter(({ pin }) => pin.tone !== "faint").map(({ pin, x, y }) => ({ pin, box: [x - 9, y - 9, x + 9, y + 9] }));
     for (const { pin, button, x, y } of shown) {
       const box: [number, number, number, number] = [x + 10, y - 12, x + pin.name.length * 8 + 30, y + 12];
-      const clash = !pin.chosen && taken.some(({ pin: other, box: [left, top, right, bottom] }) => other !== pin && box[0] < right && box[2] > left && box[1] < bottom && box[3] > top);
+      const clash = !pin.chosen && (pin.tone === "faint" || taken.some(({ pin: other, box: [left, top, right, bottom] }) => other !== pin && box[0] < right && box[2] > left && box[1] < bottom && box[3] > top));
       button.classList.toggle("quiet", clash);
       if (!clash) taken.push({ pin, box });
     }

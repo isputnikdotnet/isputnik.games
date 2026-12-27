@@ -1,0 +1,128 @@
+import type { Model } from "./market.ts";
+import { distance, homeOf, type Place } from "./places.ts";
+import type { Rating } from "./world.ts";
+
+// One route, one month: who wants to fly, who chooses you, what they pay and what
+// it costs. Dollars here; the airline's books are in millions. All of it is the
+// game's own guess, held in balance by test/balance.test.ts.
+
+export const WEEKS = 52 / 12;
+/** Hours a week an aircraft can be busy, turning round at the gate included. */
+export const HOURS = 112;
+/** Dollars for a litre of fuel. */
+const FUEL = 0.65;
+/** No route fills every seat of every flight. */
+export const FULL = 0.93;
+/** Kilometres' worth of fuel spent climbing. */
+const CLIMB = 150;
+
+const SIZE: Record<Rating, number> = { 1: 0.35, 2: 0.8, 3: 1.7, 4: 3.6, 5: 7 };
+/** People in a usual city of each rating, millions. */
+const USUAL: Record<Rating, number> = { 1: 0.6, 2: 1.2, 3: 2, 4: 4, 5: 10 };
+const sizeOf = ({ travellers, people }: Place): number => SIZE[travellers] * Math.min(1.4, Math.max(0.35, (people / USUAL[travellers]) ** 0.35));
+/** How much of a market the rivals' flights cover. */
+const COVER: Record<Rating, number> = { 1: 0.12, 2: 0.3, 3: 0.55, 4: 0.8, 5: 1 };
+
+export interface Market {
+  distance: number;
+  /** People who want to fly it each week, one way, at the usual price. */
+  people: number;
+  /** Rivals' flights a week, one way. */
+  rivals: number;
+  /** Journeys by way of another airport, counted as flights a week: the choice
+   *  long quiet routes are up against. */
+  detours: number;
+  /** The usual ticket, dollars one way: rivals push it down. */
+  fare: number;
+}
+
+/** How much the people of a country fly, against the usual, and how far the car and
+ *  the train still win, km. Islands, fjords and deserts leave no other way. */
+const USUALLY = { habit: 1, ground: 420 };
+const HABITS: Record<string, { habit: number; ground: number }> = {
+  ca: { habit: 1.35, ground: 420 }, jp: { habit: 0.95, ground: 480 }, cn: { habit: 0.45, ground: 520 }, pl: { habit: 0.65, ground: 420 },
+  es: { habit: 0.85, ground: 420 }, ru: { habit: 0.85, ground: 420 }, sa: { habit: 0.8, ground: 420 }, by: { habit: 0.95, ground: 420 },
+  au: { habit: 2.1, ground: 380 }, nz: { habit: 3.6, ground: 220 }, no: { habit: 1.5, ground: 260 }, se: { habit: 1.3, ground: 380 },
+  dk: { habit: 1.6, ground: 300 }, fi: { habit: 1.1, ground: 350 }, ch: { habit: 1.35, ground: 420 }
+};
+
+const mean = (one: Rating, two: Rating): number => (one + two) / 2;
+const between = (table: Record<Rating, number>, at: number): number => (table[Math.floor(at) as Rating] + table[Math.ceil(at) as Rating]) / 2;
+
+export function marketOf(home: Place, to: Place): Market {
+  const far = distance(home, to);
+  const { habit, ground } = HABITS[home.country] ?? USUALLY;
+  const country = homeOf(home.country);
+  // The home airport draws people from the towns around it, so a small one is less
+  // small than its city. Close by they take the car or the train; far away fewer have a reason to go.
+  const reach = (1 - Math.exp(-((far / ground) ** 2))) * Math.exp(-far / 9000);
+  const ease = home.country === to.country ? 0.6 + 0.1 * country.travellers : 0.16 + 0.07 * country.abroad;
+  const people = 1050 * habit * sizeOf(home) ** 0.65 * sizeOf(to) * reach * ease;
+  const rivalry = mean(home.rivals, to.rivals);
+  return {
+    distance: far,
+    people,
+    rivals: (people * between(COVER, rivalry)) / 150,
+    detours: 3 + (people / 150) * 0.55 * Math.min(1, far / 3500),
+    fare: (35 + 0.47 * far ** 0.778) * (1.16 - 0.07 * rivalry)
+  };
+}
+
+export interface Plan {
+  model: Model;
+  /** Return flights a week. */
+  flights: number;
+  /** Times the usual ticket. */
+  price: number;
+}
+
+export interface RouteResult {
+  /** Passengers in the month, both ways. */
+  passengers: number;
+  /** Seats flown in the month, both ways. */
+  seats: number;
+  load: number;
+  /** Dollars in the month. */
+  income: number;
+  fuel: number;
+  crew: number;
+  upkeep: number;
+  fees: number;
+  service: number;
+  profit: number;
+}
+
+/** Hours one return flight keeps an aircraft busy. */
+export function hoursOf({ speed, seats }: Model, far: number): number {
+  return 2 * (far / speed + 0.5 + 0.55 + seats / 450);
+}
+
+/** A new route is not known yet: half fly it at first, all who would after half a year. */
+export const knownAt = (age: number): number => Math.min(1, 0.6 + age / 15);
+
+export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1): RouteResult {
+  const { distance: far, people, rivals, detours, fare } = market;
+  // Flights and a low price draw people from the rivals; a few never leave home.
+  // One aisle is a long time to sit in after six hours.
+  const comfort = model.aisles === 1 ? 1 - 0.55 * Math.min(1, Math.max(0, (far - 4000) / 3000)) : 1;
+  const pull = flights * comfort * (model.seats / 150) ** 0.9 * price ** -2.6;
+  const wanting = (people * price ** -0.8 * known * pull) / (pull + rivals + detours);
+  const each = Math.min(1, far / 6000);
+  const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each));
+  const rest = Math.min(model.economy * flights * FULL, wanting - rich);
+  const months = 2 * WEEKS;
+  const passengers = (rich + rest) * months;
+  const seats = model.seats * flights * months;
+  const trips = flights * months;
+  const wages = 0.68 + 0.11 * homeOf(home.country).costs;
+  const dear = (rating: Rating): number => 0.52 + 0.16 * rating;
+  const landing = (dear(home.fees) + dear(to.fees)) / 2;
+  const airborne = far / model.speed + 0.5;
+  const income = (rich * (2 + each * 2) + rest) * months * fare * price;
+  const fuel = trips * ((model.fuel * model.seats * (far + CLIMB)) / 100) * FUEL * (0.72 + 0.28 * (passengers / Math.max(1, seats)));
+  const crew = trips * airborne * (600 + 6 * model.seats) * wages;
+  const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250);
+  const fees = trips * model.weight * 7 * landing + passengers * 11 * landing;
+  const service = passengers * (7 + far * 0.005) + income * 0.05;
+  return { passengers, seats, load: seats ? passengers / seats : 0, income, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };
+}

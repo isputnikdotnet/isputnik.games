@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, Pencil, PiggyBank, Plane, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
 import type { Airline } from "../airline/airline.ts";
+import { begin, outlook } from "../airline/game.ts";
+import { placeOf } from "../airline/places.ts";
 import { difficultyOf, found, moneyFrom } from "../airline/founding.ts";
 import { COUNTRIES, ruleOf, type BackerKind, type City, type Country, type RegionId } from "../airline/world.ts";
 import { TEMPLATES } from "../engine/catalog.ts";
@@ -77,11 +79,15 @@ export function Founding({ onFound }: { onFound: (airline: Airline) => void }) {
   const to = useMemo<Pin[]>(() => (step > 0 && city && country ? country.cities.filter((each) => each !== city) : NONE), [step, city, country]);
   const look = useMemo<Look>(() => (!country ? WORLD : step === 0 ? { ...country.look, away: Math.max(2.5, country.look.away) } : country.look), [step, country]);
 
+  const hope = useMemo(() => (city ? outlook(placeOf(city.id)!) : null), [city]);
   const ready = [country !== null, city !== null, founding !== null, name.trim() !== ""][step]!;
   const next = (): void => {
     if (!ready) return;
     if (step < 3) setStep(step + 1);
-    else onFound({ choice: { country: country!.id, city: city!.id, backer: backer!, extras }, name: name.trim(), paint });
+    else {
+      const choice = { country: country!.id, city: city!.id, backer: backer!, extras };
+      onFound({ choice, name: name.trim(), paint, state: begin(choice)!.state });
+    }
   };
 
   return (
@@ -196,6 +202,8 @@ export function Founding({ onFound }: { onFound: (airline: Airline) => void }) {
             <div className="about">
               <h2><MapPin aria-hidden />{city.name}</h2>
               <p>{people(city.people)} people. Airport {city.airport}, longest runway {whole(city.runway)} m.</p>
+              {hope === "poor" && <p className="unlikely"><ThumbsDown aria-hidden />Hardly any route pays from here. Only for a real challenge.</p>}
+              {hope === "thin" && <p className="unlikely"><ThumbsDown aria-hidden />Only a few routes pay from here.</p>}
               <dl className="three"><Rated name="Passengers" value={city.travellers} /><Rated name="Rivals" value={city.rivals} bad /><Rated name="Airport fees" value={city.fees} bad /></dl>
             </div>
           )}

@@ -1,6 +1,6 @@
 # Aviation Dynasty — the experiment
 
-The start of an airline game: choose a country, a city and who pays (`/`). The aircraft
+An airline game: choose a country, a city and who pays, rent aircraft, open routes and let the months pass (`/`). The aircraft
 designer is at `/#designer`: design an airliner, see it in 3D and see what it would do. It is **not part of the games app**: it isn't an npm workspace, the Docker
 image doesn't copy it, and it lives on the branch `experiment/aviation`.
 
@@ -15,10 +15,14 @@ npm run build
 
 - `src/engine/` — the design record, the layout, the cabin and the flight figures. Plain
   TypeScript with no screen in it, so it can move to `packages/engine` as it is.
-- `src/airline/` — the countries, the offers and what a choice comes to.
+- `src/airline/` — the countries and offers, the makers' aircraft (`market.ts`), who wants to
+  fly where and what a flight costs (`economy.ts`), and the months (`game.ts`).
 - `src/scene/` — the 3D: the aircraft is built from the same layout the figures
   use; the hangar and the paint are drawn in code, so there are no asset files.
 - `src/ui/` — the screen. English only for now; the engine sends codes, not words.
+
+`test/player.ts` is a computer player: `test/balance-*.test.ts` has it run a sensible and a
+careless airline in every country. Run them after changing any figure of the airline.
 
 The figures are game estimates. `test/engine.test.ts` holds them to five real
 airliners: weights within 10%, seats, range and runway within 15%. The real figures there are
@@ -27,5 +31,5 @@ on them.
 
 The plan: [docs/aviation-plan.md](../../docs/aviation-plan.md).
 
-Not in it yet: buying aircraft and flying routes, avionics, saving on the
+Not in it yet: checking the promises, rivals who react, avionics, saving on the
 server (designs are kept in the browser), Russian.
