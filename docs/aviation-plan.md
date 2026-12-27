@@ -9,7 +9,7 @@ for an advantage over your rivals.
 
 Status: the aircraft designer and its briefs were built on 2026-12-27 in
 `experiments/aviation/`, on the branch `experiment/aviation`, and so was the
-airline's founding (phase A1), and the first aircraft and routes (phase A2). None of it is part of the games app.
+airline's founding (phase A1), the first aircraft and routes (phase A2), and promises, rivals and events (phase A3). None of it is part of the games app.
 
 This plan replaces the design proposal of 27 December 2026 ("Aviation Dynasty:
 Game overview and Phase 1 development proposal"). What changed, and why, is at
@@ -216,8 +216,8 @@ a globe, being country, city, money, and name with colours.
   fees all at once, and every city is checked to lie inside its country.
 
 **Still from memory:** the ratings from 1 to 5, city sizes and runways (rounded). The
-"easier", "fair" and "hard" labels are still guesses too. The starting money was tried by the
-computer player of phase A2 in every country and held up.
+"easier", "fair" and "hard" labels come from what the computer player earned in three years with
+its own money, and the starting money was tried the same way.
 
 **Owning part of a maker** (proposed, phase A4), in three steps, each dearer than the last:
 1. *Launch customer:* order early, pay less, wait longer.
@@ -237,7 +237,7 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
 | --- | --- | --- |
 | **A1 Founding** | Built 2026-12-27 | the owner likes the choices |
 | **A2 First aircraft and routes** | Built 2026-12-27 | a computer player shows that sensible play makes money and careless play doesn't, and choosing routes is fun |
-| **A3 Promises and rivals** | Backers check their promises; rival airlines take passengers; events | each country feels different to play |
+| **A3 Promises and rivals** | Built 2026-12-27 | each country feels different to play |
 | **A4 Makers** | The three steps above; briefs and the designer join the career | both ways of playing can win |
 | **A5 Into the games app** | Saved on the server, English and Russian, family comparison | |
 
@@ -256,9 +256,29 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
   sensibly it never goes into debt and earns $15–250 million in year 3; playing carelessly
   with its own money it goes bankrupt at least two times in three.
 
-Simple on purpose: rivals don't react, there are no seasons or surprises, aircraft don't
-age, and promises are shown but not checked. Whether choosing routes is fun is for the
-owner to say.
+Simple on purpose: there are no seasons, and aircraft don't grow old. Whether choosing
+routes is fun is for the owner to say.
+
+#### A3 as built
+
+- **Promises are checked** when their year is over. A kept one brings 12% of the backers'
+  first money again. After a broken one there is no more money, the money paid for an extra
+  promise goes back, and a fund wants a quarter of its money back, within three years. The
+  government also pays a little every month, until a promise is broken.
+- **Three rivals in each country**, with invented names: cheap ones push the ticket down, large
+  ones bring many flights. They come to routes that earn well. One leaves after five months
+  of losing money, which takes tickets 20% under the usual or 2.5 times its seats, and then nobody
+  tries again for two years. Rarely, one goes bankrupt.
+- **Events, with each country's own mix:** dear or cheap fuel (good for oil countries when dear),
+  good and hard times, games in a city, airport strikes, bad weather, fast trains that take
+  passengers for good, films that bring visitors, the pilgrim season, a fault in one kind of
+  aircraft, and cities that pay to be flown to.
+- **Questions:** crews who want more pay, a fixed price for fuel, a football club to sponsor.
+- **The forecast is always true.** Things happen between two months, never inside one, and the
+  same airline always meets the same future, so reloading the page changes nothing.
+- **The computer player** in 20 countries: with backers it stays alive for five years and
+  keeps its promises. With its own money it may fail in one future of three.
+  Careless play still goes bankrupt. It ignores promises to fly aircraft built at home.
 
 ### Phase 0 — Does it work? (built, waiting for the owner)
 

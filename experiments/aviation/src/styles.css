@@ -383,3 +383,18 @@ a.brand, a.plain { color: inherit; text-decoration: none; }
 .about .unlikely { color: #f0c36a; }
 .about .unlikely svg.lucide { color: inherit; }
 .views button { display: inline-flex; align-items: center; gap: 7px; }
+.pin.fought i { background: #f2a08f; }
+.news { display: grid; gap: 7px; }
+.item { padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--soft); border-radius: 6px; background: var(--raise); font-size: 14px; }
+.item.good { border-left-color: #7fd6a8; }
+.item.bad { border-left-color: #f2a08f; }
+.item b { font-size: 15px; font-weight: 600; }
+.item p { margin: 3px 0 0; }
+.item small { display: block; margin-top: 3px; color: var(--soft); font-size: 13px; }
+.item .link { margin-top: 5px; font-size: 14px; }
+.promises small { display: block; color: var(--soft); font-size: 13px; }
+.rows small .foe { display: inline-flex; align-items: center; gap: 4px; margin-left: 9px; color: #f2a08f; font-weight: 400; }
+.rows .foe svg { width: 13px; height: 13px; }
+.past summary { cursor: pointer; font-weight: 600; }
+.past ul { list-style: none; display: grid; gap: 9px; margin: 11px 0 0; padding: 0; font-size: 14px; }
+.past small { display: block; color: var(--soft); }

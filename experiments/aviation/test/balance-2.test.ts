@@ -1,3 +1,3 @@
 import { checkCountries } from "./airline-checks.ts";
 
-checkCountries(5, 10);
+checkCountries(3, 6);

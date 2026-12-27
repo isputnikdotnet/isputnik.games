@@ -5,10 +5,10 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { GeometryCollection, Topology } from "topojson-specification";
 
-export interface Pin { id: string; name: string; lat: number; lon: number; chosen?: boolean; tone?: "flown" | "faint" }
+export interface Pin { id: string; name: string; lat: number; lon: number; chosen?: boolean; tone?: "flown" | "fought" | "faint" }
 export interface Look { lat: number; lon: number; away: number }
 
-const rank = ({ chosen, tone }: Pin): number => (chosen ? 2 : tone === "flown" ? 1 : 0);
+const rank = ({ chosen, tone }: Pin): number => (chosen ? 2 : tone === "flown" || tone === "fought" ? 1 : 0);
 const RADIANS = Math.PI / 180;
 /** x to the Atlantic, y to the north pole: as SphereGeometry lays out its picture. */
 export function onGlobe(lat: number, lon: number, height = 1): Vector3 {

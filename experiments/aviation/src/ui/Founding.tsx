@@ -86,7 +86,7 @@ export function Founding({ onFound }: { onFound: (airline: Airline) => void }) {
     if (step < 3) setStep(step + 1);
     else {
       const choice = { country: country!.id, city: city!.id, backer: backer!, extras };
-      onFound({ choice, name: name.trim(), paint, state: begin(choice)!.state });
+      onFound({ choice, name: name.trim(), paint, state: begin(choice, crypto.getRandomValues(new Uint32Array(1))[0])!.state });
     }
   };
 
@@ -169,7 +169,7 @@ export function Founding({ onFound }: { onFound: (airline: Airline) => void }) {
                         ))}
                       </fieldset>
                     )}
-                    {chosen && BACKERS[each.kind].broken && <p className="hint">{BACKERS[each.kind].broken}</p>}
+                    {chosen && BACKERS[each.kind].broken && <p className="hint">{BACKERS[each.kind].broken}{each.extras.length > 0 && " Money for an extra promise goes back if you break it."}</p>}
                   </div>
                 );
               })}

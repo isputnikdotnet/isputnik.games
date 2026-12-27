@@ -16,7 +16,8 @@ npm run build
 - `src/engine/` — the design record, the layout, the cabin and the flight figures. Plain
   TypeScript with no screen in it, so it can move to `packages/engine` as it is.
 - `src/airline/` — the countries and offers, the makers' aircraft (`market.ts`), who wants to
-  fly where and what a flight costs (`economy.ts`), and the months (`game.ts`).
+  fly where and what a flight costs (`economy.ts`), the months and the promises
+  (`game.ts`), the rivals (`rivals.ts`) and what happens in the world (`events.ts`).
 - `src/scene/` — the 3D: the aircraft is built from the same layout the figures
   use; the hangar and the paint are drawn in code, so there are no asset files.
 - `src/ui/` — the screen. English only for now; the engine sends codes, not words.
@@ -31,5 +32,5 @@ on them.
 
 The plan: [docs/aviation-plan.md](../../docs/aviation-plan.md).
 
-Not in it yet: checking the promises, rivals who react, avionics, saving on the
+Not in it yet: owning part of an aircraft maker, avionics, saving on the
 server (designs are kept in the browser), Russian.

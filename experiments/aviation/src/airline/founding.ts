@@ -53,9 +53,8 @@ export function found({ country: countryId, city: cityId, backer: kind, extras: 
 
 export type Difficulty = "easy" | "medium" | "hard";
 
-/** An estimate until there are routes to play: how crowded and dear the country
- *  is, against how many want to fly and how freely it can go abroad. */
-export function difficultyOf({ rivals, costs, travellers, abroad }: Country): Difficulty {
-  const points = rivals + costs - travellers - abroad;
-  return points <= -2 ? "easy" : points <= 1 ? "medium" : "hard";
-}
+/** As the computer player found it: what a sensible airline with its own money makes in
+ *  three years from the biggest city, over $130 million, over $60 million, or less. */
+const EASY = ["us", "ae", "qa", "cn", "by", "se"];
+const HARD = ["au", "nz", "de", "fr", "ch", "dk"];
+export const difficultyOf = ({ id }: Country): Difficulty => (EASY.includes(id) ? "easy" : HARD.includes(id) ? "hard" : "medium");

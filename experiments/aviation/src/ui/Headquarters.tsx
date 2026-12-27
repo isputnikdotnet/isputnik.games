@@ -1,14 +1,17 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Building2, CalendarDays, FastForward, Pencil, Plane, Plus, Route as RouteIcon, Search } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, CalendarDays, FastForward, Pencil, Plane, Plus, Route as RouteIcon, Search, Swords } from "lucide-react";
 import type { Airline } from "../airline/airline.ts";
-import { HOURS, fly, hoursOf, knownAt, marketOf } from "../airline/economy.ts";
+import { conditionsOf, flying, worldNow } from "../airline/events.ts";
+import { CROWDED, LOW, WEARY, flightsOf, losing, rivalOf } from "../airline/rivals.ts";
+import { HOURS, hoursOf, knownAt, marketOf } from "../airline/economy.ts";
 import { found, type Founding } from "../airline/founding.ts";
-import { OPENING, PATIENCE, barred, busy, buy, countOf, drop, forecast, most, part, pass, plan, progress, rent, repay, resale, resultOf, worth, type Outcome, type Refusal, type State } from "../airline/game.ts";
+import { OPENING, PATIENCE, answer, barred, brokenOf, keyOf, marketNow, penaltyOf, rewardOf, busy, buy, countOf, drop, forecast, most, part, pass, plan, progress, rent, repay, resale, resultOf, worth, type Outcome, type Refusal, type State } from "../airline/game.ts";
 import { DEPOSIT, MODELS, modelOf } from "../airline/market.ts";
 import { PLACES, distance, mayFly, placeOf, type Place } from "../airline/places.ts";
 import type { Look, Pin } from "../scene/globe.ts";
 import { dateOf, gain, sum, tone } from "./airline-money.ts";
 import { BACKERS, pledgeWords } from "./airline-words.ts";
+import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words.ts";
 import { PaintedAircraft } from "./Hangar.tsx";
 import { World } from "./World.tsx";
 import { money, tens, whole } from "./words.ts";
@@ -53,12 +56,21 @@ export function Headquarters({ airline, lost, onChange, onClose }: { airline: Ai
   const visit = (to: Place | null): void => { setTab("routes"); setPlace(to); setShown(null); setRefused(null); };
   const desk: Desk = { founding, home, state, act, change };
 
+  const passMonths = (count: number): void => {
+    let next = state;
+    // Several months stop at the first news.
+    for (let at = 0; at < count && !next.closed && !next.ask && (at === 0 || next.news.at(-1)?.month !== next.month); at += 1) next = pass(founding, home, next);
+    change(next);
+  };
+  const fresh = state.news.filter(({ month }) => month === state.month && month > 0);
+
   const flown = useMemo(() => state.routes.map(({ to }) => placeOf(to)!), [state.routes]);
   const pins = useMemo<Pin[]>(() => {
+    const fought = new Set(state.routes.filter(({ foe }) => foe).map(({ to }) => to));
     const ids = new Set(flown.map(({ id }) => id));
     const others = tab !== "routes" ? [] : PLACES.filter((each) => each.id !== home.id && !ids.has(each.id) && each !== place && mayFly(home.country, each.country)).map((each) => ({ ...each, tone: "faint" as const }));
-    return [{ ...home, chosen: true }, ...flown.map((each) => ({ ...each, tone: "flown" as const })), ...others, ...(place && !ids.has(place.id) ? [{ ...place, tone: "flown" as const }] : [])];
-  }, [flown, tab, place, home]);
+    return [{ ...home, chosen: true }, ...flown.map((each) => ({ ...each, tone: fought.has(each.id) ? "fought" as const : "flown" as const })), ...others, ...(place && !ids.has(place.id) ? [{ ...place, tone: "flown" as const }] : [])];
+  }, [flown, state.routes, tab, place, home]);
   const from = useMemo<Pin>(() => ({ ...home }), [home]);
   const to = useMemo<Pin[]>(() => (place && !flown.includes(place) ? [...flown, place] : flown), [flown, place]);
   const look = useMemo<Look>(() => {
@@ -88,21 +100,38 @@ export function Headquarters({ airline, lost, onChange, onClose }: { airline: Ai
             <nav className="tabs" aria-label="Airline">
               {TABS.map(({ id, name, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => go(id)}><Icon aria-hidden />{name}</button>)}
             </nav>
+            {state.ask && <Question ask={state.ask} cash={state.cash} onAnswer={(yes) => act(answer(state, yes))} />}
+            {fresh.length > 0 && <section className="news" aria-label="News" aria-live="polite">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.place ? () => visit(placeOf(each.place!)!) : undefined} />)}</section>}
             {refused && <p className="check warning" role="alert">{refused}</p>}
-            {tab === "office" && <Office desk={desk} name={airline.name} onClose={onClose} onTab={go} />}
+            {tab === "office" && <Office desk={desk} name={airline.name} onClose={onClose} onTab={go} onVisit={visit} />}
             {tab === "fleet" && <Aircraft desk={desk} shown={shown} onShow={setShown} />}
             {tab === "routes" && (place ? <RouteDesk key={place.id} desk={desk} to={place} onBack={() => visit(null)} onFleet={() => go("fleet")} /> : <Routes desk={desk} onPick={visit} onFleet={() => go("fleet")} />)}
             <footer>
               <p className="total"><span>In the bank</span><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
               <div className="go">
-                <button type="button" className="plain" onClick={() => { let next = state; for (let at = 0; at < 3; at += 1) next = pass(founding, home, next); change(next); }}><FastForward aria-hidden />3 months</button>
-                <button type="button" className="save" onClick={() => change(pass(founding, home, state))}><CalendarDays aria-hidden />Next month</button>
+                <button type="button" className="plain" disabled={state.ask !== null} title="Stops when there is news" onClick={() => passMonths(3)}><FastForward aria-hidden />3 months</button>
+                <button type="button" className="save" disabled={state.ask !== null} onClick={() => passMonths(1)}><CalendarDays aria-hidden />Next month</button>
               </div>
             </footer>
           </>
         )}
       </aside>
     </div>
+  );
+}
+
+function Item({ words: { title, text, mood }, note, onSee }: { words: Words; note?: string; onSee?: () => void }) {
+  return <div className={`item ${mood}`}><b>{title}</b>{text && <p>{text}</p>}{note && <small>{note}</small>}{onSee && <button type="button" className="link" onClick={onSee}>See the route</button>}</div>;
+}
+
+function Question({ ask, cash, onAnswer }: { ask: NonNullable<State["ask"]>; cash: number; onAnswer: (yes: boolean) => void }) {
+  const { title, text, yes, no } = askWords(ask);
+  return (
+    <section className="check warning" aria-label="A question for you">
+      <p><b>{title}</b></p>
+      <p className="hint">{text}</p>
+      <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{no}</button><button type="button" className="save" disabled={ask.kind === "sponsor" && cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
+    </section>
   );
 }
 
@@ -117,7 +146,7 @@ function Closed({ state, onClose }: { state: State; onClose: () => void }) {
   );
 }
 
-function Office({ desk: { founding, home, state, act }, name, onClose, onTab }: { desk: Desk; name: string; onClose: () => void; onTab: (tab: Tab) => void }) {
+function Office({ desk: { founding, home, state, act }, name, onClose, onTab, onVisit }: { desk: Desk; name: string; onClose: () => void; onVisit: (to: Place) => void; onTab: (tab: Tab) => void }) {
   const [closing, setClosing] = useState(false);
   const next = forecast(founding, home, state);
   const last = state.history.slice(-24);
@@ -135,9 +164,22 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab }: 
         <div><dt>Flying: fuel, crew, upkeep and fees</dt><dd>{sum(-next.flying)}</dd></div>
         <div><dt>Aircraft rent</dt><dd>{sum(-next.rent)}</dd></div>
         <div><dt>Office</dt><dd>{sum(-next.office)}</dd></div>
+        {next.aid > 0 && <div><dt>Support from the state and cities</dt><dd>{sum(next.aid)}</dd></div>}
+        {next.back > 0 && <div><dt>Money back to your backers</dt><dd>{sum(-next.back)}</dd></div>}
         {next.interest > 0 && <div><dt>Loan interest</dt><dd>{sum(-next.interest)}</dd></div>}
         <div className="sum"><dt>{next.profit < 0 ? "Loss" : "Profit"}</dt><dd className={tone(next.profit)}>{gain(next.profit)}</dd></div>
       </dl>
+      {(state.events.length > 0 || state.contract > state.month || state.sponsor > state.month || state.strike > state.month) && (
+        <>
+          <h2>Going on now</h2>
+          <section className="news">
+            {state.strike > state.month && <Item words={{ title: "Your crews are on strike", text: "Half of your flights won't go this month.", mood: "bad" }} />}
+            {state.events.map((event) => <Item key={`${event.kind}${event.place ?? ""}`} words={eventWords(home.country, event)} note={endOf(event)} onSee={event.place ? () => onVisit(placeOf(event.place!)!) : undefined} />)}
+            {state.contract > state.month && <Item words={{ title: "Your fuel price is fixed", text: "", mood: "plain" }} note={`Until ${dateOf(state.contract)}`} />}
+            {state.sponsor > state.month && <Item words={{ title: "Your name is on the football shirts", text: "", mood: "good" }} note={`Until ${dateOf(state.sponsor)}`} />}
+          </section>
+        </>
+      )}
       {last.length > 0 && (
         <>
           <h2>Month by month</h2>
@@ -159,11 +201,20 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab }: 
           <ul className="promises">
             {founding.pledges.map((pledge) => {
               const { now, of } = progress(home, state, pledge);
-              return <li key={`${pledge.kind}${pledge.count}`}><b>Year {pledge.year}</b><span>{pledgeWords(pledge)}</span><em className={now >= of ? "up" : undefined}>{pledge.kind === "profit" ? (now ? "Done" : "Not yet") : `${Math.min(now, of)} of ${of}`}</em></li>;
+              const judged = state.judged[keyOf(pledge)];
+              if (judged !== undefined) return <li key={keyOf(pledge)}><b>Year {pledge.year}</b><span>{pledgeWords(pledge)}</span><em className={judged ? "up" : "down"}>{judged ? "Kept" : "Broken"}</em></li>;
+              const reward = rewardOf(founding, state);
+              const penalty = penaltyOf(founding, pledge);
+              return <li key={`${pledge.kind}${pledge.count}`}><b>Year {pledge.year}</b><span>{pledgeWords(pledge)}<small>{[reward > 0 && `Kept: ${sum(reward)} more.`, penalty > 0 ? `Broken: ${sum(penalty)} back.` : !brokenOf(state) && "Broken: no more money."].filter(Boolean).join(" ")}</small></span><em className={now >= of ? "up" : undefined}>{pledge.kind === "profit" ? (now ? "Done" : "Not yet") : `${Math.min(now, of)} of ${of}`}</em></li>;
             })}
           </ul>
-          <p className="hint">{BACKERS[founding.backer.kind].name}. Nobody checks the promises yet: that comes later.</p>
+          <p className="hint">{BACKERS[founding.backer.kind].name}. They look at each promise when its year is over.</p>
         </>
+      )}
+      {state.news.length > 0 && (
+        <details className="past"><summary>What has happened</summary>
+          <ul>{state.news.slice().reverse().map((each, at) => <li key={at}><small>{dateOf(each.month)}</small>{newsWords(home.country, each).title}</li>)}</ul>
+        </details>
       )}
       {closing
         ? <div className="go"><span>Close {name} for good?</span><button type="button" className="plain" onClick={() => setClosing(false)}>Keep it</button><button type="button" className="danger" onClick={onClose}>Close the airline</button></div>
@@ -237,7 +288,7 @@ function Routes({ desk: { home, state }, onPick, onFleet }: { desk: Desk; onPick
             {rows.map(({ route, to, now }) => (
               <button key={to.id} type="button" onClick={() => onPick(to)}>
                 <b>{to.name}</b><em className={tone(now.profit)}>{gain(now.profit / 1e6)}</em>
-                <small>{route.flights} a week, {Math.round(now.load * 100)}% full</small><small>a month</small>
+                <small>{route.flights} a week, {Math.round(now.load * 100)}% full{route.foe && <span className="foe"><Swords aria-hidden />{route.foe.rival}</span>}</small><small>a month</small>
               </button>
             ))}
           </div>
@@ -264,7 +315,9 @@ function Routes({ desk: { home, state }, onPick, onFleet }: { desk: Desk; onPick
 
 function RouteDesk({ desk: { home, state, act, change }, to, onBack, onFleet }: { desk: Desk; to: Place; onBack: () => void; onFleet: () => void }) {
   const now = state.routes.find((route) => route.to === to.id);
-  const market = useMemo(() => marketOf(home, to), [home, to]);
+  const market = useMemo(() => marketNow(home, state, to), [home, state, to]);
+  const market0 = useMemo(() => worldNow(home, state, to), [home, state, to]);
+  const rival = now?.foe && rivalOf(home.country, now.foe.rival);
   const shut = !mayFly(home.country, to.country);
   const own = state.fleet.map(({ model }) => modelOf(model));
   const able = own.filter(({ id }) => !barred(home, to, id));
@@ -274,9 +327,13 @@ function RouteDesk({ desk: { home, state, act, change }, to, onBack, onFleet }: 
   const [flights, setFlights] = useState(now?.flights ?? Math.min(7, Math.max(1, limit)));
   const [price, setPrice] = useState(now?.price ?? 1);
   const weekly = Math.min(flights, limit);
-  const made = model && weekly > 0 ? fly(home, to, market, { model, flights: weekly, price }) : null;
+  const chosen = model && weekly > 0 ? { to: to.id, model: model.id, flights: weekly, price, opened: now?.opened ?? state.month } : null;
+  const made = chosen && resultOf(home, state, chosen, 1);
+  const goes = model ? flying(state, to.id, model.id) : 1;
+  const special = goes < 1 || conditionsOf(state).fuel !== 1 || state.events.length > 0;
   const age = now ? state.month - now.opened : 0;
-  const first = model && weekly > 0 ? fly(home, to, market, { model, flights: weekly, price }, knownAt(age)) : null;
+  const first = chosen && resultOf(home, state, chosen);
+  const beaten = !!rival && !!model && losing(rival, market0, { flights: weekly, price, seats: model.seats });
   const hours = model ? (weekly * hoursOf(model, market.distance)) / HOURS : 0;
   const reach = MODELS.filter(({ id }) => !barred(home, to, id));
   const costs: [string, number][] = made ? [["Fuel", made.fuel], ["Crew", made.crew], ["Upkeep", made.upkeep], ["Airport fees", made.fees], ["Passengers: food, bags and sales", made.service]] : [];
@@ -294,6 +351,14 @@ function RouteDesk({ desk: { home, state, act, change }, to, onBack, onFleet }: 
         <div><dt>Rival flights</dt><dd>{whole(market.rivals)}</dd></div>
         <div><dt>Usual ticket</dt><dd>${whole(market.fare)}</dd></div>
       </dl>
+      {rival && now?.foe && (
+        <div className={beaten ? "check" : "check warning"}>
+          <p><Swords aria-hidden />{rival.name} wants this route</p>
+          <p className="hint">It flies {whole(flightsOf(rival, market0))} times a week{rival.kind === "cheap" ? " and has pushed the ticket down" : ""}. It gives up after {WEARY} months of losing money: with your ticket at ${whole(market.fare * LOW)} or less{model && (() => { const need = Math.ceil((CROWDED * flightsOf(rival, market0)) / (model.seats / 150)); return `, or with ${need} flights a week or more`; })()}.</p>
+          <p className="hint"><span><b className={beaten ? "up" : "down"}>{beaten ? "This plan makes it lose money." : "This plan doesn't hurt it."}</b> So far: {now.foe.weary} of {WEARY} months.</span></p>
+        </div>
+      )}
+      {!rival && (now?.safe ?? 0) > state.month && <p className="hint up">No rival will come here until {dateOf(now!.safe!)}.</p>}
       {shut && <p className="check warning">{to.countryName} is closed to your airline.</p>}
       {!shut && able.length === 0 && (
         <div className="check warning">
@@ -323,6 +388,7 @@ function RouteDesk({ desk: { home, state, act, change }, to, onBack, onFleet }: 
                   {costs.map(([name, cost]) => <div key={name}><dt>{name}</dt><dd>{sum(-cost / 1e6)}</dd></div>)}
                 </dl>
               )}
+              {special && <p className="hint">{goes < 1 ? `Only ${Math.round(goes * 100)}% of the flights can go this month. ` : ""}As things are now: see the Office for what is going on.</p>}
               <p className="hint">Before aircraft rent and the office. Renting this much {model.name} costs {sum(model.lease * hours)} a month.</p>
             </>
           )}

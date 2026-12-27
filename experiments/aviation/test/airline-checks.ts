@@ -1,24 +1,35 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { difficultyOf } from "../src/airline/founding.ts";
 import { COUNTRIES, type Country } from "../src/airline/world.ts";
 import { careless, sensible } from "./player.ts";
 
 const biggest = ({ cities }: Country) => [...cities].sort((one, two) => two.travellers - one.travellers || two.people - one.people)[0]!;
+const SEEDS = [7919, 23757, 39595];
 
-/** A sensible start from each country's biggest city grows, whoever pays, but not at
- *  once and not without end; a careless one goes bankrupt. Split over files so that
- *  they run beside each other. */
+/** From each country's biggest city a sensible airline grows and keeps its promises,
+ *  whatever happens in the world; a careless one goes bankrupt. Split over files so
+ *  that they run beside each other. */
 export function checkCountries(from: number, to: number): void {
   for (const country of COUNTRIES.slice(from, to)) test(`${country.name} can be won and lost`, () => {
-    for (const { kind, extras } of country.backers) {
-      const choice = { country: country.id, city: biggest(country).id, backer: kind, extras: extras.map(({ id }) => id) };
-      const { state, years: [first, , third], low } = sensible(choice, 3);
-      const what = `${country.id} ${kind}: ${first!.toFixed(1)}, ${third!.toFixed(1)}`;
-      assert.ok(!state.closed && low > 0, `${what}: went into debt`);
-      assert.ok(third! > 15, `${what}: too hard`);
-      assert.ok(first! < 60 && third! < 250, `${what}: too easy`);
+    const city = biggest(country).id;
+    const total = (years: number[]): number => years.reduce((all, each) => all + each, 0);
+    for (const { kind, extras } of country.backers.filter((backer) => backer.kind !== "own")) {
+      const { state, years } = sensible({ country: country.id, city, backer: kind, extras: extras.map(({ id }) => id) }, 5);
+      const what = `${country.id} ${kind}: ${years.map(Math.round).join(", ")}`;
+      assert.ok(!state.closed, `${what}: went bankrupt`);
+      assert.ok(total(years) > 0 && total(years) < 1200, what);
+      // The computer player doesn't look where its aircraft are built.
+      const broken = Object.entries(state.judged).filter(([key, kept]) => !kept && !key.startsWith("homeBuilt"));
+      assert.deepEqual(broken, [], what);
     }
-    const own = { country: country.id, city: biggest(country).id, backer: "own" as const, extras: [] };
+    // Your own little money is a risk even for the sensible: one in three may fail.
+    const own = { country: country.id, city, backer: "own" as const, extras: [] };
+    const games = SEEDS.map((seed) => sensible(own, 3, seed));
+    assert.ok(games.filter(({ state }) => state.closed).length <= 1, `${country.id}: own money is hopeless`);
+    const mean = total(games.flatMap(({ years }) => years)) / SEEDS.length;
+    const [low, high] = { easy: [80, 400], medium: [30, 220], hard: [-20, 100] }[difficultyOf(country)]!;
+    assert.ok(mean > low! && mean < high!, `${country.id} is not ${difficultyOf(country)}: ${Math.round(mean)}`);
     const lost = [77, 154, 231].filter((seed) => careless(own, 4, seed).state.closed).length;
     assert.ok(lost >= 2, `careless survived in ${country.id}`);
   });

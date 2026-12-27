@@ -42,7 +42,7 @@ const USUALLY = { habit: 1, ground: 420 };
 const HABITS: Record<string, { habit: number; ground: number }> = {
   ca: { habit: 1.35, ground: 420 }, jp: { habit: 0.95, ground: 480 }, cn: { habit: 0.45, ground: 520 }, pl: { habit: 0.65, ground: 420 },
   es: { habit: 0.85, ground: 420 }, ru: { habit: 0.85, ground: 420 }, sa: { habit: 0.8, ground: 420 }, by: { habit: 0.95, ground: 420 },
-  au: { habit: 2.1, ground: 380 }, nz: { habit: 3.6, ground: 220 }, no: { habit: 1.5, ground: 260 }, se: { habit: 1.3, ground: 380 },
+  au: { habit: 2.4, ground: 380 }, nz: { habit: 3.6, ground: 220 }, no: { habit: 1.5, ground: 260 }, se: { habit: 1.3, ground: 380 },
   dk: { habit: 1.6, ground: 300 }, fi: { habit: 1.1, ground: 350 }, ch: { habit: 1.35, ground: 420 }
 };
 
@@ -100,7 +100,7 @@ export function hoursOf({ speed, seats }: Model, far: number): number {
 /** A new route is not known yet: half fly it at first, all who would after half a year. */
 export const knownAt = (age: number): number => Math.min(1, 0.6 + age / 15);
 
-export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1): RouteResult {
+export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now = { fuel: 1, crew: 1 }): RouteResult {
   const { distance: far, people, rivals, detours, fare } = market;
   // Flights and a low price draw people from the rivals; a few never leave home.
   // One aisle is a long time to sit in after six hours.
@@ -119,8 +119,8 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   const landing = (dear(home.fees) + dear(to.fees)) / 2;
   const airborne = far / model.speed + 0.5;
   const income = (rich * (2 + each * 2) + rest) * months * fare * price;
-  const fuel = trips * ((model.fuel * model.seats * (far + CLIMB)) / 100) * FUEL * (0.72 + 0.28 * (passengers / Math.max(1, seats)));
-  const crew = trips * airborne * (600 + 6 * model.seats) * wages;
+  const fuel = trips * ((model.fuel * model.seats * (far + CLIMB)) / 100) * FUEL * now.fuel * (0.72 + 0.28 * (passengers / Math.max(1, seats)));
+  const crew = trips * airborne * (600 + 6 * model.seats) * wages * now.crew;
   const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250);
   const fees = trips * model.weight * 7 * landing + passengers * 11 * landing;
   const service = passengers * (7 + far * 0.005) + income * 0.05;

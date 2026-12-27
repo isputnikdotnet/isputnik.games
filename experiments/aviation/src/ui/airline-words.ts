@@ -37,9 +37,9 @@ export const ABOUT: Record<string, { good: string; hard: string }> = {
 
 export const BACKERS: Record<BackerKind, { name: string; about: string; broken: string }> = {
   own: { name: "My own money and a bank loan", about: "Little money, but nobody tells you what to do.", broken: "" },
-  investors: { name: "Private investors", about: "A fair sum for part of the airline. They want a profit soon.", broken: "Break a promise and they put in no more money." },
-  fund: { name: "A big investment fund", about: "A lot of money for almost half of the airline. They want it to grow fast.", broken: "Break a promise and they ask for their money back." },
-  state: { name: "The government: a national airline", about: "The most money by far. The airline belongs mostly to the state and serves the country.", broken: "Break a promise and the support stops." }
+  investors: { name: "Private investors", about: "A fair sum for part of the airline. They want a profit soon.", broken: "Keep a promise and they put in more money. Break one and they never do again." },
+  fund: { name: "A big investment fund", about: "A lot of money for almost half of the airline. They want it to grow fast.", broken: "Keep a promise and they put in more money. Break one and they want a quarter of theirs back." },
+  state: { name: "The government: a national airline", about: "The most money by far. The airline belongs mostly to the state and serves the country.", broken: "It also pays a little every month. Break a promise and all support stops." }
 };
 
 export function pledgeWords({ kind, count, year }: Pledge): string {
