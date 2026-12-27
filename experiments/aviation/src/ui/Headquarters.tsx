@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Building2, CalendarDays, FastForward, Pencil, Plane, Plus, Route as RouteIcon, Search, Swords } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, CalendarDays, FastForward, Pencil, Plane, Plus, Route as RouteIcon, Search, Swords, Table2 } from "lucide-react";
 import type { Airline } from "../airline/airline.ts";
 import { conditionsOf, flying, worldNow } from "../airline/events.ts";
 import { CROWDED, LOW, WEARY, flightsOf, losing, rivalOf } from "../airline/rivals.ts";
 import { HOURS, hoursOf, knownAt, marketOf } from "../airline/economy.ts";
 import { found, type Founding } from "../airline/founding.ts";
 import { OPENING, PATIENCE, answer, barred, brokenOf, keyOf, marketNow, penaltyOf, rewardOf, busy, buy, countOf, drop, forecast, most, part, pass, plan, progress, rent, repay, resale, resultOf, worth, type Outcome, type Refusal, type State } from "../airline/game.ts";
-import { DEPOSIT, MODELS, modelOf } from "../airline/market.ts";
+import { DEPOSIT, MODELS, modelOf, type Model } from "../airline/market.ts";
 import { PLACES, distance, mayFly, placeOf, type Place } from "../airline/places.ts";
 import type { Look, Pin } from "../scene/globe.ts";
 import { dateOf, gain, sum, tone } from "./airline-money.ts";
@@ -37,7 +37,7 @@ const WHY: Record<Refusal, string> = {
 
 interface Desk { founding: Founding; home: Place; state: State; act: (outcome: Outcome) => boolean; change: (state: State) => void }
 
-export function Headquarters({ airline, lost, onChange, onClose }: { airline: Airline; lost: boolean; onChange: (state: State) => void; onClose: () => void }) {
+export function Headquarters({ airline, lost, onLists, onChange, onClose }: { airline: Airline; onLists: () => void; lost: boolean; onChange: (state: State) => void; onClose: () => void }) {
   const { state } = airline;
   const founding = useMemo(() => found(airline.choice)!, [airline.choice]);
   const home = placeOf(founding.city.id)!;
@@ -85,7 +85,8 @@ export function Headquarters({ airline, lost, onChange, onClose }: { airline: Ai
       <header className="top">
         <span className="brand"><Plane aria-hidden />Aviation Dynasty</span>
         <span className="gap" />
-        <a className="plain" href="#designer"><Pencil aria-hidden />Aircraft designer</a>
+        <button type="button" className="plain" onClick={onLists}><Table2 aria-hidden />Your lists</button>
+        <a className="plain" href="#designer" aria-label="Aircraft designer"><Pencil aria-hidden /><span className="long">Aircraft designer</span></a>
       </header>
       <main className="stage">
         {model ? <PaintedAircraft name={airline.name} paint={airline.paint} design={model.design} />
@@ -223,7 +224,14 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
   );
 }
 
+const KINDS = [{ id: "small", name: "Small" }, { id: "one", name: "One aisle" }, { id: "two", name: "Two aisles" }] as const;
+type Kind = (typeof KINDS)[number]["id"];
+/** Up to 110 seats an aircraft is small. */
+const kindOf = ({ seats, aisles }: Model): Kind => (aisles > 1 ? "two" : seats <= 110 ? "small" : "one");
+
 function Aircraft({ desk: { home, state, act }, shown, onShow }: { desk: Desk; shown: string | null; onShow: (id: string) => void }) {
+  const [kind, setKind] = useState<Kind>(() => (MODELS.some((model) => kindOf(model) === "one") ? "one" : kindOf(MODELS[0]!)));
+  const onSale = MODELS.filter((model) => kindOf(model) === kind).sort((one, two) => one.seats - two.seats);
   return (
     <>
       {state.fleet.length > 0 && <h2>Your aircraft</h2>}
@@ -245,7 +253,11 @@ function Aircraft({ desk: { home, state, act }, shown, onShow }: { desk: Desk; s
       })}
       <h2>For sale and for rent</h2>
       <p className="hint">Renting takes {DEPOSIT} months of rent at once, which you don't get back. Buying costs far more now and less in the end.</p>
-      {MODELS.map((model) => {
+      <div className="kinds" role="group" aria-label="Kind of aircraft">
+        {KINDS.map(({ id, name }) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>{name}</button>)}
+      </div>
+      {onSale.length === 0 && <p className="hint">None on this list.</p>}
+      {onSale.map((model) => {
         const short = model.runway > home.runway;
         return (
           <section key={model.id} className={shown === model.id ? "card chosen" : "card"}>
@@ -255,10 +267,11 @@ function Aircraft({ desk: { home, state, act }, shown, onShow }: { desk: Desk; s
               <div><dt>Flies</dt><dd>{tens(model.range)} km</dd></div>
               <div><dt>Runway</dt><dd>{tens(model.runway)} m</dd></div>
               <div><dt>Fuel a seat</dt><dd>{model.fuel.toFixed(1)} L</dd></div>
+              <div><dt>Speed</dt><dd>{tens(model.speed)} km/h</dd></div>
             </dl>
             {short ? <p className="hint down">The runway in {home.name} is too short for it.</p> : (
               <div className="go">
-                <button type="button" className="plain bordered" disabled={state.cash < model.price} onClick={() => act(buy(state, model.id))}>Buy for {money(model.price)}</button>
+                <button type="button" className="plain bordered" disabled={state.cash < model.price} onClick={() => act(buy(state, model.id))}>Buy: {money(model.price)}</button>
                 <button type="button" className="save" disabled={state.cash < model.lease * DEPOSIT} onClick={() => act(rent(state, model.id))}>Rent: {sum(model.lease)} a month</button>
               </div>
             )}

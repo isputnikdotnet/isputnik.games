@@ -1,6 +1,6 @@
 import { answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../src/airline/game.ts";
 import { HOURS, fly, hoursOf, marketOf } from "../src/airline/economy.ts";
-import { MODELS, modelOf } from "../src/airline/market.ts";
+import { MODELS, modelOf, type Model } from "../src/airline/market.ts";
 import { PLACES, mayFly, type Place } from "../src/airline/places.ts";
 import { LOW } from "../src/airline/rivals.ts";
 import type { Choice, Founding } from "../src/airline/founding.ts";
@@ -13,14 +13,36 @@ interface Idea { to: Place; model: string; flights: number; price: number; gain:
 /** The airline as it would be in ordinary times: nobody sensible plans by a boom. */
 const usual = (state: State): State => ({ ...state, strike: 0, contract: 0, sponsor: 0, events: state.events.filter(({ kind }) => kind === "train") });
 
+/** The aircraft worth looking at from a city: the best on some route in ordinary times. */
+const liked = new Map<string, readonly Model[]>();
+export function keen(home: Place): readonly Model[] {
+  const key = `${home.id} ${MODELS[0]!.id} ${MODELS.length}`;
+  const had = liked.get(key);
+  if (had) return had;
+  const wins = new Map<Model, number>();
+  for (const to of PLACES) {
+    if (to.id === home.id || !mayFly(home.country, to.country)) continue;
+    const market = marketOf(home, to);
+    const ranked = MODELS.filter(({ id }) => !barred(home, to, id)).map((model) => {
+      const full = Math.floor(HOURS / hoursOf(model, market.distance));
+      return { model, gain: Math.max(...[2, 7, full].filter((flights) => flights > 0 && flights <= full).map((flights) => fly(home, to, market, { model, flights, price: 1 }).profit / 1e6 - (model.lease * flights) / full)) };
+    }).sort((one, two) => two.gain - one.gain);
+    if (ranked[0]) wins.set(ranked[0].model, (wins.get(ranked[0].model) ?? 0) + 1);
+  }
+  const best = [...wins].sort((one, two) => two[1] - one[1]).slice(0, 9).map(([model]) => model);
+  liked.set(key, best);
+  return best;
+}
+
 /** The best use of one more aircraft of each model, or of the free hours of one. */
 function ideas(home: Place, state: State, only: (to: Place) => boolean): Idea[] {
+  const models = keen(home);
   const out: Idea[] = [];
   const flown = new Set(state.routes.map(({ to }) => to));
   for (const to of PLACES) {
     if (to.id === home.id || flown.has(to.id) || !mayFly(home.country, to.country) || !only(to)) continue;
     const market = marketNow(home, usual(state), to);
-    for (const model of MODELS) {
+    for (const model of models) {
       if (barred(home, to, model.id)) continue;
       const hours = hoursOf(model, market.distance);
       const free = Math.max(0, HOURS * countOf(state, model.id) - busy(home, state, model.id));
@@ -59,12 +81,12 @@ function tend(home: Place, state: State): State {
   return next;
 }
 
-/** Short of money and losing more: stop the worst routes, give their aircraft back. */
-function save(founding: Founding, home: Place, state: State): State {
+/** Short of money and losing more, or in a year that must end in profit: stop the worst routes, give their aircraft back. */
+function save(founding: Founding, home: Place, state: State, careful: boolean): State {
   let next = state;
   for (let cut = 0; cut < 4; cut += 1) {
     const { profit } = forecast(founding, home, next);
-    if (profit >= 0 || next.cash > -profit * 7) break;
+    if (!careful && (profit >= 0 || next.cash > -profit * 7)) break;
     const worst = next.routes.map((route) => {
       const { lease } = modelOf(route.model);
       const hours = route.flights * hoursOf(modelOf(route.model), marketOf(home, PLACES.find(({ id }) => id === route.to)!).distance);
@@ -87,9 +109,12 @@ export function sensible(choice: Choice, years: number, seed?: number): Played {
     const wanted = (to: Place): boolean => owed.some(({ kind }) => (kind === "homeCities" ? to.country === home.country : to.country !== home.country && !countries.has(to.country)));
     if (state.ask) state = answer(state, state.ask.kind !== "fuel" && (state.ask.kind === "pay" || state.cash > 15)).state ?? answer(state, false).state!;
     if (month % 3 === 2) state = tend(home, state);
-    state = save(founding, home, state);
+    // In a year that must end in profit, nothing new until the profit is safe.
+    const year = Math.floor(month / 12) + 1;
+    const careful = founding.pledges.some((pledge) => pledge.kind === "profit" && pledge.year === year) && yearOf(state, year) < 12;
+    state = save(founding, home, state, careful);
     // A few new things a month, and half a year's rent always kept back.
-    for (let round = 0; round < 3; round += 1) {
+    for (let round = 0; round < (careful ? 0 : 3); round += 1) {
       const all = ideas(home, state, () => true).map((idea) => ({ ...idea, score: idea.gain / Math.max(0.4, idea.flights * hoursOf(modelOf(idea.model), marketOf(home, idea.to).distance) / HOURS) + (wanted(idea.to) ? 0.5 : 0) }));
       const burn = Math.max(0, -forecast(founding, home, state).profit);
       const pays = ({ model, flights, to }: Idea): boolean => flights <= most(home, state, to, model) || state.cash >= modelOf(model).lease * 9 + burn * 8 + 1.5;

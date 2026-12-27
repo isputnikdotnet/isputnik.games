@@ -50,19 +50,19 @@ test("promises can be kept from every country's cities", () => {
 
 test("orders cost what they say and are refused when they can't be", () => {
   const { founding, home, state: first } = begin({ country: "pl", city: "waw", backer: "own", extras: [] })!;
-  assert.equal(buy(first, "ax500").refused, "noMoney");
-  assert.equal(plan(home, first, { to: "gdn", model: "p100", flights: 7, price: 1 }).refused, "noHours");
-  const one = rent(first, "p100").state!;
-  near(one.cash, first.cash - modelOf("p100").lease * DEPOSIT);
-  assert.equal(plan(home, one, { to: "syd", model: "p100", flights: 1, price: 1 }).refused, "tooFar");
-  assert.equal(plan(home, one, { to: "waw", model: "p100", flights: 1, price: 1 }).refused, "nothing");
-  const full = most(home, one, at("gdn"), "p100");
-  assert.equal(plan(home, one, { to: "gdn", model: "p100", flights: full + 1, price: 1 }).refused, "noHours");
-  const two = plan(home, one, { to: "gdn", model: "p100", flights: full, price: 1 }).state!;
+  assert.equal(buy(first, "ax525").refused, "noMoney");
+  assert.equal(plan(home, first, { to: "gdn", model: "td90", flights: 7, price: 1 }).refused, "noHours");
+  const one = rent(first, "td90").state!;
+  near(one.cash, first.cash - modelOf("td90").lease * DEPOSIT);
+  assert.equal(plan(home, one, { to: "syd", model: "td90", flights: 1, price: 1 }).refused, "tooFar");
+  assert.equal(plan(home, one, { to: "waw", model: "td90", flights: 1, price: 1 }).refused, "nothing");
+  const full = most(home, one, at("gdn"), "td90");
+  assert.equal(plan(home, one, { to: "gdn", model: "td90", flights: full + 1, price: 1 }).refused, "noHours");
+  const two = plan(home, one, { to: "gdn", model: "td90", flights: full, price: 1 }).state!;
   near(two.cash, one.cash - OPENING);
-  assert.ok(busy(home, two, "p100") <= HOURS);
-  assert.equal(part(home, two, "p100", "return").refused, "inUse");
-  assert.equal(part(home, drop(two, "gdn"), "p100", "return").state!.fleet.length, 0);
+  assert.ok(busy(home, two, "td90") <= HOURS);
+  assert.equal(part(home, two, "td90", "return").refused, "inUse");
+  assert.equal(part(home, drop(two, "gdn"), "td90", "return").state!.fleet.length, 0);
   const paid = repay(two, 5).state!;
   near(paid.loan, two.loan - 5);
   near(worth(paid), worth(two));
@@ -83,12 +83,12 @@ test("the bank closes an airline that stays in debt", () => {
   }
   assert.equal(now.closed, true);
   assert.equal(pass(founding, home, now), now);
-  assert.equal(rent(now, "p50").refused, "closed");
+  assert.equal(rent(now, "cg42").refused, "closed");
 });
 
 test("a kept airline comes back the same, and a broken one doesn't", () => {
   const { founding, home, state } = begin({ country: "se", city: "arn", backer: "investors", extras: [] })!;
-  const flying = pass(founding, home, plan(home, rent(state, "l190").state!, { to: "got", model: "l190", flights: 3, price: 0.9 }).state!);
+  const flying = pass(founding, home, plan(home, rent(state, "lr168").state!, { to: "got", model: "lr168", flights: 3, price: 0.9 }).state!);
   assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(flying))), flying);
   assert.equal(soundState(home, undefined), null);
   assert.equal(soundState(home, { ...flying, cash: null }), null);

@@ -243,7 +243,7 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
 
 #### A2 as built
 
-- **Twelve aircraft from four invented makers**, 51 to about 500 seats. Rent (three months'
+- **Thirty aircraft from six invented makers**, 48 to 525 seats (see below). Rent (three months'
   rent at once, not returned) or buy; sell or give back what isn't needed.
 - **Routes from the home city only**, to about 285 cities. People wanting to fly depend on
   both cities, the distance and the country. The player picks aircraft, flights a week and
@@ -265,7 +265,7 @@ routes is fun is for the owner to say.
   first money again. After a broken one there is no more money, the money paid for an extra
   promise goes back, and a fund wants a quarter of its money back, within three years. The
   government also pays a little every month, until a promise is broken.
-- **Three rivals in each country**, with invented names: cheap ones push the ticket down, large
+- **Three to five rivals in each country**, with invented names and its real mix of kinds: cheap ones push the ticket down, large
   ones bring many flights. They come to routes that earn well. One leaves after five months
   of losing money, which takes tickets 20% under the usual or 2.5 times its seats, and then nobody
   tries again for two years. Rarely, one goes bankrupt.
@@ -277,8 +277,22 @@ routes is fun is for the owner to say.
 - **The forecast is always true.** Things happen between two months, never inside one, and the
   same airline always meets the same future, so reloading the page changes nothing.
 - **The computer player** in 20 countries: with backers it stays alive for five years and
-  keeps its promises. With its own money it may fail in one future of three.
+  keeps its promises. A very unlucky future can still break
+  a promise. With its own money it may fail in one future of three.
   Careless play still goes bankrupt. It ignores promises to fly aircraft built at home.
+
+#### Aircraft and airlines like the real world's (built 2026-12-27)
+
+- **Aircraft are spec sheets** (`market.ts`): seats, range, runway, speed, weight, fuel, price
+  and size. The names and makers are invented; the figures are rounded from airliners flying today and
+  written from memory. The 3D shape is drawn from the size, so it is alike, not a copy.
+- **The designer's formulas** no longer set what is for sale. They stay for the player's own
+  aircraft in phase A4.
+- **Your lists** (`lists.ts`): the player downloads a list as CSV, changes it and loads it again.
+  Aircraft take the place of all for sale; airlines take the place of the rivals in their countries. A
+  file with a mistake is refused whole, with the lines to mend. Lists stay in the browser.
+- **No real names in the project.** It is public, so real names may only come from a
+  player's own file.
 
 ### Phase 0 — Does it work? (built, waiting for the owner)
 

@@ -1,4 +1,4 @@
-import { chance, seedOf } from "./chance.ts";
+import { chance } from "./chance.ts";
 import type { Market } from "./economy.ts";
 import type { Place } from "./places.ts";
 
@@ -30,16 +30,42 @@ export const CROWDED = 2.5;
 /** The ticket, against the usual one, that a rival can't live with. */
 export const LOW = 0.8;
 
-// Invented names, none of them a real airline.
-const CHEAP = ["Velmara", "Pipkin Air", "Zuzu Jet", "Corvane"];
-const LARGE = ["Quillon Air", "Tamarisk Airways", "Pellandine", "Orlissa Airways"];
+// Invented airlines, each country with the mix it really has: large old ones and
+// cheap young ones. None is a real airline.
+const large = (name: string): Rival => ({ name, kind: "large" });
+const cheap = (name: string): Rival => ({ name, kind: "cheap" });
+export const STANDARD_RIVALS: Record<string, Rival[]> = {
+  us: [large("Columbia Crown"), large("Blue Mesa Airways"), large("Harborline"), cheap("Pronto Jet"), cheap("Sunhopper")],
+  ca: [large("Maplewing"), large("Northlake Air"), cheap("Beaver Jet")],
+  de: [large("Rheinadler"), cheap("Flitzer"), cheap("Kolibri Jet")],
+  fr: [large("Tricolore Air"), cheap("Hirondelle"), cheap("Mistralis")],
+  es: [large("Castellana"), cheap("Solimar"), cheap("Volarina")],
+  pl: [large("Bielik Air"), cheap("Smyk Jet"), cheap("Wislanka")],
+  ae: [large("Dune Crown"), large("Pearl Coast Airways"), cheap("Saffron Jet")],
+  qa: [large("Desert Rose Airways"), large("Gulf Lantern"), cheap("Zubara Jet")],
+  sa: [large("Green Palm Airways"), cheap("Rimal Jet"), cheap("Najd Wings")],
+  ru: [large("Zarya Lines"), large("Volga Star"), cheap("Strizh")],
+  by: [large("Zubr Air"), large("Neman Lines"), cheap("Busel")],
+  cn: [large("Jade Crown Airlines"), large("Eastern Lotus"), large("Red Lantern Air"), cheap("Swallow Jet")],
+  jp: [large("White Heron Air"), large("Sakura Wings"), cheap("Tanuki Jet")],
+  au: [large("Southern Opal"), large("Coral Coast Airways"), cheap("Wombat Jet")],
+  nz: [large("Long Cloud Air"), large("Southern Fern"), cheap("Pukeko Jet")],
+  ch: [large("Alpenkrone"), cheap("Murmel Jet"), cheap("Gipfel Air")],
+  se: [large("Midnattssol"), cheap("Skargard Air"), cheap("Algen Jet")],
+  no: [large("Fjordkrone"), cheap("Nordlys Jet"), cheap("Lunde Air")],
+  dk: [large("Havfrue Air"), cheap("Kattegat Jet"), cheap("Svane Air")],
+  fi: [large("Revontuli Air"), cheap("Saimaa Wings"), cheap("Poro Jet")]
+};
 
-/** The three rivals of an airline in this country. */
+/** A rival from the player's own list; without a country it flies everywhere. */
+export interface Named extends Rival { country: string }
+let named: readonly Named[] = [];
+export const nameRivals = (list: readonly Named[]): void => { named = list; };
+
+/** The rivals of an airline in this country: the player's own for it, else the game's. */
 export function rivalsOf(country: string): Rival[] {
-  const at = seedOf(country);
-  const cheap = (step: number): Rival => ({ name: CHEAP[(at + step) % CHEAP.length]!, kind: "cheap" });
-  const large = (step: number): Rival => ({ name: LARGE[(at + step) % LARGE.length]!, kind: "large" });
-  return [cheap(0), large(0), at % 2 ? cheap(1) : large(1)];
+  const own = named.filter((each) => each.country === country || each.country === "");
+  return own.length ? own : STANDARD_RIVALS[country]!;
 }
 export const rivalOf = (country: string, name: string): Rival | undefined => rivalsOf(country).find((each) => each.name === name);
 

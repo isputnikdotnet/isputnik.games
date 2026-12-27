@@ -1,4 +1,7 @@
 import { begin, soundState } from "./airline/game.ts";
+import { readAircraft, readAirlines, writeAircraft, writeAirlines } from "./airline/lists.ts";
+import { STANDARD, sell, type Model } from "./airline/market.ts";
+import { nameRivals, type Named } from "./airline/rivals.ts";
 import type { Airline } from "./airline/airline.ts";
 import { ENGINES, LIMITS, OWN, TECHS, TEMPLATES } from "./engine/catalog.ts";
 import { evaluate } from "./engine/performance.ts";
@@ -17,6 +20,7 @@ export interface Saved {
 const DRAFT = "aviation-experiment.draft";
 const ANSWERS = "aviation-experiment.briefs";
 const AIRLINE = "aviation-experiment.airline";
+const LISTS = "aviation-experiment.lists";
 const SAVED = "aviation-experiment.designs";
 
 /** A stored design made safe to use: anything missing or out of bounds falls
@@ -80,6 +84,30 @@ export function loadBriefs(): { active: string | null; answers: Answers } {
   return { active: typeof kept?.active === "string" ? kept.active : null, answers };
 }
 export const storeBriefs = (active: string | null, answers: Answers): boolean => write(ANSWERS, { active, answers });
+
+/** The player's own lists; null where the game's own is used. */
+export interface Lists { aircraft: Model[] | null; airlines: Named[] | null }
+interface Kept { aircraft?: unknown; airlines?: unknown; old?: unknown }
+const listOf = <Item>(value: unknown, reader: (text: string) => { items?: Item[] }): Item[] | null => (typeof value === "string" ? reader(value).items ?? null : null);
+
+/** Puts the kept lists in use. Before loadAirline, which needs the aircraft. */
+export function loadLists(): Lists {
+  const kept = (read(LISTS) ?? {}) as Kept;
+  const lists = { aircraft: listOf(kept.aircraft, readAircraft), airlines: listOf(kept.airlines, readAirlines) };
+  sell(lists.aircraft ?? STANDARD, listOf(kept.old, readAircraft) ?? []);
+  nameRivals(lists.airlines ?? []);
+  return lists;
+}
+
+/** Keeps new lists and puts them in use. `flying` are the aircraft the airline has,
+ *  which stay known when no list sells them any more. False when they can't be kept. */
+export function storeLists({ aircraft, airlines }: Lists, flying: readonly Model[]): boolean {
+  const stays = flying.filter(({ id }) => !STANDARD.some((model) => model.id === id) && !aircraft?.some((model) => model.id === id));
+  const done = write(LISTS, { aircraft: aircraft && writeAircraft(aircraft), airlines: airlines && writeAirlines(airlines), old: stays.length ? writeAircraft(stays) : null });
+  sell(aircraft ?? STANDARD, stays);
+  nameRivals(airlines ?? []);
+  return done;
+}
 
 export function loadAirline(): Airline | null {
   const kept = read(AIRLINE) as Partial<Airline> | null;

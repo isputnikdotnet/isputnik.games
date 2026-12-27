@@ -1,7 +1,7 @@
 import { chance } from "./chance.ts";
 import { marketOf, type Market } from "./economy.ts";
 import type { State } from "./game.ts";
-import { MODELS, modelOf } from "./market.ts";
+import { MODELS, isModel } from "./market.ts";
 import { PLACES, distance, mayFly, placeOf, type Place } from "./places.ts";
 
 // What happens in the world. Every country has its own mix. An event begins between
@@ -146,5 +146,5 @@ export function question(state: State, crew: number): Ask | null {
 }
 
 export const soundEvent = (each: Partial<Happening> | null): each is Happening => !!each && KINDS.includes(each.kind!) && Number.isFinite(each.until)
-  && (each.place === undefined || !!placeOf(each.place)) && (each.model === undefined || MODELS.some(({ id }) => id === each.model))
-  && (!["festival", "strike", "train", "support"].includes(each.kind!) || !!each.place) && (each.kind !== "grounded" || !!modelOf(each.model!));
+  && (each.place === undefined || !!placeOf(each.place)) && (each.model === undefined || isModel(each.model))
+  && (!["festival", "strike", "train", "support"].includes(each.kind!) || !!each.place) && (each.kind !== "grounded" || !!each.model);

@@ -10,7 +10,7 @@ export const WEEKS = 52 / 12;
 /** Hours a week an aircraft can be busy, turning round at the gate included. */
 export const HOURS = 112;
 /** Dollars for a litre of fuel. */
-const FUEL = 0.65;
+const FUEL = 0.55;
 /** No route fills every seat of every flight. */
 export const FULL = 0.93;
 /** Kilometres' worth of fuel spent climbing. */
@@ -40,7 +40,7 @@ export interface Market {
  *  the train still win, km. Islands, fjords and deserts leave no other way. */
 const USUALLY = { habit: 1, ground: 420 };
 const HABITS: Record<string, { habit: number; ground: number }> = {
-  ca: { habit: 1.35, ground: 420 }, jp: { habit: 0.95, ground: 480 }, cn: { habit: 0.45, ground: 520 }, pl: { habit: 0.65, ground: 420 },
+  de: { habit: 1.2, ground: 420 }, ca: { habit: 1.35, ground: 420 }, jp: { habit: 0.95, ground: 480 }, cn: { habit: 0.45, ground: 520 }, pl: { habit: 0.65, ground: 420 },
   es: { habit: 0.85, ground: 420 }, ru: { habit: 0.85, ground: 420 }, sa: { habit: 0.8, ground: 420 }, by: { habit: 0.95, ground: 420 },
   au: { habit: 2.4, ground: 380 }, nz: { habit: 3.6, ground: 220 }, no: { habit: 1.5, ground: 260 }, se: { habit: 1.3, ground: 380 },
   dk: { habit: 1.6, ground: 300 }, fi: { habit: 1.1, ground: 350 }, ch: { habit: 1.35, ground: 420 }

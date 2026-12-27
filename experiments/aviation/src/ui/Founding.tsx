@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, Pencil, PiggyBank, Plane, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, Pencil, PiggyBank, Plane, ThumbsDown, ThumbsUp, TrendingUp, Table2 } from "lucide-react";
 import type { Airline } from "../airline/airline.ts";
 import { begin, outlook } from "../airline/game.ts";
 import { placeOf } from "../airline/places.ts";
@@ -39,7 +39,7 @@ function Rated({ name, value, bad }: { name: string; value: number; bad?: boolea
   );
 }
 
-export function Founding({ onFound }: { onFound: (airline: Airline) => void }) {
+export function Founding({ onFound, onLists }: { onFound: (airline: Airline) => void; onLists: () => void }) {
   const [step, setStep] = useState(0);
   const [country, setCountry] = useState<Country | null>(null);
   const [city, setCity] = useState<City | null>(null);
@@ -95,7 +95,8 @@ export function Founding({ onFound }: { onFound: (airline: Airline) => void }) {
       <header className="top">
         <span className="brand"><Plane aria-hidden />Aviation Dynasty</span>
         <span className="gap" />
-        <a className="plain" href="#designer"><Pencil aria-hidden />Aircraft designer</a>
+        <button type="button" className="plain" onClick={onLists}><Table2 aria-hidden />Your lists</button>
+        <a className="plain" href="#designer" aria-label="Aircraft designer"><Pencil aria-hidden /><span className="long">Aircraft designer</span></a>
       </header>
       <main className="stage">
         {step < 3 ? <World pins={pins} from={from} to={to} look={look} onPick={(id) => (step === 0 ? pickCountry(id) : pickCity(id))} /> : <PaintedAircraft name={name.trim() || "Your airline"} paint={paint} />}

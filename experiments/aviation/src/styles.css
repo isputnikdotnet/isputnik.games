@@ -398,3 +398,21 @@ a.brand, a.plain { color: inherit; text-decoration: none; }
 .past summary { cursor: pointer; font-weight: 600; }
 .past ul { list-style: none; display: grid; gap: 9px; margin: 11px 0 0; padding: 0; font-size: 14px; }
 .past small { display: block; color: var(--soft); }
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.kinds button { height: 34px; border: 1px solid var(--line); border-radius: 6px; background: none; font-size: 14px; }
+.kinds button:hover { background: var(--raise); }
+.kinds button[aria-pressed="true"] { background: var(--deep); border-color: var(--cyan); font-weight: 600; }
+.lists { width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; margin: auto; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; }
+.lists[open] { display: grid; gap: 14px; }
+.lists::backdrop { background: rgb(4 10 14 / 0.7); }
+.lists header { display: flex; align-items: center; justify-content: space-between; }
+.lists h2, .lists p { margin: 0; }
+.lists .card { display: grid; gap: 10px; }
+.lists .file { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.lists .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.lists .file:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.card .facts { grid-template-columns: repeat(3, 1fr); }
+.card .go { flex-wrap: nowrap; }
+.card .go .bordered, .card .go .save { padding: 0 9px; font-size: 14px; }
+.lists .card .go { flex-wrap: wrap; }
+@media (max-width: 560px) { .airline .top .long { display: none; } }

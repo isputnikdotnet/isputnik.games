@@ -2,7 +2,7 @@ import { chance, seedOf } from "./chance.ts";
 import { CONTRACT_MONTHS, RAISE, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening } from "./events.ts";
 import { found, type Choice, type Founding } from "./founding.ts";
 import { HOURS, fly, hoursOf, knownAt, marketOf, type Market, type RouteResult } from "./economy.ts";
-import { DEPOSIT, MODELS, modelOf } from "./market.ts";
+import { DEPOSIT, MODELS, followed, isModel, modelOf } from "./market.ts";
 import { PLACES, mayFly, placeOf, type Place } from "./places.ts";
 import { PEACE, TEMPTING, WEARY, joined, losing, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.ts";
 import type { Pledge } from "./world.ts";
@@ -128,8 +128,9 @@ export function busy(home: Place, state: State, model: string, without?: string)
 
 const change = (state: State, id: string, owned: number, rented: number): Fleet[] => {
   const now = state.fleet.find(({ model }) => model === id) ?? { model: id, owned: 0, rented: 0 };
+  const place = ({ model }: Fleet): number => modelOf(model).seats;
   const next = { model: id, owned: now.owned + owned, rented: now.rented + rented };
-  return MODELS.flatMap(({ id: each }) => (each === id ? [next] : state.fleet.filter(({ model }) => model === each))).filter((each) => each.owned + each.rented > 0);
+  return [...state.fleet.filter(({ model }) => model !== id), next].filter((each) => each.owned + each.rented > 0).sort((one, two) => place(one) - place(two) || one.model.localeCompare(two.model));
 };
 
 export function buy(state: State, id: string): Outcome {
@@ -347,12 +348,15 @@ export const outlook = (home: Place): Outlook => { const gain = prospects(home);
 /** A kept state made safe, or null when it can't be used. */
 export function soundState(home: Place, value: unknown): State | null {
   if (typeof value !== "object" || value === null) return null;
-  const { month, cash, loan, fleet, routes, history, red, closed } = value as Partial<State>;
+  const { month, cash, loan, fleet: had, routes: opened, history, red, closed } = value as Partial<State>;
   const fine = (each: unknown): each is number => typeof each === "number" && Number.isFinite(each);
-  if (![month, cash, loan, red].every(fine) || !Array.isArray(fleet) || !Array.isArray(routes) || !Array.isArray(history)) return null;
-  if (!fleet.every((each) => MODELS.some(({ id }) => id === each?.model) && fine(each.owned) && fine(each.rented))) return null;
+  if (![month, cash, loan, red].every(fine) || !Array.isArray(had) || !Array.isArray(opened) || !Array.isArray(history)) return null;
+  const now = <Item extends { model: string }>(each: Item): Item => (each && typeof each.model === "string" ? { ...each, model: followed(each.model) } : each);
+  const fleet = had.map(now);
+  const routes = opened.map(now);
+  if (!fleet.every((each) => isModel(each?.model) && fine(each.owned) && fine(each.rented))) return null;
   if (!history.every((each) => each && Object.values(each).every(fine))) return null;
-  const flown = routes.filter((each) => each && fine(each.flights) && fine(each.price) && fine(each.opened) && MODELS.some(({ id }) => id === each.model) && placeOf(each.to) && each.to !== home.id);
+  const flown = routes.filter((each) => each && fine(each.flights) && fine(each.price) && fine(each.opened) && isModel(each.model) && placeOf(each.to) && each.to !== home.id);
   // Airlines kept before there were rivals and events have none of the rest yet.
   const more = value as Partial<State>;
   const number = (each: unknown, or: number): number => (fine(each) ? each : or);
@@ -363,8 +367,8 @@ export function soundState(home: Place, value: unknown): State | null {
     history: history.map((each) => ({ ...each, aid: each.aid ?? 0, back: each.back ?? 0 })),
     seed: number(more.seed, seedOf(home.id)), claim: number(more.claim, 0), wages: number(more.wages, 1),
     strike: number(more.strike, 0), contract: number(more.contract, 0), sponsor: number(more.sponsor, 0), ask,
-    events: Array.isArray(more.events) ? more.events.filter(soundEvent) : [],
-    news: Array.isArray(more.news) ? more.news.filter((each) => each && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || MODELS.some(({ id }) => id === each.model))) : [],
+    events: Array.isArray(more.events) ? more.events.map((each) => (each?.model ? { ...each, model: followed(each.model) } : each)).filter(soundEvent) : [],
+    news: Array.isArray(more.news) ? more.news.filter((each) => each && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || isModel(each.model))) : [],
     judged: typeof more.judged === "object" && more.judged ? Object.fromEntries(Object.entries(more.judged).filter(([, kept]) => typeof kept === "boolean")) : {}
   };
 }
