@@ -9,6 +9,7 @@ npm install
 npm run dev     # http://localhost:5190
 npm run lan     # built, and open to the home network on port 5191
 npm test        # the figures against real airliners
+npm run briefs  # after changing a formula: looks for the best answer to each brief
 npm run build
 ```
 
@@ -25,5 +26,5 @@ on them.
 
 The plan: [docs/aviation-plan.md](../../docs/aviation-plan.md).
 
-Not in it yet: airline briefs and scores, avionics, saving on the
+Not in it yet: avionics, saving on the
 server (designs are kept in the browser), Russian.

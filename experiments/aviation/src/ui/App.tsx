@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Armchair, CheckCircle2, CircleAlert, Fan, FolderOpen, Fuel, Layers, Maximize2, MapPin, Paintbrush, Pencil, Plane, Plus, Redo2,
+  Armchair, CheckCircle2, CircleAlert, ClipboardList, Fan, FolderOpen, Fuel, Layers, Maximize2, MapPin, Paintbrush, Pencil, Plane, Plus, Redo2,
   Rocket, Route, Ruler, Save, Trash2, TriangleAlert, Undo2, WandSparkles, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
 } from "lucide-react";
+import { BRIEFS, forBrief, mark, type Brief } from "../engine/briefs.ts";
 import { ENGINES, LIMITS, MAKERS, OWN, TEMPLATES, engineOf } from "../engine/catalog.ts";
 import { costOf } from "../engine/cost.ts";
 import { fuelled } from "../engine/fuel.ts";
@@ -10,7 +11,8 @@ import { futureOf, settle } from "../engine/future.ts";
 import { evaluate, type Performance } from "../engine/performance.ts";
 import type { Design, Livery, Material, Tech } from "../engine/types.ts";
 import { Viewer, type FlatView, type View } from "../scene/viewer.ts";
-import { loadDraft, loadSaved, newId, saveDraft, storeSaved, type Saved } from "../storage.ts";
+import { loadBriefs, loadDraft, loadSaved, newId, saveDraft, storeBriefs, storeSaved, type Saved } from "../storage.ts";
+import { BriefList, BriefPanel, HandedIn, airlineOf, markOf } from "./Briefs.tsx";
 import { CabinPlan } from "./CabinPlan.tsx";
 import { Wizard } from "./Wizard.tsx";
 import { FUTURE, TECH, money, tens, whole, wordsOf } from "./words.ts";
@@ -51,8 +53,15 @@ function useDesign(): { design: Design; change: (patch: Partial<Design>, step: s
 }
 
 export function App() {
-  const { design, change, undo, redo } = useDesign();
+  const { design: drawn, change, undo, redo } = useDesign();
+  const [briefs, setBriefs] = useState(loadBriefs);
+  const brief = BRIEFS.find(({ id }) => id === briefs.active) ?? null;
+  // While a brief is open the airline sets the distance and the order.
+  const design = useMemo(() => (brief ? forBrief(brief, drawn) : drawn), [brief, drawn]);
   const result = useMemo(() => evaluate(design), [design]);
+  const marked = useMemo(() => (brief ? mark(brief, design, result) : null), [brief, design, result]);
+  const [listing, setListing] = useState(false);
+  const [handed, setHanded] = useState<{ score: number; before: number | null } | null>(null);
   const [part, setPart] = useState<Part>("airframe");
   const [screen, setScreen] = useState<Screen>("perspective");
   const [measuring, setMeasuring] = useState(true);
@@ -103,7 +112,7 @@ export function App() {
   }, [notice]);
   useEffect(() => {
     const press = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") { setLibrary(false); setWizard(false); }
+      if (event.key === "Escape") { setLibrary(false); setWizard(false); setListing(false); setHanded(null); }
       if (!(event.ctrlKey || event.metaKey) || (event.target instanceof HTMLInputElement && event.target.type === "text")) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey && undo) { event.preventDefault(); undo(); }
@@ -128,6 +137,16 @@ export function App() {
     setSaved(list);
     setNotice({ text: same ? `${design.name} saved again.` : `${design.name} saved.` });
   };
+  const keep = (active: string | null, answers = briefs.answers): void => {
+    setBriefs({ active, answers });
+    if (!storeBriefs(active, answers)) setNotice({ text: "This browser would not keep your answer.", bad: true });
+  };
+  const best = brief && briefs.answers[brief.id] ? markOf(brief, briefs.answers[brief.id]!).score : null;
+  const handIn = (): void => {
+    if (!brief || !marked || marked.score === null) return;
+    setHanded({ score: marked.score, before: best });
+    if (best === null || marked.score > best) keep(brief.id, { ...briefs.answers, [brief.id]: design });
+  };
   const remove = (id: string): void => {
     const list = saved.filter((item) => item.id !== id);
     if (storeSaved(list)) setSaved(list);
@@ -138,11 +157,12 @@ export function App() {
       <header className="top">
         <div className="brand"><Plane aria-hidden />Aviation Dynasty</div>
         <button type="button" className="plain" onClick={() => setLibrary(true)}><FolderOpen aria-hidden />Designs</button>
-        <button type="button" className="plain helper" onClick={() => setWizard(true)} aria-label="Help me design" title="Help me design"><WandSparkles aria-hidden /><span>Help me design</span></button>
+        <button type="button" className="plain helper" onClick={() => setListing(true)} aria-label="Airline briefs" title="Airline briefs"><ClipboardList aria-hidden /><span>Briefs</span></button>
+        {!brief && <button type="button" className="plain helper" onClick={() => setWizard(true)} aria-label="Help me design" title="Help me design"><WandSparkles aria-hidden /><span>Help me design</span></button>}
         <span className="gap" />
         <button type="button" className="plain square" onClick={undo ?? undefined} disabled={!undo} aria-label="Undo" title="Undo"><Undo2 aria-hidden /></button>
         <button type="button" className="plain square" onClick={redo ?? undefined} disabled={!redo} aria-label="Redo" title="Redo"><Redo2 aria-hidden /></button>
-        <span className="mode"><Pencil aria-hidden />Creative Mode</span>
+        <span className="mode">{brief ? <><ClipboardList aria-hidden />{airlineOf(brief)}</> : <><Pencil aria-hidden />Creative Mode</>}</span>
         <button type="button" className="save" onClick={save}><Save aria-hidden /><span>Save<span className="long"> design</span></span></button>
       </header>
 
@@ -154,7 +174,7 @@ export function App() {
           ))}
         </nav>
         <section className="controls" aria-label={PARTS.find((item) => item.id === part)!.name}>
-          <Controls part={part} design={design} result={result} change={change} />
+          <Controls brief={brief} part={part} design={design} result={result} change={change} />
         </section>
       </aside>
 
@@ -174,6 +194,7 @@ export function App() {
               <button type="button" aria-label="Show the whole aircraft" title="Show the whole aircraft" onClick={() => viewer.current?.reset()}><Maximize2 aria-hidden /></button>
             </div>
           )}
+          {marked && <a className="brief-chip" href="#brief">{marked.score === null ? `${marked.limits.filter(({ met }) => !met).length + (marked.flies ? 0 : 1) + (marked.sound ? 0 : 1)} left to meet` : `${marked.score} points`}</a>}
           {notice && <p className={notice.bad ? "notice bad" : "notice"} role="status">{notice.text}</p>}
         </div>
         <div className="strip">
@@ -186,8 +207,12 @@ export function App() {
         </div>
       </main>
 
-      <Figures result={result} design={design} change={change} />
+      <Figures result={result} design={design} change={change} order={brief?.fleet ?? null}>
+        {brief && marked && <BriefPanel brief={brief} marked={marked} range={result.range} best={best} onHandIn={handIn} onLeave={() => keep(null)} />}
+      </Figures>
 
+      {listing && <BriefList answers={briefs.answers} active={briefs.active} onClose={() => setListing(false)} onTake={(next, from) => { keep(next.id); setListing(false); setPart("airframe"); open(from); }} />}
+      {handed && brief && <HandedIn brief={brief} {...handed} onStay={() => setHanded(null)} onList={() => { setHanded(null); setListing(true); }} />}
       {wizard && <Wizard onClose={() => setWizard(false)} onPick={(next) => { setPart("airframe"); open(next); }} />}
       {library && (
         <div className="veil" onClick={(event) => { if (event.target === event.currentTarget) setLibrary(false); }}>
@@ -247,7 +272,7 @@ function reshaped(design: Design, body: Design["body"]): Partial<Design> {
 
 type Change = (patch: Partial<Design>, step: string) => void;
 
-function Controls({ part, design, result, change }: { part: Part; design: Design; result: Performance; change: Change }) {
+function Controls({ brief, part, design, result, change }: { brief: Brief | null; part: Part; design: Design; result: Performance; change: Change }) {
   const slider = (key: keyof typeof LIMITS, name: string, unit: string, step: number, show: { factor?: number; digits?: number } = {}): ReactNode => (
     <Slider key={key} name={name} unit={unit} step={step} limits={LIMITS[key]} value={design[key]} factor={show.factor} digits={show.digits} onChange={(value) => change({ [key]: value }, key)} />
   );
@@ -256,7 +281,7 @@ function Controls({ part, design, result, change }: { part: Part; design: Design
     <>
       <Pick name="Shape" value={design.body} options={[["tube", "Tube"], ["blended", "Blended wing"]]} onChange={(value) => change(reshaped(design, value as Design["body"]), "")} />
       {design.body === "blended" && <Tomorrow>{FUTURE.blended.about}</Tomorrow>}
-      {slider("distance", "Distance to fly", "km", 100)}
+      {brief ? <p className="hint">{airlineOf(brief)} flies {whole(brief.distance)} km with it.</p> : slider("distance", "Distance to fly", "km", 100)}
       {slider("length", "Length", "m", 0.5, { digits: 1 })}
       {design.body === "blended" ? slider("diameter", "Body width", "m", 0.05, { factor: 3, digits: 1 }) : slider("diameter", "Diameter", "m", 0.05, { digits: 2 })}
       <Choice name="Material" value={design.material} options={Object.entries(MATERIALS)} onChange={(value) => change({ material: value as Material }, "")} />
@@ -298,7 +323,7 @@ function Controls({ part, design, result, change }: { part: Part; design: Design
         : <Choice name="Where" value={design.place} options={[["wing", "Under the wing"], ["tail", "On the tail"], ["buried", "Set into the tail"]]} onChange={(value) => change({ place: value as Design["place"] }, "")} />}
       {design.place === "buried" && <Tomorrow>{FUTURE.buried.about}</Tomorrow>}
       {slider("cruiseMach", "Cruise speed", "Mach", 0.01, { digits: 2 })}
-      <p className="hint">Tanked {tonnes(result.fuel)} t of {tonnes(result.tank)} t, for the {tens(design.distance)} km set under Airframe. A bigger wing holds more.</p>
+      <p className="hint">Tanked {tonnes(result.fuel)} t of {tonnes(result.tank)} t, for {tens(design.distance)} km. A bigger wing holds more.</p>
     </>
   );
   if (part === "cabin") return (
@@ -362,7 +387,7 @@ const WEIGHTS: Record<keyof NonNullable<Performance["weights"]>, string> = {
   fuselage: "Fuselage", wing: "Wing", tail: "Tail", gear: "Landing gear", engines: "Engines", systems: "Systems", cabin: "Cabin"
 };
 
-function Figures({ result, design, change }: { result: Performance; design: Design; change: Change }) {
+function Figures({ result, design, change, order, children }: { result: Performance; design: Design; change: Change; order: number | null; children?: ReactNode }) {
   const none = "—";
   const rows: [LucideIcon, string, string][] = [
     [Armchair, "Seats", whole(result.cabin.seats)],
@@ -381,6 +406,7 @@ function Figures({ result, design, change }: { result: Performance; design: Desi
   const Mark = worst === "error" ? CircleAlert : worst === "warning" ? TriangleAlert : CheckCircle2;
   return (
     <aside className="right">
+      {children}
       <h2>Flight performance</h2>
       <dl className="figures">{rows.map(([Icon, name, value]) => <div key={name}><Icon aria-hidden /><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       <p className="hint">Game estimates. Airport gate {result.gate}, cruising {result.cruiseAltitude === null ? "nowhere" : `at ${(result.cruiseAltitude / 1000).toFixed(1)} km`}.</p>
@@ -391,7 +417,7 @@ function Figures({ result, design, change }: { result: Performance; design: Desi
         {result.findings.length > 0 && <ul>{result.findings.map((finding) => <li key={finding.code}>{wordsOf(finding)}</li>)}</ul>}
       </div>
       <h2>Cost</h2>
-      <Slider name="How many you will build" unit="" step={50} limits={LIMITS.fleet} value={design.fleet} onChange={(fleet) => change({ fleet }, "fleet")} />
+      {order !== null ? <p className="hint">For the {whole(order)} aircraft they order.</p> : <Slider name="How many you will build" unit="" step={50} limits={LIMITS.fleet} value={design.fleet} onChange={(fleet) => change({ fleet }, "fleet")} />}
       {cost && (
         <>
           <dl className="figures plain-figures">

@@ -132,8 +132,7 @@ in the designer to be changed.
   offered for a small airport.
 - The same answers give the same aircraft. All seven searches take under a second.
 - When nothing can do it all, it offers the nearest and says what each misses.
-- The briefs of phase 1 can use the same search to check that each is possible.
-  The helper would then give the answer away, so it can't be open during one.
+- It would give a brief's answer away, so it is closed during one.
 
 **Findings are codes with figures, never sentences.** The words live with the
 screen, in English and Russian.
@@ -199,7 +198,7 @@ The prototype. What is left is to find out:
 **Go on if** both answers are yes. If only the speed fails, try a plain
 background without the hangar and its reflection before giving up.
 
-### Phase 1 — Airline briefs
+### Phase 1 — Airline briefs (built 2026-12-27, waiting for the owner)
 
 Creative Mode has no aim: after two or three aircraft there is nothing to try
 for. A brief is an airline's request, for example:
@@ -216,7 +215,19 @@ for. A brief is an airline's request, for example:
 - Every brief must be possible, and must not be won by pushing one slider to its
   end. A test searches for the best answer to each and checks both.
 
-This can still be built in the experiment, before anything is adopted.
+**As built** (`briefs.ts`, `Briefs.tsx`):
+- Ten briefs from invented airlines: three easy, four harder, three hard. The aim
+  is least fuel, the cheapest seat to fly, the lowest price or the most seats.
+- The airline sets the distance and the size of the order. The helper is closed
+  while a brief is open. A new aircraft starts in the airline's colours.
+- 100 points match the best aircraft a long search found; a tenth worse costs 25.
+  70 points earn two stars and 90 earn three. More than 100 is possible.
+- The browser keeps the best aircraft for each brief, not its score. The score is
+  worked out again each time, so it always follows the formulas.
+- `npm run briefs` searches again (about 40 seconds) and must be run after any
+  change to a formula or a brief; the tests fail until it is.
+- The search improved the briefs themselves: "fastest wins" was won by one slider,
+  and "lowest price wins" by stub wings, so neither is asked for on its own.
 
 ### Phase 2 — Into the games app
 
@@ -292,6 +303,6 @@ world, content packs.
 
 For the owner:
 - **Go or stop after phase 0**, once it has run on slower devices.
-- **Briefs** as the aim of the first real release: agreed or not?
+- **Briefs:** are they fun, and is the scoring fair?
 - **Phones:** full editing, as now, or looking and small changes only?
 - **The name** in English and Russian. "Aviation Dynasty" is the working title.

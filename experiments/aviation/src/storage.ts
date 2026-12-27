@@ -13,6 +13,7 @@ export interface Saved {
 }
 
 const DRAFT = "aviation-experiment.draft";
+const ANSWERS = "aviation-experiment.briefs";
 const SAVED = "aviation-experiment.designs";
 
 /** A stored design made safe to use: anything missing or out of bounds falls
@@ -62,6 +63,20 @@ function write(key: string, value: unknown): boolean {
     return false;
   }
 }
+
+/** The best aircraft handed in for each brief, and the brief being worked on. */
+export type Answers = Record<string, Design>;
+
+export function loadBriefs(): { active: string | null; answers: Answers } {
+  const kept = read(ANSWERS) as { active?: unknown; answers?: unknown } | null;
+  const answers: Answers = {};
+  if (typeof kept?.answers === "object" && kept.answers) for (const [id, value] of Object.entries(kept.answers)) {
+    const design = sound(value);
+    if (design) answers[id] = design;
+  }
+  return { active: typeof kept?.active === "string" ? kept.active : null, answers };
+}
+export const storeBriefs = (active: string | null, answers: Answers): boolean => write(ANSWERS, { active, answers });
 
 export const loadDraft = (): Design | null => sound(read(DRAFT));
 export const saveDraft = (design: Design): boolean => write(DRAFT, design);

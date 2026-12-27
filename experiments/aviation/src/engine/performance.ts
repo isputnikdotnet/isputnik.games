@@ -7,7 +7,7 @@ import type { Design, Finding } from "./types.ts";
 // equations, Torenbeek's tank volume, Breguet's range, Korn's drag rise), set
 // against real airliners in test/engine.test.ts. A game's estimate, not
 // engineering. Bump MODEL when a formula changes.
-export const MODEL = "aviation-4";
+export const MODEL = "aviation-5";
 
 const G = 9.81;
 const LB = 0.45359237;
@@ -125,7 +125,9 @@ function cruise(design: Design, layout: Layout, weight: number): { ratio: number
   const wanted = (weight * G) / (area * target * 0.7 * mach * mach);
   const pressure = Math.max(wanted, pressureAt(12500));
   const lift = (weight * G) / (area * 0.7 * mach * mach * pressure);
-  const divergence = 0.955 / cos - layout.thickness / cos ** 2 - lift / (10 * cos ** 3);
+  const divergence = 0.955 / cos - layout.thickness / cos ** 2 - lift / (10 * cos ** 3) -
+    // A body deep enough to stand up in meets the speed of sound sooner.
+    (layout.bodyArea ? 0.04 : 0);
   const onset = divergence - 0.07;
   const wave = mach > onset ? 20 * (mach - onset) ** 4 + (mach > divergence ? 0.35 * (mach - divergence) ** 1.5 : 0) : 0;
   return { ratio: lift / (friction + induced * lift * lift + wave), height: heightAt(pressure), divergence };
