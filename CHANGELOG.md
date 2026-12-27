@@ -3,6 +3,14 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.41.0 — Football Dynasty: player swaps
+
+- **Player swaps.** Offer one of your players as part of a deal. In the talks with a club, choose him under Your player in the deal: you see what he counts for there, or why they won't take him, and add cash if it's needed. He stays with you until the new player signs, and Call off the deal frees him. A swap works even when your squad is full.
+- **Swaps between members.** In a shared world, a bid for another member's player can include one of yours, with cash paid by either side. They see both sides of the deal before they accept or decline.
+- **A new player window.** A player's window now opens with a card of his level and potential, a chart of his main skills, his season so far, and bars for fitness and morale. A player you haven't scouted still shows only estimates. The squad list has bars for fitness and morale too.
+- **Grounds that look their size.** The drawn stadium now follows what a club has built, from one small stand to a five-tier ground, with its roof and floodlights.
+- **Career cards fixed.** On a wide screen, a career without a club was squeezed to one letter a line and stretched the whole row. Its buttons now sit below the text.
+
 ## 0.40.0 — Football Dynasty: the library
 
 - **The library.** A Library button on the Football Dynasty page opens the family's shelf of rosters. Add a roster file with its pictures once, and everyone can start careers from it. Whoever added a roster, or an admin, can replace its file, add pictures or delete it; careers already started keep their clubs, players and pictures. Anyone can make their own copy of someone else's roster to change.

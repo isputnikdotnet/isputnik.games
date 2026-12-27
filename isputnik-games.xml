@@ -37,9 +37,16 @@ Family games for isputnik.home, in a container of their own. Board games: Dots, 
 This is an add-on for isputnik.home and does nothing on its own: it has no sign-in and no pages of its own. Install it beside the isputnik container; the family signs in once, in isputnik.home, and finds Games in its menu, at /games on the same address. Set it up from isputnik.home, on Control panel, Settings, Apps, Games. Before installing, press Generate secret there and copy it (it is shown once); paste it into the Gateway Secret field below, which is required. Once the container runs, enter its address on the same page (http://[your Unraid IP]:4200 as installed here) and press Test connection, which then says Paired. Who may play, and from where (home network only, or anywhere), is chosen on Security, App access. Needs isputnik.home 4.38 or newer.
   </Overview>
 
-  <Date>1797595200</Date>
+  <Date>1798372800</Date>
   <Changes>
-### 2026.12.18 — 0.40.0 Football Dynasty: the library
+### 2026.12.27 — 0.41.0 Football Dynasty: player swaps
+- **Player swaps.** Offer one of your players as part of a deal. In the talks with a club, choose him under Your player in the deal: you see what he counts for there, or why they won't take him, and add cash if it's needed. He stays with you until the new player signs, and Call off the deal frees him. A swap works even when your squad is full.
+- **Swaps between members.** In a shared world, a bid for another member's player can include one of yours, with cash paid by either side. They see both sides of the deal before they accept or decline.
+- **A new player window.** A player's window now opens with a card of his level and potential, a chart of his main skills, his season so far, and bars for fitness and morale. A player you haven't scouted still shows only estimates. The squad list has bars for fitness and morale too.
+- **Grounds that look their size.** The drawn stadium now follows what a club has built, from one small stand to a five-tier ground, with its roof and floodlights.
+- **Career cards fixed.** On a wide screen, a career without a club was squeezed to one letter a line and stretched the whole row. Its buttons now sit below the text.
+
+### 2026.12.17 — 0.40.0 Football Dynasty: the library
 - **The library.** A Library button on the Football Dynasty page opens the family's shelf of rosters. Add a roster file with its pictures once, and everyone can start careers from it. Whoever added a roster, or an admin, can replace its file, add pictures or delete it; careers already started keep their clubs, players and pictures. Anyone can make their own copy of someone else's roster to change.
 - **Club logos and ground photos.** A roster can now name a logo for each club and a photo of its ground, as well as a photo for each player. Logos take the drawn crest's place across the game, and the ground photo shows on the Ground page and before a match.
 - **Pictures, one at a time.** A Pictures button in your career lets you add, replace or remove any club's logo, its ground photo or any player's photo. In a career from a library roster you look after, the pictures also reach the library and every career started from it.
@@ -58,11 +65,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 - **Ready, or on a schedule.** In a shared world a date plays once everyone with a club has pressed Ready, when the world's owner plays it, or at a time of day the owner sets. The page shows who is ready and tells you when the date has played. Matches play straight through, so nobody waits on anyone, and each of you watches your own match afterwards.
 - **Deals between members.** Bid for another member's player and they accept or decline, just as they would a bid from another club. Players another member puts up for sale appear on the transfer list.
 - **Leaving.** A member can leave a shared world, and the owner can remove one: their club goes back to a manager of the game's. Careers played alone are unchanged.
-
-### 2026.12.16 — 0.37.0 Football Dynasty: richer roster files
-- **Richer roster files.** A roster file can now carry much more: the file's name and season, each club's reputation, money, stadium size and manager, and each player's attributes, potential, other positions, stronger foot, shirt number and contract. The world takes them as given and makes up the rest. Older roster files still import, and the sample file in the import window shows every field.
-- **Shirt numbers.** Players imported with a shirt number wear it in the squad list and on the 2D pitch.
-- **Steadier tests.** A Torpedo test that sometimes failed by chance now passes every time.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>
