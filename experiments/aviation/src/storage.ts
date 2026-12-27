@@ -68,3 +68,7 @@ export function loadSaved(): Saved[] {
 }
 
 export const storeSaved = (list: Saved[]): boolean => write(SAVED, list);
+
+/** crypto.randomUUID is missing on a plain http address, which is how another
+ *  device on the home network opens this. */
+export const newId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, "0")).join("");

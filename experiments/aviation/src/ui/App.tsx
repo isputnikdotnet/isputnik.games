@@ -7,7 +7,7 @@ import { ENGINES, LIMITS, TEMPLATES, engineOf } from "../engine/catalog.ts";
 import { evaluate, type Performance } from "../engine/performance.ts";
 import type { Design, Livery, Material } from "../engine/types.ts";
 import { Viewer, type FlatView, type View } from "../scene/viewer.ts";
-import { loadDraft, loadSaved, saveDraft, storeSaved, type Saved } from "../storage.ts";
+import { loadDraft, loadSaved, newId, saveDraft, storeSaved, type Saved } from "../storage.ts";
 import { CabinPlan } from "./CabinPlan.tsx";
 import { wordsOf } from "./words.ts";
 
@@ -117,7 +117,7 @@ export function App() {
   };
   const save = (): void => {
     const same = saved.find((item) => item.design.name === design.name);
-    const entry: Saved = { id: same?.id ?? crypto.randomUUID(), savedAt: new Date().toISOString(), design };
+    const entry: Saved = { id: same?.id ?? newId(), savedAt: new Date().toISOString(), design };
     const list = [entry, ...saved.filter((item) => item !== same)];
     if (!storeSaved(list)) return setNotice({ text: "Unable to save: this browser's storage is full or switched off.", bad: true });
     setSaved(list);

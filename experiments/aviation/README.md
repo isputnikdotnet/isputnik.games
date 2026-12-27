@@ -7,6 +7,7 @@ image doesn't copy it, and it lives on the branch `experiment/aviation`.
 ```
 npm install
 npm run dev     # http://localhost:5190
+npm run lan     # built, and open to the home network on port 5191
 npm test        # the figures against real airliners
 npm run build
 ```
