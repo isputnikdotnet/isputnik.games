@@ -3,6 +3,7 @@ import { costOf } from "../design/cost.js";
 import { fuelled } from "../design/fuel.js";
 import { evaluate } from "../design/performance.js";
 import type { Design } from "../design/types.js";
+import { bareOf } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import type { State } from "./game.js";
 import { makingIn } from "./world.js";
@@ -88,8 +89,9 @@ export const discount = (state: State, model: Model): number => partOf(state, mo
  *  costs to build for an aircraft of its own. */
 export function priceOf(state: State, id: string): number {
   const model = modelOf(id);
-  const line = state.lines.find((each) => each.model === id);
-  return line ? line.unit : model.price * (1 - discount(state, model));
+  const line = state.lines.find((each) => each.model === bareOf(id));
+  // Its own aircraft at what it costs to build, with the cabin it asks for.
+  return line ? line.unit + model.price - modelOf(bareOf(id)).price : model.price * (1 - discount(state, model));
 }
 export const leaseOf = (state: State, id: string): number => priceOf(state, id) * LEASE;
 

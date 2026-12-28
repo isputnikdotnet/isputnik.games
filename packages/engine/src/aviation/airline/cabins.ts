@@ -1,0 +1,135 @@
+import type { Model } from "./market.js";
+
+// What is inside an aircraft: the seats, and what passengers get. A cabin is written
+// as a short code after the aircraft's id ("ax180~30-10r-111"), so the same aircraft
+// with another cabin is a model of its own everywhere: in the fleet, on a route and
+// on the price list. A cabin fits any aircraft; how many seats it gives differs.
+
+export const LEGROOM = [28, 29, 30, 31, 32, 34] as const;
+/** Percent of the floor given to business class. */
+export const SHARES = [0, 5, 10, 15, 20, 30, 40, 50, 60] as const;
+export interface Cabin {
+  /** Inches from one economy seat to the next. */
+  legroom: number;
+  share: number;
+  /** Business seats that turn into beds. */
+  beds: boolean;
+  /** Nothing, films on people's own phones, or a screen at every seat. */
+  screens: 0 | 1 | 2;
+  wifi: boolean;
+  /** Nothing, snacks, or hot meals. */
+  food: 0 | 1 | 2;
+}
+
+export const PRESETS = [
+  { id: "holiday", code: "28-0r-000" },
+  { id: "business", code: "30-15r-111" },
+  { id: "comfort", code: "32-10r-212" },
+  { id: "longHaul", code: "32-30b-211" }
+] as const;
+
+const SHAPE = /^(\d\d)-(\d\d?)([rb])-([012])([01])([012])$/;
+export const codeOf = ({ legroom, share, beds, screens, wifi, food }: Cabin): string => `${legroom}-${share}${beds ? "b" : "r"}-${screens}${wifi ? 1 : 0}${food}`;
+export function readCabin(code: unknown): Cabin | null {
+  const found = typeof code === "string" ? SHAPE.exec(code) : null;
+  if (!found) return null;
+  const legroom = Number(found[1]);
+  const share = Number(found[2]);
+  if (!(LEGROOM as readonly number[]).includes(legroom) || !(SHARES as readonly number[]).includes(share)) return null;
+  const cabin: Cabin = { legroom, share, beds: found[3] === "b", screens: Number(found[4]) as Cabin["screens"], wifi: found[5] === "1", food: Number(found[6]) as Cabin["food"] };
+  return codeOf(cabin) === code ? cabin : null;
+}
+
+const MARK = "~";
+/** The aircraft without its cabin, and the cabin's code: none is the maker's own. */
+export const bareOf = (id: string): string => id.split(MARK)[0]!;
+export const cabinIn = (id: string): string | null => (id.includes(MARK) ? id.slice(id.indexOf(MARK) + 1) : null);
+export const withCabin = (id: string, code: string | null): string => (code === null ? bareOf(id) : bareOf(id) + MARK + code);
+
+/** Economy seats that would fit in the place of one business seat. */
+const ROOM = { recliner: 2.4, bed: 3.4 };
+const roomOf = (beds: boolean): number => (beds ? ROOM.bed : ROOM.recliner);
+
+/** As the maker sends it: two aisles are for long flights, one is for short ones. */
+export function makersCabin({ aisles, economy, business }: Pick<Model, "aisles" | "economy" | "business">): Cabin {
+  const wide = aisles > 1;
+  const taken = business * roomOf(wide);
+  return { legroom: 30, share: Math.round((100 * taken) / (economy + taken)), beds: wide, screens: wide ? 2 : 0, wifi: false, food: wide ? 2 : 1 };
+}
+export const cabinOf = (model: Model): Cabin => model.fitted?.cabin ?? makersCabin(model);
+
+/** No more people may board than can leave by the doors in ninety seconds. */
+export const mostSeats = ({ seats, aisles }: Pick<Model, "seats" | "aisles">): number => Math.round(seats * (aisles > 1 ? 1.3 : 1.15));
+
+/** Millions for the seats and everything else inside. */
+const fitting = ({ economy, business }: Pick<Model, "economy" | "business">, { beds, screens, wifi, food }: Cabin): number =>
+  economy * 0.006 + business * (beds ? 0.12 : 0.05) + (economy + business) * [0, 0.003, 0.018][screens]! + (wifi ? 0.4 : 0) + [0, 0.05, 0.25][food]!;
+/** What a new cabin costs in an aircraft that is already flying. */
+export const refitCost = (model: Model): number => 0.2 + fitting(model, cabinOf(model));
+
+/** Of the fuel, this part goes with the people and seats aboard. */
+const LOADED = 0.2;
+
+/** The aircraft with another cabin in it. */
+export function fit(bare: Model, code: string, cabin: Cabin): Model {
+  const own = makersCabin(bare);
+  const floor = bare.economy + bare.business * roomOf(own.beds);
+  // Seats come in pairs.
+  const business = 2 * Math.floor((floor * cabin.share) / 100 / roomOf(cabin.beds) / 2);
+  const most = mostSeats(bare);
+  const economy = Math.max(0, Math.min(most - business, Math.floor(((floor - business * roomOf(cabin.beds)) * 30) / cabin.legroom)));
+  const seats = economy + business;
+  const price = Math.max(bare.price * 0.6, bare.price + fitting({ economy, business }, cabin) - fitting(bare, own));
+  const burn = 1 - LOADED + (LOADED * seats) / bare.seats + 0.015 * (cabin.screens - own.screens);
+  return { ...bare, id: withCabin(bare.id, code), seats, economy, business, price, lease: (bare.lease * price) / bare.price, fuel: (bare.fuel * bare.seats * burn) / seats, fitted: { cabin, instead: own, were: bare.business } };
+}
+
+const POINTS: Record<number, number> = { 28: -1.1, 29: -0.5, 30: 0, 31: 0.4, 32: 0.75, 34: 1.2 };
+const treats = ({ screens, wifi, food }: Cabin): number => [0, 0.4, 1][screens]! + (wifi ? 0.4 : 0) + [0, 0.3, 0.9][food]!;
+/** How much hours in the air make people care: seven are as bad as it gets. */
+const longing = (hours: number): number => Math.min(1, hours / 7);
+const pleasure = (cabin: Cabin, hours: number): number => POINTS[cabin.legroom]! * (0.2 + 0.8 * longing(hours)) + treats(cabin) * longing(hours);
+const between = (low: number, value: number, high: number): number => Math.min(high, Math.max(low, value));
+/** What a business traveller makes of the seat. */
+const rest = (beds: boolean, hours: number): number => (beds ? 1 + 0.25 * between(0, (hours - 2) / 5, 1) : 1 - 0.55 * between(0, (hours - 3) / 5, 1));
+
+/** Dollars an hour to keep a screen working. */
+const SCREEN_CARE = 0.35;
+/** And to look after one more seat in business class. */
+const BUSINESS_CARE = 25;
+
+export interface Appeal {
+  /** Times as many choose the flight, and choose business class on it. */
+  all: number; rich: number;
+  /** Dollars more for each passenger, and for each hour in the air. */
+  meal: number; hour: number;
+}
+const PLAIN: Appeal = { all: 1, rich: 1, meal: 0, hour: 0 };
+/** What another cabin than the maker's changes on a flight. */
+export function appealOf({ fitted, seats, business }: Model, hours: number, far: number): Appeal {
+  if (!fitted) return PLAIN;
+  const { cabin, instead, were } = fitted;
+  const plate = (food: Cabin["food"]): number => [0, 2 + far * 0.0006, 5 + far * 0.002][food]!;
+  return {
+    all: Math.exp(0.16 * (pleasure(cabin, hours) - pleasure(instead, hours))),
+    rich: (rest(cabin.beds, hours) / rest(instead.beds, hours)) * Math.exp(0.1 * longing(hours) * (treats(cabin) - treats(instead))),
+    meal: plate(cabin.food) - plate(instead.food), hour: (cabin.wifi ? 25 : 0) + BUSINESS_CARE * (business - were) + SCREEN_CARE * seats * (Number(cabin.screens === 2) - Number(instead.screens === 2))
+  };
+}
+
+/** How people like it on a flight that long, 1 to 5. */
+export const comfortOf = (model: Model, hours: number): number => {
+  const cabin = cabinOf(model);
+  return between(1, 3 + 1.3 * (pleasure(cabin, hours) - 1.4 * longing(hours)), 5);
+};
+
+/** Seats next to each other, block by block, window to window. */
+export function acrossOf({ width, aisles }: Pick<Model, "width" | "aisles">, kind: "economy" | "business", beds = false): number[] {
+  if (kind === "business") return aisles > 1 ? (beds ? [1, 2, 1] : [2, 2, 2]) : beds ? [1, 1] : width < 3.2 ? [1, 2] : [2, 2];
+  if (aisles > 1) return width < 5.7 ? [2, 4, 2] : width < 6.1 ? [3, 3, 3] : [3, 4, 3];
+  return width < 3.2 ? [2, 2] : width < 3.7 ? [2, 3] : [3, 3];
+}
+
+export interface SavedCabin { name: string; code: string }
+export const MOST_SAVED = 12;
+export const cabinTitle = (name: unknown): string => (typeof name === "string" ? name.trim().slice(0, 24) : "");

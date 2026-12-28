@@ -6,8 +6,8 @@ import { CROWDED, LOW, WEARY, flightsOf, losing, rivalOf } from "@isputnik/games
 import { HOURS, hoursOf, knownAt } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
 import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, routeTo, startOf, barred, brokenOf, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, most, progress, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
-import { DEPOSIT, MODELS, modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
-import { FIRST, cheaper, isOwn, leaseOf, orderPrice, priceOf, waits } from "@isputnik/games-engine/aviation/airline/makers";
+import { MODELS, modelOf } from "@isputnik/games-engine/aviation/airline/market";
+import { leaseOf } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, distance, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { PRICES, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import { cheapFuel, mayBase } from "@isputnik/games-engine/aviation/airline/world";
@@ -19,7 +19,9 @@ import { PaintedAircraft } from "./Hangar";
 import { Makers } from "./Makers";
 import { SideView } from "./SideView";
 import { World } from "./World";
-import { money, tens, whole, cityName, unit, fixed, countryName, dollars } from "./words";
+import { Showroom, type Visit } from "./Showroom";
+import { cabinNameOf } from "./cabin-words";
+import { tens, whole, cityName, unit, fixed, countryName, dollars } from "./words";
 import { type Saved } from "./server";
 import { t } from "./text";
 import { aviationHref, follow } from "../../router";
@@ -46,6 +48,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
   const [wish, setStart] = useState<Place>(home);
   // Where a new route starts; a base that was closed is no start any more.
   const start = wish === base ? base : home;
+  const [visiting, setVisiting] = useState<Visit | null>(null);
   const [shown, setShown] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
 
@@ -54,7 +57,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
     setRefused(no && t(`why.${no}`));
     return no === null;
   };
-  const go = (next: Tab): void => { setTab(next); setPlace(null); setShown(null); setRefused(null); };
+  const go = (next: Tab): void => { setVisiting(null); setTab(next); setPlace(null); setShown(null); setRefused(null); };
   const visit = (to: Place | null, from?: Place): void => {
     // An event names only the city: show the route that is flown there.
     if (to) setStart(from ?? (to === start || (!routeTo(home, state, to, start) && base && routeTo(home, state, to, start === home ? base : home)) ? (start === home ? base ?? home : home) : start));
@@ -82,6 +85,8 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
     return { lat: (start.lat + place.lat) / 2, lon: start.lon + turn / 2, away: Math.min(3.6, 1.35 + distance(start, place) / 5200) };
   }, [place, home, start, founding]);
   const model = shown ? modelOf(shown) : null;
+  const hidden = visiting !== null && !state.closed;
+  const shop = (visit: Visit): void => { setRefused(null); setVisiting(visit); };
 
   return (
     <div className="airline">
@@ -92,12 +97,13 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
         <button type="button" className="plain" aria-label={t("yourLists")} onClick={onLists}><Table2 aria-hidden /><span className="long">{t("yourLists")}</span></button>
         <a className="plain" href={aviationHref(true)} onClick={(event) => follow(event, aviationHref(true))} aria-label={t("aircraftDesigner")}><Pencil aria-hidden /><span className="long">{t("aircraftDesigner")}</span></a>
       </header>
-      <main className="stage">
+      {visiting && !state.closed && <Showroom desk={desk} name={airline.name} paint={airline.paint} first={visiting} refused={refused} onDone={() => go("fleet")} onClose={() => { setVisiting(null); setRefused(null); }} />}
+      <main className="stage" hidden={hidden}>
         {model ? <PaintedAircraft name={airline.name} paint={airline.paint} design={model.design} />
           : <World pins={pins} lines={lines} look={look} onPick={(id) => { if (id !== home.id) visit(placeOf(id)!); }} />}
         {model && <div className="views"><button type="button" onClick={() => setShown(null)}><ArrowLeft aria-hidden />{t("hq.map")}</button></div>}
       </main>
-      <aside className="right founding">
+      <aside className="right founding" hidden={hidden}>
         <div className="flagship"><i style={{ background: airline.paint.tail, borderColor: airline.paint.accent }} aria-hidden /><div><h1>{airline.name}</h1><p className="hint">{cityName(home.id)}. {dateFirst(state.month)}.</p></div></div>
         {notice && <p className="check warning" role="status">{notice}</p>}
         {state.closed ? <Closed state={state} onClose={onClose} /> : (
@@ -109,9 +115,9 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
             {fresh.length > 0 && <section className="news" aria-label={t("hq.news")} aria-live="polite">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.place ? () => visit(placeOf(each.place!)!) : undefined} />)}</section>}
             {refused && <p className="check warning" role="alert">{refused}</p>}
             {tab === "office" && <Office desk={desk} name={airline.name} onClose={onClose} onTab={go} onVisit={visit} />}
-            {tab === "fleet" && <Aircraft desk={desk} paint={airline.paint} shown={shown} onShow={setShown} />}
+            {tab === "fleet" && <Aircraft desk={desk} paint={airline.paint} shown={shown} onShow={setShown} onShop={shop} />}
             {tab === "makers" && <Makers desk={desk} paint={airline.paint} onFleet={() => go("fleet")} />}
-            {tab === "routes" && (place ? <RouteDesk key={`${start.id} ${place.id}`} desk={desk} from={start} to={place} onBack={() => visit(null)} onFleet={() => go("fleet")} /> : <Routes desk={desk} start={start} onStart={setStart} onPick={visit} onFleet={() => go("fleet")} />)}
+            {tab === "routes" && (place ? <RouteDesk key={`${start.id} ${place.id}`} desk={desk} from={start} to={place} onBack={() => visit(null)} onFleet={() => shop({ reach: place })} /> : <Routes desk={desk} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} />)}
             <footer>
               <p className="total"><span>{t("hq.inBank")}</span><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
               <div className="go">
@@ -231,67 +237,33 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
   );
 }
 
-const KINDS = ["small", "one", "two", "own"] as const;
-type Kind = (typeof KINDS)[number];
-/** Up to 110 seats an aircraft is small. */
-const kindOf = ({ id, seats, aisles }: Model): Kind => (isOwn(id) ? "own" : aisles > 1 ? "two" : seats <= 110 ? "small" : "one");
-
-function Aircraft({ desk: { home, state, act }, paint, shown, onShow }: { desk: Desk; paint: Airline["paint"]; shown: string | null; onShow: (id: string) => void }) {
-  const [kind, setKind] = useState<Kind>(() => (MODELS.some((model) => kindOf(model) === "one") ? "one" : kindOf(MODELS[0]!)));
-  const [ordering, setOrdering] = useState<string | null>(null);
-  const onSale = [...MODELS, ...state.lines.map((line) => modelOf(line.model))].filter((model) => kindOf(model) === kind).sort((one, two) => one.seats - two.seats);
+function Aircraft({ desk: { home, state, act }, paint, shown, onShow, onShop }: { desk: Desk; paint: Airline["paint"]; shown: string | null; onShow: (id: string) => void; onShop: (visit: Visit) => void }) {
   return (
     <>
+      <button type="button" className="save wide" onClick={() => onShop({})}><Plus aria-hidden />{t("shop.open")}</button>
+      {state.fleet.length === 0 && state.orders.length === 0 && <p className="hint">{t("shop.empty")}</p>}
       {state.fleet.length > 0 && <h2>{t("fleet.yours")}</h2>}
       {state.fleet.map(({ model: id, owned, rented }) => {
-        const used = busy(home, state, id) / (HOURS * (owned + rented));
         const count = owned + rented;
+        const used = busy(home, state, id) / (HOURS * count);
+        const model = modelOf(id);
         return (
-          <section key={id} className="card">
-            <h3>{count} × {modelOf(id).name}</h3>
-            <SideView model={modelOf(id)} paint={paint} />
+          <section key={id} className={shown === id ? "card chosen" : "card"}>
+            <button type="button" className="title" onClick={() => onShow(id)} title={t("fleet.seeColours")}><b>{count} × {model.name}</b><small>{t("fleet.seeIt")}</small><SideView model={model} paint={paint} /></button>
+            <p className="cabin-line"><b>{cabinNameOf(state.cabins, id)}</b> {t("shop.seats", { business: model.business, economy: model.economy })}</p>
             <p className="hint">{[rented && t("fleet.rented", { count: rented, sum: sum(rented * leaseOf(state, id)) }), owned && t("fleet.owned", { count: owned })].filter(Boolean).join("; ")}</p>
             <div className="use"><i style={{ width: `${Math.min(100, used * 100)}%` }} /></div>
             <p className="hint">{t("fleet.busy", { percent: Math.round(used * 100) })}</p>
             <div className="go">
+              <button type="button" className="plain bordered" onClick={() => onShop({ model: id })}>{t("shop.same")}</button>
+              <button type="button" className="plain bordered" onClick={() => onShop({ model: id, refit: true })}>{t("refit.open")}</button>
               {rented > 0 && <button type="button" className="plain bordered" onClick={() => act({ do: "part", model: id, how: "return" })}>{t("fleet.giveBack")}</button>}
               {owned > 0 && <button type="button" className="plain bordered" onClick={() => act({ do: "part", model: id, how: "sell" })}>{t("fleet.sellOne", { sum: sum(resale(state, id)) })}</button>}
             </div>
           </section>
         );
       })}
-      {state.orders.length > 0 && <><h2>{t("fleet.onTheWay")}</h2><ul className="promises">{state.orders.map((each, at) => <li key={at}><b>{each.count} ×</b><span>{modelOf(each.model).name}<small>{t(each.late ? "fleet.due" : "fleet.dueAbout", { date: dateOf(each.due) })} {t("fleet.thenPay", { sum: sum(each.price * each.count - each.paid) })}</small></span></li>)}</ul></>}
-      <h2>{t("fleet.forSale")}</h2>
-      <p className="hint">{t("fleet.rentHint", { count: DEPOSIT })}</p>
-      <div className="kinds" role="group" aria-label={t("fleet.kind")}>
-        {KINDS.filter((id) => id !== "own" || state.lines.length > 0).map((id) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>{t(`kind.${id}`)}</button>)}
-      </div>
-      {onSale.length === 0 && <p className="hint">{t("fleet.none")}</p>}
-      {onSale.map((model) => {
-        const short = model.runway > home.runway;
-        return (
-          <section key={model.id} className={shown === model.id ? "card chosen" : "card"}>
-            <button type="button" className="title" onClick={() => onShow(model.id)} title={t("fleet.seeColours")}><b>{model.name}</b><small>{t("fleet.seeIt")}</small><SideView model={model} paint={paint} /></button>
-            <dl className="facts">
-              <div><dt>{t("seats")}</dt><dd>{model.seats}</dd></div>
-              <div><dt>{t("fact.flies")}</dt><dd>{unit("km", tens(model.range))}</dd></div>
-              <div><dt>{t("fact.runway")}</dt><dd>{unit("m", tens(model.runway))}</dd></div>
-              <div><dt>{t("fact.fuel")}</dt><dd>{unit("L", fixed(model.fuel, 1))}</dd></div>
-              <div><dt>{t("fact.speed")}</dt><dd>{unit("kmh", tens(model.speed))}</dd></div>
-            </dl>
-            {short ? <p className="hint down">{t("fleet.short", { city: cityName(home.id) })}</p> : (
-              <><div className="go">
-                <button type="button" className="plain bordered" disabled={state.cash < priceOf(state, model.id)} onClick={() => act({ do: "buy", model: model.id })}>{t("fleet.buy", { sum: money(priceOf(state, model.id)) })}</button>
-                <button type="button" className="save" disabled={state.cash < leaseOf(state, model.id) * DEPOSIT} onClick={() => act({ do: "rent", model: model.id })}>{t("fleet.rent", { sum: sum(leaseOf(state, model.id)) })}</button>
-              </div>
-              {!isOwn(model.id) && (ordering === model.id
-                ? <Early state={state} model={model} onOrder={(count) => { if (act({ do: "order", model: model.id, count })) setOrdering(null); }} onClose={() => setOrdering(null)} />
-                : <button type="button" className="link" onClick={() => setOrdering(model.id)}>{t("fleet.early")}</button>)}
-              </>
-            )}
-          </section>
-        );
-      })}
+      {state.orders.length > 0 && <><h2>{t("fleet.onTheWay")}</h2><ul className="promises">{state.orders.map((each, at) => <li key={at}><b>{each.count} ×</b><span>{modelOf(each.model).name}<small>{cabinNameOf(state.cabins, each.model)}. {t(each.late ? "fleet.due" : "fleet.dueAbout", { date: dateOf(each.due) })} {t("fleet.thenPay", { sum: sum(each.price * each.count - each.paid) })}</small></span></li>)}</ul></>}
     </>
   );
 }
@@ -446,7 +418,7 @@ function RouteDesk({ desk: { home, state, act }, from, to, onBack, onFleet }: { 
         <>
           <label className="field">{t("route.aircraft")}
             <select value={model.id} onChange={(event) => { setPicked(event.target.value); setFlights(Math.min(7, Math.max(1, most(home, state, to, event.target.value, from)))); }}>
-              {own.map(({ id, name, seats }) => { const bar = barred(home, to, id, from); return <option key={id} value={id} disabled={bar !== null}>{name}, {t("seatsCount", { count: seats })}{bar ? `: ${t(`why.${bar}`)}` : ""}</option>; })}
+              {own.map(({ id, name, seats }) => { const bar = barred(home, to, id, from); return <option key={id} value={id} disabled={bar !== null}>{name}, {cabinNameOf(state.cabins, id)}, {t("seatsCount", { count: seats })}{bar ? `: ${t(`why.${bar}`)}` : ""}</option>; })}
             </select>
           </label>
           {limit === 0 ? <p className="check warning">{t("route.noTime", { model: model.name })}</p> : (
@@ -476,20 +448,5 @@ function RouteDesk({ desk: { home, state, act }, from, to, onBack, onFleet }: { 
       )}
       {!model && now && <button type="button" className="plain bordered" onClick={() => { act({ do: "drop", to: to.id, ...second }); onBack(); }}>{t("route.stop")}</button>}
     </>
-  );
-}
-
-/** Pay part now, wait, and pay less. */
-function Early({ state, model, onOrder, onClose }: { state: State; model: Model; onOrder: (count: number) => void; onClose: () => void }) {
-  const [count, setCount] = useState(1);
-  const all = orderPrice(state, model.id, count) * count;
-  return (
-    <div className="early">
-      <div className="kinds" role="group" aria-label={t("early.howMany")}>
-        {[1, 3, 6].map((each) => <button key={each} type="button" aria-pressed={count === each} onClick={() => setCount(each)}>{t("early.off", { number: each, percent: Math.round(cheaper(each) * 100) })}</button>)}
-      </div>
-      <p className="hint">{t("early.hint", { first: sum(all * FIRST), rest: sum(all * (1 - FIRST)), months: waits(state, model.id) })}</p>
-      <div className="go"><button type="button" className="plain" onClick={onClose}>{t("notNow")}</button><button type="button" className="save" disabled={state.cash < all * FIRST} onClick={() => onOrder(count)}>{t("early.order", { number: count, sum: sum(all * FIRST) })}</button></div>
-    </div>
   );
 }

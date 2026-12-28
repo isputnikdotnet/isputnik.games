@@ -1,3 +1,4 @@
+import { appealOf } from "./cabins.js";
 import type { Model } from "./market.js";
 import { distance, landOf, type Place } from "./places.js";
 import { cheapFuel, type Rating } from "./world.js";
@@ -115,10 +116,12 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   // Flights and a low price draw people from the rivals; a few never leave home.
   // One aisle is a long time to sit in after six hours.
   const comfort = model.aisles === 1 ? 1 - 0.55 * Math.min(1, Math.max(0, (far - 4000) / 3000)) : 1;
-  const pull = flights * comfort * (model.seats / 150) ** 0.9 * price ** -2.6;
+  const airborne = far / model.speed + 0.5;
+  const liked = appealOf(model, airborne, far);
+  const pull = flights * comfort * liked.all * (model.seats / 150) ** 0.9 * price ** -2.6;
   const wanting = (people * price ** -0.8 * known * pull) / (pull + rivals + detours);
   const each = Math.min(1, far / 6000);
-  const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each));
+  const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each) * liked.rich);
   const rest = Math.min(model.economy * flights * FULL, wanting - rich);
   const months = 2 * WEEKS;
   const passengers = (rich + rest) * months;
@@ -127,13 +130,12 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   const wages = 0.68 + 0.11 * landOf(home.country).costs;
   const dear = (rating: Rating): number => 0.52 + 0.16 * rating;
   const landing = (dear(home.fees) + dear(to.fees)) / 2;
-  const airborne = far / model.speed + 0.5;
   const income = (rich * (2 + each * 2) + rest) * months * fare * price;
   // Half of the fuel is bought at home.
   const fuel = trips * ((model.fuel * model.seats * (far + CLIMB)) / 100) * FUEL * now.fuel * (1 - cheapFuel(home.country) / 2) * (0.72 + 0.28 * (passengers / Math.max(1, seats)));
   const crew = trips * airborne * (600 + 6 * model.seats) * wages * now.crew;
   const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250);
   const fees = trips * model.weight * 7 * landing + passengers * 11 * landing;
-  const service = passengers * (7 + far * 0.005) + income * 0.05;
+  const service = passengers * (7 + far * 0.005 + liked.meal) + trips * airborne * liked.hour + income * 0.05;
   return { passengers, seats, load: seats ? passengers / seats : 0, income, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };
 }

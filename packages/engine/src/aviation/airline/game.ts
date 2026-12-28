@@ -1,3 +1,4 @@
+import { MOST_SAVED, cabinTitle, readCabin, refitCost, withCabin, type SavedCabin } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import { CONTRACT_MONTHS, RAISE, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
@@ -78,6 +79,8 @@ export interface State {
   project: Project | null;
   /** Aircraft of your own that are on sale. */
   lines: Line[];
+  /** Cabins the player gave a name, to be used again. */
+  cabins: SavedCabin[];
 }
 
 /** Something worth telling the player. */
@@ -116,7 +119,7 @@ export type Refusal = "tooSoon" | "noMakers" | "noMoney" | "noHours" | "tooFar" 
 export type Outcome = { state: State; refused?: undefined } | { state?: undefined; refused: Refusal };
 
 export const start = ({ cash, loan }: Founding, seed: number): State => ({
-  month: 0, cash, loan, fleet: [], routes: [], base: null, orders: [], stakes: [], project: null, lines: [], history: [], red: 0, closed: false,
+  month: 0, cash, loan, fleet: [], routes: [], base: null, orders: [], stakes: [], project: null, lines: [], cabins: [], history: [], red: 0, closed: false,
   seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, ask: null
 });
 
@@ -162,28 +165,28 @@ export function busy(home: Place, state: State, model: string, without?: Route):
     .reduce((sum, route) => sum + route.flights * hoursOf(modelOf(model), lengthOf(home, route)), 0);
 }
 
+const bySize = (one: Fleet, two: Fleet): number => modelOf(one.model).seats - modelOf(two.model).seats || one.model.localeCompare(two.model);
 const change = (state: State, id: string, owned: number, rented: number, paid = 0): Fleet[] => {
   const now = state.fleet.find(({ model }) => model === id) ?? { model: id, owned: 0, rented: 0 };
-  const place = ({ model }: Fleet): number => modelOf(model).seats;
   const before = now.paid ?? now.owned * modelOf(id).price;
   const next: Fleet = { model: id, owned: now.owned + owned, rented: now.rented + rented,
     paid: owned < 0 ? (before * (now.owned + owned)) / now.owned : before + paid,
     since: owned > 0 ? ((now.since ?? 0) * now.owned + state.month * owned) / (now.owned + owned) : now.since ?? 0 };
-  return [...state.fleet.filter(({ model }) => model !== id), next].filter((each) => each.owned + each.rented > 0).sort((one, two) => place(one) - place(two) || one.model.localeCompare(two.model));
+  return [...state.fleet.filter(({ model }) => model !== id), next].filter((each) => each.owned + each.rented > 0).sort(bySize);
 };
 
-export function buy(state: State, id: string): Outcome {
-  const price = priceOf(state, id);
+export function buy(state: State, id: string, count = 1): Outcome {
+  const price = priceOf(state, id) * count;
   if (state.closed) return { refused: "closed" };
   if (state.cash < price) return { refused: "noMoney" };
-  return { state: { ...state, cash: state.cash - price, fleet: change(state, id, 1, 0, price) } };
+  return { state: { ...state, cash: state.cash - price, fleet: change(state, id, count, 0, price) } };
 }
 
-export function rent(state: State, id: string): Outcome {
-  const deposit = leaseOf(state, id) * DEPOSIT;
+export function rent(state: State, id: string, count = 1): Outcome {
+  const deposit = leaseOf(state, id) * DEPOSIT * count;
   if (state.closed) return { refused: "closed" };
   if (state.cash < deposit) return { refused: "noMoney" };
-  return { state: { ...state, cash: state.cash - deposit, fleet: change(state, id, 0, 1) } };
+  return { state: { ...state, cash: state.cash - deposit, fleet: change(state, id, 0, count) } };
 }
 
 /** What an owned aircraft sells for now. All of a model share one age. */
@@ -199,6 +202,58 @@ export function part(home: Place, state: State, id: string, how: "sell" | "retur
   if (!now || (how === "sell" ? now.owned : now.rented) < 1) return { refused: "nothing" };
   if (busy(home, state, id) > HOURS * (countOf(state, id) - 1) + 1e-6) return { refused: "inUse" };
   return { state: { ...state, cash: state.cash + (how === "sell" ? resale(state, id) : 0), fleet: change(state, id, how === "sell" ? -1 : 0, how === "sell" ? 0 : -1) } };
+}
+
+/** Puts another cabin into aircraft the airline has. With all of them go their
+ *  routes; when only some are changed, the others must manage those alone. */
+export function refit(home: Place, state: State, id: string, code: string | null, count: number): Outcome {
+  if (state.closed) return { refused: "closed" };
+  const now = state.fleet.find(({ model }) => model === id);
+  if (!now || (code !== null && !readCabin(code))) return { refused: "nothing" };
+  const next = withCabin(id, code);
+  const all = now.owned + now.rented;
+  if (next === id || count > all) return { refused: "nothing" };
+  const cost = refitCost(modelOf(next)) * count;
+  if (state.cash < cost) return { refused: "noMoney" };
+  const owned = Math.min(now.owned, count);
+  const there = state.fleet.find(({ model }) => model === next) ?? { model: next, owned: 0, rented: 0 };
+  const paidFor = (each: Fleet): number => each.paid ?? each.owned * modelOf(each.model).price;
+  const each = now.owned ? paidFor(now) / now.owned : 0;
+  const more = Math.max(0, modelOf(next).price - modelOf(id).price);
+  const changed: Fleet = { model: next, owned: there.owned + owned, rented: there.rented + count - owned, paid: paidFor(there) + owned * (each + more),
+    since: there.owned + owned ? ((there.since ?? 0) * there.owned + (now.since ?? 0) * owned) / (there.owned + owned) : 0 };
+  const left: Fleet = { ...now, owned: now.owned - owned, rented: now.rented - (count - owned), paid: each * (now.owned - owned) };
+  const fleet = [...state.fleet.filter((had) => had !== now && had !== there), left, changed].filter((had) => had.owned + had.rented > 0).sort(bySize);
+  const routes = count === all ? state.routes.map((route) => (route.model === id ? { ...route, model: next } : route)) : state.routes;
+  const after = { ...state, cash: state.cash - cost, fleet, routes };
+  return [id, next].some((model) => busy(home, after, model) > HOURS * countOf(after, model) + 1e-6) ? { refused: "inUse" } : { state: after };
+}
+
+/** Keeps a cabin under a name; the same name again changes it. */
+export function saveCabin(state: State, given: string, code: string): Outcome {
+  const name = cabinTitle(given);
+  if (state.closed) return { refused: "closed" };
+  if (!name || !readCabin(code)) return { refused: "nothing" };
+  const at = state.cabins.findIndex((each) => each.name === name);
+  if (at < 0 && state.cabins.length >= MOST_SAVED) return { refused: "enough" };
+  return { state: { ...state, cabins: at < 0 ? [...state.cabins, { name, code }] : state.cabins.map((each, now) => (now === at ? { name, code } : each)) } };
+}
+
+export interface Trial { profit: number; flights: number; price: number; load: number; passengers: number }
+/** What one aircraft with nothing else to do could earn on a route once it is known,
+ *  its rent paid. Millions a month. */
+export function tryOut(home: Place, state: State, to: Place, id: string, from: Place = home): Trial | null {
+  if (barred(home, to, id, from)) return null;
+  const model = modelOf(id);
+  const market = marketNow(home, state, to, from);
+  const full = Math.floor(HOURS / hoursOf(model, market.distance));
+  let best: Trial | null = null;
+  for (let flights = 1; flights <= full; flights += Math.max(1, Math.floor(full / 12))) for (const price of [0.8, 0.9, 1, 1.1, 1.2, 1.3]) {
+    const made = fly(from, to, market, { model, flights, price }, 1, conditionsOf(state));
+    const profit = made.profit / 1e6 - leaseOf(state, id);
+    if (!best || profit > best.profit) best = { profit, flights, price, load: made.load, passengers: made.passengers };
+  }
+  return best;
 }
 
 /** Orders aircraft early: part of the money now, the rest when they come. */
@@ -529,6 +584,7 @@ export function soundState(home: Place, value: unknown): State | null {
     month: month!, cash: cash!, loan: loan!, fleet, base, red: red!, closed: closed === true,
     routes: flown.map(({ foe, safe, ...route }) => ({ ...route, ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),
     history: history.map((each) => ({ ...each, aid: each.aid ?? 0, back: each.back ?? 0, makers: each.makers ?? 0, develop: each.develop ?? 0 })),
+    cabins: Array.isArray(more.cabins) ? more.cabins.filter((each) => each && cabinTitle(each.name) === each.name && each.name && readCabin(each.code)).slice(0, MOST_SAVED).map(({ name, code }) => ({ name, code })) : [],
     lines: built, project: soundProject(home, project),
     orders: Array.isArray(orders) ? orders.filter((each) => each && fine(each.count) && fine(each.due) && fine(each.price) && fine(each.paid)).map(now).filter(({ model }) => isModel(model)) : [],
     stakes: Array.isArray(stakes) ? stakes.filter((each) => each && typeof each.maker === "string" && fine(each.part) && fine(each.base) && each.part > 0 && each.part <= MOST_PART) : [],

@@ -1,6 +1,7 @@
 import { chance } from "./chance.js";
 import { marketOf, type Market } from "./economy.js";
 import type { State } from "./game.js";
+import { bareOf } from "./cabins.js";
 import { MODELS, isModel } from "./market.js";
 import { PLACES, distance, mayFly, placeOf, type Place } from "./places.js";
 
@@ -80,7 +81,7 @@ export function flying(state: State, to: string, model: string): number {
   for (const { kind, place, model: which } of state.events) {
     if (kind === "weather") part *= 0.75;
     else if (kind === "strike" && place === to) part *= 0.25;
-    else if (kind === "grounded" && which === model) part *= 0.6;
+    else if (kind === "grounded" && which === bareOf(model)) part *= 0.6;
   }
   return part;
 }
@@ -135,7 +136,7 @@ export function happen(home: Place, state: State): Happening | null {
         && MODELS.some(({ range, runway }) => range >= distance(home, each) && runway <= Math.min(home.runway, each.runway))), at);
       return to ? { kind, until, place: to.id, sum: 0.15 + 0.05 * Math.round(chance(seed, month, 6) * 4) } : null;
     }
-    case "grounded": return { kind, until, model: pick(state.fleet, at)!.model };
+    case "grounded": return { kind, until, model: bareOf(pick(state.fleet, at)!.model) };
     default: return { kind, until };
   }
 }

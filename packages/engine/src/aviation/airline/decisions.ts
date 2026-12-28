@@ -1,8 +1,9 @@
+import { bareOf } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { Founding } from "./founding.js";
-import { answer, buy, develop, drop, giveUp, leaveBase, openBase, order, part, pass, plan, rent, repay, share, type Outcome, type State } from "./game.js";
+import { answer, buy, develop, drop, giveUp, leaveBase, openBase, order, part, pass, plan, refit, rent, repay, saveCabin, share, type Outcome, type State } from "./game.js";
 import { makersNow, partOf } from "./makers.js";
-import { MODELS } from "./market.js";
+import { MODELS, isModel } from "./market.js";
 import type { Place } from "./places.js";
 
 // Everything a player can do, as plain data. The screen plays a decision at once
@@ -10,7 +11,10 @@ import type { Place } from "./places.js";
 // figure of the browser's is ever stored.
 
 export type Decision =
-  | { do: "buy" | "rent"; model: string }
+  | { do: "buy" | "rent"; model: string; count?: number }
+  | { do: "refit"; model: string; cabin: string | null; count: number }
+  | { do: "saveCabin"; name: string; code: string }
+  | { do: "dropCabin"; name: string }
   | { do: "part"; model: string; how: "sell" | "return" }
   | { do: "order"; model: string; count: number }
   | { do: "share"; maker: string; how: "buy" | "sell" }
@@ -27,16 +31,23 @@ export type Decision =
 /** The ticket, against the usual one. */
 export const PRICES = [0.6, 1.6] as const;
 export const MOST_MONTHS = 3;
+/** Aircraft bought or rented in one go. */
+export const MOST_AT_ONCE = 10;
 
-const onSale = (state: State, id: string): boolean => MODELS.some((model) => model.id === id) || state.lines.some(({ model }) => model === id);
+const onSale = (state: State, id: string): boolean => isModel(id) && (MODELS.some((model) => model.id === bareOf(id)) || state.lines.some(({ model }) => model === bareOf(id)));
 const whole = (value: number, low: number, high: number): boolean => Number.isInteger(value) && value >= low && value <= high;
 
 /** Plays a decision. `each` sees the airline after every month that passes. */
 export function decide(founding: Founding, home: Place, state: State, decision: Decision, each?: (state: State) => void): Outcome {
   switch (decision.do) {
-    case "buy": case "rent":
-      if (!onSale(state, decision.model)) return { refused: "nothing" };
-      return decision.do === "buy" ? buy(state, decision.model) : rent(state, decision.model);
+    case "buy": case "rent": {
+      const { model, count = 1 } = decision;
+      if (!onSale(state, model) || !whole(count, 1, MOST_AT_ONCE)) return { refused: "nothing" };
+      return decision.do === "buy" ? buy(state, model, count) : rent(state, model, count);
+    }
+    case "refit": return whole(decision.count, 1, 1000) ? refit(home, state, decision.model, decision.cabin, decision.count) : { refused: "nothing" };
+    case "saveCabin": return saveCabin(state, decision.name, decision.code);
+    case "dropCabin": return state.cabins.some(({ name }) => name === decision.name) ? { state: { ...state, cabins: state.cabins.filter(({ name }) => name !== decision.name) } } : { refused: "nothing" };
     case "part": return part(home, state, decision.model, decision.how);
     case "order": return onSale(state, decision.model) && whole(decision.count, 1, 20) ? order(state, decision.model, decision.count) : { refused: "nothing" };
     case "share": return makersNow().includes(decision.maker) || partOf(state, decision.maker) ? share(state, decision.maker, decision.how) : { refused: "nothing" };

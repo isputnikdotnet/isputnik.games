@@ -24,7 +24,10 @@ const airlineSchema = z.object({
 const design = z.custom<never>((value) => typeof value === "object" && value !== null);
 const count = z.number().int();
 const decisionSchema = z.discriminatedUnion("do", [
-  z.object({ do: z.enum(["buy", "rent"]), model: word }),
+  z.object({ do: z.enum(["buy", "rent"]), model: word, count: count.optional() }),
+  z.object({ do: z.literal("refit"), model: word, cabin: word.nullable(), count }),
+  z.object({ do: z.literal("saveCabin"), name: z.string().trim().min(1).max(24), code: word }),
+  z.object({ do: z.literal("dropCabin"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("part"), model: word, how: z.enum(["sell", "return"]) }),
   z.object({ do: z.literal("order"), model: word, count }),
   z.object({ do: z.literal("share"), maker: word, how: z.enum(["buy", "sell"]) }),

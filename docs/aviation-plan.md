@@ -461,6 +461,23 @@ world, content packs.
   already flies stay in it when their list is taken away.
 - Everything is in the games database, so it is in the games backup.
 
+## Buying aircraft and cabins
+
+- **The showroom** takes the whole screen: a catalogue with pictures (filter by kind and
+  by a city it must reach, four ways to sort), then one aircraft with its cabin.
+- **A cabin** is legroom, the part given to business class, armchairs or beds, films and
+  music, food and Wi-Fi. The seats are drawn from above. There is a limit on seats.
+- **Four ready-made cabins** beside the maker's own, and up to twelve of the player's
+  own, saved by name and good for any aircraft.
+- **Try it on a route** compares the cabin with the maker's before paying.
+- Rent, buy or order early, up to ten at once. Aircraft already owned or rented can get
+  another cabin; if all of them change, their routes go along.
+- **How it is kept:** an aircraft with another cabin is its own model, written
+  `ax180~30-10r-111` (`airline/cabins.ts`). A plain id is the maker's cabin, so older
+  airlines and the balance stay as they were.
+- **Balance:** the best cabin earns about 0.1 to 0.3 million dollars a month more than the
+  maker's. Tight cabins win on short flights, beds on long ones; a test keeps it so.
+
 ## Names and pictures
 
 - Countries, cities and airports are real places. The globe's coastlines are Natural

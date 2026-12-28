@@ -1,6 +1,7 @@
 import { ENGINES, LIMITS, TEMPLATES } from "../design/catalog.js";
 import { settle } from "../design/future.js";
 import type { Design, Livery } from "../design/types.js";
+import { bareOf, cabinIn, fit, readCabin, type Cabin } from "./cabins.js";
 import { seedOf } from "./chance.js";
 import { LOOKS, usualLook } from "./looks.js";
 
@@ -47,6 +48,8 @@ export interface Model extends Spec {
   lease: number;
   /** Its shape, for the hangar. */
   design: Design;
+  /** The airline's cabin, and the maker's that it takes the place of, with its business seats. */
+  fitted?: { cabin: Cabin; instead: Cabin; were: number };
 }
 
 /** Renting costs more in the end than owning, but asks for no money first. */
@@ -128,14 +131,29 @@ export function sell(models: readonly Model[], old: readonly Model[] = []): void
   MODELS = models;
   known = new Map([...STANDARD, ...old, ...models].map((model) => [model.id, model]));
 }
-export const isModel = (id: unknown): id is string => typeof id === "string" && (known.has(id) || drawn.has(id));
-export const modelOf = (id: string): Model => (drawn.get(id) ?? known.get(id))!;
+const isBare = (id: string): boolean => known.has(id) || drawn.has(id);
+export const isModel = (id: unknown): id is string => typeof id === "string" && isBare(bareOf(id)) && (cabinIn(id) === null || readCabin(cabinIn(id)) !== null);
+/** Kept with the aircraft they are cut from, so another list starts afresh. */
+const fittings = new WeakMap<Model, Map<string, Model>>();
+export function modelOf(id: string): Model {
+  // Asked for all the time: most have the cabin they came with.
+  const plain = drawn.get(id) ?? known.get(id);
+  if (plain) return plain;
+  const bare = (drawn.get(bareOf(id)) ?? known.get(bareOf(id)))!;
+  const code = cabinIn(id);
+  if (code === null) return bare;
+  let made = fittings.get(bare);
+  if (!made) fittings.set(bare, (made = new Map()));
+  let model = made.get(code);
+  if (!model) made.set(code, (model = fit(bare, code, readCabin(code)!)));
+  return model;
+}
 
 /** Aircraft players drew themselves. The same drawing always has the same id. */
 const drawn = new Map<string, Model>();
 /** Forgets them all; reading an airline finds its own again. */
 export const forgetDrawn = (): void => drawn.clear();
-export const isDrawn = (id: string): boolean => drawn.has(id);
+export const isDrawn = (id: string): boolean => drawn.has(bareOf(id));
 export function draw(spec: Spec, design: Design, aisles: number): Model {
   const id = `own-${seedOf(JSON.stringify([design, spec.country])).toString(36)}`;
   const model: Model = { ...spec, id, economy: spec.seats - spec.business, aisles, lease: spec.price * LEASE, design };

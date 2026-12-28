@@ -1,3 +1,4 @@
+import { bareOf } from "./cabins.js";
 import type { State } from "./game.js";
 import { readAircraft, readAirlines, writeAircraft, writeAirlines, type Read } from "./lists.js";
 import { forgetStudies } from "./makers.js";
@@ -28,7 +29,7 @@ export function putInUse(kept: KeptLists): Lists {
 /** New lists as they will be kept, while the airline's present ones are in use:
  *  aircraft it has stay known when no list sells them any more. */
 export function keepLists({ aircraft, airlines }: Lists, state: State | null): KeptLists {
-  const has = [...new Set([...(state?.fleet ?? []), ...(state?.routes ?? []), ...(state?.orders ?? [])].map(({ model }) => model))].filter(isModel).map(modelOf);
+  const has = [...new Set([...(state?.fleet ?? []), ...(state?.routes ?? []), ...(state?.orders ?? [])].filter(({ model }) => isModel(model)).map(({ model }) => bareOf(model)))].map(modelOf);
   const old = has.filter(({ id }) => !isDrawn(id) && !STANDARD.some((model) => model.id === id) && !aircraft?.some((model) => model.id === id));
   return { aircraft: aircraft && writeAircraft(aircraft), airlines: airlines && writeAirlines(airlines), old: old.length ? writeAircraft(old) : null };
 }

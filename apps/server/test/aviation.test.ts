@@ -60,6 +60,17 @@ describe("aviation on the server", () => {
     expect((await call("GET", "")).body.airline.state).toMatchObject({ base: null });
   });
 
+  it("rents aircraft with a cabin, changes it and keeps cabins by name", async () => {
+    await open();
+    const { id, revision } = await start();
+    const done = await play(id, revision, [{ do: "saveCabin", name: "Sun", code: "28-0r-000" }, { do: "rent", model: "ax180~28-0r-000", count: 2 }, { do: "refit", model: "ax180~28-0r-000", cabin: null, count: 1 }]);
+    expect(done.status).toBe(200);
+    const { airline } = (await call("GET", "")).body;
+    expect(airline.state.cabins).toEqual([{ name: "Sun", code: "28-0r-000" }]);
+    expect(airline.state.fleet.map(({ model, rented }: { model: string; rented: number }) => [model, rented]).sort()).toEqual([["ax180", 1], ["ax180~28-0r-000", 1]]);
+    expect((await play(id, airline.revision, [{ do: "rent", model: "ax180~nonsense" }])).status).not.toBe(200);
+  });
+
   it("refuses an old revision, nonsense, and all of a batch when one part is refused", async () => {
     await open();
     const { id } = await start();

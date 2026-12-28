@@ -566,7 +566,8 @@
     "small": "Small",
     "one": "One aisle",
     "two": "Two aisles",
-    "own": "Yours"
+    "own": "Yours",
+    "all": "All"
   },
   "fleet": {
     "yours": "Your aircraft",
@@ -579,17 +580,13 @@
     "due": "{{date}}.",
     "dueAbout": "{{date}}, or a little later.",
     "thenPay": "Then you pay {{sum}}.",
-    "forSale": "For sale and for rent",
-    "rentHint_one": "Renting takes {{count}} month of rent at once, which you don't get back. Buying costs far more now and less in the end.",
-    "rentHint_other": "Renting takes {{count}} months of rent at once, which you don't get back. Buying costs far more now and less in the end.",
     "kind": "Kind of aircraft",
     "none": "None on this list.",
     "seeColours": "See it in your colours",
     "seeIt": "See it",
     "short": "The runway in {{city}} is too short for it.",
     "buy": "Buy: {{sum}}",
-    "rent": "Rent: {{sum}} a month",
-    "early": "Order early for less"
+    "rent": "Rent: {{sum}} a month"
   },
   "seats": "Seats",
   "fact": {
@@ -649,13 +646,6 @@
   },
   "seatsCount_one": "{{count}} seat",
   "seatsCount_other": "{{count}} seats",
-  "early": {
-    "howMany": "How many",
-    "off": "{{number}}: {{percent}}% off",
-    "hint": "Pay {{first}} now and {{rest}} on delivery, in about {{months}} months. If the money isn't there then, you lose what you paid.",
-    "order": "Order {{number}}: {{sum}} now"
-  },
-  "notNow": "Not now",
   "unfit": {
     "noSeats": "It has no room for passengers.",
     "cannotFly": "It can't take off as it is.",
@@ -1137,5 +1127,119 @@
       "thin": "Few routes from here pay well.",
       "poor": "Hardly any route from here pays."
     }
+  },
+  "shop": {
+    "open": "Get aircraft",
+    "title": "Get aircraft",
+    "back": "Back to the airline",
+    "all": "All aircraft",
+    "empty": "You have no aircraft yet.",
+    "reach": "Must reach",
+    "anywhere": "Anywhere",
+    "sort": "Sort by",
+    "by": {
+      "seats": "Fewest seats",
+      "price": "Lowest price",
+      "range": "Longest range",
+      "fuel": "Least fuel a seat"
+    },
+    "have": "you have {{count}}",
+    "seats": "{{business}} business, {{economy}} economy",
+    "same": "More like this",
+    "howMany": "How many",
+    "fewer": "One fewer",
+    "more": "One more"
+  },
+  "fit": {
+    "title": "Cabin",
+    "ready": "Ready-made cabins",
+    "makers": "Maker's cabin",
+    "other": "Your own mix",
+    "yours": "Your saved cabins",
+    "preset": {
+      "holiday": "Holiday",
+      "business": "Business trips",
+      "comfort": "Comfort",
+      "longHaul": "Long flights"
+    },
+    "inside": "Inside",
+    "outside": "Outside",
+    "business": "Business",
+    "economy": "Economy",
+    "most": "Most seats allowed",
+    "plan": "Seats from above: {{business}} business, {{economy}} economy",
+    "legroom": "Legroom",
+    "room": {
+      "28": "Tight",
+      "29": "A little tight",
+      "30": "Usual",
+      "31": "A little more",
+      "32": "Roomy",
+      "34": "Very roomy"
+    },
+    "share": "Business class",
+    "shareOf": "{{percent}}% of the floor, {{seats}} seats",
+    "none": "None",
+    "seat": "Business seats",
+    "recliner": "Armchairs",
+    "bed": "Beds",
+    "screens": "Films and music",
+    "screen": {
+      "0": "None",
+      "1": "On their phones",
+      "2": "Own screen"
+    },
+    "food": "Food",
+    "meal": {
+      "0": "None",
+      "1": "Snacks",
+      "2": "Hot meals"
+    },
+    "wifi": "Wi-Fi",
+    "yes": "Yes",
+    "no": "No",
+    "shortFlights": "Comfort on short flights",
+    "longFlights": "Comfort on long flights",
+    "stars": "{{label}}: {{value}} of 5",
+    "nameIt": "Name this cabin",
+    "keep": "Save",
+    "keepHint": "A saved cabin can be used in any aircraft.",
+    "replaces": "This changes your saved cabin {{name}}.",
+    "forget": "Delete the saved cabin {{name}}"
+  },
+  "try": {
+    "title": "Try it on a route",
+    "this": "One aircraft could earn, a month",
+    "makers": "With the maker's cabin",
+    "now": "With the cabin it has now",
+    "hint": "At its best price and number of flights, once people know the route. Rent is already taken off."
+  },
+  "pay": {
+    "title": "How to pay",
+    "rent": "Rent",
+    "rentText_one": "{{sum}} a month. The first {{count}} month is paid now and doesn't come back.",
+    "rentText_other": "{{sum}} a month. The first {{count}} months are paid now and don't come back.",
+    "buy": "Buy",
+    "buyText": "Far more now, less in the end. You can sell it again.",
+    "order": "Order early: {{percent}}% off",
+    "orderText": "Then {{rest}} when they come, in about {{months}} months. If you can't pay it then, this money is lost.",
+    "do": {
+      "rent_one": "Rent {{count}} aircraft: {{sum}} now",
+      "rent_other": "Rent {{count}} aircraft: {{sum}} now",
+      "buy_one": "Buy {{count}} aircraft: {{sum}}",
+      "buy_other": "Buy {{count}} aircraft: {{sum}}",
+      "order_one": "Order {{count}} aircraft: {{sum}} now",
+      "order_other": "Order {{count}} aircraft: {{sum}} now"
+    }
+  },
+  "refit": {
+    "open": "Change cabin",
+    "title": "Change the cabin",
+    "now": "Now: {{name}}.",
+    "next": "New: {{name}}.",
+    "all": "They keep flying their routes.",
+    "some": "The changed ones start without routes. The others must manage the present flights alone.",
+    "same": "This is the cabin it has",
+    "do": "Change it: {{sum}}"
   }
 }

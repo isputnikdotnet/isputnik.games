@@ -431,7 +431,6 @@
   .side img { display: block; width: 100%; }
   .side .photo i { position: absolute; inset: 0; mask-size: 100% 100%; mix-blend-mode: multiply; }
   .card > .link { margin-top: 9px; font-size: 14px; }
-  .card .early { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
   .tabs { grid-template-columns: repeat(4, auto); gap: 2px; padding: 3px; }
   .tabs button { flex-direction: column; gap: 2px; height: 48px; padding: 0 2px; font-size: 13px; }
   .tabs svg { width: 16px; height: 16px; }
@@ -455,6 +454,78 @@
   .ranks small { color: var(--soft); font-size: 13px; }
   .ranks strong { white-space: nowrap; }
   .ranks em { display: inline-block; margin: 3px 6px 0 0; padding: 1px 7px; border: 1px solid var(--line); border-radius: 4px; font-size: 12.5px; font-style: normal; color: var(--soft); }
+
+  /* Buying aircraft: the catalogue, then one aircraft and its cabin. */
+  .showroom { grid-column: 1 / -1; overflow: auto; padding: 14px 22px 26px; display: grid; gap: 14px; align-content: start; }
+  .showroom h1 { margin: 0; font-size: 23px; font-weight: 600; }
+  .showroom-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .showroom-head p { margin: 0; color: var(--soft); white-space: nowrap; }
+  .showroom-head .back { min-width: 0; text-align: left; white-space: normal; }
+  .showroom .kinds button { height: auto; min-height: 34px; padding-block: 5px; line-height: 1.2; }
+  .showroom-head b { color: var(--text); font-size: 18px; }
+  .showroom-head b.down { color: #f2a08f; }
+  .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
+  .filters .kinds { flex: 1 1 380px; max-width: 560px; }
+  .filters .field { flex: 0 1 200px; }
+  .catalogue { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .plane { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .plane:hover:not(:disabled) { border-color: var(--cyan); }
+  .plane .side { flex: 1 0 auto; width: 100%; display: flex; align-items: center; margin: 2px 0; min-height: 62px; }
+  .plane-name { display: flex; justify-content: space-between; gap: 10px; }
+  .plane-name b { font-size: 16px; font-weight: 600; }
+  .plane-name em { font-style: normal; font-size: 13px; color: #7fd6a8; }
+  .figures-row { display: grid; grid-template-columns: repeat(4, auto); gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .figures-row small { display: block; color: var(--soft); font-weight: 400; font-size: 13px; }
+  .prices { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; }
+
+  .fitting { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px 26px; align-items: start; max-width: 1500px; }
+  .fitting section { display: grid; gap: 13px; }
+  .fitting { grid-template-rows: auto 1fr; }
+  .fit { grid-column: 2; grid-row: 1 / 3; }
+  .look-view { position: relative; display: grid; align-items: center; height: clamp(230px, 40vh, 430px); border: 1px solid var(--line); border-radius: 10px; background: radial-gradient(circle at 50% 45%, #14303f, #08121a 75%); overflow: hidden; }
+  .look-view .canvas { position: absolute; inset: 0; }
+  .look-view .views button[aria-pressed="true"] { background: var(--deep); border-color: var(--cyan); }
+  .seatmap { display: block; width: 100%; max-height: 100%; padding: 0 18px; }
+  .seatmap .hull { fill: #dfe7eb; stroke: #8ea5b1; stroke-width: 0.12; }
+  .seatmap .economy { fill: #2b7f95; }
+  .seatmap .business { fill: #d9902a; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px; background: none; font-size: 14px; }
+  .chips button:hover { background: var(--raise); }
+  .chips button[aria-pressed="true"] { background: var(--deep); border-color: var(--cyan); font-weight: 600; }
+  .part { display: grid; gap: 6px; }
+  .comfort { display: grid; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise); }
+  .comfort div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .comfort dd { margin: 0; display: flex; }
+  .fit .link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; text-align: left; font-size: 14px; }
+  .keep { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; }
+  .keep input { height: 38px; min-width: 0; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  .keep .hint { grid-column: 1 / -1; }
+  .checkout { grid-column: 1; align-self: start; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .count { display: flex; align-items: center; gap: 8px; }
+  .count span { flex: 1; }
+  .count b { min-width: 26px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 7px; }
+  .ways button { display: grid; align-content: start; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise); text-align: left; }
+  .ways button:hover { border-color: var(--cyan); }
+  .ways button[aria-pressed="true"] { border-color: #ffb52e; box-shadow: inset 0 0 0 1px #ffb52e; }
+  .ways b, .ways strong { font-weight: 600; }
+  .ways small { grid-column: 1 / -1; color: var(--soft); font-size: 13px; }
+  .save.wide { width: 100%; min-height: 42px; height: auto; white-space: normal; }
+  .try { display: grid; gap: 10px; }
+  .cabin-line { margin: 0 0 3px; font-size: 14px; }
+  .cabin-line b { font-weight: 600; }
+  @media (max-width: 900px) {
+    .showroom { overflow: visible; padding: 12px 14px 26px; }
+    .fitting { grid-template-columns: minmax(0, 1fr); }
+    .fitting .fit, .fitting .checkout { grid-column: 1; grid-row: auto; }
+    .look-view { height: 190px; }
+    .seatmap { padding: 0 8px; }
+    .catalogue { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+    .filters .kinds { flex-basis: 100%; }
+    .filters .field { flex: 1 1 140px; }
+  }
+  @media (max-width: 740px) { .showroom { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }
 
   /* The app's own bar at the foot of a phone. */
   @media (max-width: 740px) {
