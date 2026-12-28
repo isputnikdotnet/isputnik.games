@@ -1,4 +1,4 @@
-import { COUNTRIES, type City, type Country, type Rating } from "./world.js";
+import { COUNTRIES, UNION, type City, type Country, type Rating } from "./world.js";
 
 // Everywhere an airline can fly: the home cities of world.ts, and the rest of the
 // world, where no airline of the player's starts (yet).
@@ -95,7 +95,7 @@ export function distance(one: { lat: number; lon: number }, two: { lat: number; 
   return 12742 * Math.asin(Math.sqrt(part));
 }
 
-const EUROPE = new Set(["de", "fr", "es", "pl", "se", "no", "dk", "fi", "ch", "Ireland", "Netherlands", "Belgium", "Austria", "Italy", "Portugal", "Greece", "Czechia", "Hungary", "Romania", "Iceland"]);
+const EUROPE = new Set(UNION);
 /** Countries whose skies are shut to an airline from here, as things are in 2026. */
 const SHUT: Record<string, (country: string) => boolean> = {
   ru: (country) => EUROPE.has(country) || ["us", "ca", "jp", "au", "nz", "United Kingdom"].includes(country),
@@ -104,4 +104,8 @@ const SHUT: Record<string, (country: string) => boolean> = {
 /** Whether an airline of one country may fly to the other. */
 export const mayFly = (home: string, to: string): boolean => !SHUT[home]?.(to) && !SHUT[to]?.(home);
 
-export const homeOf = (country: string): Country => COUNTRIES.find(({ id }) => id === country)!;
+/** What an airline meets in a country. Nobody starts in some of them, but an airline
+ *  from the European Union can fly from there. */
+export type Land = Pick<Country, "travellers" | "costs" | "abroad">;
+const COSTS: Record<string, Country["costs"]> = { Netherlands: 5, Belgium: 5, Austria: 5, Iceland: 5, Ireland: 4, Italy: 4, Portugal: 3, Greece: 3, Czechia: 3, Hungary: 2, Romania: 2 };
+export const landOf = (country: string): Land => COUNTRIES.find(({ id }) => id === country) ?? { travellers: 3, costs: COSTS[country] ?? 3, abroad: 5 };

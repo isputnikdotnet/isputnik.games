@@ -46,6 +46,20 @@ describe("aviation on the server", () => {
     expect((await play(id, 1, [{ do: "pass", months: 1 }], dad)).status).toBe(404);
   });
 
+  it("opens a second base, flies from it and keeps it", async () => {
+    await open();
+    const { id, revision } = await start();
+    const routes = ["lhr", "par", "ber", "fco", "mad"].map((to) => ({ do: "plan", to, model: "ax180", flights: 2, price: 1 }));
+    const done = await play(id, revision, [{ do: "rent", model: "ax180" }, ...routes, { do: "base", city: "bcn" }, { do: "plan", to: "lhr", from: "bcn", model: "ax180", flights: 2, price: 1 }]);
+    expect(done.status).toBe(200);
+    const { airline } = (await call("GET", "")).body;
+    expect(airline.state.base).toBe("bcn");
+    expect(airline.state.routes.map(({ to, from }: { to: string; from?: string }) => [to, from ?? null])).toContainEqual(["lhr", "bcn"]);
+    const closed = await play(id, airline.revision, [{ do: "drop", to: "lhr", from: "bcn" }, { do: "leaveBase" }]);
+    expect(closed.status).toBe(200);
+    expect((await call("GET", "")).body.airline.state).toMatchObject({ base: null });
+  });
+
   it("refuses an old revision, nonsense, and all of a batch when one part is refused", async () => {
     await open();
     const { id } = await start();

@@ -55,6 +55,6 @@ export type Difficulty = "easy" | "medium" | "hard";
 
 /** As the computer player found it: what a sensible airline with its own money makes in
  *  three years from the biggest city, over $130 million, over $60 million, or less. */
-const EASY = ["us", "ae", "qa", "cn", "by", "se"];
+const EASY = ["ae", "qa", "sa", "ru", "by", "cn"];
 const HARD = ["au", "nz", "de", "fr", "ch", "dk"];
 export const difficultyOf = ({ id }: Country): Difficulty => (EASY.includes(id) ? "easy" : HARD.includes(id) ? "hard" : "medium");

@@ -72,6 +72,34 @@ export interface Country {
 const NATIONAL = new Set(["ae", "qa", "sa", "ru", "by", "cn", "nz"]);
 export const ruleOf = (country: Country): Rule => (NATIONAL.has(country.id) ? "national" : "private");
 
+/** Part of the fuel price an airline of the country is spared when it fills up at
+ *  home. China buys most of its oil abroad, so it can give little. */
+const CHEAP_FUEL: Record<string, number> = { ae: 0.25, qa: 0.25, sa: 0.25, ru: 0.2, by: 0.15, cn: 0.1 };
+export const cheapFuel = (country: string): number => CHEAP_FUEL[country] ?? 0;
+
+/** Where an airline may fly from a second city: anywhere in the European Union and the
+ *  countries that share its market, or anywhere at home in America. */
+export const UNION = ["de", "fr", "es", "pl", "ch", "se", "no", "dk", "fi", "Ireland", "Netherlands", "Belgium", "Austria", "Italy", "Portugal", "Greece", "Czechia", "Hungary", "Romania", "Iceland"];
+export const mayBase = (country: string, at: string): boolean => (UNION.includes(country) ? UNION.includes(at) : ["us", "ca"].includes(country) && at === country);
+
+/** How an aircraft company does in the country. In the west the airline pays, and the
+ *  world buys; elsewhere the state pays a part and orders first, and fewer others buy.
+ *  In a country that isn't here nobody can start one. */
+export interface Making {
+  /** Part of the development somebody else pays: the state, or a maker next door. */
+  helped: number;
+  /** Times the usual sales. */
+  sells: number;
+  /** Aircraft of a usual size the state takes in the first two years. */
+  orders: number;
+}
+const WEST: Making = { helped: 0, sells: 1.15, orders: 0 };
+const MAKING: Record<string, Making> = {
+  us: { ...WEST, sells: 1.35 }, fr: { ...WEST, helped: 0.1 }, ca: WEST, de: WEST, es: WEST, pl: WEST, ch: WEST, se: WEST, no: WEST, dk: WEST, fi: WEST,
+  cn: { helped: 0.3, sells: 0.65, orders: 70 }, ru: { helped: 0.3, sells: 0.65, orders: 60 }, by: { helped: 0.3, sells: 0.65, orders: 50 }
+};
+export const makingIn = (country: string): Making | null => MAKING[country] ?? null;
+
 const city = (id: string, name: string, airport: string, lat: number, lon: number, people: number, runway: number, travellers: Rating, rivals: Rating, fees: Rating): City =>
   ({ id, name, airport, lat, lon, people, runway, travellers, rivals, fees });
 
@@ -228,13 +256,13 @@ export const COUNTRIES: Country[] = [
       city("aan", "Al Ain", "AAN", 24.26, 55.61, 0.8, 4000, 1, 1, 1),
       city("fjr", "Fujairah", "FJR", 25.11, 56.32, 0.25, 3750, 1, 1, 1)
     ],
-    backers: [own(40, 20, 5), investors(120, 40, 3), state(330, 70, [{ kind: "abroad", count: 10, year: 4 }], [extra("abroad", 18, 6, 140), extra("fleet", 15, 5, 80)])]
+    backers: [own(40, 20, 5), investors(120, 40, 3), state(330, 70, [{ kind: "abroad", count: 14, year: 4 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 18, 6, 140), extra("fleet", 15, 5, 80)])]
   },
   {
     id: "qa", name: "Qatar", region: "middleEast", look: { lat: 25.3, lon: 51.3, away: 1.4 },
     travellers: 2, rivals: 4, costs: 2, abroad: 5,
     cities: [city("doh", "Doha", "DOH", 25.27, 51.61, 2.4, 4850, 4, 4, 3)],
-    backers: [own(40, 20, 5), investors(100, 40, 3), state(380, 80, [{ kind: "abroad", count: 12, year: 4 }], [extra("abroad", 20, 6, 150)])]
+    backers: [own(40, 20, 5), investors(100, 40, 3), state(380, 80, [{ kind: "abroad", count: 16, year: 4 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 20, 6, 150)])]
   },
   {
     id: "sa", name: "Saudi Arabia", region: "middleEast", look: { lat: 24, lon: 44.5, away: 1.6 },
@@ -251,7 +279,7 @@ export const COUNTRIES: Country[] = [
       city("tif", "Taif", "TIF", 21.48, 40.54, 0.7, 3740, 2, 2, 2),
       city("giz", "Jazan", "GIZ", 16.9, 42.59, 0.4, 3050, 1, 1, 1)
     ],
-    backers: [own(35, 18, 6), investors(110, 40, 3), state(300, 75, [{ kind: "homeCities", count: 6, year: 3 }], [extra("abroad", 12, 5, 130), extra("fleet", 15, 5, 80)])]
+    backers: [own(35, 18, 6), investors(110, 40, 3), state(300, 75, [{ kind: "homeCities", count: 7, year: 3 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 12, 5, 130), extra("fleet", 15, 5, 80)])]
   },
   {
     id: "ru", name: "Russia", region: "russia", look: { lat: 58, lon: 84, away: 2.3 },

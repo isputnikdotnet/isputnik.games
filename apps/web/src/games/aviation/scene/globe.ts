@@ -186,10 +186,10 @@ export class Globe {
     this.wake();
   }
 
-  /** Flight lines from one place to others. */
-  setLines(from: Pin | null, to: Pin[]): void {
+  /** Flight lines, each from one place to another. */
+  setLines(lines: [from: Pin, to: Pin][]): void {
     for (const line of this.lines) { line.removeFromParent(); line.geometry.dispose(); (line.material as LineBasicMaterial).dispose(); }
-    this.lines = !from ? [] : to.map((end) => {
+    this.lines = lines.map(([from, end]) => {
       const one = onGlobe(from.lat, from.lon);
       const two = onGlobe(end.lat, end.lon);
       const angle = one.angleTo(two);
@@ -252,7 +252,7 @@ export class Globe {
     cancelAnimationFrame(this.frame);
     this.watcher.disconnect();
     this.controls.dispose();
-    this.setLines(null, []);
+    this.setLines([]);
     this.setPins([]);
     cancelAnimationFrame(this.frame);
     this.picture.dispose();

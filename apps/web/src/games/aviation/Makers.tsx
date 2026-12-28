@@ -2,14 +2,15 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, Pencil, Rocket } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import type { State } from "@isputnik/games-engine/aviation/airline/game";
+import { makingIn } from "@isputnik/games-engine/aviation/airline/world";
 import { MODELS, modelOf } from "@isputnik/games-engine/aviation/airline/market";
-import { MOST_PART, PARTS, SOLD, START, STEP, discount, fortuneOf, lineNow, makerWorth, makersNow, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
 import { BRIEFS } from "@isputnik/games-engine/aviation/design/briefs";
 import { dateOf, sum } from "./airline-money";
 import { airlineOf } from "./Briefs";
 import type { Desk } from "./Headquarters";
 import { SideView } from "./SideView";
-import { tens, whole, fixed, unit } from "./words";
+import { countryName, tens, whole, fixed, unit } from "./words";
 import { t } from "./text";
 import { aviationHref, follow } from "../../router";
 
@@ -37,7 +38,7 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
           </section>
         );
       })}
-      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} /> : <Choose desk={desk} paint={paint} />}
+      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} /> : makingIn(home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{t("makers.notHere", { country: countryName(home.country) })}</p>}
 
       <h2>{t("makers.part")}</h2>
       <p className="hint">{t("makers.partHint")}</p>
@@ -115,7 +116,8 @@ function Choose({ desk: { home, state, designs: saved, act }, paint }: { desk: D
 }
 
 function Plan({ state, made, part, paint, onPart, onStart }: { state: State; made: Study; part: number; paint: Airline["paint"]; onPart: (part: number) => void; onStart: () => void }) {
-  const { model, cost, months, better, rate, briefs, risky, unit: own } = made;
+  const { model, months, better, rate, briefs, risky, unit: own } = made;
+  const cost = costFor(made);
   const all = (cost * part) / 100;
   const first = all * START;
   const monthly = (all - first) / months;
@@ -123,7 +125,7 @@ function Plan({ state, made, part, paint, onPart, onStart }: { state: State; mad
   const earns = last.length ? last.reduce((total, { profit }) => total + profit, 0) / last.length : 0;
   const short = state.cash - first + (earns - monthly) * months < 0;
   // Years of sales until the money is back; it sells slowly in the first.
-  const back = Math.round(cost / (rate * marginOf(made)) / 12 + 0.5);
+  const back = Math.round(Math.max(0, cost - made.state * marginOf(made)) / (rate * marginOf(made)) / 12 + 0.5);
   const seat = Math.round(Math.abs(1 - 1 / better) * 100);
   const already = state.lines.some((line) => line.model === model.id);
   return (
@@ -140,6 +142,7 @@ function Plan({ state, made, part, paint, onPart, onStart }: { state: State; mad
       </dl>
       <p className="hint">{seat === 0 ? t("plan.same") : <>{t("plan.seatCosts")} <b className={better > 1 ? "up" : "down"}>{t(better > 1 ? "plan.less" : "plan.more", { percent: seat })}</b></>} {rate < 1 ? t("plan.buyFew") : t("plan.buy", { number: Math.round(rate) })}</p>
       {briefs.length > 0 && <p className="hint up">{t("plan.briefs", { names: BRIEFS.filter((brief) => briefs.includes(brief.id)).map(airlineOf).join(", "), number: made.first })}</p>}
+      {made.helped > 0 && <p className="hint up">{t(made.state ? "plan.state" : "plan.helped", { percent: Math.round(made.helped * 100), number: made.state })}</p>}
       <p>{t("plan.part")}</p>
       <div className="kinds parts-of" role="group" aria-label={t("plan.part")}>
         {PARTS.map((each) => <button key={each} type="button" aria-pressed={part === each} onClick={() => onPart(each)}>{each}%</button>)}

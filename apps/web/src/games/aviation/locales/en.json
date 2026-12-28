@@ -476,7 +476,9 @@
     "closed": "The airline is closed.",
     "enough": "That is more than you can have.",
     "unfit": "Nobody can build that aircraft as it is.",
-    "busy": "You are building an aircraft already."
+    "busy": "You are building an aircraft already.",
+    "tooSoon": "You need more routes first.",
+    "noMakers": "Nobody can start an aircraft company in your country."
   },
   "hq": {
     "map": "Map",
@@ -642,7 +644,8 @@
     "rentCosts": "Renting this much {{model}} costs {{sum}} a month.",
     "stop": "Stop flying it",
     "change": "Change the route",
-    "openFor": "Open it for {{sum}}"
+    "openFor": "Open it for {{sum}}",
+    "cheapFuel": "Fuel is {{percent}}% cheaper at home. That is already counted."
   },
   "seatsCount_one": "{{count}} seat",
   "seatsCount_other": "{{count}} seats",
@@ -691,7 +694,8 @@
     "drawAnother": "Draw another",
     "draw": "Draw an aircraft",
     "saved": "Your saved designs",
-    "choose": "Choose one"
+    "choose": "Choose one",
+    "notHere": "Nobody can start an aircraft company in this country: {{country}}. You can still own part of a maker, below."
   },
   "plan": {
     "yourPrice": "Your price",
@@ -717,7 +721,9 @@
     "mayTake": "It may take some months longer, and you pay for those too.",
     "short": "With what you have and earn now, the money runs out before it is ready.",
     "already": "Already built",
-    "build": "Build it: {{sum}} now"
+    "build": "Build it: {{sum}} now",
+    "state": "The state pays {{percent}}% of the development and takes {{number}} aircraft in the first two years.",
+    "helped": "With a big maker next door, the development costs {{percent}}% less."
   },
   "lists": {
     "wrong": {
@@ -815,7 +821,7 @@
     "altitude": "Cruising at {{height}} km.",
     "noReal": "No real airliner to check these figures against.",
     "check": "Design check",
-    "savedNow": "{{name}} saved. Your airline can build it, under Makers.",
+    "savedNow": "{{name}} saved. In countries with aircraft companies your airline can build it, under Makers.",
     "savedAgain": "{{name}} saved again.",
     "unable": "Unable to save. Check the connection and try again.",
     "full": "You have as many designs as you can keep. Delete one first.",
@@ -908,7 +914,15 @@
   "edge": {
     "name": "Engine cover edge",
     "smooth": "Smooth",
-    "teeth": "Toothed"
+    "teeth": "Toothed",
+    "fuel": "Fuel is {{percent}}% cheaper when you fill up at home.",
+    "baseUnion": "Later you can open a second base in any country of the European market.",
+    "baseHome": "Later you can open a second base in another city of the country.",
+    "makerWest": "You can start an aircraft company and sell to the whole world.",
+    "makerBest": "You can start an aircraft company, and nobody sells more aircraft than one from here.",
+    "makerHelped": "You can start an aircraft company. With a big maker next door it costs {{percent}}% less.",
+    "makerState": "You can start an aircraft company. The state pays {{percent}}% and orders first, but fewer other airlines buy.",
+    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker."
   },
   "place": {
     "name": "Where",
@@ -1102,5 +1116,26 @@
     "you": "You",
     "unable": "The family's airlines could not be loaded. Check the connection and try again.",
     "loading": "Loading…"
+  },
+  "base": {
+    "title": "A second base",
+    "yours": "Your second base: {{city}}",
+    "costs": "It costs {{sum}} a month. Fewer people know you there than at home.",
+    "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month, and fewer people know you there than at home.",
+    "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month, and fewer people know you there than at home.",
+    "first_one": "Open {{count}} more route first.",
+    "first_other": "Open {{count}} more routes first.",
+    "where": "Where",
+    "choose": "Choose a city",
+    "open": "Open the base: {{sum}}",
+    "from": "Where the route starts",
+    "fromCity": "From {{city}}",
+    "close": "Close the base",
+    "closeAsk": "Close it, and every route that starts there?",
+    "hope": {
+      "good": "Several routes from here should pay well.",
+      "thin": "Few routes from here pay well.",
+      "poor": "Hardly any route from here pays."
+    }
   }
 }

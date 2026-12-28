@@ -58,9 +58,10 @@ export const RAISE = 1.06;
 export const SPONSOR_MONTHS = 12;
 
 /** How many people want to fly there now, against the usual. */
-export function wish(home: Place, state: State, to: Place): number {
+export function wish(home: Place, state: State, to: Place, from: Place = home): number {
   let times = state.sponsor > state.month ? 1.07 : 1;
-  const abroad = to.country !== home.country;
+  // Visitors come to the airline's country: a second base elsewhere gets them only from there.
+  const abroad = (to.country === home.country) !== (from.country === home.country);
   for (const { kind, place } of state.events) {
     if (kind === "slump") times *= 0.89;
     else if (kind === "boom") times *= 1.12;
@@ -68,7 +69,7 @@ export function wish(home: Place, state: State, to: Place): number {
     else if (kind === "visitors" && abroad) times *= 1.2;
     else if (kind === "pilgrims" && abroad) times *= 1.45;
     else if (kind === "festival" && place === to.id) times *= 1.6;
-    else if (kind === "train" && place === to.id) times *= 0.6;
+    else if (kind === "train" && place === to.id && from === home) times *= 0.6;
   }
   return times;
 }
@@ -89,8 +90,12 @@ export const supportOf = (state: State): number => state.events
   .filter(({ kind, place }) => kind === "support" && state.routes.some(({ to, flights }) => to === place && flights >= FEWEST_FLIGHTS))
   .reduce((all, { sum }) => all + (sum ?? 0), 0);
 
-export const worldNow = (home: Place, state: State, to: Place, market: Market = marketOf(home, to)): Market => {
-  const times = wish(home, state, to);
+/** At a second base people know the airline less, and more of them choose another. */
+export const STRANGER = 0.85;
+
+export const worldNow = (home: Place, state: State, to: Place, from: Place = home): Market => {
+  const market = marketOf(from, to);
+  const times = wish(home, state, to, from) * (from === home ? 1 : STRANGER);
   return { ...market, people: market.people * times };
 };
 

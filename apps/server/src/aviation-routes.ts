@@ -30,8 +30,10 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("share"), maker: word, how: z.enum(["buy", "sell"]) }),
   z.object({ do: z.literal("develop"), design, part: count }),
   z.object({ do: z.literal("giveUp") }),
-  z.object({ do: z.literal("plan"), to: id, model: word, flights: count, price: z.number() }),
-  z.object({ do: z.literal("drop"), to: id }),
+  z.object({ do: z.literal("plan"), to: id, model: word, flights: count, price: z.number(), from: id.optional() }),
+  z.object({ do: z.literal("drop"), to: id, from: id.optional() }),
+  z.object({ do: z.literal("base"), city: id }),
+  z.object({ do: z.literal("leaveBase") }),
   z.object({ do: z.literal("pass"), months: count }),
   z.object({ do: z.literal("answer"), yes: z.boolean() }),
   z.object({ do: z.literal("repay"), sum: z.number() })

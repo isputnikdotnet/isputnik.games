@@ -1,6 +1,6 @@
 import type { Design } from "../design/types.js";
 import type { Founding } from "./founding.js";
-import { answer, buy, develop, drop, giveUp, order, part, pass, plan, rent, repay, share, type Outcome, type State } from "./game.js";
+import { answer, buy, develop, drop, giveUp, leaveBase, openBase, order, part, pass, plan, rent, repay, share, type Outcome, type State } from "./game.js";
 import { makersNow, partOf } from "./makers.js";
 import { MODELS } from "./market.js";
 import type { Place } from "./places.js";
@@ -16,8 +16,10 @@ export type Decision =
   | { do: "share"; maker: string; how: "buy" | "sell" }
   | { do: "develop"; design: Design; part: number }
   | { do: "giveUp" }
-  | { do: "plan"; to: string; model: string; flights: number; price: number }
-  | { do: "drop"; to: string }
+  | { do: "plan"; to: string; model: string; flights: number; price: number; from?: string }
+  | { do: "drop"; to: string; from?: string }
+  | { do: "base"; city: string }
+  | { do: "leaveBase" }
   | { do: "pass"; months: number }
   | { do: "answer"; yes: boolean }
   | { do: "repay"; sum: number };
@@ -41,12 +43,14 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "develop": return develop(home, state, decision.design, decision.part);
     case "giveUp": return state.project && !state.closed ? { state: giveUp(state) } : { refused: "nothing" };
     case "plan": {
-      const { to, model, flights, price } = decision;
+      const { to, model, flights, price, from } = decision;
       const owned = state.fleet.some((had) => had.model === model);
       if (!owned || !whole(flights, 1, 10_000) || !(price >= PRICES[0] && price <= PRICES[1])) return { refused: "nothing" };
-      return plan(home, state, { to, model, flights, price });
+      return plan(home, state, { to, model, flights, price, ...(from ? { from } : {}) });
     }
-    case "drop": return state.closed ? { refused: "closed" } : { state: drop(state, decision.to) };
+    case "drop": return state.closed ? { refused: "closed" } : { state: drop(state, decision.to, decision.from) };
+    case "base": return openBase(home, state, decision.city);
+    case "leaveBase": return state.base && !state.closed ? { state: leaveBase(state) } : { refused: "nothing" };
     case "pass": {
       if (state.closed) return { refused: "closed" };
       if (state.ask || !whole(decision.months, 1, MOST_MONTHS)) return { refused: "nothing" };

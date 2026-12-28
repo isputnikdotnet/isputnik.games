@@ -3,7 +3,7 @@ import { Globe, type Look, type Pin } from "./scene/globe";
 import { t } from "./text";
 
 /** Keep pins, routes and look the same objects while nothing about them changed. */
-export function World({ pins, from, to, look, onPick }: { pins: Pin[]; from: Pin | null; to: Pin[]; look: Look; onPick: (id: string) => void }) {
+export function World({ pins, lines, look, onPick }: { pins: Pin[]; lines: [Pin, Pin][]; look: Look; onPick: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const globe = useRef<Globe | null>(null);
   const pick = useRef(onPick);
@@ -22,7 +22,7 @@ export function World({ pins, from, to, look, onPick }: { pins: Pin[]; from: Pin
     return () => { globe.current = null; made.dispose(); };
   }, []);
   useEffect(() => { globe.current?.setPins(pins); }, [pins]);
-  useEffect(() => { globe.current?.setLines(from, to); }, [from, to]);
+  useEffect(() => { globe.current?.setLines(lines); }, [lines]);
   useEffect(() => { globe.current?.goTo(look); }, [look]);
   return <div className="canvas world" ref={host}>{broken && <p className="broken">{t("noGlobe")}</p>}</div>;
 }

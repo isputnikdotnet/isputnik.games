@@ -4,7 +4,8 @@ import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { outlook } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { difficultyOf, found, moneyFrom } from "@isputnik/games-engine/aviation/airline/founding";
-import { COUNTRIES, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
+import { COUNTRIES, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
+import { MOST_PART } from "@isputnik/games-engine/aviation/airline/makers";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
@@ -32,8 +33,21 @@ const SIZES: { name: "many" | "fair" | "few"; fits: (city: City) => boolean }[] 
   { name: "fair", fits: ({ travellers }) => travellers === 3 },
   { name: "few", fits: ({ travellers }) => travellers <= 2 }
 ];
-const NONE: Pin[] = [];
+const NONE: [Pin, Pin][] = [];
 const countryPins = (): Pin[] => COUNTRIES.map(({ id, look }) => ({ id, name: countryName(id), lat: look.lat, lon: look.lon }));
+
+/** What the country gives an airline besides its passengers, and what it doesn't. */
+function edges({ id }: Country): { good: boolean; text: string }[] {
+  const fuel = cheapFuel(id);
+  const making = makingIn(id);
+  return [
+    ...(fuel ? [{ good: true, text: t("edge.fuel", { percent: Math.round(fuel * 100) }) }] : []),
+    ...(mayBase(id, id) ? [{ good: true, text: t(mayBase(id, "Italy") ? "edge.baseUnion" : "edge.baseHome") }] : []),
+    ...(!making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
+      : making.orders ? [{ good: true, text: t("edge.makerState", { percent: Math.round(making.helped * 100) }) }]
+      : [{ good: true, text: making.helped ? t("edge.makerHelped", { percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest") }])
+  ];
+}
 
 function Rated({ name, value, bad }: { name: string; value: number; bad?: boolean }) {
   return (
@@ -78,8 +92,7 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
   const pins = useMemo<Pin[]>(() => step === 0
     ? countryPins().map((pin) => ({ ...pin, chosen: pin.id === country?.id }))
     : [...(country?.cities ?? [])].sort((one, two) => two.people - one.people).map(({ id, lat, lon }) => ({ id, name: cityName(id), lat, lon, chosen: id === city?.id })), [step, country, city]);
-  const from = useMemo<Pin | null>(() => (step > 0 && city ? { ...city, name: cityName(city.id) } : null), [step, city]);
-  const to = useMemo<Pin[]>(() => (step > 0 && city && country ? country.cities.filter((each) => each !== city) : NONE), [step, city, country]);
+  const lines = useMemo<[Pin, Pin][]>(() => (step > 0 && city && country ? country.cities.filter((each) => each !== city).map((each) => [city, each]) : NONE), [step, city, country]);
   const look = useMemo<Look>(() => (!country ? WORLD : step === 0 ? { ...country.look, away: Math.max(2.5, country.look.away) } : country.look), [step, country]);
 
   const hope = useMemo(() => (city ? outlook(placeOf(city.id)!) : null), [city]);
@@ -104,7 +117,7 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
         <a className="plain" href={aviationHref(true)} onClick={(event) => follow(event, aviationHref(true))} aria-label={t("aircraftDesigner")}><Pencil aria-hidden /><span className="long">{t("aircraftDesigner")}</span></a>
       </header>
       <main className="stage">
-        {step < 3 ? <World pins={pins} from={from} to={to} look={look} onPick={(id) => (step === 0 ? pickCountry(id) : pickCity(id))} /> : <PaintedAircraft name={name.trim() || t("founding.yourAirline")} paint={paint} />}
+        {step < 3 ? <World pins={pins} lines={lines} look={look} onPick={(id) => (step === 0 ? pickCountry(id) : pickCity(id))} /> : <PaintedAircraft name={name.trim() || t("founding.yourAirline")} paint={paint} />}
       </main>
       <aside className="right founding" ref={panel}>
         <ol className="steps" aria-label={t("founding.steps")}>
@@ -199,7 +212,9 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
             <div className="about">
               <h2>{countryName(country.id)}</h2>
               <p><ThumbsUp aria-label={t("founding.good")} />{say(`about.${country.id}.good`)}</p>
-              <p><ThumbsDown aria-label={t("founding.hard")} />{say(`about.${country.id}.hard`)}</p>
+              {edges(country).filter(({ good }) => good).map(({ text }) => <p key={text}><ThumbsUp aria-label={t("founding.good")} />{text}</p>)}
+              <p className="bad"><ThumbsDown aria-label={t("founding.hard")} />{say(`about.${country.id}.hard`)}</p>
+              {edges(country).filter(({ good }) => !good).map(({ text }) => <p key={text} className="bad"><ThumbsDown aria-label={t("founding.hard")} />{text}</p>)}
               <p><Landmark aria-hidden />{t(`rule.${ruleOf(country)}`)}</p>
               <dl><Rated name={t("founding.passengers")} value={country.travellers} /><Rated name={t("founding.waysAbroad")} value={country.abroad} /><Rated name={t("founding.rivals")} value={country.rivals} bad /><Rated name={t("founding.costs")} value={country.costs} bad /></dl>
             </div>

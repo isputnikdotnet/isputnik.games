@@ -5,6 +5,7 @@ import { evaluate } from "../design/performance.js";
 import type { Design } from "../design/types.js";
 import { chance, seedOf } from "./chance.js";
 import type { State } from "./game.js";
+import { makingIn } from "./world.js";
 import { LEASE, MODELS, draw, isDrawn, modelOf, type Model, type Spec } from "./market.js";
 
 // Three ways to do more with a maker than buy what is in the shop: order early, own
@@ -123,6 +124,8 @@ export interface Study {
   unit: number;
   /** Sold a month once it is known, and the briefs it answers. */
   rate: number; briefs: string[]; first: number;
+  /** Taken by the state in the first two years, and the part of the cost others pay. */
+  state: number; helped: number;
   /** Cost of a seat against the best like it: over 1 is better. */
   better: number;
   risky: boolean;
@@ -148,6 +151,7 @@ export function study(given: Design, country: string): Study | Unfit {
 }
 
 function work(given: Design, country: string): Study | Unfit {
+  const making = makingIn(country) ?? { helped: 0, sells: 1, orders: 0 };
   const design = fuelled({ ...given, fleet: SHARED }).design;
   const result = evaluate(design);
   if (!result.cabin.seats) return "noSeats";
@@ -171,12 +175,12 @@ function work(given: Design, country: string): Study | Unfit {
   const fields = others.length ? others.reduce((sum, { runway }) => sum + runway, 0) / others.length : spec.runway;
   const size = Math.min(1.1, Math.max(0.2, (190 / spec.seats) ** 0.8)) * (spec.seats < 90 ? 0.8 : 1);
   const warnings = result.findings.filter(({ severity }) => severity === "warning").length;
-  const rate = Math.min(MOST_SOLD, 8 * better ** 5) * size * (spec.runway > fields * 1.15 ? 0.7 : 1) * 0.8 ** warnings;
+  const rate = making.sells * Math.min(MOST_SOLD, 8 * better ** 5) * size * (spec.runway > fields * 1.15 ? 0.7 : 1) * 0.8 ** warnings;
   const briefs = BRIEFS.filter((brief) => { const asked = forBrief(brief, design); return (mark(brief, asked, evaluate(asked)).score ?? 0) >= ENOUGH; });
   const risky = blended || design.strut || design.place === "buried" || design.engine === "own";
   return {
     model, cost: cost.airframe + cost.engine, months: Math.round(20 + 20 * Math.min(1, cost.airframe / 20000) + (risky ? 8 : 0)),
-    unit: cost.body + cost.power, rate, briefs: briefs.map(({ id }) => id), first: briefs.reduce((sum, { fleet }) => sum + Math.round(fleet / 10), 0), better, risky
+    unit: cost.body + cost.power, rate, briefs: briefs.map(({ id }) => id), first: briefs.reduce((sum, { fleet }) => sum + Math.round(fleet / 10), 0), state: Math.round(making.orders * size), helped: making.helped, better, risky
   };
 }
 
@@ -184,11 +188,13 @@ function work(given: Design, country: string): Study | Unfit {
 export const marginOf = ({ model, unit }: Study): number => model.price - unit;
 const FIRST_YEARS = 24;
 const OLD = 96;
+/** What the airline and its partners pay between them. */
+export const costFor = ({ cost, helped }: Study): number => cost * (1 - helped);
 /** How many others buy in a month. */
-export function salesOf({ rate, first }: Study, age: number, seed: number, month: number): number {
+export function salesOf({ rate, first, state }: Study, age: number, seed: number, month: number): number {
   const known = Math.min(1, (age + 2) / 12);
   const aged = age > OLD ? 0.98 ** (age - OLD) : 1;
-  return (rate * known * aged + (age < FIRST_YEARS ? first / FIRST_YEARS : 0)) * (0.75 + 0.5 * chance(seed, month, 31));
+  return (rate * known * aged + (age < FIRST_YEARS ? (first + state) / FIRST_YEARS : 0)) * (0.75 + 0.5 * chance(seed, month, 31));
 }
 export const lineStudy = (line: Line, country: string): Study | null => { const made = study(line.design, country); return typeof made === "string" ? null : made; };
 /** What a line of your own earns the airline this month, and how many are sold. */

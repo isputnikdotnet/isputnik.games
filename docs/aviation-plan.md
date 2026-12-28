@@ -329,6 +329,29 @@ routes is fun is for the owner to say.
 Not in it: helping a maker to design a new aircraft as its launch customer, and other
 airlines competing with your aircraft for sales.
 
+#### What sets countries apart (built 2026-12-28)
+
+Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,
+`makingIn`), and the first screen lists them for each country.
+
+- **Cheaper fuel at home.** The United Arab Emirates, Qatar and Saudi Arabia 25%,
+  Russia 20%, Belarus 15%, China 10% (it buys most of its oil abroad). Half of a
+  return flight's fuel is bought at home, so a route saves half of that. The Gulf
+  states ask for more in return: more countries or cities, and a profit in year 5.
+- **A second base for western airlines.** Airlines from the European countries may
+  open one in any country of the European market, American and Canadian ones in
+  another city at home. It needs 5 routes first, costs $12 million to open and
+  $450,000 a month, and 15% fewer people choose the airline there. A route keeps where
+  it starts (`from`), so the same city can be flown to from both. One base at a time;
+  closing it ends its routes. With the first numbers ($6 million, no fewer people) it
+  doubled or tripled a western airline, so everybody would have had to open one.
+- **Aircraft companies** only in the west, Russia, Belarus and China. In the west the
+  airline pays, and the world buys; an American one sells most, and a French one costs
+  10% less. In the other three the state pays 30% and takes the first aircraft, but
+  others buy about half as many. Airlines from elsewhere can order early and own up to
+  30% of a maker.
+- `regions.test.ts` checks the rules, and the computer player opens a second base too.
+
 ### Phase 0 — Does it work? (built, waiting for the owner)
 
 The prototype. What is left is to find out:
