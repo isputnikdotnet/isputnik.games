@@ -308,6 +308,10 @@
     "football": {
       "name": "Football Dynasty",
       "summary": "Manage a small club through the four divisions, season after season: pick the side, talk to them at half-time, keep the board happy."
+    },
+    "aviation": {
+      "name": "Aviation Dynasty",
+      "summary": "Start an airline: choose a country and a city, find the money, open routes and beat your rivals. If you like, design your own aircraft in 3D."
     }
   },
   "dots": {
@@ -1276,6 +1280,10 @@
       "keys": "Keyboard: the arrows move, a digit lays that tile, Backspace takes it back, Ctrl+Z undoes.",
       "rating": "Your first solve of a puzzle moves your rating: harder levels, quicker times and fewer hints earn more. Solving it again is practice."
     }
+  },
+  "aviation": {
+    "guestTitle": "Aviation Dynasty is for members",
+    "guestBody": "An airline is kept on the family's server under your own name; a guest link opens only the match it was made for."
   },
   "football": {
     "visual": {

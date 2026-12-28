@@ -305,3 +305,65 @@ CREATE TABLE IF NOT EXISTS football_library_worlds (
   item_id   TEXT NOT NULL REFERENCES football_library (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS football_library_worlds_item ON football_library_worlds (item_id);
+
+-- Aviation Dynasty (docs/aviation-plan.md › On the server). One airline a member
+-- at a time: `state` is the engine's plain JSON, played on by the server from the
+-- member's decisions. The columns beside it are the server's own figures, for the
+-- family's comparison. A closed airline keeps them and gives up its state.
+CREATE TABLE IF NOT EXISTS aviation_airlines (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  choice      TEXT NOT NULL,                   -- JSON: country, city, backer, extra promises
+  paint       TEXT NOT NULL,                   -- JSON: colours
+  state       TEXT,                            -- JSON, the engine's State; NULL once ended
+  revision    INTEGER NOT NULL DEFAULT 0,      -- decisions sent on an older one are refused
+  month       INTEGER NOT NULL DEFAULT 0,
+  worth       REAL NOT NULL DEFAULT 0,         -- millions of dollars
+  fleet       INTEGER NOT NULL DEFAULT 0,
+  places      INTEGER NOT NULL DEFAULT 0,
+  own_lists   INTEGER NOT NULL DEFAULT 0,      -- ever played with the member's own aircraft or rivals
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  ended_at    TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS aviation_airlines_one ON aviation_airlines (owner_id) WHERE ended_at IS NULL;
+
+-- What an airline was worth when each year ended: the fair way to compare them.
+CREATE TABLE IF NOT EXISTS aviation_years (
+  airline_id  TEXT NOT NULL REFERENCES aviation_airlines (id) ON DELETE CASCADE,
+  year        INTEGER NOT NULL,
+  worth       REAL NOT NULL,
+  PRIMARY KEY (airline_id, year)
+);
+
+-- A member's own aircraft and rival airlines, as the tables they loaded; `old`
+-- are aircraft their airline still flies that no list sells any more.
+CREATE TABLE IF NOT EXISTS aviation_lists (
+  owner_id    TEXT PRIMARY KEY,
+  aircraft    TEXT,
+  airlines    TEXT,
+  old         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS aviation_designs (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL,
+  design      TEXT NOT NULL,                   -- JSON, the engine's Design
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS aviation_designs_owner ON aviation_designs (owner_id, updated_at DESC);
+
+-- The best aircraft handed in for each airline brief. `rules` says which formulas
+-- gave the score: it is worked out again from the design when they change.
+CREATE TABLE IF NOT EXISTS aviation_briefs (
+  owner_id    TEXT NOT NULL,
+  brief       TEXT NOT NULL,
+  design      TEXT NOT NULL,
+  score       INTEGER,
+  rules       INTEGER NOT NULL,
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (owner_id, brief)
+);

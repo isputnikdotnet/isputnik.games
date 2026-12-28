@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { useTranslation } from "react-i18next";
 import { getArcadeGame, getGame, getSoloGame } from "@isputnik/games-engine";
 import { SessionProvider, useSession } from "./session";
@@ -26,6 +27,9 @@ import { FootballPage } from "./games/football/FootballPage";
 import { CheckersPage } from "./games/checkers/CheckersPage";
 import { CheckersMatchPage } from "./games/checkers/CheckersMatchPage";
 
+// Its 3D scenes, pictures and texts are large, so they load when it is opened.
+const AviationPage = lazy(() => import("./games/aviation/AviationPage"));
+
 function Routes() {
   const route = useRoute();
   const session = useSession();
@@ -43,7 +47,7 @@ function Routes() {
 
   // With no server, what lives on it says so instead of failing: an online
   // match, the puzzles it deals, the games it keeps for review.
-  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "history" || route.name === "review" || route.name === "matchReview" || route.name === "recordReview" || route.name === "football")) {
+  if (session.offline && (route.name === "match" || route.name === "puzzles" || route.name === "history" || route.name === "review" || route.name === "matchReview" || route.name === "recordReview" || route.name === "football" || route.name === "aviation")) {
     return (
       <section className="offline-page">
         <MessageBox tone="info" title={t("app.offlineNeedsTitle")}>{t("app.offlineNeedsBody")}</MessageBox>
@@ -79,6 +83,11 @@ function Routes() {
   if (route.name === "football") {
     if (session.user.role === "guest") return <MessageBox tone="info" title={t("football.guestTitle")}>{t("football.guestBody")}</MessageBox>;
     return <FootballPage world={route.world} section={route.section} fixture={route.fixture} />;
+  }
+  // Aviation Dynasty is kept on the server too.
+  if (route.name === "aviation") {
+    if (session.user.role === "guest") return <MessageBox tone="info" title={t("aviation.guestTitle")}>{t("aviation.guestBody")}</MessageBox>;
+    return <Suspense fallback={<p className="app-status muted">{t("app.loading")}</p>}><AviationPage designer={route.designer} /></Suspense>;
   }
   if (route.name === "puzzles") return <ChessPuzzlePage />;
   if (route.name === "history") return <HistoryPage game={route.game} />;

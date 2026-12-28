@@ -16,6 +16,7 @@ export function GamePreview({ game }: { game: string }) {
   if (game === "torpedo") return <TorpedoPreview />;
   if (game === "crossmath") return <CrossmathPreview />;
   if (game === "football") return <FootballPreview />;
+  if (game === "aviation") return <AviationPreview />;
   return null;
 }
 
@@ -289,6 +290,32 @@ function FootballPreview() {
         <circle key={i} cx={x as number} cy={y as number} r="4" fill={c as string} stroke="#0b1a10" strokeWidth="1" />
       ))}
       <circle cx="176" cy="50" r="2.4" fill="#fff" stroke="#222" strokeWidth=".6" />
+    </svg>
+  );
+}
+
+/** Aviation Dynasty: the globe at night, the routes from one city, an airliner over it. */
+function AviationPreview() {
+  const cities: [number, number][] = [[42, 74], [64, 96], [158, 92], [176, 66]];
+  return (
+    <svg className="game-preview is-aviation" viewBox={VIEW} aria-hidden="true" focusable="false">
+      <rect width="200" height="112" fill="#0b1720" />
+      <circle cx="104" cy="132" r="92" fill="#12303f" stroke="#1f5163" strokeWidth="1.5" />
+      <g fill="#2b5c57">
+        <path d="M38 78 Q50 58 74 60 Q90 62 84 74 Q78 88 62 86 Q58 100 44 98 Q34 92 38 78Z" />
+        <path d="M112 56 Q136 48 158 62 Q180 76 172 92 Q156 86 146 94 Q128 92 124 78 Q108 72 112 56Z" />
+      </g>
+      <g fill="none" stroke="#35c9d6" strokeWidth="1.3">
+        {cities.map(([x, y]) => <path key={x} d={`M116 76 Q${(116 + x) / 2} ${Math.min(76, y) - 24} ${x} ${y}`} />)}
+      </g>
+      <g fill="#f1f6f8">{cities.map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.2" />)}<circle cx="116" cy="76" r="3.4" fill="#f2a33a" /></g>
+      <g transform="translate(58 34) rotate(-6)">
+        <path d="M70 -4 L80 -22 L87 -22 L82 -3Z" fill="#f2a33a" />
+        <path d="M0 1 Q3 -6 14 -6 L80 -6 Q86 -5 85 -2 L64 5 L12 5 Q2 5 0 1Z" fill="#f4f6f8" />
+        <path d="M34 2 L58 18 L64 18 L52 1Z" fill="#9fb0ba" />
+        <rect x="33" y="5" width="13" height="7" rx="3" fill="#dfe5e9" />
+        <path d="M5 -2 L10 -3.5 L10 -1 L4 0Z" fill="#263742" />
+      </g>
     </svg>
   );
 }

@@ -1,0 +1,64 @@
+import type { Design } from "../design/types.js";
+import type { Founding } from "./founding.js";
+import { answer, buy, develop, drop, giveUp, order, part, pass, plan, rent, repay, share, type Outcome, type State } from "./game.js";
+import { makersNow, partOf } from "./makers.js";
+import { MODELS } from "./market.js";
+import type { Place } from "./places.js";
+
+// Everything a player can do, as plain data. The screen plays a decision at once
+// and sends it on; the server plays the same one on the airline it keeps, so no
+// figure of the browser's is ever stored.
+
+export type Decision =
+  | { do: "buy" | "rent"; model: string }
+  | { do: "part"; model: string; how: "sell" | "return" }
+  | { do: "order"; model: string; count: number }
+  | { do: "share"; maker: string; how: "buy" | "sell" }
+  | { do: "develop"; design: Design; part: number }
+  | { do: "giveUp" }
+  | { do: "plan"; to: string; model: string; flights: number; price: number }
+  | { do: "drop"; to: string }
+  | { do: "pass"; months: number }
+  | { do: "answer"; yes: boolean }
+  | { do: "repay"; sum: number };
+
+/** The ticket, against the usual one. */
+export const PRICES = [0.6, 1.6] as const;
+export const MOST_MONTHS = 3;
+
+const onSale = (state: State, id: string): boolean => MODELS.some((model) => model.id === id) || state.lines.some(({ model }) => model === id);
+const whole = (value: number, low: number, high: number): boolean => Number.isInteger(value) && value >= low && value <= high;
+
+/** Plays a decision. `each` sees the airline after every month that passes. */
+export function decide(founding: Founding, home: Place, state: State, decision: Decision, each?: (state: State) => void): Outcome {
+  switch (decision.do) {
+    case "buy": case "rent":
+      if (!onSale(state, decision.model)) return { refused: "nothing" };
+      return decision.do === "buy" ? buy(state, decision.model) : rent(state, decision.model);
+    case "part": return part(home, state, decision.model, decision.how);
+    case "order": return onSale(state, decision.model) && whole(decision.count, 1, 20) ? order(state, decision.model, decision.count) : { refused: "nothing" };
+    case "share": return makersNow().includes(decision.maker) || partOf(state, decision.maker) ? share(state, decision.maker, decision.how) : { refused: "nothing" };
+    case "develop": return develop(home, state, decision.design, decision.part);
+    case "giveUp": return state.project && !state.closed ? { state: giveUp(state) } : { refused: "nothing" };
+    case "plan": {
+      const { to, model, flights, price } = decision;
+      const owned = state.fleet.some((had) => had.model === model);
+      if (!owned || !whole(flights, 1, 10_000) || !(price >= PRICES[0] && price <= PRICES[1])) return { refused: "nothing" };
+      return plan(home, state, { to, model, flights, price });
+    }
+    case "drop": return state.closed ? { refused: "closed" } : { state: drop(state, decision.to) };
+    case "pass": {
+      if (state.closed) return { refused: "closed" };
+      if (state.ask || !whole(decision.months, 1, MOST_MONTHS)) return { refused: "nothing" };
+      let next = state;
+      // Several months stop at the first news.
+      for (let at = 0; at < decision.months && !next.closed && !next.ask && (at === 0 || next.news.at(-1)?.month !== next.month); at += 1) {
+        next = pass(founding, home, next);
+        each?.(next);
+      }
+      return { state: next };
+    }
+    case "answer": return state.closed ? { refused: "closed" } : answer(state, decision.yes);
+    case "repay": return !state.closed && decision.sum > 0 ? repay(state, decision.sum) : { refused: "nothing" };
+  }
+}

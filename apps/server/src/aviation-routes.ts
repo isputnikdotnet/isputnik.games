@@ -1,0 +1,72 @@
+// Aviation Dynasty's API, under /games/api/aviation (docs/aviation-plan.md › On
+// the server). Every route is a member's, for their own airline; the family's
+// comparison is the one thing they share. The work is in aviation.ts; this file
+// checks shapes, and the engine checks what may be done.
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import type { Db } from "./db.js";
+import * as aviation from "./aviation.js";
+
+type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const word = z.string().min(1).max(130);
+const colour = z.string().regex(/^#[0-9a-f]{6}$/i);
+const params = (request: FastifyRequest) => z.object({ id }).parse(request.params);
+
+const airlineSchema = z.object({
+  choice: z.object({ country: id, city: id, backer: z.enum(["own", "investors", "fund", "state"]), extras: z.array(word).max(10) }),
+  name: z.string().trim().min(1).max(24),
+  paint: z.object({ base: colour, accent: colour, tail: colour, belly: colour })
+});
+
+/** A design is made sound by the engine, which takes only what it knows. */
+const design = z.custom<never>((value) => typeof value === "object" && value !== null);
+const count = z.number().int();
+const decisionSchema = z.discriminatedUnion("do", [
+  z.object({ do: z.enum(["buy", "rent"]), model: word }),
+  z.object({ do: z.literal("part"), model: word, how: z.enum(["sell", "return"]) }),
+  z.object({ do: z.literal("order"), model: word, count }),
+  z.object({ do: z.literal("share"), maker: word, how: z.enum(["buy", "sell"]) }),
+  z.object({ do: z.literal("develop"), design, part: count }),
+  z.object({ do: z.literal("giveUp") }),
+  z.object({ do: z.literal("plan"), to: id, model: word, flights: count, price: z.number() }),
+  z.object({ do: z.literal("drop"), to: id }),
+  z.object({ do: z.literal("pass"), months: count }),
+  z.object({ do: z.literal("answer"), yes: z.boolean() }),
+  z.object({ do: z.literal("repay"), sum: z.number() })
+]);
+const playSchema = z.object({ revision: z.number().int().min(0), decisions: z.array(decisionSchema).min(1).max(200) });
+
+const LIST = z.string().max(1_000_000).nullable();
+const listsSchema = z.object({ aircraft: LIST, airlines: LIST });
+
+const PLAY_BODY = 512 * 1024;
+const LISTS_BODY = 5 * 1024 * 1024;
+
+export function registerAviation(app: FastifyInstance, db: Db, api: string, requireMember: Guard): void {
+  const base = `${api}/aviation`;
+  const guard = { preHandler: requireMember };
+  const owner = (request: FastifyRequest): string => request.identity!.id;
+
+  app.get(base, guard, async (request) => aviation.overview(db, owner(request)));
+  app.get(`${base}/family`, guard, async () => aviation.family(db));
+
+  app.post(`${base}/airline`, guard, async (request, reply) => reply.code(201).send(aviation.found(db, owner(request), airlineSchema.parse(request.body ?? {}))));
+  app.post(`${base}/airline/:id/decisions`, { ...guard, bodyLimit: PLAY_BODY }, async (request) => {
+    const { revision, decisions } = playSchema.parse(request.body ?? {});
+    const sound = decisions.map((decision) => {
+      if (decision.do !== "develop") return decision;
+      const drawn = aviation.designFrom(decision.design);
+      return { ...decision, design: drawn };
+    });
+    return aviation.play(db, owner(request), params(request).id, revision, sound);
+  });
+  app.delete(`${base}/airline/:id`, guard, async (request) => aviation.end(db, owner(request), params(request).id));
+
+  app.put(`${base}/lists`, { ...guard, bodyLimit: LISTS_BODY }, async (request) => aviation.setLists(db, owner(request), listsSchema.parse(request.body ?? {})));
+
+  app.post(`${base}/designs`, { ...guard, bodyLimit: PLAY_BODY }, async (request) => aviation.saveDesign(db, owner(request), request.body));
+  app.delete(`${base}/designs/:id`, guard, async (request) => aviation.deleteDesign(db, owner(request), params(request).id));
+  app.post(`${base}/briefs/:id`, { ...guard, bodyLimit: PLAY_BODY }, async (request) => aviation.handIn(db, owner(request), params(request).id, request.body));
+}

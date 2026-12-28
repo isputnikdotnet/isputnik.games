@@ -7,9 +7,9 @@ for an advantage over your rivals.
 
 **Choose a home. Find the money. Fly people. Grow.**
 
-Status: the aircraft designer and its briefs were built on 2026-12-27 in
-`experiments/aviation/`, on the branch `experiment/aviation`, and so was the
-airline's founding (phase A1), the first aircraft and routes (phase A2), and promises, rivals and events (phase A3). None of it is part of the games app.
+Status: phases A1 to A5 are built. Since phase A5 (2026-12-27) it is a game in the
+games app, in English and Russian, with airlines and designs on the server. It is
+still on the branch `experiment/aviation`: it is in no release until the owner says so.
 
 This plan replaces the design proposal of 27 December 2026 ("Aviation Dynasty:
 Game overview and Phase 1 development proposal"). What changed, and why, is at
@@ -48,24 +48,25 @@ the end.
 ## Where it runs
 
 **No container of its own.** The 3D is drawn by the player's own graphics chip
-and the figures take well under a millisecond in the browser. A server only has
-to keep designs, which the games server already does for football careers.
+and the figures take well under a millisecond in the browser. The games server
+keeps the airlines and the designs.
 
-If the game is adopted, it moves into the games app the way football did:
+| Part | Where |
+|---|---|
+| Design, layout, cabin, flight figures, briefs | `packages/engine/src/aviation/design/` |
+| Countries, market, months, rivals, events, makers, lists | `packages/engine/src/aviation/airline/` |
+| Screens | `apps/web/src/games/aviation/`, 3D in `scene/`, side views in `pictures/` |
+| Texts | `apps/web/src/games/aviation/locales/` (`en.json`, `ru.json`, `places.ru.ts`) |
+| Server | `apps/server/src/aviation.ts`, `aviation-routes.ts`, tables prefixed `aviation_` |
+| A new side view | `scripts/aviation-picture.mjs` cleans it and cuts out its fin, to be painted |
 
-| Part | Now | Then |
-|---|---|---|
-| Design, layout, cabin, figures | `experiments/aviation/src/engine/` | `packages/engine/src/aviation/` |
-| 3D, paint, hangar | `experiments/aviation/src/scene/` | `apps/web/src/games/aviation/scene/` |
-| Screens | `experiments/aviation/src/ui/` | `apps/web/src/games/aviation/` |
-| Saved designs | this browser's storage | the games server, tables prefixed `aviation_` |
+The engine sends codes, not words; the screens say them in the member's language.
 
-Two rules for that move:
-- **Three.js loads only when this game is opened.** The games app is one script
-  today, so this is its first split. The prototype's whole script is 860 KB,
-  235 KB compressed.
+Two rules:
+- **Three.js loads only when this game is opened.** The game's page, its texts, map
+  and styles are files of their own: about 500 KB compressed on the first visit.
 - **It stays out of the offline set.** The offline worker (`sw/worker.js`)
-  stores every built file on every device; `vite.config.ts` has to leave this
+  stores every built file on every device; `vite.config.ts` leaves this
   game's files out of that list. Like football, it needs the server.
 
 ## The engine
@@ -248,7 +249,7 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
 | **A2 First aircraft and routes** | Built 2026-12-27 | a computer player shows that sensible play makes money and careless play doesn't, and choosing routes is fun |
 | **A3 Promises and rivals** | Built 2026-12-27 | each country feels different to play |
 | **A4 Makers** | Built 2026-12-27 | both ways of playing can win |
-| **A5 Into the games app** | Saved on the server, English and Russian, family comparison | |
+| **A5 Into the games app** | Saved on the server, English and Russian, family comparison | Built 2026-12-27 |
 
 #### A2 as built
 
@@ -300,7 +301,7 @@ routes is fun is for the owner to say.
   aircraft in phase A4.
 - **Your lists** (`lists.ts`): the player downloads a list as CSV, changes it and loads it again.
   Aircraft take the place of all for sale; airlines take the place of the rivals in their countries. A
-  file with a mistake is refused whole, with the lines to mend. Lists stay in the browser.
+  file with a mistake is refused whole, with the lines to mend. Lists are kept on the server.
 - **No real names in the project.** It is public, so real names may only come from a
   player's own file.
 
@@ -362,14 +363,17 @@ for. A brief is an airline's request, for example:
   while a brief is open. A new aircraft starts in the airline's colours.
 - 100 points match the best aircraft a long search found; a tenth worse costs 25.
   70 points earn two stars and 90 earn three. More than 100 is possible.
-- The browser keeps the best aircraft for each brief, not its score. The score is
+- The server keeps the best aircraft for each brief with its score. The score is
   worked out again each time, so it always follows the formulas.
-- `npm run briefs` searches again (about 40 seconds) and must be run after any
+- `npm run aviation:briefs --workspace packages/engine` searches again (about 40 seconds) and must be run after any
   change to a formula or a brief; the tests fail until it is.
 - The search improved the briefs themselves: "fastest wins" was won by one slider,
   and "lowest price wins" by stub wings, so neither is asked for on its own.
 
-### Phase 2 — Into the games app
+### Phase 2 — Into the games app (built with A5)
+
+What was planned; what was built is under On the server.
+
 
 - The move described under Where it runs, a lobby card, English and Russian,
   and the largest aircraft fitting on a phone.
@@ -382,7 +386,7 @@ for. A brief is an airline's request, for example:
   server works out the score itself, as it does for the arcade games.
 - When the formulas change, scores are worked out again from the stored designs.
   A design that no longer meets its brief says so.
-- Old saves in the browser can be sent to the server once.
+- Old saves in the browser are not brought over: only the owner had any.
 
 ### Phase 3 — More to design
 
@@ -412,6 +416,27 @@ geography. Its own plan too, and only if phase 4 is fun.
 **On the ideas list, not planned:** supersonic and other experimental aircraft,
 crews and training, mergers, several players in one
 world, content packs.
+
+## On the server
+
+*Built in phase A5.*
+- **The server plays too.** The browser plays a decision at once and sends it; the
+  server plays the same decision with the same engine and keeps its own result. It
+  never stores an amount the browser sent.
+- **Decisions go in order.** Each batch names the revision it follows. If the answer
+  is lost, the browser asks where the airline stands and carries on. If the airline
+  moved on elsewhere, for example on a phone, the page loads that one and says so.
+- **Without a connection** the game can go on for a while: it says that nothing is
+  saved yet and keeps trying. What was not sent is lost if the page is closed.
+- **One airline at a time** for each member. Ended airlines keep their name and yearly
+  worth for the comparison, not their whole state.
+- **The family comparison** ranks each member's best airline by its worth now, or at
+  the end of year 1, 3, 5 or 10, so that playing longer is no advantage by itself. An
+  airline that ever used the member's own lists is marked. Under it are the best
+  scores for each brief.
+- **Own lists and designs** belong to a member, up to 100 designs. Aircraft an airline
+  already flies stay in it when their list is taken away.
+- Everything is in the games database, so it is in the games backup.
 
 ## Names and pictures
 
@@ -444,7 +469,7 @@ world, content packs.
 ## Open points
 
 For the owner:
-- **Go or stop after phase 0**, once it has run on slower devices.
+- **When does it join `main`** and a release? Try it on slower devices first.
 - **Briefs:** are they fun, and is the scoring fair?
 - **Phones:** full editing, as now, or looking and small changes only?
 - **The name** in English and Russian. "Aviation Dynasty" is the working title.

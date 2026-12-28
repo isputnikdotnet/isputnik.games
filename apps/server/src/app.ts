@@ -44,6 +44,7 @@ import { familyStats, recordComputerResult } from "./stats.js";
 import { myStats } from "./my-stats.js";
 import { PLAY_BODY_LIMIT, PLAY_MAX_MOVES, play } from "./play.js";
 import { registerFootball } from "./football-routes.js";
+import { registerAviation } from "./aviation-routes.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -554,6 +555,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   // calls the home server, and the home server asks only on an admin's behalf.
   // ── Football Dynasty (docs/football-plan.md) ──────────────────────────────
   registerFootball(app, db, API, requireMember);
+
+  // ── Aviation Dynasty (docs/aviation-plan.md) ──────────────────────────────
+  registerAviation(app, db, API, requireMember);
 
   app.get(`${API}/admin/events`, { preHandler: requireAdmin }, async (request) => {
     const query = eventsQuerySchema.parse(request.query ?? {});

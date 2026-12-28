@@ -12,6 +12,7 @@ export type Route =
   | { name: "matchReview"; gameId: string; matchId: string }
   | { name: "recordReview"; gameId: string; recordId: string }
   | { name: "football"; world: string | null; section: FootballSection; fixture: number | null }
+  | { name: "aviation"; designer: boolean }
   | { name: "notFound" };
 
 /** Football Dynasty's pages inside a world (docs/football-plan.md › Interface). */
@@ -48,6 +49,9 @@ export function parseRoute(pathname: string): Route {
     }
     return { name: "notFound" };
   }
+  // /games/aviation — the member's airline; /games/aviation/designer where they draw aircraft.
+  if (rest === "aviation" || rest === "aviation/designer") return { name: "aviation", designer: parts.length === 2 };
+  if (parts[0] === "aviation") return { name: "notFound" };
   const gameId = RENAMED_GAMES[parts[0]] ?? parts[0];
   if (!/^[a-z][a-z0-9-]*$/.test(gameId)) return { name: "notFound" };
   if (parts.length === 1) return { name: "game", gameId };
@@ -79,6 +83,8 @@ export function footballHref(world?: string, section: FootballSection = "club", 
   if (section === "match" && fixture !== undefined) return href(`football/w/${world}/match/${fixture}`);
   return href(section === "club" ? `football/w/${world}` : `football/w/${world}/${section}`);
 }
+
+export const aviationHref = (designer = false): string => href(designer ? "aviation/designer" : "aviation");
 
 export function matchHref(gameId: string, matchId: string): string {
   return href(`${gameId}/m/${matchId}`);

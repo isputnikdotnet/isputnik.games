@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./aviation/*": {
+      "types": "./dist/aviation/*.d.ts",
+      "default": "./dist/aviation/*.js"
     }
   },
   "files": [
@@ -20,7 +24,8 @@
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "aviation:briefs": "tsx test/aviation/find-best.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

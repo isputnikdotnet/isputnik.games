@@ -1,0 +1,1106 @@
+{
+  "unit": {
+    "m": "{{value}} m",
+    "m2": "{{value}} m²",
+    "km": "{{value}} km",
+    "kmh": "{{value}} km/h",
+    "t": "{{value}} t",
+    "kN": "{{value}} kN",
+    "L": "{{value}} L",
+    "per100": "{{value}} L/100 km",
+    "in": "{{value}} in"
+  },
+  "sign": {
+    "m": "m",
+    "m2": "m²",
+    "km": "km",
+    "kN": "kN",
+    "in": "in",
+    "degree": "°",
+    "mach": "Mach"
+  },
+  "money": {
+    "billion": "${{value}} billion",
+    "million": "${{value}} million",
+    "dollars": "${{value}}"
+  },
+  "month": {
+    "0": "January",
+    "1": "February",
+    "2": "March",
+    "3": "April",
+    "4": "May",
+    "5": "June",
+    "6": "July",
+    "7": "August",
+    "8": "September",
+    "9": "October",
+    "10": "November",
+    "11": "December"
+  },
+  "monthOf": {
+    "0": "January",
+    "1": "February",
+    "2": "March",
+    "3": "April",
+    "4": "May",
+    "5": "June",
+    "6": "July",
+    "7": "August",
+    "8": "September",
+    "9": "October",
+    "10": "November",
+    "11": "December"
+  },
+  "date": "{{month}}, year {{year}}",
+  "future": {
+    "blended": {
+      "name": "Blended wing body",
+      "about": "Body and wing in one shape, and all of it lifts. Saves fuel when it's big; when it's small it is only heavy."
+    },
+    "strut": {
+      "name": "Strut-braced wing",
+      "about": "A strut takes the load, so the wing can be longer and thinner. The tips fold up at the gate. Best below Mach 0.8."
+    },
+    "open": {
+      "name": "Open-fan engines",
+      "about": "Huge blades with no cowl round them. They burn much less, but lose their bite above Mach 0.79 and need room."
+    },
+    "buried": {
+      "name": "Engines set into the tail",
+      "about": "They swallow the slow air along the fuselage and burn about 6% less. The tail gets heavier and only small fans fit."
+    }
+  },
+  "tech": {
+    "proven": {
+      "name": "Proven",
+      "about": "Known technology. Cheapest to develop, burns a little more."
+    },
+    "modern": {
+      "name": "Modern",
+      "about": "As good as the best on sale, or a little better."
+    },
+    "bold": {
+      "name": "Bold",
+      "about": "Burns the least of any engine with a cowl, and costs three times as much to develop as a proven one."
+    },
+    "name": "How far it reaches"
+  },
+  "finding": {
+    "cannotFly": "No such aircraft can be built: every extra tonne needs more structure than it carries. Make it smaller or give it a bigger wing.",
+    "noRange": "It can barely leave the airport: {{range}} km with every seat taken. Enlarge the wing or lighten it.",
+    "tooShort": "Even with full tanks it flies {{range}} km, not {{distance}} km. Enlarge the wing, carry fewer or choose a thriftier engine.",
+    "lowThrust": "Too little thrust: {{thrust}} kN, and this weight needs about {{needed}} kN. Choose a bigger engine or carry less.",
+    "longRunway": "It needs {{runway}} m of runway, more than most airports have. Add wing area or thrust.",
+    "tooFast": "Mach {{mach}} is too fast for this wing, which is good to about {{limit}}. Sweep it back or slow down.",
+    "slender": "The fuselage is {{ratio}} times as long as it is wide. It would flex and scrape its tail: widen or shorten it.",
+    "stubby": "Only {{ratio}} times as long as wide: a short fat fuselage drags. Lengthen it.",
+    "tailEngines": "A {{fan}} m fan is too big for the tail. Hang the engines under the wing.",
+    "bigGate": "At {{span}} m of span it just misses the {{limit}} m gates. A slightly shorter wing would fit many more airports.",
+    "fanTooBig": "The engines are large for this fuselage: it stands {{height}} m off the ground on long, heavy gear.",
+    "highWingLoad": "The wing carries {{loading}} kg on every square metre. Take-offs and landings will be fast: enlarge it.",
+    "heavyLift": "{{each}} kg of aircraft for each passenger. Fine for very long routes, dear on short ones.",
+    "noSeats": "There is no room for a single row of seats.",
+    "narrowWing": "The wing is very long and thin (aspect ratio {{aspect}}). It would bend too much: add area or cut the span.",
+    "openTooFast": "Open-fan blades lose their bite at Mach {{mach}}. Slow down to 0.79 or choose engines with a cowl.",
+    "buriedTooBig": "A {{fan}} m fan won't sink into this tail, which takes about {{limit}} m. Choose smaller engines or a wider fuselage."
+  },
+  "region": {
+    "northAmerica": "North America",
+    "europe": "European Union and Switzerland",
+    "nordic": "Scandinavia and Finland",
+    "middleEast": "Middle East",
+    "russia": "Russia and Belarus",
+    "eastAsia": "China and Japan",
+    "oceania": "Australia and New Zealand"
+  },
+  "difficulty": {
+    "easy": "Easier start",
+    "medium": "Fair start",
+    "hard": "Hard start"
+  },
+  "rule": {
+    "private": "Airlines here are started with private money. The government won't pay for one.",
+    "national": "The government will pay for a national airline, and will ask for something back."
+  },
+  "about": {
+    "us": {
+      "good": "More people fly here than almost anywhere, and investors have deep pockets.",
+      "hard": "Every busy route already has strong rivals, and crews are expensive."
+    },
+    "ca": {
+      "good": "A few big cities far apart: people have to fly.",
+      "hard": "Long distances, few passengers between small towns, cold winters."
+    },
+    "de": {
+      "good": "You may fly between any two cities in the European Union.",
+      "hard": "Dear airports, dear crews, and fast trains between the cities."
+    },
+    "fr": {
+      "good": "The world wants to visit, and the whole European Union is open to you.",
+      "hard": "Dear crews, and fast trains take the short routes."
+    },
+    "es": {
+      "good": "Sun, islands and tens of millions of holiday makers.",
+      "hard": "Crowded with cheap airlines, and quiet in winter."
+    },
+    "pl": {
+      "good": "Low costs, a growing market and the whole European Union next door.",
+      "hard": "Investors offer less money here, and tickets must be cheap."
+    },
+    "ae": {
+      "good": "Half the world lives within eight hours: the best place to change planes.",
+      "hard": "Very few people at home, and strong rivals doing the same thing."
+    },
+    "qa": {
+      "good": "The richest government offer in the game, and the world at your door.",
+      "hard": "One city. Without foreign routes there is nothing to fly."
+    },
+    "sa": {
+      "good": "A big country, busy pilgrim routes and a government in a hurry.",
+      "hard": "The government wants results soon."
+    },
+    "ru": {
+      "good": "Enormous distances where nothing but an aircraft will do.",
+      "hard": "Many western countries are closed to you, and bank loans are very dear."
+    },
+    "cn": {
+      "good": "A huge market with several cities of over fifteen million people.",
+      "hard": "The government is a demanding owner, and the big airports are crowded."
+    },
+    "au": {
+      "good": "Cities so far apart that everyone flies between them.",
+      "hard": "The rest of the world is a very long way off, and rivals hold the best routes."
+    },
+    "jp": {
+      "good": "Crowded cities, many of them on islands, and people who fly a lot.",
+      "hard": "Fast trains take the short routes, and strong rivals the long ones."
+    },
+    "se": {
+      "good": "A long country where the north is a day's drive away, and Europe is open to you.",
+      "hard": "Dear crews, and few people outside the big cities."
+    },
+    "no": {
+      "good": "Mountains and fjords: flying is often the only quick way.",
+      "hard": "Short runways, bad weather and the dearest crews in Europe."
+    },
+    "dk": {
+      "good": "A natural place to change planes between Scandinavia and the world.",
+      "hard": "The country is so small that you must live off foreign routes."
+    },
+    "fi": {
+      "good": "On the short way from Europe to Asia, with winter tourists going north.",
+      "hard": "Few people, and much of the short way crosses closed Russian skies."
+    },
+    "ch": {
+      "good": "Rich passengers, busy business routes and tourists all year.",
+      "hard": "Dear in every way, and too small for flights at home."
+    },
+    "by": {
+      "good": "Low costs, and hardly a rival at home.",
+      "hard": "The European Union is closed to you, and home cities are a short drive apart."
+    },
+    "nz": {
+      "good": "Two islands, few rivals and visitors who can only come by air.",
+      "hard": "A small market at the far end of the map."
+    }
+  },
+  "backer": {
+    "own": {
+      "name": "My own money and a bank loan",
+      "about": "Little money, but nobody tells you what to do."
+    },
+    "investors": {
+      "name": "Private investors",
+      "about": "A fair sum for part of the airline. They want a profit soon.",
+      "broken": "Keep a promise and they put in more money. Break one and they never do again."
+    },
+    "fund": {
+      "name": "A big investment fund",
+      "about": "A lot of money for almost half of the airline. They want it to grow fast.",
+      "broken": "Keep a promise and they put in more money. Break one and they want a quarter of theirs back."
+    },
+    "state": {
+      "name": "The government: a national airline",
+      "about": "The most money by far. The airline belongs mostly to the state and serves the country.",
+      "broken": "It also pays a little every month. Break a promise and all support stops."
+    }
+  },
+  "pledge": {
+    "profit": "Make a profit in year {{year}}",
+    "fleet_one": "Have {{count}} aircraft flying by the end of year {{year}}",
+    "fleet_other": "Have {{count}} aircraft flying by the end of year {{year}}",
+    "homeCities_one": "Fly to {{count}} city at home by the end of year {{year}}",
+    "homeCities_other": "Fly to {{count}} cities at home by the end of year {{year}}",
+    "abroad_one": "Fly to {{count}} foreign country by the end of year {{year}}",
+    "abroad_other": "Fly to {{count}} foreign countries by the end of year {{year}}",
+    "homeBuilt_one": "Fly {{count}} aircraft built in this country by the end of year {{year}}",
+    "homeBuilt_other": "Fly {{count}} aircraft built in this country by the end of year {{year}}"
+  },
+  "people": {
+    "thousand": "{{value}} thousand",
+    "million": "{{value}} million"
+  },
+  "weather": {
+    "snow": "Heavy snow",
+    "hurricane": "A hurricane",
+    "typhoon": "A typhoon",
+    "wind": "Strong winds",
+    "smoke": "Smoke from bush fires",
+    "fog": "Thick fog",
+    "sand": "A sandstorm",
+    "heat": "A heat wave",
+    "storms": "Storms",
+    "bad": "Bad weather"
+  },
+  "event": {
+    "dearFuel": {
+      "title": "Fuel has become dear",
+      "text": "Fuel costs a third more. Old and long routes suffer most.",
+      "oil": "Fuel costs a third more. But your country sells oil and gas, so more people here can fly."
+    },
+    "cheapFuel": {
+      "title": "Fuel is cheap",
+      "text": "Fuel costs a fifth less than usual."
+    },
+    "slump": {
+      "title": "Hard times",
+      "text": "People save their money. One in ten stays at home."
+    },
+    "boom": {
+      "title": "Good times",
+      "text": "People have money to spend, and more of them fly."
+    },
+    "festival": {
+      "title": "Everyone wants to go to {{city}}",
+      "text": "Big games are held there. More flights or dearer tickets pay now."
+    },
+    "strike": {
+      "title": "Strike at {{city}} airport",
+      "text": "Only one flight in four can go there this month."
+    },
+    "support": {
+      "title": "{{city}} wants an airline",
+      "text": "The city pays you {{sum}} each month you fly there at least {{count}} times a week."
+    },
+    "weather": {
+      "text": "One flight in four can't go this month, on all routes."
+    },
+    "train": {
+      "title": "A fast train to {{city}}",
+      "text": "Four in ten who used to fly there will take the train, for good."
+    },
+    "visitors": {
+      "title": "The world wants to see your country",
+      "text": "A film made it famous. More people fly on your foreign routes."
+    },
+    "pilgrims": {
+      "title": "The pilgrim season",
+      "text": "Half as many people again want to fly on your foreign routes."
+    },
+    "grounded": {
+      "title": "Every {{model}} must be checked",
+      "text": "A fault was found in one. Two in five of its flights can't go until the checks are done."
+    }
+  },
+  "over": {
+    "fuel": "Fuel costs the usual again",
+    "slump": "The hard times are over",
+    "boom": "The good times are over",
+    "festival": "The games in {{city}} are over",
+    "support": "{{city}} pays airlines no more",
+    "visitors": "The film is forgotten: visitors are as many as usual",
+    "pilgrims": "The pilgrim season is over",
+    "grounded": "Every {{model}} is checked and flies again",
+    "usual": "Things are as usual again"
+  },
+  "news": {
+    "came": {
+      "title": "{{rival}} now flies to {{city}} too",
+      "text": "It is a large airline: it brings many flights.",
+      "cheap": "It is a cheap airline: it pushes the ticket price down."
+    },
+    "left": {
+      "title": "{{rival}} has given up {{city}}",
+      "text": "The route is yours, and nobody will try again for two years."
+    },
+    "bankrupt": {
+      "title": "{{rival}} is bankrupt",
+      "text": "It has left all of your routes."
+    },
+    "kept": {
+      "title": "You kept your promise",
+      "text": "{{pledge}}. Your backers put in {{sum}} more."
+    },
+    "broken": {
+      "title": "You broke your promise",
+      "back": "{{pledge}}. Your backers want {{sum}} back within three years, and put in no more.",
+      "text": "{{pledge}}. Your backers put in no more money."
+    },
+    "delivered": {
+      "title_one": "{{count}} × {{model}} has come",
+      "title_other": "{{count}} × {{model}} have come",
+      "text": "You ordered early. They are yours now: give them a route."
+    },
+    "late": {
+      "title": "Your {{model}} will be late",
+      "text_one": "The maker needs {{count}} month more.",
+      "text_other": "The maker needs {{count}} months more."
+    },
+    "unpaid": {
+      "title": "You couldn't pay for {{count}} × {{model}}",
+      "text": "The maker sold them to others, and keeps your {{sum}}."
+    },
+    "flop": {
+      "title": "A new aircraft from {{maker}} has failed",
+      "text": "Your part has lost almost half of its worth, and pays nothing for a year."
+    },
+    "hit": {
+      "title": "Everyone wants the new aircraft from {{maker}}",
+      "text": "Your part is worth a third more."
+    },
+    "setback": {
+      "title": "{{model}}: the tests found a fault",
+      "text_one": "It takes {{count}} month longer, and {{sum}} more.",
+      "text_other": "It takes {{count}} months longer, and {{sum}} more."
+    },
+    "finished": {
+      "title": "{{model}} is ready",
+      "text": "You can rent or buy it now, and other airlines can too."
+    }
+  },
+  "ask": {
+    "pay": {
+      "title": "Your crews ask for more pay",
+      "text": "They want {{percent}}% more, for good: about {{sum}} a month today. If you refuse they strike, and half of your flights won't go next month.",
+      "yes": "Pay them more",
+      "no": "Refuse"
+    },
+    "fuel": {
+      "title": "A fixed price for fuel?",
+      "text": "An oil company offers fuel at {{percent}}% above the usual price for {{months}} months, whatever happens. It pays if fuel becomes dear.",
+      "yes": "Sign"
+    },
+    "sponsor": {
+      "title": "Your name on the football shirts?",
+      "text": "The country's best club asks {{sum}}. More people would fly with you for {{months}} months.",
+      "yes": "Pay {{sum}}"
+    },
+    "no": "No, thank you"
+  },
+  "until": "Until {{date}}",
+  "forGood": "For good",
+  "engine": {
+    "open": "{{name}} open fan",
+    "own": "Own engine",
+    "name": "Engine",
+    "develop": "Develop your own",
+    "about": "Fan {{fan}} m, {{weight}} t and {{price}} each.",
+    "many": "How many",
+    "two": "Two",
+    "four": "Four",
+    "onBack": "On a blended wing the engines sit on its back, where the body hides their noise from the ground."
+  },
+  "noGraphics": "This browser could not start 3D graphics.",
+  "noGlobe": "This browser could not start 3D graphics. Everything can still be chosen from the list.",
+  "founding": {
+    "step": {
+      "country": "Country",
+      "city": "City",
+      "money": "Money",
+      "name": "Name"
+    },
+    "size": {
+      "many": "Many passengers",
+      "fair": "A fair number",
+      "few": "Few passengers"
+    },
+    "rated": "{{value}} of 5",
+    "yourAirline": "Your airline",
+    "steps": "Steps",
+    "where": "Where will your airline be from?",
+    "chooseCity": "Choose your home city",
+    "cityHint": "Your aircraft live here. A big city has more passengers, more rivals and higher fees.",
+    "cityNational": "Investors pay more for a big city, the government for a small one.",
+    "cityPrivate": "Investors pay more for a big city.",
+    "whoPays": "Who pays for the start?",
+    "jetCosts": "A small new jet costs about {{sum}}.",
+    "youOwn": "You own {{percent}}%",
+    "loan": "{{sum}} of it is a loan at {{percent}}% a year",
+    "promiseMore": "Promise more, get more",
+    "extraBack": "Money for an extra promise goes back if you break it.",
+    "nameIt": "Name your airline",
+    "name": "Name",
+    "typeName": "Type a name",
+    "colours": "Colours",
+    "coloursNo": "Colours {{number}}",
+    "paint": {
+      "tail": "Tail",
+      "accent": "Stripe",
+      "base": "Body"
+    },
+    "good": "Good",
+    "hard": "Hard",
+    "passengers": "Passengers",
+    "waysAbroad": "Ways abroad",
+    "rivals": "Rivals",
+    "costs": "Running costs",
+    "fees": "Airport fees",
+    "cityAbout": "{{people}} people. Airport {{airport}}, longest runway {{runway}} m.",
+    "poor": "Hardly any route pays from here. Only for a real challenge.",
+    "thin": "Only a few routes pay from here.",
+    "dayOne": "In the bank on day one",
+    "start": "Start the airline",
+    "starting": "Starting…"
+  },
+  "yourLists": "Your lists",
+  "aircraftDesigner": "Aircraft designer",
+  "back": "Back",
+  "continue": "Continue",
+  "startFailed": "The airline could not be started. Check the connection and try again.",
+  "tab": {
+    "office": "Office",
+    "fleet": "Aircraft",
+    "routes": "Routes",
+    "makers": "Makers"
+  },
+  "why": {
+    "noMoney": "There isn't enough money in the bank.",
+    "noHours": "Your aircraft have no time left for that.",
+    "tooFar": "too far for it",
+    "runway": "the runway is too short for it",
+    "shut": "That country is closed to your airline.",
+    "already": "You already fly there.",
+    "nothing": "There is nothing to change.",
+    "inUse": "Its flights are still needed. Cut some flights first.",
+    "closed": "The airline is closed.",
+    "enough": "That is more than you can have.",
+    "unfit": "Nobody can build that aircraft as it is.",
+    "busy": "You are building an aircraft already."
+  },
+  "hq": {
+    "map": "Map",
+    "airline": "Airline",
+    "news": "News",
+    "inBank": "In the bank",
+    "stops": "Stops when there is news",
+    "months3": "3 months",
+    "nextMonth": "Next month",
+    "seeRoute": "See the route",
+    "question": "A question for you",
+    "bankClosed": "The bank has closed your airline",
+    "inDebt_one": "It was in debt for {{count}} month in a row.",
+    "inDebt_other": "It was in debt for {{count}} months in a row.",
+    "lasted_one": "It lasted {{count}} month, and once had {{sum}} in the bank.",
+    "lasted_other": "It lasted {{count}} months, and once had {{sum}} in the bank.",
+    "advice": "Rent fewer aircraft at first, and keep some months of rent in the bank: a new route needs about half a year to become known.",
+    "another": "Start another airline"
+  },
+  "office": {
+    "red": "You are in debt. The bank closes the airline after {{of}} months of it: this was month {{month}}.",
+    "first": "First, rent an aircraft",
+    "firstHint": "Renting asks for little money at first. Then open a route for it.",
+    "nowhere": "Your aircraft has nowhere to fly",
+    "openFrom": "Open a route from {{city}}.",
+    "coming": "The coming month",
+    "flying": "Flying: fuel, crew, upkeep and fees",
+    "rent": "Aircraft rent",
+    "aid": "Support from the state and cities",
+    "makers": "From makers and your own aircraft",
+    "back": "Money back to your backers",
+    "interest": "Loan interest",
+    "loss": "Loss",
+    "profit": "Profit",
+    "building": "Building your aircraft, on top of that",
+    "now": "Going on now",
+    "strike": "Your crews are on strike",
+    "strikeHint": "Half of your flights won't go this month.",
+    "fuelFixed": "Your fuel price is fixed",
+    "shirts": "Your name is on the football shirts",
+    "months": "Month by month",
+    "chart_one": "Profit of the last month: {{sum}}",
+    "chart_other": "Profit of the last {{count}} months, together {{sum}}",
+    "last12": "Last 12 months:",
+    "worth": "The airline is worth",
+    "yourPart": "Your part, {{percent}}%",
+    "loan": "Bank loan at {{percent}}%",
+    "payBack": "Pay back {{sum}}",
+    "promises": "Your promises",
+    "year": "Year {{year}}",
+    "kept": "Kept",
+    "broken": "Broken",
+    "ifKept": "Kept: {{sum}} more.",
+    "ifBroken": "Broken: {{sum}} back.",
+    "ifBrokenNone": "Broken: no more money.",
+    "done": "Done",
+    "notYet": "Not yet",
+    "of": "{{now}} of {{of}}",
+    "theyLook": "They look at each promise when its year is over.",
+    "past": "What has happened",
+    "closeAsk": "Close {{name}} for good?",
+    "close": "Close the airline"
+  },
+  "seeAircraft": "See the aircraft",
+  "routes": {
+    "open": "Open a route",
+    "yours": "Your routes",
+    "weekly": "{{flights}} a week, {{percent}}% full",
+    "aMonth": "a month",
+    "before": "Before aircraft rent and the office.",
+    "placeholder": "City, country or airport",
+    "search": "Search for a city",
+    "noAircraft": "You have no aircraft yet.",
+    "rentOne": "Rent one",
+    "orSearch": "or search for a city, or pick one on the globe.",
+    "busiest": "The busiest your aircraft can reach.",
+    "pick": "You can also pick a city on the globe.",
+    "want": "want to fly each week",
+    "noCity": "No such city, or its country is closed to your airline.",
+    "all": "All routes"
+  },
+  "tickets": "Tickets",
+  "keepIt": "Keep it",
+  "kind": {
+    "small": "Small",
+    "one": "One aisle",
+    "two": "Two aisles",
+    "own": "Yours"
+  },
+  "fleet": {
+    "yours": "Your aircraft",
+    "rented": "{{count}} rented, {{sum}} a month",
+    "owned": "{{count}} your own",
+    "busy": "Busy {{percent}}% of the time",
+    "giveBack": "Give one back",
+    "sellOne": "Sell one for {{sum}}",
+    "onTheWay": "On the way",
+    "due": "{{date}}.",
+    "dueAbout": "{{date}}, or a little later.",
+    "thenPay": "Then you pay {{sum}}.",
+    "forSale": "For sale and for rent",
+    "rentHint_one": "Renting takes {{count}} month of rent at once, which you don't get back. Buying costs far more now and less in the end.",
+    "rentHint_other": "Renting takes {{count}} months of rent at once, which you don't get back. Buying costs far more now and less in the end.",
+    "kind": "Kind of aircraft",
+    "none": "None on this list.",
+    "seeColours": "See it in your colours",
+    "seeIt": "See it",
+    "short": "The runway in {{city}} is too short for it.",
+    "buy": "Buy: {{sum}}",
+    "rent": "Rent: {{sum}} a month",
+    "early": "Order early for less"
+  },
+  "seats": "Seats",
+  "fact": {
+    "flies": "Flies",
+    "runway": "Runway",
+    "fuel": "Fuel a seat",
+    "speed": "Speed",
+    "range": "Range, full cabin",
+    "empty": "Empty weight",
+    "takeoff": "Take-off weight",
+    "thrust": "Total thrust",
+    "perSeat": "Fuel per seat"
+  },
+  "route": {
+    "fuel": "Fuel",
+    "crew": "Crew",
+    "upkeep": "Upkeep",
+    "fees": "Airport fees",
+    "service": "Passengers: food, bags and sales",
+    "distance": "Distance",
+    "people": "People a week",
+    "rivals": "Rival flights",
+    "usual": "Usual ticket",
+    "rivalWants": "{{rival}} wants this route",
+    "rivalFlies": "It flies {{flights}} times a week.",
+    "rivalFliesCheap": "It flies {{flights}} times a week and has pushed the ticket down.",
+    "givesUp": "It gives up after {{months}} months of losing money: with your ticket at {{ticket}} or less.",
+    "givesUpMore": "It gives up after {{months}} months of losing money: with your ticket at {{ticket}} or less, or with {{flights}} flights a week or more.",
+    "beaten": "This plan makes it lose money.",
+    "notBeaten": "This plan doesn't hurt it.",
+    "soFar": "So far: {{now}} of {{of}} months.",
+    "safe": "No rival will come here until {{date}}.",
+    "shut": "{{country}} is closed to your airline.",
+    "noneCan": "None of your aircraft can fly this",
+    "noAircraft": "You have no aircraft yet",
+    "theseCan": "These can: {{names}}.",
+    "tooFar": "It is too far for any aircraft on sale.",
+    "tooShort": "The runway is too short for any aircraft on sale that flies this far.",
+    "aircraft": "Aircraft",
+    "noTime": "Your {{model}} has no time left. Rent another, or cut flights on another route.",
+    "flights": "Return flights a week",
+    "ticket": "Ticket",
+    "keeps": "Keeps {{value}} aircraft busy.",
+    "allTime": "That is all the time you have for it.",
+    "timeFor": "You have time for {{flights}}.",
+    "once": "Each month, once known",
+    "thisMonth": "This month",
+    "firstMonth": "In the first month",
+    "filled": "Seats filled",
+    "only": "Only {{percent}}% of the flights can go this month.",
+    "asNow": "As things are now: see the Office for what is going on.",
+    "rentCosts": "Renting this much {{model}} costs {{sum}} a month.",
+    "stop": "Stop flying it",
+    "change": "Change the route",
+    "openFor": "Open it for {{sum}}"
+  },
+  "seatsCount_one": "{{count}} seat",
+  "seatsCount_other": "{{count}} seats",
+  "early": {
+    "howMany": "How many",
+    "off": "{{number}}: {{percent}}% off",
+    "hint": "Pay {{first}} now and {{rest}} on delivery, in about {{months}} months. If the money isn't there then, you lose what you paid.",
+    "order": "Order {{number}}: {{sum}} now"
+  },
+  "notNow": "Not now",
+  "unfit": {
+    "noSeats": "It has no room for passengers.",
+    "cannotFly": "It can't take off as it is.",
+    "tooFar": "It can't fly as far as it should. Open it in the designer and shorten the distance, or give it a bigger wing.",
+    "faults": "The design check found a fault that must be mended first."
+  },
+  "makers": {
+    "own": "Your own aircraft",
+    "sold": "Sold so far",
+    "thisMonth": "This month",
+    "earns": "Your {{percent}}% earns",
+    "youPay": "You pay {{sum}} for one, what it costs to build. Others pay {{price}}.",
+    "rentBuy": "Rent or buy it",
+    "part": "Part of a maker",
+    "partHint": "Own a part and its aircraft get cheaper for you, ordered ones come sooner, and you get a share of its profit. A maker's worth goes up and down, and a failed aircraft can halve it.",
+    "builds": "Kinds of aircraft: {{number}}, {{seats}} seats.",
+    "notListed": "Its aircraft are not on your list.",
+    "worth": "Worth {{sum}},",
+    "moreThan": "{{percent}}% more than in year 1.",
+    "lessThan": "{{percent}}% less than in year 1.",
+    "lean": "An aircraft of theirs failed. They pay out nothing for a year.",
+    "youOwn": "You own",
+    "worthNow": "Worth",
+    "pays": "Pays a month",
+    "cheaper": "Its aircraft cost you {{percent}}% less, rented ones too.",
+    "sell": "Sell {{percent}}%: {{sum}}",
+    "buy": "Buy {{percent}}%: {{sum}}",
+    "most": "You can't own more than {{percent}}%.",
+    "ready": "Ready in {{date}}.",
+    "readyIf": "Ready in {{date}}, if the tests go well.",
+    "paid": "Paid so far: {{paid}}. Still to pay: {{left}}, {{monthly}} each month.",
+    "stopAsk": "Stop building it? The money is gone.",
+    "stop": "Stop building",
+    "stopIt": "Stop building it",
+    "drawHint": "Draw an aircraft in the designer, and partners pay most of its development. You fly it for what it costs to build, and earn a share of each one other airlines buy.",
+    "drawAnother": "Draw another",
+    "draw": "Draw an aircraft",
+    "saved": "Your saved designs",
+    "choose": "Choose one"
+  },
+  "plan": {
+    "yourPrice": "Your price",
+    "othersPay": "Others pay",
+    "same": "A seat costs as much to fly as in the best aircraft like it.",
+    "seatCosts": "Against the best aircraft like it, a seat costs",
+    "less": "{{percent}}% less to fly.",
+    "more": "{{percent}}% more to fly.",
+    "buyFew": "Airlines would buy about one every few months once it is known.",
+    "buy": "Airlines would buy about {{number}} a month once it is known.",
+    "briefs": "It is what these airlines asked for: {{names}}. They will order {{number}} in the first two years.",
+    "part": "Your part",
+    "now": "Now",
+    "monthly_one": "Each month, for {{count}} month",
+    "monthly_other": "Each month, for {{count}} months",
+    "later": "Later it earns you, a month",
+    "about": "about {{sum}}",
+    "never": "It would hardly ever earn its money back.",
+    "back_one": "Your money is back about {{count}} year after it is ready.",
+    "back_other": "Your money is back about {{count}} years after it is ready.",
+    "tip": "A cheaper seat sells better: try the designer's help.",
+    "risky": "Nobody has built one like it, so it will probably take some months longer, and you pay for those too.",
+    "mayTake": "It may take some months longer, and you pay for those too.",
+    "short": "With what you have and earn now, the money runs out before it is ready.",
+    "already": "Already built",
+    "build": "Build it: {{sum}} now"
+  },
+  "lists": {
+    "wrong": {
+      "empty": "The file has no lines under its first one.",
+      "tooMany": "The file has more than {{most}} lines.",
+      "column": "There is no column \"{{column}}\".",
+      "missing": "Line {{line}}: \"{{column}}\" is empty.",
+      "twice": "Line {{line}}: the same {{column}} is in the file twice.",
+      "number": "Line {{line}}: \"{{column}}\" must be a number from {{low}} to {{high}}.",
+      "choice": "Line {{line}}: \"{{column}}\" must be one of: {{choices}}."
+    },
+    "large": "The file is too large to be a list.",
+    "inUse": "In use:",
+    "download": "Download this list",
+    "useGames": "Use the game's own",
+    "load": "Load a file",
+    "cantUse": "This file can't be used. Nothing has changed.",
+    "more": "And {{number}} more.",
+    "title": "Your own aircraft and airlines",
+    "hint": "Download a list, change it in Excel or another spreadsheet, save it as CSV and load it here. Only you play with your lists.",
+    "readAircraft": "Aircraft read: {{number}}",
+    "readAirlines": "Airlines read: {{number}}",
+    "kind": {
+      "large": "large",
+      "cheap": "cheap"
+    },
+    "everywhere": "everywhere",
+    "placeAircraft": "They take the place of all aircraft for sale. Aircraft you already have keep flying.",
+    "placeAirlines": "They take the place of the rivals in their countries. Rivals you are fighting now leave.",
+    "withoutMakers": "None is built in these countries, so a promise to fly home-built aircraft can't be kept there: {{countries}}.",
+    "use": "Use this list",
+    "aircraft": "Aircraft",
+    "aircraftHint": "Name, seats, range, runway, speed, weight, fuel and price must be there. The game guesses the size when you leave it out.",
+    "yours": "your list ({{number}})",
+    "games": "the game's own ({{number}})",
+    "rivals": "Rival airlines",
+    "rivalsHint": "A name, a country and a kind: large or cheap. Without a country an airline is a rival everywhere. Countries you leave out keep the game's rivals."
+  },
+  "close": "Close",
+  "cancel": "Cancel",
+  "part": {
+    "airframe": "Airframe",
+    "wings": "Wings",
+    "propulsion": "Propulsion",
+    "cabin": "Cabin",
+    "livery": "Livery"
+  },
+  "screen": {
+    "perspective": "Perspective",
+    "top": "Top",
+    "side": "Side",
+    "front": "Front",
+    "cabin": "Cabin"
+  },
+  "material": {
+    "aluminium": "Aluminium",
+    "lithium": "Aluminium-lithium",
+    "composite": "Composite",
+    "name": "Material",
+    "structure": "Structure: {{material}}."
+  },
+  "designer": {
+    "notKept": "This browser would not keep your changes.",
+    "toAirline": "To the airline",
+    "designs": "Designs",
+    "briefs": "Briefs",
+    "help": "Help me design",
+    "undo": "Undo",
+    "redo": "Redo",
+    "creative": "Creative Mode",
+    "save": "Save",
+    "name": "Aircraft name",
+    "parts": "Parts of the aircraft",
+    "no3d": "This browser could not start 3D graphics. The figures and the cabin plan still work.",
+    "view": "View",
+    "picture": "Picture",
+    "measurements": "Measurements",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "whole": "Show the whole aircraft",
+    "new": "Start a new aircraft",
+    "newFuture": "Start with future technology",
+    "saved": "Your saved designs",
+    "nothing": "Nothing yet. Save design keeps a copy here under the aircraft's name.",
+    "delete": "Delete design",
+    "deleteIt": "Delete {{name}}",
+    "future": "Future technology.",
+    "flies": "{{airline}} flies {{distance}} with it.",
+    "aspect": "Aspect ratio {{value}}. Long thin wings save fuel but weigh more.",
+    "tanked": "Tanked {{fuel}} t of {{tank}} t, for {{distance}} km. A bigger wing holds more.",
+    "seatsWide": "{{business}} business and {{economy}} economy seats. How many fit across depends on the body's width.",
+    "seatsRound": "{{business}} business and {{economy}} economy seats. How many fit across depends on the fuselage's diameter.",
+    "performance": "Flight performance",
+    "estimates": "Game estimates. Airport gate {{gate}}.",
+    "altitude": "Cruising at {{height}} km.",
+    "noReal": "No real airliner to check these figures against.",
+    "check": "Design check",
+    "savedNow": "{{name}} saved. Your airline can build it, under Makers.",
+    "savedAgain": "{{name}} saved again.",
+    "unable": "Unable to save. Check the connection and try again.",
+    "full": "You have as many designs as you can keep. Delete one first.",
+    "unableDelete": "Unable to delete. Check the connection and try again.",
+    "unableHandIn": "Unable to hand it in. Check the connection and try again."
+  },
+  "briefs": {
+    "title": "Airline briefs",
+    "left_one": "{{count}} thing left to meet",
+    "left_other": "{{count}} things left to meet",
+    "for": "For {{name}}",
+    "stars": "{{value}} of 3 stars",
+    "fliesFull": "Flies {{distance}} with every seat taken",
+    "order": "They order {{number}} aircraft",
+    "all": "All briefs",
+    "afresh": "Start afresh",
+    "improve": "Improve my best",
+    "take": "Take this brief",
+    "hint": "Airlines say what they need, you design it. Meet every limit, then do as well as you can on the one thing they care about most. {{total}} of {{of}} stars so far.",
+    "noLonger": "No longer meets the brief",
+    "working": "Working on it",
+    "untried": "Not tried yet",
+    "flies": "Flies {{distance}}",
+    "sound": "No problems in the design check",
+    "met": "Met",
+    "notMet": "Not met",
+    "best": "Your best: {{points}}.",
+    "handIn": "Hand it in",
+    "leave": "Leave the brief",
+    "first": "Your first answer to this brief.",
+    "better": "Better than your {{before}} before.",
+    "stays": "Your best stays at {{before}}.",
+    "hundred": "100 points match the best aircraft we know of.",
+    "keep": "Keep improving"
+  },
+  "points_one": "{{count}} point",
+  "points_other": "{{count}} points",
+  "start": {
+    "regional": "Regional jet",
+    "narrow": "Narrow-body",
+    "wide": "Wide-body",
+    "jumbo": "Four-engine giant",
+    "strut": "Strut-braced wing",
+    "blended": "Blended wing body",
+    "tail": "Engines in the tail"
+  },
+  "tip": {
+    "plain": "Plain",
+    "fin": "Winglets",
+    "split": "Split",
+    "curl": "Curved up",
+    "fence": "Fences",
+    "raked": "Raked",
+    "name": "Wing tips",
+    "hint": "Split, curved and fence tips save as much fuel as winglets."
+  },
+  "nose": {
+    "classic": "Classic",
+    "round": "Round",
+    "smooth": "Smooth",
+    "wedge": "Pointed",
+    "long": "Long",
+    "tall": "Low windows",
+    "name": "Nose"
+  },
+  "shape": {
+    "name": "Shape",
+    "tube": "Tube",
+    "blended": "Blended wing"
+  },
+  "size": {
+    "distance": "Distance to fly",
+    "length": "Length",
+    "bodyWidth": "Body width",
+    "diameter": "Diameter",
+    "span": "Wingspan",
+    "area": "Area",
+    "sweep": "Sweep",
+    "thrust": "Thrust",
+    "cruise": "Cruise speed",
+    "business": "Business rows",
+    "pitch": "Economy row spacing",
+    "seatWidth": "Economy seat width"
+  },
+  "held": {
+    "name": "Held up by",
+    "itself": "Itself",
+    "strut": "A strut"
+  },
+  "edge": {
+    "name": "Engine cover edge",
+    "smooth": "Smooth",
+    "teeth": "Toothed"
+  },
+  "place": {
+    "name": "Where",
+    "wing": "Under the wing",
+    "tail": "On the tail",
+    "buried": "Set into the tail"
+  },
+  "paint": {
+    "title": "Name on the side",
+    "base": "Fuselage",
+    "tail": "Tail",
+    "accent": "Accent",
+    "belly": "Belly"
+  },
+  "typed": "{{name}}, typed",
+  "weight": {
+    "fuselage": "Fuselage",
+    "wing": "Wing",
+    "tail": "Tail",
+    "gear": "Landing gear",
+    "engines": "Engines",
+    "systems": "Systems",
+    "cabin": "Cabin",
+    "title": "Where the weight goes"
+  },
+  "check": {
+    "no": "This won't fly",
+    "problems": "Flies, with problems",
+    "ready": "Concept ready"
+  },
+  "cost": {
+    "title": "Cost",
+    "order": "For the {{number}} aircraft they order.",
+    "many": "How many you will build",
+    "airframe": "Developing the aircraft",
+    "engine": "Developing the engine",
+    "each": "Building each",
+    "power": "Its engines",
+    "even": "Price to break even",
+    "seat": "Flying a seat 100 km",
+    "hint": "That is {{fuel}} of fuel and {{own}} for the aircraft and its upkeep. Crew and airport fees come on top.",
+    "development": "Development"
+  },
+  "maker": {
+    "Halden": "The best known for small and middle-sized jets.",
+    "Vantor": "Big engines for big aircraft.",
+    "Northgate": "Older designs: cheap to buy, thirstier.",
+    "Corvane": "Open fans. Nobody has flown passengers with them yet."
+  },
+  "missed": {
+    "passengers": "Seats {{seats}} of the {{asked}} you asked for.",
+    "distance": "Flies {{range}} km of the {{asked}} km.",
+    "runway": "Needs {{runway}} m of runway, not {{asked}} m.",
+    "gate": "Its wings span {{span}} m at the gate, and the gates take {{asked}} m.",
+    "weight": "Weighs {{weight}} t at take-off, and the runway bears {{asked}} t.",
+    "sound": "The design check has a warning about it."
+  },
+  "wizard": {
+    "airportAbout": "Runways of {{runway}} m, wings up to {{span}} m at the gate, weight up to {{weight}} t.",
+    "howMany": "How many passengers?",
+    "passengers": "passengers",
+    "towns": "Small towns",
+    "regional": "Regional",
+    "holiday": "Holiday jet",
+    "longHaul": "Long-haul",
+    "giant": "Giant",
+    "whatType": "What type of aircraft?",
+    "howFar": "How far should it fly?",
+    "km": "km without stopping",
+    "hop": "Short hop",
+    "europe": "Across Europe",
+    "atlantic": "Across the Atlantic",
+    "continents": "Between continents",
+    "anywhere": "Nearly anywhere",
+    "airports": "Airports",
+    "small": "Small airports too",
+    "most": "Most airports",
+    "large": "Large airports only",
+    "dense": "Packed",
+    "standard": "Ordinary",
+    "roomy": "Roomy",
+    "matters": "What matters most",
+    "thrifty": "Little fuel",
+    "fast": "Speed",
+    "simple": "Simple to build",
+    "engine": "Choose the engine",
+    "ask": "Ask for engines",
+    "asked": "Passengers: {{passengers}}. Distance: {{distance}} km. Airports: {{airports}}. Cabin: {{comfort}}. Each offer is an aircraft drawn round that engine.",
+    "nothing": "Nothing can do all of that. These come nearest: try fewer passengers, a shorter flight, larger airports or another type.",
+    "build": "How many will you build?",
+    "noOffer": "Nothing for this type. Open fans need a strut-braced or a blended wing.",
+    "working": "Working it out…",
+    "openOne": "Open one, then change anything you like.",
+    "again": "Start again",
+    "range": "Range",
+    "all": "Does all you asked",
+    "pick": "Build this one",
+    "outline": "{{length}} m long, {{span}} m of span",
+    "future": "Future"
+  },
+  "type": {
+    "any": "Choose for me",
+    "anyAbout": "An ordinary airliner with one aisle or two, whichever suits.",
+    "single": "One aisle",
+    "singleAbout": "Slim and light. For up to about 240 passengers.",
+    "twin": "Two aisles",
+    "twinAbout": "Wide and roomy. For many passengers or long flights."
+  },
+  "badge": {
+    "fly": "Cheapest to fly",
+    "price": "Lowest price",
+    "fuel": "Least fuel"
+  },
+  "asks": {
+    "islands": "We hop between islands with short runways and tight gates. Give us something small that sips its fuel.",
+    "beach": "Everyone wants the beach and nobody wants to pay for it. Make the cheapest seat in the sky.",
+    "metal": "Our workshop is a shed and a hammer. Plain metal, an engine we can buy spares for, and a low price.",
+    "shuttle": "Two big cities, an hour apart, full all day. Move the crowd for as little as you can.",
+    "north": "Our cities are far apart and few people live in them. We need a small aircraft that goes a very long way.",
+    "ocean": "Fourteen thousand kilometres of water. Proper beds in front, and not a drop of fuel wasted.",
+    "express": "Our passengers have meetings. Fast comes first; then make it cheap to fly.",
+    "crowd": "As many seats as you can fit for our money. Our gates and our budget are what they are.",
+    "green": "We want tomorrow's aircraft today. Any idea is welcome if it burns less than anything flying.",
+    "giant": "Half a thousand people, half the world, in comfort. Nobody has built it. Will you?"
+  },
+  "level": {
+    "1": "Easy",
+    "2": "Harder",
+    "3": "Hard"
+  },
+  "goal": {
+    "fuel": "Least fuel for each seat wins",
+    "seatCost": "The cheapest seat to fly wins",
+    "price": "The lowest price wins",
+    "seats": "The most seats win"
+  },
+  "limit": {
+    "seats": "{{value}} seats or more",
+    "business": "{{value}} business seats or more",
+    "pitch": "Economy rows {{value}} apart or more",
+    "seatWidth": "Economy seats {{value}} wide or more",
+    "speed": "Cruises at {{value}} or faster",
+    "runway": "Runway of {{value}} or less",
+    "gate": "{{value}} wide at the gate or less",
+    "price": "Costs {{value}} or less",
+    "fuel": "Burns {{value}} a seat or less",
+    "metal": "Metal, not composite",
+    "known": "No future technology",
+    "bought": "An engine on sale, not your own"
+  },
+  "verdict": {
+    "1": "It does the job, and we'll take it. Another maker may do it better, though.",
+    "2": "A good aircraft. There is still a little to find in it.",
+    "3": "Just what we dreamed of. Where do we sign?"
+  },
+  "cabin": {
+    "business": "{{value}} business",
+    "economy": "{{value}} economy",
+    "aisles_one": "{{count}} aisle",
+    "aisles_other": "{{count}} aisles",
+    "lavatories_one": "{{count}} lavatory",
+    "lavatories_other": "{{count}} lavatories",
+    "plan": "Cabin plan"
+  },
+  "loading": "Opening Aviation Dynasty…",
+  "unableLoad": "Unable to open Aviation Dynasty",
+  "unableLoadHint": "Check the connection to the server and try again.",
+  "tryAgain": "Try again",
+  "sync": {
+    "waiting": "No connection. Your last decisions are not saved yet; the game keeps trying.",
+    "moved": "The airline has moved on in another window or on another device. This is how it stands now.",
+    "unableLists": "The list could not be saved. Check the connection and try again.",
+    "unableClose": "The airline could not be closed. Check the connection and try again."
+  },
+  "family": {
+    "title": "Family",
+    "airlines": "Airlines",
+    "briefs": "Airline briefs",
+    "when": "Compare",
+    "now": "Now",
+    "after_one": "After {{count}} year",
+    "after_other": "After {{count}} years",
+    "hint": "Compare after the same number of years: whoever has played longer isn't ahead for that alone. A member's best airline counts.",
+    "none": "Nobody has started an airline yet.",
+    "noneYet": "No airline has flown that long yet.",
+    "noBriefs": "Nobody has handed in an aircraft yet.",
+    "fleet": "Aircraft: {{number}}",
+    "places": "Routes: {{number}}",
+    "ownLists": "Own lists",
+    "ended": "Closed",
+    "you": "You",
+    "unable": "The family's airlines could not be loaded. Check the connection and try again.",
+    "loading": "Loading…"
+  }
+}

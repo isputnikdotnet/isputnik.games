@@ -9,7 +9,7 @@ export type Language = (typeof LANGUAGES)[number];
 declare module "i18next" {
   interface CustomTypeOptions {
     defaultNS: "translation";
-    resources: { translation: typeof en };
+    resources: { translation: typeof en; aviation: typeof import("./games/aviation/locales/en.json") };
     returnNull: false;
   }
 }
