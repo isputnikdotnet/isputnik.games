@@ -9,7 +9,7 @@ import { costOf } from "../engine/cost.ts";
 import { fuelled } from "../engine/fuel.ts";
 import { futureOf, settle } from "../engine/future.ts";
 import { evaluate, type Performance } from "../engine/performance.ts";
-import type { Design, Livery, Material, Tech } from "../engine/types.ts";
+import { tipOf, type Design, type Livery, type Look, type Material, type Nose, type Tech, type TipShape } from "../engine/types.ts";
 import { Viewer, type FlatView, type View } from "../scene/viewer.ts";
 import { loadBriefs, loadDraft, loadSaved, newId, saveDraft, storeBriefs, storeSaved, type Saved } from "../storage.ts";
 import { BriefList, BriefPanel, HandedIn, airlineOf, markOf } from "./Briefs.tsx";
@@ -270,6 +270,24 @@ function reshaped(design: Design, body: Design["body"]): Partial<Design> {
   return { body, length: to.length, diameter: to.diameter, span: to.span, area: to.area, sweep: to.sweep, engine: to.engine, engines: to.engines, place: to.place, distance: design.distance, cruiseMach: to.cruiseMach, businessRows: to.businessRows };
 }
 
+/** Wing tips: what each counts as in the figures, and the shape kept beside it
+ *  when the figures alone wouldn't tell. */
+const TIPS: Record<TipShape, { name: string; counts: Design["tip"]; drawn?: TipShape }> = {
+  plain: { name: "Plain", counts: "none" },
+  fin: { name: "Winglets", counts: "winglet" },
+  split: { name: "Split", counts: "winglet", drawn: "split" },
+  curl: { name: "Curved up", counts: "winglet", drawn: "curl" },
+  fence: { name: "Fences", counts: "winglet", drawn: "fence" },
+  raked: { name: "Raked", counts: "raked" }
+};
+const NOSES: [string, string][] = [["", "Classic"], ["round", "Round"], ["smooth", "Smooth"], ["wedge", "Pointed"], ["long", "Long"], ["tall", "Low windows"]];
+
+/** The look with a part changed; none at all when nothing is left of it. */
+function lookWith({ look }: Design, patch: Look): Look | undefined {
+  const next = Object.fromEntries(Object.entries({ ...look, ...patch }).filter(([, value]) => value !== undefined)) as Look;
+  return Object.keys(next).length ? next : undefined;
+}
+
 type Change = (patch: Partial<Design>, step: string) => void;
 
 function Controls({ brief, part, design, result, change }: { brief: Brief | null; part: Part; design: Design; result: Performance; change: Change }) {
@@ -284,6 +302,7 @@ function Controls({ brief, part, design, result, change }: { brief: Brief | null
       {brief ? <p className="hint">{airlineOf(brief)} flies {whole(brief.distance)} km with it.</p> : slider("distance", "Distance to fly", "km", 100)}
       {slider("length", "Length", "m", 0.5, { digits: 1 })}
       {design.body === "blended" ? slider("diameter", "Body width", "m", 0.05, { factor: 3, digits: 1 }) : slider("diameter", "Diameter", "m", 0.05, { digits: 2 })}
+      {design.body === "tube" && <Choice name="Nose" value={design.look?.nose ?? ""} options={NOSES} onChange={(value) => change({ look: lookWith(design, { nose: (value || undefined) as Nose | undefined }) }, "")} />}
       <Choice name="Material" value={design.material} options={Object.entries(MATERIALS)} onChange={(value) => change({ material: value as Material }, "")} />
     </>
   );
@@ -292,7 +311,8 @@ function Controls({ brief, part, design, result, change }: { brief: Brief | null
       {slider("span", "Wingspan", "m", 0.5, { digits: 1 })}
       {slider("area", "Area", "m²", 1)}
       {slider("sweep", "Sweep", "°", 1)}
-      <Choice name="Wing tips" value={design.tip} options={[["none", "Plain"], ["winglet", "Winglets"], ["raked", "Raked"]]} onChange={(value) => change({ tip: value as Design["tip"] }, "")} />
+      <Choice name="Wing tips" value={tipOf(design)} options={Object.entries(TIPS).map(([id, { name }]) => [id, name])} onChange={(value) => change({ tip: TIPS[value as TipShape].counts, look: lookWith(design, { tip: TIPS[value as TipShape].drawn }) }, "")} />
+      <p className="hint">Split, curved and fence tips save as much fuel as winglets.</p>
       {design.body === "tube" && <Pick name="Held up by" value={design.strut ? "strut" : "itself"} options={[["itself", "Itself"], ["strut", "A strut"]]} onChange={(value) => change({ strut: value === "strut" }, "")} />}
       {design.strut && <Tomorrow>{FUTURE.strut.about}</Tomorrow>}
       <p className="hint">Aspect ratio {result.layout.aspect.toFixed(1)}. Long thin wings save fuel but weigh more.</p>
@@ -315,7 +335,8 @@ function Controls({ brief, part, design, result, change }: { brief: Brief | null
           {slider("ownThrust", "Thrust", "kN", 5)}
         </>
       )}
-      {engine.open && <Tomorrow>{FUTURE.open.about}</Tomorrow>}
+      {engine.open ? <Tomorrow>{FUTURE.open.about}</Tomorrow>
+        : <Pick name="Engine cover edge" value={design.look?.chevrons ? "teeth" : "smooth"} options={[["smooth", "Smooth"], ["teeth", "Toothed"]]} onChange={(value) => change({ look: lookWith(design, { chevrons: value === "teeth" || undefined }) }, "")} />}
       <p className="hint">Fan {engine.fan.toFixed(2)} m, {tonnes(engine.weight)} t and {money(engine.price)} each.</p>
       <Pick name="How many" value={String(design.engines)} options={[["2", "Two"], ["4", "Four"]]} onChange={(value) => change({ engines: value === "4" ? 4 : 2 }, "")} />
       {design.body === "blended"

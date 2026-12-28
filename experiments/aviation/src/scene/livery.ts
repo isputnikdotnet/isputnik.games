@@ -1,7 +1,17 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { angleAt as wayTo, sectionAt } from "../engine/layout.ts";
 import type { Performance } from "../engine/performance.ts";
-import type { Design } from "../engine/types.ts";
+import type { Design, Look } from "../engine/types.ts";
+
+/** The flight deck's windows seen from the side: a level band from `low` to
+ *  `high` above the centre line, and how far back it ends, all against half the
+ *  body's width. */
+function glassOf(look?: Look): [low: number, high: number, end: number] {
+  if (look?.deck === "hump") return [0.91, 1.1, 1.82];
+  if (look?.deck === "double") return [0.02, 0.25, 1.16];
+  if (look?.blades) return [0.27, 0.62, 1.88];
+  return ({ round: [0.19, 0.46, 1.54], wedge: [0.2, 0.46, 1.58], smooth: [0.11, 0.39, 1.27], long: [0.23, 0.58, 1.9], tall: [0.08, 0.33, 1.04], plain: [0.24, 0.56, 1.32] } as const)[look?.nose ?? "plain"] as [number, number, number];
+}
 
 // Paint. The fuselage is unrolled onto one canvas: across is nose to tail, down
 // is the way round from the top over the +z side, the belly and back up.
@@ -79,7 +89,9 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = Math.max(1.2, 0.035 * metre.x); g.stroke(); }
   };
 
-  const windowY = r * 0.16;
+  const { look } = layout;
+  const double = look?.deck === "double";
+  const windowY = double ? -r * 0.07 : r * 0.16;
   const doors = cabin.zones.filter((zone) => zone.kind !== "service" && (!blended || zone.x < length * 0.35)).map((zone) => ({ ...zone, middle: zone.x + zone.length / 2 }));
   sides((_, flip) => {
     for (let x = cabin.start + 1.6; x < (blended ? length * 0.37 : cabin.end - 1.4); x += 0.54) {
@@ -87,9 +99,17 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
       box(x, windowY, 0.31, 0.44, 0.14, flip, null, "#c3cad1");
       box(x, windowY, 0.23, 0.35, 0.11, flip, null, "#131c26");
     }
+    // The upper deck's own windows.
+    if (look?.deck) for (let x = length * (double ? 0.16 : 0.123); x < length * (double ? 0.76 : 0.27); x += 0.54) {
+      const y = double ? r * 0.7 : r * 0.9;
+      box(x, y, 0.31, 0.44, 0.14, flip, null, "#c3cad1");
+      box(x, y, 0.23, 0.35, 0.11, flip, null, "#131c26");
+    }
+    // Under the hump the cabin reaches into the nose.
+    if (look?.deck === "hump") for (let x = length * 0.026; x < length * 0.07; x += 0.54) box(x, windowY, 0.23, (0.35 * r) / sectionAt(design, layout, x).half, 0.11, flip, null, "#131c26");
     for (const door of doors) {
       const full = door.kind === "door" || cabin.aisles === 2;
-      box(door.middle, full ? r * 0.02 : windowY - 0.12, full ? 0.95 : 0.6, full ? 1.95 : 1.05, 0.16, flip, "rgba(40,55,70,0.75)", null);
+      box(door.middle, full ? windowY - r * 0.14 : windowY - 0.12, full ? 0.95 : 0.6, full ? 1.95 : 1.05, 0.16, flip, "rgba(40,55,70,0.75)", null);
       if (full) box(door.middle, windowY + 0.12, 0.16, 0.22, 0.07, flip, null, "#131c26");
     }
   });
@@ -99,7 +119,7 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
   const deg = Math.PI / 180;
   const low = (a: number): number => n * (0.255 + 0.13 * (a / (75 * deg)) ** 1.7);
   const high = (a: number): number => n * (0.425 + 0.075 * (a / (75 * deg)));
-  sides((at) => {
+  if (blended) sides((at) => {
     for (const [from, to, cut] of [[2, 33, 0], [35.5, 55, 0], [57.5, 74, 0.45]] as const) {
       const along = steps(10).map((s) => (from + (to - from) * s) * deg);
       const lower = along.map((a, index) => at(low(a) + (high(a) - low(a)) * cut * 0.25 * (index / 10), a));
@@ -113,10 +133,54 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
     }
   });
 
+  else {
+    const [low, high, end] = glassOf(look).map((share) => share * r) as [number, number, number];
+    const roof = (x: number): number => sectionAt(design, layout, x).top;
+    const reach = (height: number): number => {
+      let [from, to] = [0, n];
+      for (let i = 0; i < 24; i += 1) { const middle = (from + to) / 2; if (roof(middle) < height) from = middle; else to = middle; }
+      return to;
+    };
+    const tall = high - low;
+    /** All of the body between two heights, back to a slanted or a round end. */
+    const band = (at: (x: number, angle: number) => [number, number], under: number, over: number, back: (share: number) => number, colour: string): void => {
+      const front = reach(under);
+      const line = (height: number, share: number): [number, number][] => steps(28).map((s) => {
+        const x = front + (back(share) - front) * s;
+        return at(x, angleAt(x, Math.min(height, roof(x))));
+      });
+      shape([...line(under, 0), ...steps(10).map((s) => at(back(s), angleAt(back(s), under + (over - under) * s))), ...line(over, 1).reverse()]);
+      g.fillStyle = colour;
+      g.fill();
+    };
+    const post = (at: (x: number, angle: number) => [number, number], from: number, to: number): void => {
+      g.beginPath();
+      steps(12).forEach((s, i) => {
+        const x = from + (to - from) * s;
+        const [px, py] = at(x, angleAt(x, Math.min(low - tall * 0.04 + tall * 1.08 * s, roof(x))));
+        if (i) g.lineTo(px, py); else g.moveTo(px, py);
+      });
+      g.stroke();
+    };
+    const front = reach(low);
+    const long = end - front;
+    sides((at) => {
+      if (look?.mask) band(at, low - tall * 0.2, high + tall * 0.2, (s) => end + tall * 0.7 * Math.sqrt(Math.max(0, 1 - (2 * s - 1) ** 2)), "#12181f");
+      band(at, low, high, (s) => end - tall * 0.22 * s, "#0d141c");
+      g.strokeStyle = look?.mask ? "#3d4650" : "#c9cfd4";
+      g.lineWidth = Math.max(1.5, 0.075 * metre.x);
+      for (const share of [0.34, 0.68]) post(at, front + long * share - tall * 0.2, front + long * share + tall * 0.42);
+    });
+    // The post in the middle, where the two halves meet.
+    g.fillStyle = look?.mask ? "#3d4650" : "#c9cfd4";
+    const wide = 0.05 * metre.y;
+    for (const y of [0, H - wide]) g.fillRect(px(front), y, px(reach(high)) - px(front), wide);
+  }
+
   // The airline's name over the windows, forward of the wing.
   if (livery.title.trim()) {
     // A blended body wears it on its back, where there is room.
-    const size = blended ? 1.9 : Math.min(r * 0.5, 1.5);
+    const size = blended ? 1.9 : double ? 1.3 : Math.min(r * 0.5, 1.5);
     const at = { x: blended ? length * 0.3 : cabin.start + 1.9, y: windowY + 0.42 + size * 0.42 };
     const middle = blended ? H * 0.07 : round(angleAt(at.x, Math.min(at.y, r * 0.86)));
     const tall = blended ? H / (2 * Math.PI * sectionAt(design, layout, length * 0.4).half) : metre.y;

@@ -5,7 +5,7 @@ import {
 import { engineOf } from "../engine/catalog.ts";
 import { bodyWidth, chordAt, roofAt, sectionAt, skinAt, type Layout } from "../engine/layout.ts";
 import type { Performance } from "../engine/performance.ts";
-import type { Design } from "../engine/types.ts";
+import { tipOf, type Design, type Look } from "../engine/types.ts";
 import { newPaint, paintFin, paintFuselage, paintWing } from "./livery.ts";
 
 // The aircraft's shape, built from the same layout the figures come from. x is
@@ -129,6 +129,9 @@ const tan = (deg: number): number => Math.tan((deg * Math.PI) / 180);
 /** One wing's stations, root to tip, and the share of its length the tip device starts at. */
 export function wingStations(design: Design, layout: Layout): { stations: Station[]; tipFrom: number } {
   const half = design.span / 2;
+  const tip = tipOf(design);
+  const bent = tip === "fin" || tip === "split" || tip === "curl";
+  const tipLong = half * (tip === "curl" ? 0.17 : tip === "split" ? 0.15 : 0.135);
   const KINK = 0.37;
   const up = (deg: number): Vector3 => new Vector3(0, Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180));
   const trailing = (share: number): number => layout.wingX + share * half * layout.leadingSlope + chordAt(layout, share);
@@ -137,21 +140,21 @@ export function wingStations(design: Design, layout: Layout): { stations: Statio
   // The tip is measured first, so that the whole span comes out as designed.
   const curve: { dz: number; dy: number; dx: number; angle: number; s: number }[] = [];
   let reach = 0;
-  if (design.tip === "winglet") {
-    const long = half * 0.135;
+  if (bent) {
     let y = 0;
     let x = 0;
     for (let i = 1; i <= 14; i += 1) {
       const s = i / 14;
-      const angle = layout.dihedral + (76 - layout.dihedral) * Math.min(1, s * 2.2) ** 1.2;
-      const step = long / 14;
+      // A winglet stands up at once; a curled tip bends more and more.
+      const angle = layout.dihedral + (tip === "curl" ? 64 * s ** 1.5 : (76 - layout.dihedral) * Math.min(1, s * 2.2) ** 1.2);
+      const step = tipLong / 14;
       reach += step * Math.cos((angle * Math.PI) / 180);
       y += step * Math.sin((angle * Math.PI) / 180);
-      x += step * (layout.leadingSlope + 0.35 * s);
+      x += step * (layout.leadingSlope + (tip === "curl" ? 0.8 : 0.35) * s);
       curve.push({ dz: reach, dy: y, dx: x, angle, s });
     }
   }
-  const main = design.tip === "winglet" ? half - reach : design.tip === "raked" ? half * 0.88 : half;
+  const main = bent ? half - reach : tip === "raked" ? half * 0.88 : half;
   const blended = layout.bodyArea > 0;
   const side = bodyWidth(design) / 2;
   const shares = blended ? Array.from({ length: 31 }, (_, i) => i / 30) : [0, 0.06, 0.12, 0.2, 0.28, KINK, 0.45, 0.55, 0.65, 0.75, 0.85, 0.93, 1];
@@ -162,7 +165,7 @@ export function wingStations(design: Design, layout: Layout): { stations: Statio
     const plain = chordAt(layout, share);
     const chord = !blended && share < KINK ? Math.max(plain, trailing(KINK) - x) : plain;
     // The wing bends up a little towards the tip.
-    const y = layout.wingY + z * tan(layout.dihedral) + half * 0.018 * share ** 2.4;
+    const y = layout.wingY + z * tan(layout.dihedral) + half * (design.look?.flex ?? 0.018) * share ** 2.4;
     // Next to a blended body the wing swells to meet it.
     const near = blended ? Math.min(1, Math.max(0, 1 - (z - side * 0.85) / (side * 0.95))) : 0;
     const swell = near * near * (3 - 2 * near);
@@ -173,12 +176,12 @@ export function wingStations(design: Design, layout: Layout): { stations: Statio
   }
   const last = stations.at(-1)!;
   let tipLength = 0;
-  if (design.tip === "winglet") {
+  if (bent) {
     for (const at of curve) {
-      stations.push({ x: last.x + at.dx, y: last.y + at.dy, z: last.z + at.dz, chord: last.chord * (1 - 0.62 * at.s), thick: 0.09, up: up(at.angle) });
+      stations.push({ x: last.x + at.dx, y: last.y + at.dy, z: last.z + at.dz, chord: last.chord * (1 - (tip === "curl" ? 0.8 * at.s ** 1.2 : 0.62 * at.s)), thick: 0.09, up: up(at.angle) });
     }
-    tipLength = half * 0.135 * 0.82;
-  } else if (design.tip === "raked") {
+    tipLength = tipLong * 0.82;
+  } else if (tip === "raked") {
     for (let i = 1; i <= 6; i += 1) {
       const s = i / 6;
       const z = main + (half - main) * s;
@@ -191,7 +194,7 @@ export function wingStations(design: Design, layout: Layout): { stations: Statio
   } else {
     tipLength = half * 0.02;
   }
-  const long = main + (design.tip === "winglet" ? half * 0.135 : half - main);
+  const long = main + (bent ? tipLong : half - main);
   return { stations, tipFrom: 1 - tipLength / long };
 }
 
@@ -252,19 +255,22 @@ export class Aircraft {
     const { stations, tipFrom } = wingStations(design, layout);
     this.pair(loft(stations, 0.012), this.wing);
 
+    const high = design.strut || !!design.look?.blades;
+    this.tips(design, stations);
     if (design.strut) this.brace(design, layout, stations);
+    if (design.look?.pods) this.pods(layout, layout.radius * 1.75, 0.34);
     // Where the wing meets the belly, or the roof.
     if (design.body === "tube") {
     const fairing = this.add(new SphereGeometry(1, 48, 24), this.fairing);
     const rootLong = stations[0]!.chord;
-    fairing.scale.set(rootLong * 0.8, r * 0.5, r * 0.97);
-    fairing.position.set(layout.wingX + rootLong * 0.52, -r * (design.strut ? -0.72 : 0.62), 0);
+    fairing.scale.set(rootLong * (high ? 0.95 : 0.8), r * (design.look?.blades ? 0.42 : 0.5), r * (design.look?.blades ? 0.8 : 0.97));
+    fairing.position.set(layout.wingX + rootLong * 0.52, -r * (high ? -0.72 : design.look?.deck === "double" ? 0.8 : 0.62), 0);
     }
 
     // Flap track fairings under the trailing edge.
     for (const share of [0.22, 0.42, 0.6]) {
       const z = (design.span / 2) * share;
-      if (z < layout.radius || (layout.bodyArea && z < bodyWidth(design) * 0.75)) continue;
+      if (design.look?.blades || z < layout.radius || (layout.bodyArea && z < bodyWidth(design) * 0.75)) continue;
       const station = stations.reduce((best, at) => (Math.abs(at.z - z) < Math.abs(best.z - z) ? at : best));
       for (const side of [-1, 1]) {
         const pod = this.add(new SphereGeometry(1, 20, 12), this.wing);
@@ -277,11 +283,14 @@ export class Aircraft {
     const lean = layout.finZ ? 0.22 : 0;
     const side = new Vector3(0, -lean, 1).normalize();
     const finTop = fin.y + layout.finHeight;
+    // A long foot runs forward along the roof.
+    const foot = (design.look?.dorsal ?? 0) * layout.finHeight;
+    const ahead = (s: number): number => foot * Math.max(0, 1 - s / 0.24) ** 1.6;
     const finAt = (s: number): Station => ({
-      x: fin.x + layout.finHeight * s * fin.slope, y: fin.y - r * 0.22 * (1 - s) + layout.finHeight * s, z: layout.finZ + layout.finHeight * lean * s,
-      chord: fin.chord + (fin.tipChord - fin.chord) * s, thick: 0.11, up: side
+      x: fin.x + layout.finHeight * s * fin.slope - ahead(s), y: fin.y - r * 0.22 * (1 - s) + layout.finHeight * s, z: layout.finZ + layout.finHeight * lean * s,
+      chord: fin.chord + (fin.tipChord - fin.chord) * s + ahead(s), thick: (0.11 * fin.chord) / (fin.chord + ahead(s)), up: side
     });
-    const blade = loft([0, 0.25, 0.5, 0.75, 0.94, 1].map(finAt));
+    const blade = loft((foot ? [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.24, 0.5, 0.75, 0.94, 1] : [0, 0.25, 0.5, 0.75, 0.94, 1]).map(finAt));
     if (layout.finZ) this.pair(blade, this.fin);
     else this.add(blade, this.fin);
 
@@ -306,11 +315,12 @@ export class Aircraft {
 
     }
 
-    for (const at of layout.engines) this.engine(design, layout, at, stations);
+    if (design.look?.blades) for (const at of layout.engines) this.propeller(layout, design.look, at);
+    else for (const at of layout.engines) this.engine(design, layout, at, stations);
     this.gear(design, result);
 
     // Repaint only when something that shows has changed.
-    const key = JSON.stringify([design.livery, design.length, design.diameter, design.tip, design.span, design.businessRows, design.seatWidth, design.place, design.pitch, design.body, design.strut]);
+    const key = JSON.stringify([design.livery, design.length, design.diameter, design.tip, design.span, design.businessRows, design.seatWidth, design.place, design.pitch, design.body, design.strut, design.look]);
     if (key !== this.painted) {
       this.painted = key;
       // The full-size paint takes a tenth of a second to reach the graphics
@@ -359,9 +369,22 @@ export class Aircraft {
       geometry.rotateZ(-Math.PI / 2);
       return this.add(geometry, material, pod);
     };
+    const cowl = (points: [number, number][]): void => {
+      const { geometry } = turned(points, this.cowl);
+      const at = geometry.getAttribute("position");
+      for (let i = 0; i < at.count; i += 1) {
+        const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+        // Teeth on the back edge: a zigzag that fades out forwards.
+        const way = ((Math.atan2(z, y) / (2 * Math.PI) + 1) * 14) % 1;
+        const back = Math.max(0, x / long - 0.84) / 0.08;
+        if (design.look?.chevrons) at.setX(i, x + long * 0.055 * back * (Math.abs(way - 0.5) * 4 - 1));
+        if (design.look?.flat && y < 0) at.setY(i, y * (1 - 0.1 * Math.min(1, -y / R)));
+      }
+      geometry.computeVertexNormals();
+    };
     // Lathe turns about y; laid along x, the profile runs front to back.
     const intake = 0.8;
-    turned([[0.035, 0.95], [0.1, 0.99], [0.25, 1.03], [0.42, 1.03], [0.62, 0.97], [0.8, 0.86], [0.92, 0.77]], this.cowl);
+    cowl([[0.035, 0.95], [0.1, 0.99], [0.25, 1.03], [0.42, 1.03], [0.62, 0.97], [0.8, 0.86], [0.84, 0.83], [0.92, 0.77]]);
     turned([[0.16, intake], [0.06, 0.82], [0.015, 0.855], [0, 0.895], [0.01, 0.93], [0.035, 0.95]], this.metal);
     turned([[0.92, 0.77], [0.9, 0.73], [0.6, 0.72], [0.3, intake], [0.16, intake]], this.dark);
     turned([[0.27, 0.01], [0.27, intake]], this.dark);
@@ -397,6 +420,61 @@ export class Aircraft {
     this.add(blades, this.blade, pod);
 
     this.pylon(design, layout, at, wing, R);
+  }
+
+  /** What stands on a wing's end: a second blade pointing down, or a fence. */
+  private tips(design: Design, wing: Station[]): void {
+    const tip = tipOf(design);
+    const half = design.span / 2;
+    if (tip === "split") {
+      const from = wing[wing.length - 12]!;
+      const long = half * 0.07;
+      this.pair(loft([0, 0.35, 0.7, 1].map((s) => ({
+        x: from.x + from.chord * 0.25 + long * s * 1.1, y: from.y - long * s * 0.8, z: from.z + long * s * 0.55,
+        chord: from.chord * (0.62 - 0.42 * s), thick: 0.09, up: new Vector3(0, 0.55, 0.8)
+      }))), this.wing);
+    }
+    if (tip === "fence") {
+      const at = wing.at(-1)!;
+      const tall = half * 0.027;
+      this.pair(loft([-1, -0.5, 0, 0.5, 1].map((s) => ({
+        x: at.x + Math.abs(s) * at.chord * 0.75, y: at.y + tall * s, z: at.z, chord: at.chord * (0.8 - 0.55 * Math.abs(s)), thick: 0.06, up: new Vector3(0, 0, 1)
+      }))), this.wing);
+    }
+  }
+
+  /** A turboprop: a long body under the wing, a spinner and broad curved blades. */
+  private propeller(layout: Layout, look: Look, at: { x: number; y: number; z: number }): void {
+    const pod = new Group();
+    pod.position.set(at.x, at.y, at.z);
+    this.shapes.add(pod);
+    const R = layout.nacelleRadius;
+    const long = layout.nacelleLength;
+    const turned = (points: [number, number][], material: Material): void => {
+      const geometry = new LatheGeometry(points.map(([x, radius]) => new Vector2(radius * R, x)), 40);
+      geometry.rotateZ(-Math.PI / 2);
+      geometry.scale(1, 1.12, 0.86);
+      this.add(geometry, material, pod);
+    };
+    turned([[0, 0.004], [0.04, 0.14], [0.14, 0.27], [0.3, 0.39], [0.52, 0.46]], this.dark);
+    turned([[0.54, 0.5], [0.62, 0.66], [0.95, 0.82], [1.6, 0.98], [long * 0.55, 1], [long * 0.75, 0.86], [long * 0.9, 0.55], [long, 0.02]], this.cowl);
+    // The air goes in under the spinner, and out at the side.
+    const mouth = this.add(new SphereGeometry(1, 24, 12), this.dark, pod);
+    mouth.scale.set(0.16, R * 0.16, R * 0.42);
+    mouth.position.set(0.7, -R * 0.66, 0);
+    const pipe = this.add(new CylinderGeometry(R * 0.22, R * 0.22, 0.9, 20), this.dark, pod);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(long * 0.42, R * 0.2, Math.sign(at.z) * R * 0.78);
+    const reach = (look.propeller ?? 3.9) / 2;
+    const count = look.blades!;
+    for (let each = 0; each < count; each += 1) {
+      const blade = this.add(loft([0, 0.12, 0.3, 0.5, 0.7, 0.88, 1].map((s) => {
+        const chord = reach * 0.17 * (0.6 + 1.5 * s - 1.55 * s ** 3);
+        return { x: -chord / 2 + reach * 0.1 * s * s, y: 0.12 + (reach - 0.12) * s, z: 0, chord, thick: 0.1, up: new Vector3(0, 0, 1) };
+      })), this.dark, pod);
+      blade.rotation.set((each / count) * 2 * Math.PI, 0.75, 0);
+      blade.position.x = 0.3;
+    }
   }
 
   /** Holds an engine: to the wing above it, the body below it or the tail beside it. */
@@ -488,10 +566,14 @@ export class Aircraft {
       { x: foot.x + chord * 0.2, y: foot.y, z: foot.z, chord: chord * 0.45, thick: 0.14, up: side },
       { x: foot.x + chord * 0.2, y: head.y, z: foot.z, chord: chord * 0.45, thick: 0.14, up: side }
     ]), this.stab);
-    // The wheels fold into pods on the belly's sides.
+    this.pods(layout, layout.radius * 1.9, 0.42);
+  }
+
+  /** The wheels fold into pods on the belly's sides. */
+  private pods(layout: Layout, long: number, tall: number): void {
     for (const way of [-1, 1]) {
       const pod = this.add(new SphereGeometry(1, 36, 20), this.fairing);
-      pod.scale.set(layout.radius * 1.9, layout.radius * 0.42, layout.radius * 0.45);
+      pod.scale.set(long, layout.radius * tall, layout.radius * 0.45);
       pod.position.set(layout.mainGearX, -layout.radius * 0.72, way * layout.radius * 0.82);
     }
   }
@@ -532,7 +614,7 @@ export class Aircraft {
     const axles = heavy > 290000 ? 3 : heavy > 105000 ? 2 : 1;
     // A blended body's belly is shallow at the nose; a high wing is out of reach.
     const belly = layout.bodyArea ? sectionAt(design, layout, layout.noseGearX).bottom : -r;
-    const top = layout.bodyArea ? -r * 0.3 : design.strut ? -r * 0.7 : layout.wingY + layout.mainGearZ * tan(layout.dihedral);
+    const top = layout.bodyArea ? -r * 0.3 : design.strut || design.look?.pods ? -r * 0.7 : layout.wingY + layout.mainGearZ * tan(layout.dihedral);
     leg(layout.noseGearX, 0, 1, wheel * 0.72, belly * 0.75);
     for (const side of [-1, 1]) {
       leg(layout.mainGearX, side * layout.mainGearZ, axles, wheel, top);

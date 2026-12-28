@@ -189,6 +189,15 @@ phone or tablet: that is phase 0's open question.
 concept picture. Getting nearer means better materials, lighting and small
 detail (doors, flaps, antennas, wear), not another technique.
 
+**Aircraft for sale look like their side views** (built 2026-12-27). Each of the thirty has a
+`look` in `airline/looks.ts`: its nose and flight-deck windows, wing tips (winglet, split,
+curved up, raked, fences), toothed engine covers, propellers under a high wing, tail height, the
+hump and the second full deck. Noses and tails were measured from the pictures. **A look
+changes no figure**, and a test holds it to that. The designer offers noses, wing tips and the
+toothed cover; split, curved and fence tips count as winglets. An aircraft from a player's own
+list gets a high wing and propellers if it has them, otherwise the plain shape. The hump, the
+second deck and propellers are not in the designer, because they would have to change its figures.
+
 **Phones.** The page fits a phone-sized window, but no real phone has been
 tried. The largest aircraft is slightly
 cut off there, which phase 2 fixes.
@@ -285,7 +294,8 @@ routes is fun is for the owner to say.
 
 - **Aircraft are spec sheets** (`market.ts`): seats, range, runway, speed, weight, fuel, price
   and size. The names and makers are invented; the figures are rounded from airliners flying today and
-  written from memory. The 3D shape is drawn from the size, so it is alike, not a copy.
+  written from memory. The 3D shape is drawn from the size and a look of its own (see The 3D), so it is
+  alike, not a copy.
 - **The designer's formulas** no longer set what is for sale. They stay for the player's own
   aircraft in phase A4.
 - **Your lists** (`lists.ts`): the player downloads a list as CSV, changes it and loads it again.

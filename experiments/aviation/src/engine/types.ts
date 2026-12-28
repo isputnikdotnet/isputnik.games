@@ -16,6 +16,39 @@ export interface Livery {
   title: string;
 }
 
+export type Nose = "round" | "wedge" | "smooth" | "long" | "tall";
+export type TipShape = "plain" | "fin" | "split" | "raked" | "curl" | "fence";
+/** What only the eye sees: no figure depends on any of it. */
+export interface Look {
+  nose?: Nose;
+  /** The wing tip's shape, whatever `tip` says for the figures. */
+  tip?: TipShape;
+  /** Teeth on the cowl's back edge, which make an engine quieter; a flat underside. */
+  chevrons?: boolean;
+  flat?: boolean;
+  /** Dark paint round the flight deck's windows. */
+  mask?: boolean;
+  /** An upper deck: in front only, or all the way. */
+  deck?: "hump" | "double";
+  /** Propeller blades: the wing goes on the roof. And the propeller's width, metres. */
+  blades?: number;
+  propeller?: number;
+  longNacelle?: boolean;
+  /** Pods on the belly for the wheels. */
+  pods?: boolean;
+  tTail?: boolean;
+  /** The fin above the roof and the fan, metres. */
+  fin?: number;
+  fan?: number;
+  /** How far the fin's foot runs forward, against its height. */
+  dorsal?: number;
+  /** How much the wing bends up in flight. */
+  flex?: number;
+}
+
+/** The wing tip that is drawn. */
+export const tipOf = ({ look, tip }: Pick<Design, "look" | "tip">): TipShape => look?.tip ?? ({ none: "plain", winglet: "fin", raked: "raked" } as const)[tip];
+
 export interface Design {
   name: string;
   body: Body;
@@ -49,6 +82,7 @@ export interface Design {
   pitch: number;
   seatWidth: number;
   livery: Livery;
+  look?: Look;
 }
 
 export interface EngineSpec {

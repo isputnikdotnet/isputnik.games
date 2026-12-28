@@ -8,6 +8,7 @@ import { bodyWidth, sectionAt } from "../engine/layout.ts";
 import type { Performance } from "../engine/performance.ts";
 import type { Design } from "../engine/types.ts";
 import { Aircraft, finBase } from "./aircraft.ts";
+import { dressed } from "./dress.ts";
 import { HANGAR, Hangar } from "./hangar.ts";
 
 export type View = "perspective" | "top" | "side" | "front";
@@ -136,7 +137,8 @@ export class Viewer {
     this.wake();
   }
 
-  update(design: Design, result: Performance): void {
+  update(design: Design, figures: Performance): void {
+    const result = dressed(design, figures);
     this.design = design;
     this.result = result;
     this.aircraft.build(design, result);

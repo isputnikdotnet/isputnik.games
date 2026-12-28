@@ -2,6 +2,7 @@ import { ENGINES, LIMITS, TEMPLATES } from "../engine/catalog.ts";
 import { settle } from "../engine/future.ts";
 import type { Design, Livery } from "../engine/types.ts";
 import { seedOf } from "./chance.ts";
+import { LOOKS, usualLook } from "./looks.ts";
 
 // What the makers sell. The makers and names are invented; the figures are rounded
 // from airliners that fly today, so that each aircraft is good at what its kind is
@@ -57,13 +58,14 @@ const PLAIN: Livery = { base: "#f4f6f8", accent: "#8fa3ad", tail: "#5d7480", bel
 const within = (key: "length" | "diameter" | "span" | "area" | "cruiseMach" | "distance", value: number): number => Math.min(LIMITS[key][1], Math.max(LIMITS[key][0], value));
 
 /** A shape as near to the spec sheet as the designer can draw. */
-function shapeOf({ name, length, width, span, weight, speed, range, engines, power, business }: Spec): Design {
+function shapeOf({ id, name, length, width, span, weight, speed, range, engines, power, business }: Spec): Design {
   const wide = width >= 5;
   const base = TEMPLATES[engines === 4 ? "jumbo" : wide ? "wide" : "narrow"];
   const thrust = (weight * 9.81 * (wide ? 0.27 : 0.3)) / engines;
   const engine = power === "propeller" ? "o75" : ENGINES.filter(({ open }) => !open).sort((one, two) => Math.abs(one.thrust - thrust) - Math.abs(two.thrust - thrust))[0]!.id;
+  const look = LOOKS[id] ?? usualLook(power);
   return settle({
-    ...base, name, livery: PLAIN, engine, engines,
+    ...base, ...(look ? { look } : {}), name, livery: PLAIN, engine, engines,
     length: within("length", length), diameter: within("diameter", width), span: within("span", span),
     area: within("area", (weight * 1000) / (power === "propeller" ? 370 : wide ? 670 : 630)),
     sweep: power === "propeller" ? 3 : wide ? 32 : 25, tip: power === "propeller" ? "none" : wide ? "raked" : "winglet",

@@ -1,7 +1,10 @@
 import { ENGINES, LIMITS, OWN, TECHS, TEMPLATES } from "./catalog.ts";
 import { settle } from "./future.ts";
 import { evaluate } from "./performance.ts";
-import type { Design } from "./types.ts";
+import type { Design, Look, Nose, TipShape } from "./types.ts";
+
+const NOSES: readonly Nose[] = ["round", "wedge", "smooth", "long", "tall"];
+const TIPS: readonly TipShape[] = ["plain", "fin", "split", "raked", "curl", "fence"];
 
 /** A stored design made safe to use: anything missing or out of bounds falls
  *  back to the starting aircraft's. */
@@ -28,6 +31,12 @@ export function soundDesign(value: unknown): Design | null {
     if (typeof colour === "string" && /^#[0-9a-f]{6}$/i.test(colour)) design.livery[key] = colour;
   }
   if (typeof given.livery?.title === "string") design.livery.title = given.livery.title.slice(0, 24);
+  // Only what the designer offers; a design without a look keeps none.
+  const { nose, tip, chevrons } = given.look ?? {};
+  const look: Look = {
+    ...(nose && NOSES.includes(nose) ? { nose } : {}), ...(tip && TIPS.includes(tip) ? { tip } : {}), ...(chevrons === true ? { chevrons } : {})
+  };
+  if (Object.keys(look).length) design.look = look;
   const whole = settle(design);
   // Kept before a design said how far it must fly: as far as it did.
   if (typeof given.distance !== "number") whole.distance = Math.min(LIMITS.distance[1], Math.max(LIMITS.distance[0], Math.floor((evaluate(whole).range ?? 0) / 100) * 100));

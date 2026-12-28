@@ -25,6 +25,8 @@ npm run build
   picture and cuts out its fin, so that it can be painted.
 - `src/scene/` — the 3D: the aircraft is built from the same layout the figures
   use; the hangar and the paint are drawn in code, so there are no asset files.
+  `src/airline/looks.ts` says how each aircraft for sale looks (nose, wing tips, engines,
+  propellers, decks) and `src/scene/dress.ts` applies it. A look changes no figure.
 - `src/ui/` — the screen. English only for now; the engine sends codes, not words.
 
 `test/player.ts` is a computer player: `test/balance-*.test.ts` has it run a sensible and a
