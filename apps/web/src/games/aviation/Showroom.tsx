@@ -3,7 +3,7 @@ import { ArrowLeft, Armchair, Minus, Plus, Save, Star, Trash2 } from "lucide-rea
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, mostSeats, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { barred, countOf, marketNow, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { barred, buy, countOf, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, MODELS, modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, waits } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -205,7 +205,7 @@ function Count({ value, most, onChange }: { value: number; most: number; onChang
   );
 }
 
-function Checkout({ desk: { state, home, act }, id, count, onCount, pay, onPay, onDone }: { desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
+function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pay, onPay, onDone }: { desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
   const short = modelOf(id).runway > home.runway;
   const coming = state.orders.reduce((all, each) => all + each.count, 0);
   const order = orderPrice(state, id, count) * count;
@@ -215,6 +215,13 @@ function Checkout({ desk: { state, home, act }, id, count, onCount, pay, onPay, 
     ...(isOwn(id) ? [] : [{ id: "order" as const, now: order * FIRST, title: t("pay.order", { percent: Math.round(cheaper(count) * 100) }), text: t("pay.orderText", { rest: sum(order * (1 - FIRST)), months: waits(state, id) }) }])
   ];
   const way = ways.find((each) => each.id === pay)!;
+  // How long the money lasts with them, if that is shorter than without.
+  const ends = useMemo(() => {
+    const bought = (pay === "rent" ? rent : pay === "buy" ? buy : orderNow)(state, id, count).state;
+    const then = bought ? lasts(founding, home, bought) : null;
+    const now = then === null ? null : lasts(founding, home, state);
+    return then !== null && (now === null || then < now) ? then : null;
+  }, [founding, home, state, id, count, pay]);
   const tooMany = pay === "order" && coming + count > MOST_ORDERED;
   return (
     <section className="checkout">
@@ -230,6 +237,7 @@ function Checkout({ desk: { state, home, act }, id, count, onCount, pay, onPay, 
       {tooMany && <p className="hint down">{t("why.enough")}</p>}
       {short && <p className="hint down">{t("fleet.short", { city: cityName(home.id) })}</p>}
       {state.cash < way.now && <p className="hint down">{t("why.noMoney")}</p>}
+      {ends !== null && !short && !tooMany && <p className="check warning" role="status">{t("pay.tooFast", { count: ends })}</p>}
       <button type="button" className="save wide" disabled={short || tooMany || state.cash < way.now}
         onClick={() => { if (act(pay === "order" ? { do: "order", model: id, count } : { do: pay, model: id, count })) onDone(); }}>{t(`pay.do.${pay}`, { count, sum: sum(way.now) })}</button>
     </section>

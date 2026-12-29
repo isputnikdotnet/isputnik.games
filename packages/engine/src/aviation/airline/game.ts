@@ -248,7 +248,7 @@ export function tryOut(home: Place, state: State, to: Place, id: string, from: P
   const market = marketNow(home, state, to, from);
   const full = Math.floor(HOURS / hoursOf(model, market.distance));
   let best: Trial | null = null;
-  for (let flights = 1; flights <= full; flights += Math.max(1, Math.floor(full / 12))) for (const price of [0.8, 0.9, 1, 1.1, 1.2, 1.3]) {
+  for (let flights = 1; flights <= full; flights += Math.max(1, Math.floor(full / 12))) for (const price of [0.75, 0.85, 1, 1.15, 1.3, 1.45]) {
     const made = fly(from, to, market, { model, flights, price }, 1, conditionsOf(state));
     const profit = made.profit / 1e6 - leaseOf(state, id);
     if (!best || profit > best.profit) best = { profit, flights, price, load: made.load, passengers: made.passengers };
@@ -348,6 +348,34 @@ export const office = (state: State): number => 0.18 + 0.05 * sizeOf(state) + 0.
 
 /** All that broken promises have cost so far. */
 const claimed = (founding: Founding, state: State): number => founding.pledges.filter((pledge) => state.judged[keyOf(pledge)] === false).reduce((sum, pledge) => sum + penaltyOf(founding, pledge), 0);
+
+/** The rent for the time a route keeps its aircraft busy, millions a month. Aircraft that
+ *  are the airline's own cost none, and those of a model share the routes evenly. */
+export function rentOf(home: Place, state: State, { to, from, model, flights }: Pick<Route, "to" | "from" | "model" | "flights">): number {
+  const had = state.fleet.find((each) => each.model === model);
+  if (!had?.rented) return 0;
+  const hours = flights * hoursOf(modelOf(model), marketOf(startOf(home, { from }), placeOf(to)!).distance);
+  return (leaseOf(state, model) * (hours / HOURS) * had.rented) / (had.rented + had.owned);
+}
+
+/** The rent for time in which aircraft stand still, millions a month. */
+export const idleRent = (home: Place, state: State): number => Math.max(0, state.fleet.reduce((sum, { rented, model }) => sum + rented * leaseOf(state, model), 0) - state.routes.reduce((sum, route) => sum + rentOf(home, state, route), 0));
+
+/** How far ahead a warning looks, months. */
+const AHEAD = 12;
+/** In how many months the money runs out if nothing is changed, or null when it lasts a
+ *  year. New routes become known meanwhile, and ordered aircraft must be paid. */
+export function lasts(founding: Founding, home: Place, state: State): number | null {
+  let next = state;
+  for (let months = 1; months <= AHEAD; months += 1) {
+    const { cash, month } = forecast(founding, home, next);
+    const due = next.orders.filter((order) => order.due <= month).reduce((sum, order) => sum + order.price * order.count - order.paid, 0);
+    if (cash < 0) return months;
+    // An order that can't be paid is lost; it doesn't close the airline.
+    next = { ...next, month, cash: Math.max(0, cash - due), orders: next.orders.filter((order) => order.due > month), events: next.events.filter(({ until }) => until > month), project: next.project && next.project.until > month ? next.project : null };
+  }
+  return null;
+}
 
 /** What the coming month will bring as things stand. */
 export function forecast(founding: Founding, home: Place, state: State): Month {

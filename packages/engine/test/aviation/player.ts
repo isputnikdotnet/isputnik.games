@@ -52,7 +52,7 @@ function ideas(home: Place, state: State, from: Place = home): Idea[] {
       const spare = Math.floor(free / hours);
       for (const flights of new Set([2, 4, 7, 14, 21, 28, Math.floor(HOURS / hours)])) {
         if (flights < 1 || flights * hours > HOURS) continue;
-        for (const price of [0.85, 1, 1.15]) {
+        for (const price of [0.8, 1, 1.25]) {
           const made = fly(from, to, market, { model, flights, price }, 1, { fuel: 1, crew: state.wages }).profit / 1e6;
           // Free hours cost nothing more; new ones their share of the rent and office.
           const share = flights <= spare ? 0 : (leaseOf(state, model.id) + 0.045) * Math.max(0.5, (flights * hours) / HOURS);
@@ -72,7 +72,7 @@ function tend(home: Place, state: State): State {
   for (const route of state.routes) {
     if (!route.foe && !state.events.some(({ place }) => place === route.to) && state.month % 6) continue;
     const by = (price: number): number => resultOf(home, next, { ...route, price }).profit;
-    const best = [0.75, 0.85, 1, 1.15].sort((one, two) => by(two) - by(one))[0]!;
+    const best = [0.75, 0.85, 1, 1.15, 1.3].sort((one, two) => by(two) - by(one))[0]!;
     // A few months of cheap tickets drive a rival away, when that costs little.
     const price = route.foe && by(best) - by(LOW) < 150_000 && state.cash > 5 ? LOW : best;
     next = { ...next, routes: next.routes.map((each) => (each.to === route.to && each.from === route.from ? { ...each, price } : each)) };

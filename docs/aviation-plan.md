@@ -258,6 +258,12 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
 - **Routes from the home city only**, to about 285 cities. People wanting to fly depend on
   both cities, the distance and the country. The player picks aircraft, flights a week and
   ticket price, and sees the result before opening. A new route takes six months to become known.
+- **The best ticket differs by route** (2026-12-28): cities that live from visitors draw people who
+  look for a cheap ticket, great cities people who have to go and pay more (`thrift`). The route
+  screen says who flies there.
+- **A route's profit counts the rent** for the time it takes; rent for idle aircraft is shown apart.
+- **A warning** says in how many months the money runs out, when that is within a year: on every
+  tab, and beside the price before more aircraft are taken.
 - **Months pass** one or three at a time. Costs are fuel, crew, upkeep, airport fees,
   passengers, rent, office and loan interest. The office costs more as the airline grows.
 - **Three months in debt** and the bank closes the airline.

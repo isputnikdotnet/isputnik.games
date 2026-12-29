@@ -394,6 +394,8 @@
   .pin.fought i { background: #f2a08f; }
   .news { display: grid; gap: 7px; }
   .item { padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--soft); border-radius: 6px; background: var(--raise); font-size: 14px; }
+  /* Other games colour these words too: keep the text as light as the rest. */
+  .item.is-good, .item.is-bad { color: inherit; }
   .item.is-good { border-left-color: #7fd6a8; }
   .item.is-bad { border-left-color: #f2a08f; }
   .item b { font-size: 15px; font-weight: 600; }

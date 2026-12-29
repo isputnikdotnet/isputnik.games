@@ -548,7 +548,8 @@
     "yours": "Your routes",
     "weekly": "{{flights}} a week, {{percent}}% full",
     "aMonth": "a month",
-    "before": "Before aircraft rent and the office.",
+    "after": "After aircraft rent, before the office.",
+    "idle": "On top of that, {{sum}} a month goes on rent while aircraft stand still.",
     "placeholder": "City, country or airport",
     "search": "Search for a city",
     "noAircraft": "You have no aircraft yet.",
@@ -638,7 +639,13 @@
     "filled": "Seats filled",
     "only": "Only {{percent}}% of the flights can go this month.",
     "asNow": "As things are now: see the Office for what is going on.",
-    "rentCosts": "Renting this much {{model}} costs {{sum}} a month.",
+    "after": "Aircraft rent is counted for the time this route takes. The office is not.",
+    "rent": "Aircraft rent",
+    "who": {
+      "savers": "Mostly holidaymakers: many look for a cheap ticket.",
+      "mixed": "All kinds of people: the usual ticket suits many.",
+      "spenders": "Many have to make this trip and will pay more."
+    },
     "stop": "Stop flying it",
     "change": "Change the route",
     "openFor": "Open it for {{sum}}",
@@ -1235,8 +1242,16 @@
     "now": "With the cabin it has now",
     "hint": "At its best price and number of flights, once people know the route. Rent is already taken off."
   },
+  "warn": {
+    "lasts_one": "Your money runs out in about {{count}} month.",
+    "lasts_other": "Your money runs out in about {{count}} months.",
+    "debt": "You are in debt. After {{count}} months of it the bank closes your airline.",
+    "help": "Stop routes that lose money and give back aircraft you don't need."
+  },
   "pay": {
     "title": "How to pay",
+    "tooFast_one": "Careful: unless your airline earns more, your money runs out in about {{count}} month. Have a good route ready for each aircraft.",
+    "tooFast_other": "Careful: unless your airline earns more, your money runs out in about {{count}} months. Have a good route ready for each aircraft.",
     "rent": "Rent",
     "rentText_one": "{{sum}} a month. The first {{count}} month is paid now and doesn't come back.",
     "rentText_other": "{{sum}} a month. The first {{count}} months are paid now and don't come back.",

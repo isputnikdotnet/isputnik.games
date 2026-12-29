@@ -59,7 +59,7 @@ test("no cabin is the best everywhere", () => {
   for (const [to, id] of [["lhr", "ax180"], ["mad", "ax180"], ["dxb", "ax180"]] as const) {
     const makers = tryOut(home, first, placeOf(to)!, id)!.profit;
     const most = Math.max(...all().filter((_, at) => at % 5 === 0).map((cabin) => tryOut(home, first, placeOf(to)!, withCabin(id, codeOf(cabin)))!.profit));
-    assert.ok(most > makers && most - makers < 0.3, `${to}: ${makers} ${most}`);
+    assert.ok(most > makers && most - makers < 0.4, `${to}: ${makers} ${most}`);
   }
 });
 

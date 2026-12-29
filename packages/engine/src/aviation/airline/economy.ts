@@ -35,6 +35,9 @@ export interface Market {
   detours: number;
   /** The usual ticket, dollars one way: rivals push it down. */
   fare: number;
+  /** How much the price matters to them, 1 as usual: holiday places draw people who
+   *  look for a cheap ticket, great cities people who have to go. */
+  thrift: number;
 }
 
 /** How much the people of a country fly, against the usual, and how far the car and
@@ -46,6 +49,15 @@ const HABITS: Record<string, { habit: number; ground: number }> = {
   au: { habit: 2.4, ground: 380 }, nz: { habit: 3.6, ground: 220 }, no: { habit: 1.5, ground: 260 }, se: { habit: 1.3, ground: 380 },
   dk: { habit: 1.6, ground: 300 }, fi: { habit: 1.1, ground: 350 }, ch: { habit: 1.35, ground: 420 }
 };
+
+/** What a price does: to the choice between airlines, and to going at all. */
+const CHOOSES = 1.05;
+const STAYS = 0.4;
+/** A city with many travellers for its people lives from visitors, 1 for each doubling. */
+const visited = ({ travellers, people }: Place): number => Math.min(2, Math.max(-2, Math.log2(USUAL[travellers] / people)));
+const thriftOf = (home: Place, to: Place): number => Math.min(1.5, Math.max(0.65, 1 + 0.35 * (0.67 * visited(to) + 0.33 * visited(home))));
+/** Who flies there, in words. */
+export const whoFlies = ({ thrift }: Market): "savers" | "mixed" | "spenders" => (thrift > 1.15 ? "savers" : thrift < 0.85 ? "spenders" : "mixed");
 
 const mean = (one: Rating, two: Rating): number => (one + two) / 2;
 const between = (table: Record<Rating, number>, at: number): number => (table[Math.floor(at) as Rating] + table[Math.ceil(at) as Rating]) / 2;
@@ -75,7 +87,8 @@ function measure(home: Place, to: Place): Market {
     people,
     rivals: (people * between(COVER, rivalry)) / 150,
     detours: 3 + (people / 150) * 0.55 * Math.min(1, far / 3500),
-    fare: (35 + 0.47 * far ** 0.778) * (1.16 - 0.07 * rivalry)
+    fare: (39.9 + 0.536 * far ** 0.778) * (1.16 - 0.07 * rivalry),
+    thrift: thriftOf(home, to)
   };
 }
 
@@ -112,14 +125,14 @@ export function hoursOf({ speed, seats }: Model, far: number): number {
 export const knownAt = (age: number): number => Math.min(1, 0.6 + age / 15);
 
 export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now = { fuel: 1, crew: 1 }): RouteResult {
-  const { distance: far, people, rivals, detours, fare } = market;
+  const { distance: far, people, rivals, detours, fare, thrift } = market;
   // Flights and a low price draw people from the rivals; a few never leave home.
   // One aisle is a long time to sit in after six hours.
   const comfort = model.aisles === 1 ? 1 - 0.55 * Math.min(1, Math.max(0, (far - 4000) / 3000)) : 1;
   const airborne = far / model.speed + 0.5;
   const liked = appealOf(model, airborne, far);
-  const pull = flights * comfort * liked.all * (model.seats / 150) ** 0.9 * price ** -2.6;
-  const wanting = (people * price ** -0.8 * known * pull) / (pull + rivals + detours);
+  const pull = flights * comfort * liked.all * (model.seats / 150) ** 0.9 * Math.exp(-CHOOSES * thrift * (price - 1));
+  const wanting = (people * Math.exp(-STAYS * thrift * (price - 1)) * known * pull) / (pull + rivals + detours);
   const each = Math.min(1, far / 6000);
   const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each) * liked.rich);
   const rest = Math.min(model.economy * flights * FULL, wanting - rich);
