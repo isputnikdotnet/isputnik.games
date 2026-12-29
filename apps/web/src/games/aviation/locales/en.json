@@ -331,7 +331,9 @@
     },
     "quit": {
       "title": "{{rival}} has stopped flying to {{city}}",
-      "text": "It didn't earn enough there. The route is yours again."
+      "text": "The route is yours again.",
+      "poor": "It didn't earn enough there. The route is yours again.",
+      "elsewhere": "It made money there, but needs its aircraft on other routes. The route is yours again."
     },
     "grew": {
       "title": "{{rival}} brings more flights to {{city}}",
@@ -347,7 +349,7 @@
     },
     "bankrupt": {
       "title": "{{rival}} is bankrupt",
-      "text": "It has left all of your routes."
+      "text": "It has left all of your routes and won't come back."
     },
     "kept": {
       "title": "You kept your promise",
@@ -388,6 +390,10 @@
     "finished": {
       "title": "{{model}} is ready",
       "text": "You can rent or buy it now, and other airlines can too."
+    },
+    "founded": {
+      "title": "{{rival}}: a new airline starts",
+      "text": "It takes the place of one that went bankrupt, and may come to your routes."
     }
   },
   "ask": {
@@ -666,8 +672,6 @@
     "rivalWants": "{{rival}} wants this route",
     "rivalShares": "You share this route with {{rival}}",
     "halfWay": "Half-way through it may offer to share the route, or make a last push.",
-    "willGrow": "This is a good route. If you leave it alone, it will probably bring more flights, and seldom goes away.",
-    "mayLeave": "This route doesn't earn much. If you leave it alone, it may go away by itself.",
     "dealEnds": "The deal is over if you cut your ticket to {{ticket}} or less.",
     "pushes": "This is its last push: it flies half as much again. Keep your ticket low for three months in all, and it gives up.",
     "rivalFlies": "It flies {{flights}} times a week.",
@@ -711,7 +715,13 @@
     "stop": "Stop flying it",
     "change": "Change the route",
     "openFor": "Open it for {{sum}}",
-    "cheapFuel": "Fuel is {{percent}}% cheaper at home. That is already counted."
+    "cheapFuel": "Fuel is {{percent}}% cheaper at home. That is already counted.",
+    "fares": {
+      "well": "It earns well here: about {{sum}} a month. If you leave it alone, it will probably bring more flights, and it seldom goes away.",
+      "fair": "It earns about {{sum}} a month here. If you leave it alone, it will probably stay as it is: more flights wouldn't pay.",
+      "nothing": "It earns next to nothing here. If you leave it alone, it will probably go away by itself within a year or two.",
+      "poor": "It loses about {{sum}} a month here. If you leave it alone, it will probably go away by itself within a year or two."
+    }
   },
   "seatsCount_one": "{{count}} seat",
   "seatsCount_other": "{{count}} seats",

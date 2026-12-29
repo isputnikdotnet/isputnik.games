@@ -51,7 +51,7 @@ const HABITS: Record<string, { habit: number; ground: number }> = {
 };
 
 /** What a price does: to the choice between airlines, and to going at all. */
-const CHOOSES = 1.05;
+export const CHOOSES = 1.05;
 const STAYS = 0.4;
 /** A city with many travellers for its people lives from visitors, 1 for each doubling. */
 const visited = ({ travellers, people }: Place): number => Math.min(2, Math.max(-2, Math.log2(USUAL[travellers] / people)));

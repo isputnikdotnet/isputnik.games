@@ -284,16 +284,19 @@ routes is fun is for the owner to say.
 - **Three to five rivals in each country**, with invented names and its real mix of kinds: cheap ones push the ticket down, large
   ones bring many flights. They come to routes that earn well. One leaves after some months
   of losing money, which takes tickets 20% under the usual or 2.5 times its seats, and then nobody
-  tries again for two years. Rarely, one goes bankrupt.
+  tries again for two years. Rarely, one goes bankrupt: it never comes back, and after one or two
+  years a new airline with another invented name takes its place (`gone`).
 - **Not every rival is worth fighting** (2026-12-28). It answers cheap tickets with its own, a cheap
   airline hardest. It holds on for 4 to 12 months: longer if it is large, if many people fly there,
   or if it cares for that city, and then it also fights harder. The route's page says what a fight would cost and bring (`fightOf`).
 - **Rivals keep moving** (2026-12-28). Half-way through a fight the rival offers to share the route,
   or makes a last push: half as many flights again for three months, then it gives up. Driven out,
-  it keeps away from all other routes for two years. One left alone on a good route (`temptedBy`)
-  mostly brings more flights, on a poor one it often leaves; it may also offer to share, and the
-  offer shows sharing and fighting side by side. A shared route has half its flights, until the player cuts the ticket again.
-  Checked over six years with twenty futures in New York, Madrid and Auckland: choosing fights must
+  it keeps away from all other routes for two years. One left alone judges the route by what it
+  earns there itself (`earnsOf`, `faresOf`): where it earns well it brings more flights, where it
+  earns a little it stays as it is, and where it loses money it mostly leaves within two years. The
+  route's page says which, and the news says why it left. It may also offer to share, and the offer
+  shows sharing and fighting side by side. It doesn't come where it would surely lose. A shared route has half its flights, until the player cuts the ticket again.
+  Checked over six years with forty futures in New York, Madrid, Auckland and Tokyo: choosing fights must
   earn more than never fighting and more than fighting everyone.
 - **Events, with each country's own mix:** dear or cheap fuel (good for oil countries when dear),
   good and hard times, games in a city, airport strikes, bad weather, fast trains that take

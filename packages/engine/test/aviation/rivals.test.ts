@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { HOURS, hoursOf, knownAt, marketOf } from "../../src/aviation/airline/economy.ts";
-import { answer, barred, begin, fightOf, hints, marketNow, ordinary, pass, plan, temptedBy, rent, resultOf, rentOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { answer, barred, begin, fightOf, hints, marketNow, earnsOf, faresOf, ordinary, pass, plan, rent, resultOf, rentOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
-import { AWAY, GROWN, LARGEST, LOW, PEACE, PUSH_MONTHS, SHARED, rivalsOf, type Foe } from "../../src/aviation/airline/rivals.ts";
+import { AWAY, GROWN, LARGEST, LOW, PEACE, PUSH_MONTHS, REBORN, SHARED, heirOf, rivalOf, rivalsNow, rivalsOf, type Foe, type Gone } from "../../src/aviation/airline/rivals.ts";
+import { COUNTRIES } from "../../src/aviation/airline/world.ts";
 
 test("some rivals are worth fighting and some are not", () => {
   let all = 0;
@@ -122,27 +123,89 @@ test("a shared route holds until the player attacks", () => {
 
 test("a game kept before rivals moved is still good", () => {
   const { founding: { home }, now } = met({}, 1, 1);
-  const { beaten: _, ...old } = now;
+  const { beaten: _, gone: __, ...old } = now;
   assert.deepEqual(soundState(home, old), now);
 });
 
-test("left alone, a rival grows on a good route and leaves a poor one", () => {
-  const years = (people: number): { quit: number; most: number } => {
-    let quit = 0;
-    let most = 0;
-    for (let seed = 1; seed <= 40; seed += 1) {
-      const { founding: { founding, home }, now: first } = met({}, 1, seed);
-      let now: State = { ...first, routes: first.routes.map((route) => ({ ...route, flights: people })) };
-      assert.equal(temptedBy(home, now, now.routes[0]!), people > 1);
-      for (let month = 0; month < 36 && now.routes[0]!.foe; month += 1) {
-        now = pass(founding, home, { ...now, ask: null });
-        most = Math.max(most, now.routes[0]!.foe?.size ?? 1);
-      }
-      if (now.news.some(({ kind }) => kind === "quit")) quit += 1;
+/** Three years beside a rival, never fighting it, in many futures. */
+function beside(to: string): { fares: string; quit: number; reasons: Set<string | undefined>; most: number } {
+  let quit = 0;
+  let most = 1;
+  let fares = "";
+  const reasons = new Set<string | undefined>();
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const { founding: { founding, home }, now: first } = met({}, 1, seed);
+    let now: State = { ...first, routes: first.routes.map((route) => ({ ...route, to, flights: 4 })) };
+    fares = faresOf(home, now, now.routes[0]!);
+    for (let month = 0; month < 36 && now.routes[0]!.foe; month += 1) {
+      now = pass(founding, home, { ...now, ask: null });
+      most = Math.max(most, now.routes[0]!.foe?.size ?? 1);
     }
-    return { quit, most };
-  };
-  const [good, poor] = [years(7), years(1)];
-  assert.ok(poor.quit > good.quit * 2, `${poor.quit} and ${good.quit}`);
+    const left = now.news.find(({ kind }) => kind === "quit");
+    if (left) { quit += 1; reasons.add(left.why); }
+  }
+  return { fares, quit, reasons, most };
+}
+
+test("left alone, a rival grows where it earns well, and leaves where it loses money", () => {
+  const [good, bad] = [beside("chc"), beside("nan")];
+  assert.deepEqual([good.fares, bad.fares], ["well", "poor"]);
+  assert.ok(bad.quit > 30 && good.quit < 15, `${bad.quit} and ${good.quit}`);
   assert.ok(good.most > GROWN && good.most <= LARGEST);
+  assert.equal(bad.most, 1);
+  assert.ok(bad.reasons.has("poor") && !good.reasons.has("poor"));
+});
+
+test("a rival earns less against more of the player's flights and a lower ticket", () => {
+  const { founding: { home }, now } = met({}, 1, 1);
+  const [route] = now.routes;
+  const usual = earnsOf(home, now, route!);
+  assert.ok(earnsOf(home, now, { ...route!, flights: 14 }) < usual);
+  assert.ok(earnsOf(home, now, { ...route!, price: 0.85 }) < usual);
+});
+
+test("a bankrupt rival never comes back, and a new airline takes its place", () => {
+  let broke = 0;
+  let started = 0;
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const { founding: { founding, home }, now: first } = met({}, 1, seed);
+    const foe = first.routes[0]!.foe!;
+    let now: State = { ...first, routes: ["chc", "wlg", "syd", "mel", "bne"].map((to, index) => ({ ...first.routes[0]!, to, ...(index < 2 ? { foe } : { foe: undefined }) })) };
+    const fell = new Map<string, number>();
+    for (let month = 0; month < 96; month += 1) {
+      now = pass(founding, home, { ...now, ask: null, cash: 500 });
+      for (const { kind, rival } of now.news.filter((each) => each.month === now.month)) {
+        if (kind === "bankrupt") { broke += 1; fell.set(rival!, now.month); }
+        if (kind === "came") assert.ok(!fell.has(rival!), `${rival} came back`);
+        if (kind === "founded") {
+          started += 1;
+          const [old] = Object.entries(now.gone).find(([, { heir }]) => heir === rival)!;
+          const wait = now.month - fell.get(old)!;
+          assert.ok(wait >= REBORN[0] && wait <= REBORN[1], `${wait}`);
+          assert.ok(rivalsNow("nz", now.gone, now.month).some(({ name }) => name === rival));
+        }
+      }
+    }
+    assert.deepEqual(soundState(home, now)?.gone, now.gone);
+  }
+  assert.ok(broke > 10 && started > 5, `${broke} and ${started}`);
+});
+
+test("every country has new airlines waiting, until there are none", () => {
+  const all = COUNTRIES.flatMap(({ id }) => {
+    let gone: Record<string, Gone> = {};
+    const names = rivalsOf(id).map(({ name }) => name);
+    for (;;) {
+      const [first] = rivalsNow(id, gone, 99);
+      const heir = heirOf(id, gone, first!);
+      if (!heir) return names;
+      gone = { ...gone, [first!.name]: { heir: heir.name, from: 0 } };
+      names.push(heir.name);
+      assert.equal(rivalOf(id, heir.name), heir);
+      assert.equal(rivalsNow(id, gone, 99).length, rivalsOf(id).length);
+      assert.equal(rivalsNow(id, gone, -1).some(({ name }) => name === heir.name), false);
+    }
+  });
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(all.length >= COUNTRIES.length * 7);
 });

@@ -50,11 +50,14 @@ export const GROWN = 1.4;
 export const LARGEST = 2.2;
 export const PUSH = 1.5;
 export const PUSH_MONTHS = 3;
-/** Left alone this long it may move, and how often it does. */
+/** How a rival does on a route: well enough to bring more flights, well enough to stay,
+ *  or it loses money there or earns next to nothing. */
+export type Fares = "well" | "fair" | "poor";
+/** Left alone this long it may move, how often it does, and how often a move is to leave:
+ *  a rival seldom leaves where it earns, and soon where it loses money. */
 export const SETTLED = 6;
-export const MOVES = 0.07;
-/** How often a move is to leave: seldom from a route that earns well. */
-export const LEAVES = { good: 0.1, poor: 0.5 };
+export const MOVES: Record<Fares, number> = { well: 0.08, fair: 0.06, poor: 0.15 };
+export const LEAVES: Record<Fares, number> = { well: 0.06, fair: 0.2, poor: 0.75 };
 export const strengthOf = ({ size = 1, push = 0 }: Foe, month: number): number => size * (push > month ? PUSH : 1);
 
 /** The same when asking what drives it out: sharing a route, only cheap tickets do, so
@@ -63,7 +66,7 @@ export const holdsOf = (foe: Foe, month: number): number => (foe.deal ? Infinity
 
 /** What its flights count for when it answers a low ticket with one of its own: a
  *  cheap airline draws more people away than a large one. */
-const ANSWERS: Record<Rival["kind"], number> = { cheap: 9, large: 5 };
+const ANSWERS: Record<Rival["kind"], number> = { cheap: 7, large: 3.5 };
 /** A route earning less than this a month, in dollars, tempts nobody. */
 export const TEMPTING = 220_000;
 /** The player's flights, against the rival's, that a rival can't live with. */
@@ -98,6 +101,35 @@ export const STANDARD_RIVALS: Record<string, Rival[]> = {
   fi: [large("Revontuli Air"), cheap("Saimaa Wings"), cheap("Poro Jet")]
 };
 
+/** New airlines, for when one goes bankrupt: invented as well. */
+const NEXT: Record<string, Rival[]> = {
+  us: [large("Redwood Crown"), large("Bluestem Airways"), cheap("Skipjack Jet"), cheap("Roadrunner Jet")],
+  ca: [large("Loonsong Air"), large("Tamarack Airways"), cheap("Moose Jet"), cheap("Puffling Jet")],
+  de: [large("Silberfalke"), large("Eichenkrone"), cheap("Spatz Jet"), cheap("Zugvogel Jet")],
+  fr: [large("Fleur d'Azur"), large("Grande Etoile Air"), cheap("Cigale Jet"), cheap("Libellule Jet")],
+  es: [large("Corona de Levante"), large("Almendra Air"), cheap("Abejaruco Jet"), cheap("Chispa Jet")],
+  pl: [large("Bursztyn Air"), large("Husaria Lines"), cheap("Jaskolka Jet"), cheap("Wrobel Jet")],
+  ae: [large("Golden Dhow Airways"), large("Harbour Pearl"), cheap("Sandgrouse Jet"), cheap("Gazelle Jet")],
+  qa: [large("Silver Dhow Airways"), large("Dune Lantern"), cheap("Karak Jet"), cheap("Sidra Jet")],
+  sa: [large("Amber Dune Airways"), large("Hejaz Crown"), cheap("Sahm Jet"), cheap("Wadi Jet")],
+  ru: [large("Baikal Crown"), large("Polar Dawn Lines"), cheap("Snegir Jet"), cheap("Sinitsa Jet")],
+  by: [large("Belaya Vezha Air"), large("Polesie Lines"), cheap("Vaverka Jet"), cheap("Zhabka Jet")],
+  cn: [large("Silk Cloud Airlines"), large("Golden Crane Air"), cheap("Magpie Jet"), cheap("Cicada Jet")],
+  jp: [large("Red Maple Air"), large("Morning Tide Airways"), cheap("Kitsune Jet"), cheap("Suzume Jet")],
+  au: [large("Golden Wattle Air"), large("Red Plain Airways"), cheap("Quokka Jet"), cheap("Galah Jet")],
+  nz: [large("Silver Tussock Air"), large("Pounamu Airways"), cheap("Weka Jet"), cheap("Fantail Jet")],
+  ch: [large("Edelstern"), large("Gletscherkrone"), cheap("Steinbock Jet"), cheap("Dohle Jet")],
+  se: [large("Drottningkrona"), large("Polstjarna Air"), cheap("Ekorre Jet"), cheap("Lom Jet")],
+  no: [large("Vinterkrone"), large("Storfjell Air"), cheap("Lomvi Jet"), cheap("Rype Jet")],
+  dk: [large("Kronhjort Air"), large("Bogeskov Airways"), cheap("Spurv Jet"), cheap("Maage Jet")],
+  fi: [large("Tunturi Crown"), large("Sinivalkea Air"), cheap("Hilleri Jet"), cheap("Orava Jet")]
+};
+
+/** An airline that is no more, the new one that takes its place, and from which month. */
+export interface Gone { heir: string; from: number }
+/** A new airline starts so many months after one went bankrupt: at least, and at most. */
+export const REBORN = [12, 24] as const;
+
 /** A rival from the player's own list; without a country it flies everywhere. */
 export interface Named extends Rival { country: string }
 let named: readonly Named[] = [];
@@ -108,7 +140,20 @@ export function rivalsOf(country: string): Rival[] {
   const own = named.filter((each) => each.country === country || each.country === "");
   return own.length ? own : STANDARD_RIVALS[country]!;
 }
-export const rivalOf = (country: string, name: string): Rival | undefined => rivalsOf(country).find((each) => each.name === name);
+export const rivalOf = (country: string, name: string): Rival | undefined => [...rivalsOf(country), ...NEXT[country]!].find((each) => each.name === name);
+
+/** The rivals there are this month: without the bankrupt, with those that took their place. */
+export function rivalsNow(country: string, gone: Record<string, Gone>, month: number): Rival[] {
+  const heirs = Object.values(gone).filter(({ from }) => from <= month).flatMap(({ heir }) => rivalOf(country, heir) ?? []);
+  return [...rivalsOf(country), ...heirs].filter(({ name }) => !(name in gone));
+}
+
+/** Who may take the place of a bankrupt airline: one of its kind if there still is one. */
+export function heirOf(country: string, gone: Record<string, Gone>, { kind }: Rival): Rival | undefined {
+  const known = [...rivalsOf(country).map(({ name }) => name), ...Object.values(gone).map(({ heir }) => heir)];
+  const free = NEXT[country]!.filter(({ name }) => !known.includes(name));
+  return free.find((each) => each.kind === kind) ?? free[0];
+}
 
 /** A rival's flights a week on a route. */
 export const flightsOf = (rival: Rival, { people }: Market): number => (rival.kind === "large" ? 4 + (people / 150) * 0.3 : 3 + (people / 150) * 0.18);
@@ -121,9 +166,8 @@ export const losing = (rival: Rival, market: Market, { flights, price, seats }: 
   price <= LOW || flights * (seats / 150) >= CROWDED * flightsOf(rival, market) * times;
 
 /** Which rival looks for a route this month, if any: more where it is crowded, and against a
- *  bigger airline. */
-export function seeker(home: Place, routes: number, seed: number, month: number): Rival | null {
-  if (chance(seed, month, 1) > (0.05 + 0.035 * home.rivals) * (1 + routes / 50)) return null;
-  const all = rivalsOf(home.country);
-  return all[Math.floor(chance(seed, month, 2) * all.length)]!;
+ *  bigger airline. Many look and find nothing worth coming to. */
+export function seeker(home: Place, all: readonly Rival[], routes: number, seed: number, month: number): Rival | null {
+  if (chance(seed, month, 1) > (0.075 + 0.0525 * home.rivals) * (1 + routes / 50)) return null;
+  return all[Math.floor(chance(seed, month, 2) * all.length)] ?? null;
 }

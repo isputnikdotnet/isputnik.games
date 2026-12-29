@@ -48,7 +48,9 @@ export function newsWords(home: string, news: News): Words {
     case "came": return told(t("news.came.title", values), t(rivalOf(home, news.rival!)?.kind === "cheap" ? "news.came.cheap" : "news.came.text"), "bad");
     case "kept": return told(t("news.kept.title"), news.sum ? t("news.kept.text", values) : `${values.pledge}.`, "good");
     case "broken": return told(t("news.broken.title"), t(news.sum ? "news.broken.back" : "news.broken.text", values), "bad");
-    case "left": case "quit": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
+    case "quit": return told(t("news.quit.title", values), t(news.why ? `news.quit.${news.why}` : "news.quit.text"), "good");
+    case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");
+    case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
     case "grew": case "push": case "angry": case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
     default: return eventWords(home, { ...news, kind: news.kind });
   }

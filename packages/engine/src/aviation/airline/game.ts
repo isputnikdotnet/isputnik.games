@@ -2,13 +2,13 @@ import { MOST_SAVED, cabinTitle, readCabin, refitCost, withCabin, type SavedCabi
 import { chance, seedOf } from "./chance.js";
 import { ASKS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISE, SCHOOL, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
-import { HOURS, fly, hoursOf, knownAt, marketOf, type Market, type RouteResult } from "./economy.js";
+import { CHOOSES, HOURS, fly, hoursOf, knownAt, marketOf, type Market, type RouteResult } from "./economy.js";
 import { FIRST, MOST_ORDERED, costFor, MOST_PART, PARTS, SOLD, START, STEP, fortuneOf, isOwn, leaseOf, lineNow, lineWorth, makerWorth, makersNow, newStakes, orderPrice, partOf, payout, priceOf, setback, spentOn, stakeWorth, study, waits, type Line, type Order, type Project, type Stake } from "./makers.js";
 import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, MODELS, followed, isModel, modelOf } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
-import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, SETTLED, SHARED, TEMPTING, strengthOf, holdsOf, joined, losing, patienceOf, LOW, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.js";
+import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, REBORN, SETTLED, SHARED, TEMPTING, flightsOf, heirOf, strengthOf, holdsOf, joined, losing, patienceOf, LOW, rivalOf, rivalsNow, seeker, type Fares, type Foe, type Gone } from "./rivals.js";
 import { makingIn, mayBase, type Pledge } from "./world.js";
 
 // The airline as months pass. Money is in millions of dollars. Every order gives a
@@ -78,6 +78,8 @@ export interface State {
   offered: Offer[];
   /** Rivals it drove out, and the month until which each stays away. */
   beaten: Record<string, number>;
+  /** Rivals that went bankrupt: they never come back, but a new airline takes the place. */
+  gone: Record<string, Gone>;
   orders: Order[];
   stakes: Stake[];
   project: Project | null;
@@ -90,13 +92,15 @@ export interface State {
 /** Something worth telling the player. */
 export interface News {
   month: number;
-  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "kept" | "broken" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished";
+  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished";
   /** Which event is over. */
   what?: EventKind;
   place?: string;
   model?: string;
   rival?: string;
   maker?: string;
+  /** Why a rival left by itself: it earned too little, or needs its aircraft on other routes. */
+  why?: "poor" | "elsewhere";
   /** Aircraft, or months. */
   count?: number;
   pledge?: Pledge;
@@ -124,7 +128,7 @@ export type Outcome = { state: State; refused?: undefined } | { state?: undefine
 
 export const start = ({ cash, loan }: Founding, seed: number): State => ({
   month: 0, cash, loan, fleet: [], routes: [], base: null, orders: [], stakes: [], project: null, lines: [], cabins: [], history: [], red: 0, closed: false,
-  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, ask: null, offered: [], beaten: {}
+  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, ask: null, offered: [], beaten: {}, gone: {}
 });
 
 /** A kept promise brings this part of the backer's first money again. */
@@ -394,11 +398,33 @@ export function fightOf(home: Place, state: State, route: Route): Fight | null {
   return { months, cost: Math.max(0, months * (beside - by(LOW, route.foe))), gain: Math.max(0, alone - beside) };
 }
 
-/** Whether a route is good enough for a rival to stay on it and bring more flights. */
-export const temptedBy = (home: Place, state: State, route: Route): boolean => {
-  const alone = { ...route, foe: undefined };
-  return resultOf(home, { ...ordinary(state), routes: state.routes.map((each) => (each.to === route.to && each.from === route.from ? alone : each)) }, alone, 1).profit > TEMPTING;
-};
+/** What a route's rival earns there itself, millions a month in ordinary times: it flies the
+ *  aircraft on sale that suits the route best, against the player's flights and ticket. */
+export function earnsOf(home: Place, state: State, route: Route, times = strengthOf(route.foe!, state.month)): number {
+  const rival = rivalOf(home.country, route.foe!.rival)!;
+  const [from, to] = [startOf(home, route), placeOf(route.to)!];
+  const market = worldNow(home, ordinary(state), to, from);
+  const mine = route.flights * (modelOf(route.model).seats / 150) * Math.exp(-CHOOSES * market.thrift * (route.price - 1));
+  const theirs = { ...market, fare: joined(market, rival, route.to).fare, rivals: market.rivals + mine };
+  const profits = MODELS.filter(({ id }) => !barred(home, to, id, from)).map((model) => {
+    const flights = (flightsOf(rival, market) * times * 150) / model.seats;
+    return fly(from, to, theirs, { model, flights, price: 1 }).profit / 1e6 - (model.lease * flights * hoursOf(model, market.distance)) / HOURS;
+  });
+  return Math.max(...profits, -99);
+}
+
+/** A rival may misjudge a route, but not come where it would lose more than this a month, millions. */
+const HOPELESS = -0.1;
+/** Below this a month, in millions, more flights are not worth the trouble. */
+const WORTHWHILE = 0.05;
+/** Earning less than this a month, in millions, is next to nothing. */
+export const NOTHING = 0.01;
+/** How a route's rival does there: only one that would still earn with more flights brings them. */
+export function faresOf(home: Place, state: State, route: Route): Fares {
+  if (earnsOf(home, state, route) < NOTHING) return "poor";
+  const size = route.foe!.size ?? 1;
+  return !route.foe!.deal && size < LARGEST && earnsOf(home, state, route, Math.min(LARGEST, size * GROWN)) > WORTHWHILE ? "well" : "fair";
+}
 
 /** What sharing a route brings a month more than living beside all of the rival's flights, millions. */
 export function sharingOf(home: Place, state: State, route: Route): number {
@@ -549,7 +575,7 @@ function judge(founding: Founding, home: Place, state: State, tell: Tell): State
 /** Rivals grow tired and leave, or find a route worth coming to. */
 function compete(home: Place, state: State, tell: Tell): State {
   const { month, seed } = state;
-  let { ask, beaten } = state;
+  let { ask, beaten, gone } = state;
   let routes = state.routes.map((route): Route => {
     const rival = route.foe && rivalOf(home.country, route.foe.rival);
     if (!route.foe || !rival) return route;
@@ -576,30 +602,35 @@ function compete(home: Place, state: State, tell: Tell): State {
     }
     const rests: Foe = { ...foe, weary: Math.max(0, foe.weary - 1) };
     // Left alone, it doesn't stay the same for ever.
-    if (foe.weary > 0 || month - foe.since < SETTLED || luck(11) > MOVES) return { ...route, foe: rests };
+    if (foe.weary > 0 || month - foe.since < SETTLED ) return { ...route, foe: rests };
+    const fares = faresOf(home, state, route);
+    if (luck(11) > MOVES[fares]) return { ...route, foe: rests };
     const move = luck(12);
-    const leaves = temptedBy(home, state, route) ? LEAVES.good : LEAVES.poor;
-    if (move < leaves) { tell({ kind: "quit", ...about }); return { ...route, foe: undefined, safe: month + PEACE / 2 }; }
+    if (move < LEAVES[fares]) { tell({ kind: "quit", why: fares === "poor" ? "poor" : "elsewhere", ...about }); return { ...route, foe: undefined, safe: month + PEACE / 2 }; }
     if (foe.deal) return { ...route, foe: rests };
-    if (move < leaves + 0.25 && !ask) { ask = share(); return { ...route, foe: rests }; }
-    const size = Math.min(LARGEST, (foe.size ?? 1) * GROWN);
-    if (size === foe.size) return { ...route, foe: rests };
+    if (move < LEAVES[fares] + 0.25 && !ask) { ask = share(); return { ...route, foe: rests }; }
+    if (fares !== "well") return { ...route, foe: rests };
     tell({ kind: "grew", ...about });
-    return { ...route, foe: { ...rests, size } };
+    return { ...route, foe: { ...rests, size: Math.min(LARGEST, (foe.size ?? 1) * GROWN) } };
   });
-  // Now and then a rival that fights on many routes goes bankrupt.
-  const names = rivalsOf(home.country).map(({ name }) => name).filter((name) => routes.filter(({ foe }) => foe?.rival === name).length >= 2);
-  if (names.length && chance(seed, month, 9) < 0.02) {
-    const name = names[0]!;
+  for (const { heir, from } of Object.values(gone)) if (from === month && rivalOf(home.country, heir)) tell({ kind: "founded", rival: heir });
+  const rivals = rivalsNow(home.country, gone, month);
+  // Now and then a rival that fights on many routes goes bankrupt. It never comes back:
+  // after a year or two a new airline takes its place.
+  const wide = rivals.find(({ name }) => routes.filter(({ foe }) => foe?.rival === name).length >= 2);
+  const heir = wide && heirOf(home.country, gone, wide);
+  if (wide && heir && chance(seed, month, 9) < 0.02) {
+    const { name } = wide;
     tell({ kind: "bankrupt", rival: name });
+    gone = { ...gone, [name]: { heir: heir.name, from: month + REBORN[0] + Math.floor(chance(seed, month, 13) * (REBORN[1] - REBORN[0] + 1)) } };
     routes = routes.map((route) => (route.foe?.rival === name ? { ...route, foe: undefined, safe: month + PEACE } : route));
   }
-  const rival = seeker(home, routes.length, seed, month);
+  const rival = seeker(home, rivals.filter(({ name }) => !(name in gone)), routes.length, seed, month);
   if (rival && (beaten[rival.name] ?? 0) <= month && routes.filter(({ foe }) => foe).length < Math.ceil(routes.length * 0.3)) {
     // Nobody comes to a route where the player would beat it from the first day.
     const open = (route: Route): boolean => !losing(rival, marketOf(startOf(home, route), placeOf(route.to)!), { ...route, seats: modelOf(route.model).seats });
     const best = routes.filter((route) => !route.foe && (route.safe ?? 0) <= month && month - route.opened >= 6 && open(route))
-      .map((route) => ({ route, profit: resultOf(home, state, route).profit })).filter(({ profit }) => profit > TEMPTING)
+      .map((route) => ({ route, profit: resultOf(home, state, route).profit })).filter(({ route, profit }) => profit > TEMPTING && earnsOf(home, state, { ...route, foe: { rival: rival.name, since: month, weary: 0 } }) > HOPELESS)
       .sort((one, two) => two.profit - one.profit)[0]?.route;
     if (best) {
       tell({ kind: "came", place: best.to, rival: rival.name });
@@ -608,7 +639,7 @@ function compete(home: Place, state: State, tell: Tell): State {
   }
   // An offer from a rival that has just gone means nothing.
   if (ask?.kind === "share" && !routes.some((route) => sharedIn(ask!, route))) ask = null;
-  return { ...state, routes, ask, beaten };
+  return { ...state, routes, ask, beaten, gone };
 }
 
 const sharedIn = ({ place, from, rival }: Ask, route: Route): boolean => route.to === place && route.from === from && route.foe?.rival === rival;
@@ -727,6 +758,7 @@ export function soundState(home: Place, value: unknown): State | null {
     seed: number(more.seed, seedOf(home.id)), claim: number(more.claim, 0), wages: number(more.wages, 1),
     strike: number(more.strike, 0), contract: number(more.contract, 0), sponsor: number(more.sponsor, 0), ask,
     beaten: typeof more.beaten === "object" && more.beaten ? Object.fromEntries(Object.entries(more.beaten).filter(([, until]) => fine(until))) : {},
+    gone: typeof more.gone === "object" && more.gone ? Object.fromEntries(Object.entries(more.gone).filter(([, each]) => each && fine(each.from) && rivalOf(home.country, each.heir))) : {},
     offered: Array.isArray(more.offered) ? OFFERS.filter((kind) => more.offered!.includes(kind)) : [],
     events: Array.isArray(more.events) ? more.events.map((each) => (each?.model ? { ...each, model: followed(each.model) } : each)).filter(soundEvent) : [],
     news: Array.isArray(more.news) ? more.news.filter((each) => each && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || isModel(each.model))) : [],
