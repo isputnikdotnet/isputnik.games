@@ -4,7 +4,7 @@ import { conditionsOf, happen, type EventKind } from "../../src/aviation/airline
 import { answer, begin, brokenOf, forecast, keyOf, marketNow, pass, penaltyOf, plan, rent, resultOf, rewardOf, soundState, stateAid, type State } from "../../src/aviation/airline/game.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
-import { LOW, PEACE, WEARY, rivalOf, rivalsOf } from "../../src/aviation/airline/rivals.ts";
+import { LOW, PEACE, patienceOf, rivalOf, rivalsOf } from "../../src/aviation/airline/rivals.ts";
 import { COUNTRIES } from "../../src/aviation/airline/world.ts";
 import { sensible } from "./player.ts";
 
@@ -43,7 +43,7 @@ test("a rival takes passengers, and gives up against low prices", () => {
   assert.equal(state.routes[0]!.foe!.weary, 0, "a usual price doesn't hurt it");
   state = plan(home, state, { to: "lhr", model: "lr168", flights: 7, price: LOW }).state!;
   assert.equal(state.routes[0]!.foe!.rival, name, "changing the route doesn't chase it away");
-  for (let count = 0; count < WEARY; count += 1) month();
+  for (let count = 0; count < patienceOf(rivalOf("es", name)!, marketNow(home, first, at("lhr")), "lhr"); count += 1) month();
   assert.equal(state.routes[0]!.foe, undefined);
   assert.equal(state.routes[0]!.safe, state.month + PEACE);
   assert.ok(state.news.some(({ kind, rival }) => kind === "left" && rival === name));

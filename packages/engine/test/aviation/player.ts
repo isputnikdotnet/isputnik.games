@@ -1,8 +1,8 @@
-import { BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
+import { fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
 import { HOURS, fly, hoursOf, marketOf } from "../../src/aviation/airline/economy.ts";
 import { MODELS, modelOf, type Model } from "../../src/aviation/airline/market.ts";
 import { PLACES, mayFly, type Place } from "../../src/aviation/airline/places.ts";
-import { LOW } from "../../src/aviation/airline/rivals.ts";
+import { LOW, PEACE } from "../../src/aviation/airline/rivals.ts";
 import { leaseOf, orderPrice } from "../../src/aviation/airline/makers.ts";
 import { suggest } from "../../src/aviation/design/suggest.ts";
 import type { Design } from "../../src/aviation/design/types.ts";
@@ -73,8 +73,9 @@ function tend(home: Place, state: State): State {
     if (!route.foe && !state.events.some(({ place }) => place === route.to) && state.month % 6) continue;
     const by = (price: number): number => resultOf(home, next, { ...route, price }).profit;
     const best = [0.75, 0.85, 1, 1.15, 1.3].sort((one, two) => by(two) - by(one))[0]!;
-    // A few months of cheap tickets drive a rival away, when that costs little.
-    const price = route.foe && by(best) - by(LOW) < 150_000 && state.cash > 5 ? LOW : best;
+    // A rival is driven away when the quiet year after it is worth the fight.
+    const fight = fightOf(home, usual(next), route);
+    const price = fight && fight.cost < fight.gain * PEACE && state.cash > 5 + fight.cost * 2 ? LOW : best;
     next = { ...next, routes: next.routes.map((each) => (each.to === route.to && each.from === route.from ? { ...each, price } : each)) };
     const plain = resultOf(home, usual(next), { ...route, price: 1 }).profit / 1e6;
     const rent = (leaseOf(state, route.model) * route.flights * hoursOf(modelOf(route.model), marketOf(startOf(home, route), PLACES.find(({ id }) => id === route.to)!).distance)) / HOURS;

@@ -327,7 +327,7 @@
     },
     "left": {
       "title": "{{rival}} has given up {{city}}",
-      "text": "The route is yours, and nobody will try again for two years."
+      "text": "The route is yours, and nobody will try again for a year."
     },
     "bankrupt": {
       "title": "{{rival}} is bankrupt",
@@ -393,7 +393,7 @@
     },
     "launch": {
       "title": "Tell the whole city about your new routes?",
-      "text": "New routes take half a year to become known. For {{sum}} everybody hears about them now. The more new routes you have, the better it pays.",
+      "text": "New routes take half a year to become known. For {{sum}} everybody hears now about the ones you already fly. Routes you open later aren't included.",
       "yes": "Pay {{sum}}"
     },
     "charter": {
@@ -641,6 +641,10 @@
     "rivalFliesCheap": "It flies {{flights}} times a week and has pushed the ticket down.",
     "givesUp": "It gives up after {{months}} months of losing money: with your ticket at {{ticket}} or less.",
     "givesUpMore": "It gives up after {{months}} months of losing money: with your ticket at {{ticket}} or less, or with {{flights}} flights a week or more.",
+    "answers": "If you cut your ticket that far, it cuts its own and takes more of your passengers.",
+    "answersCheap": "If you cut your ticket that far, it goes lower still and takes many of your passengers.",
+    "fight_one": "Cheap tickets for about {{count}} month would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month, and nobody comes for {{quiet}} months.",
+    "fight_other": "Cheap tickets for about {{count}} months would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month, and nobody comes for {{quiet}} months.",
     "beaten": "This plan makes it lose money.",
     "notBeaten": "This plan doesn't hurt it.",
     "soFar": "So far: {{now}} of {{of}} months.",
@@ -1208,7 +1212,7 @@
       "flying": "With a flight a day to: {{cities}}.",
       "pays_one": "It earns money on {{count}} route.",
       "pays_other": "It earns money on {{count}} routes.",
-      "about": "What one would earn from {{city}} after its rent, once people know the routes. The office is not counted."
+      "about": "What one would earn from {{city}} after its rent, in ordinary times and once people know the routes. The office is not counted."
     }
   },
   "fit": {

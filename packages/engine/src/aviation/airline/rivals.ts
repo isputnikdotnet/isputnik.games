@@ -1,9 +1,10 @@
-import { chance } from "./chance.js";
+import { chance, seedOf } from "./chance.js";
 import type { Market } from "./economy.js";
 import type { Place } from "./places.js";
 
 // Rival airlines. They come where the player earns well, and give up after months
 // of losing money: against low prices, or against many more flights than their own.
+// They answer low prices, so a fight costs money, and not every route is worth one.
 
 export interface Rival {
   name: string;
@@ -19,10 +20,18 @@ export interface Foe {
   weary: number;
 }
 
-/** Losing money this long, a rival leaves... */
-export const WEARY = 5;
-/** ...and nobody tries again for this long. */
-export const PEACE = 24;
+/** Losing money this many months, a rival leaves: a large one has more to spend, and
+ *  both hold on longer where many people fly. How much a rival cares for a city differs:
+ *  some it leaves soon, some it will hardly give up. */
+const HOLDS: Record<Rival["kind"], number> = { cheap: 4, large: 6 };
+const LONGEST = 4;
+const CARES = [0, 2, 5, 9];
+export const patienceOf = ({ name, kind }: Rival, { people }: Market, city: string): number => HOLDS[kind] + Math.min(LONGEST, Math.floor(people / 2500)) + CARES[Math.floor(chance(seedOf(`${name} ${city}`), 0, 1) * CARES.length)]!;
+/** Once it has left, nobody tries again for this long. */
+export const PEACE = 12;
+/** What its flights count for when it answers a low ticket with one of its own: a
+ *  cheap airline draws more people away than a large one. */
+const ANSWERS: Record<Rival["kind"], number> = { cheap: 6, large: 3 };
 /** A route earning less than this a month, in dollars, tempts nobody. */
 export const TEMPTING = 220_000;
 /** The player's flights, against the rival's, that a rival can't live with. */
@@ -72,8 +81,8 @@ export const rivalOf = (country: string, name: string): Rival | undefined => riv
 /** A rival's flights a week on a route. */
 export const flightsOf = (rival: Rival, { people }: Market): number => (rival.kind === "large" ? 4 + (people / 150) * 0.3 : 3 + (people / 150) * 0.18);
 
-/** The market once a rival has joined it. */
-export const joined = (market: Market, rival: Rival): Market => ({ ...market, rivals: market.rivals + flightsOf(rival, market), fare: market.fare * (rival.kind === "cheap" ? 0.9 : 0.96) });
+/** The market once a rival has joined it, and what it does against the player's ticket. */
+export const joined = (market: Market, rival: Rival, price = 1): Market => ({ ...market, rivals: market.rivals + flightsOf(rival, market) * (price <= LOW ? ANSWERS[rival.kind] : 1), fare: market.fare * (rival.kind === "cheap" ? 0.9 : 0.96) });
 
 /** Whether the player makes it lose money. */
 export const losing = (rival: Rival, market: Market, { flights, price, seats }: { flights: number; price: number; seats: number }): boolean =>

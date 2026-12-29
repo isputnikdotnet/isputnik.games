@@ -8,7 +8,7 @@ import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, MODELS, followed, isModel, modelOf } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
-import { PEACE, TEMPTING, WEARY, joined, losing, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.js";
+import { PEACE, TEMPTING, joined, losing, patienceOf, LOW, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.js";
 import { makingIn, mayBase, type Pledge } from "./world.js";
 
 // The airline as months pass. Money is in millions of dollars. Every order gives a
@@ -151,11 +151,11 @@ export const routeTo = (home: Place, state: State, to: Place, from: Place = home
 const lengthOf = (home: Place, route: Route): number => marketOf(startOf(home, route), placeOf(route.to)!).distance;
 
 /** A route's market as it is now: the world's events, and the rival on the route. */
-export function marketNow(home: Place, state: State, to: Place, from: Place = home): Market {
+export function marketNow(home: Place, state: State, to: Place, from: Place = home, price = 1): Market {
   const market = worldNow(home, state, to, from);
   const foe = routeTo(home, state, to, from)?.foe;
   const rival = foe && rivalOf(home.country, foe.rival);
-  return rival ? joined(market, rival) : market;
+  return rival ? joined(market, rival, price) : market;
 }
 
 export const countOf = (state: State, model: string): number => state.fleet.filter((each) => each.model === model).reduce((sum, { owned, rented }) => sum + owned + rented, 0);
@@ -246,27 +246,31 @@ export function saveCabin(state: State, given: string, code: string): Outcome {
 export interface Trial { profit: number; flights: number; price: number; load: number; passengers: number }
 /** What one aircraft with nothing else to do could earn on a route once it is known,
  *  its rent paid. Millions a month. */
-export function tryOut(home: Place, state: State, to: Place, id: string, from: Place = home): Trial | null {
+export function tryOut(home: Place, given: State, to: Place, id: string, from: Place = home): Trial | null {
+  const state = ordinary(given);
   if (barred(home, to, id, from)) return null;
   const model = modelOf(id);
-  const market = marketNow(home, state, to, from);
-  const full = Math.floor(HOURS / hoursOf(model, market.distance));
+  const full = Math.floor(HOURS / hoursOf(model, marketOf(from, to).distance));
   let best: Trial | null = null;
   for (let flights = 1; flights <= full; flights += Math.max(1, Math.floor(full / 12))) for (const price of [0.75, 0.85, 1, 1.15, 1.3, 1.45]) {
-    const made = fly(from, to, market, { model, flights, price }, 1, conditionsOf(state));
+    const made = fly(from, to, marketNow(home, state, to, from, price), { model, flights, price }, 1, conditionsOf(state));
     const profit = made.profit / 1e6 - leaseOf(state, id);
     if (!best || profit > best.profit) best = { profit, flights, price, load: made.load, passengers: made.passengers };
   }
   return best;
 }
 
-/** An aircraft worth having now, and what fills its week. */
+/** The airline in ordinary times: no boom, film or dear fuel, only what is there for good. */
+export const ordinary = (state: State): State => ({ ...state, strike: 0, contract: 0, sponsor: 0, events: state.events.filter((event) => event.kind === "train") });
+
+/** An aircraft worth having, and what fills its week in ordinary times. */
 export interface Hint { model: string; profit: number; to: string[]; pays: number }
 /** It must leave most of the money for the months before the routes are known. */
 const HINT_COSTS = 0.3;
 /** Up to three aircraft that would earn the most from home on routes not flown yet:
  *  each fills its week with a flight a day to the best cities, once they know it. */
-export function hints(home: Place, state: State): Hint[] {
+export function hints(home: Place, given: State): Hint[] {
+  const state = ordinary(given);
   const all = MODELS.filter(({ id, runway }) => runway <= home.runway && leaseOf(state, id) * (DEPOSIT + 9) <= state.cash * HINT_COSTS).map((model): Hint => {
     const lease = leaseOf(state, model.id);
     const roads = PLACES.filter((to) => to.id !== home.id && !routeTo(home, state, to) && !barred(home, to, model.id)).map((to) => {
@@ -372,8 +376,21 @@ export const resultOf = (home: Place, state: State, route: Route, known = knownA
   const to = placeOf(route.to)!;
   const from = startOf(home, route);
   const flights = route.flights * flyingPart(state, route.to, route.model);
-  return fly(from, to, marketNow(home, state, to, from), { model: modelOf(route.model), flights, price: route.price }, known, conditionsOf(state));
+  return fly(from, to, marketNow(home, state, to, from, route.price), { model: modelOf(route.model), flights, price: route.price }, known, conditionsOf(state));
 };
+
+/** What it takes to drive a route's rival away with low tickets, millions. */
+export interface Fight { months: number; cost: number; gain: number }
+export function fightOf(home: Place, state: State, route: Route): Fight | null {
+  const rival = route.foe && rivalOf(home.country, route.foe.rival);
+  if (!route.foe || !rival) return null;
+  const by = (price: number, foe: Route["foe"]): number => { const as = { ...route, foe, price }; return resultOf(home, { ...state, routes: state.routes.map((each) => (each.to === route.to && each.from === route.from ? as : each)) }, as, 1).profit / 1e6; };
+  const tickets = [0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5];
+  const beside = Math.max(...tickets.map((price) => by(price, route.foe)));
+  const alone = Math.max(...[LOW, ...tickets].map((price) => by(price, undefined)));
+  const months = Math.max(1, patienceOf(rival, marketOf(startOf(home, route), placeOf(route.to)!), route.to) - route.foe.weary);
+  return { months, cost: Math.max(0, months * (beside - by(LOW, route.foe))), gain: Math.max(0, alone - beside) };
+}
 
 /** Desks, managers and computers, millions a month: they grow with the airline. */
 export const office = (state: State): number => 0.18 + 0.05 * sizeOf(state) + 0.0018 * sizeOf(state) ** 2 + 0.012 * state.routes.length + (state.base ? BASE_MONTHLY : 0);
@@ -523,7 +540,7 @@ function compete(home: Place, state: State, tell: Tell): State {
     if (!route.foe || !rival) return route;
     const hurt = losing(rival, worldNow(home, state, placeOf(route.to)!, startOf(home, route)), { ...route, seats: modelOf(route.model).seats });
     const weary = hurt ? route.foe.weary + 1 : Math.max(0, route.foe.weary - 1);
-    if (weary < WEARY) return { ...route, foe: { ...route.foe, weary } };
+    if (weary < patienceOf(rival, marketOf(startOf(home, route), placeOf(route.to)!), route.to)) return { ...route, foe: { ...route.foe, weary } };
     tell({ kind: "left", place: route.to, rival: rival.name });
     return { ...route, foe: undefined, safe: month + PEACE };
   });
@@ -560,7 +577,7 @@ export function answer(state: State, yes: boolean): Outcome {
   if (ask.kind === "charter") return { state: { ...next, events: [...state.events, { kind: "charter", until: month + CHARTER_MONTHS, model: ask.model!, sum: ask.sum }] } };
   if (state.cash < ask.sum) return { refused: "noMoney" };
   const paid = { ...next, cash: state.cash - ask.sum };
-  if (ask.kind === "launch") return { state: { ...paid, routes: state.routes.map((route) => ({ ...route, opened: Math.min(route.opened, month - KNOWN) })) } };
+  if (ask.kind === "launch") return { state: { ...paid, routes: state.routes.map((route) => (route.opened < month ? { ...route, opened: Math.min(route.opened, month - KNOWN) } : route)) } };
   if (ask.kind === "school") return { state: { ...paid, wages: state.wages * SCHOOL } };
   if (ask.kind === "used") return { state: { ...paid, fleet: change(state, ask.model!, 1, 0, ask.sum) } };
   return { state: { ...next, cash: state.cash - ask.sum, sponsor: month + SPONSOR_MONTHS } };

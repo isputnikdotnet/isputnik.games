@@ -313,7 +313,7 @@
   .offer label b { color: #7fd6a8; white-space: nowrap; }
   .offer input { width: 17px; height: 17px; margin: 1px 0 0; accent-color: #ffb52e; }
   .offer > .hint { padding: 0 13px 12px; }
-  .founding footer { position: sticky; bottom: 0; display: grid; gap: 12px; margin: auto -18px 0; padding: 14px 18px; border-top: 1px solid var(--line); background: var(--panel); }
+  .founding footer { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 12px; margin: auto -18px 0; padding: 14px 18px; border-top: 1px solid var(--line); background: var(--panel); }
   .about { display: grid; gap: 7px; }
   .about dl { grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .about dl.three { grid-template-columns: repeat(3, 1fr); }
@@ -339,7 +339,6 @@
     .airline .brand { font-size: 16px; gap: 8px; }
     .airline .stage { position: sticky; top: calc(var(--app-bar-h, 0px) + 56px); z-index: 2; flex: none; height: 34dvh; }
     .founding { overflow: visible; flex: 1; }
-    .founding footer { z-index: 1; }
   }
 
   .up { color: #7fd6a8; }

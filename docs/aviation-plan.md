@@ -282,19 +282,23 @@ routes is fun is for the owner to say.
   promise goes back, and a fund wants a quarter of its money back, within three years. The
   government also pays a little every month, until a promise is broken.
 - **Three to five rivals in each country**, with invented names and its real mix of kinds: cheap ones push the ticket down, large
-  ones bring many flights. They come to routes that earn well. One leaves after five months
+  ones bring many flights. They come to routes that earn well. One leaves after some months
   of losing money, which takes tickets 20% under the usual or 2.5 times its seats, and then nobody
-  tries again for two years. Rarely, one goes bankrupt.
+  tries again for a year. Rarely, one goes bankrupt.
+- **Not every rival is worth fighting** (2026-12-28). It answers cheap tickets with its own, a cheap
+  airline hardest. It holds on for 4 to 19 months: longer if it is large, if many people fly there,
+  or if it cares for that city. The route's page says what a fight would cost and bring (`fightOf`).
 - **Events, with each country's own mix:** dear or cheap fuel (good for oil countries when dear),
   good and hard times, games in a city, airport strikes, bad weather, fast trains that take
   passengers for good, films that bring visitors, the pilgrim season, a fault in one kind of
   aircraft, and cities that pay to be flown to.
 - **Questions:** crews who want more pay, a fixed price for fuel, a football club to sponsor.
 - **The first year has offers** (2026-12-28), each once, in months 2, 5, 7, 9 and 11: tell everybody
-  about new routes, hire out free time to a travel company, a school that makes crews cheaper for
+  about the new routes already flown, hire out free time to a travel company, a school that makes crews cheaper for
   good, a used aircraft. In month 3 a city the fleet can reach pays for a year to be flown to.
 - **The showroom suggests three aircraft** (`hints`): what one would earn in a week filled with the
-  best routes not flown yet, after its rent, among those the airline can afford.
+  best routes not flown yet, after its rent, among those the airline can afford. Always in
+  ordinary times, so a boom or a film doesn't promise too much.
 - **The forecast is always true.** Things happen between two months, never inside one, and the
   same airline always meets the same future, so reloading the page changes nothing.
 - **The computer player** in 20 countries: with backers it stays alive for five years and
