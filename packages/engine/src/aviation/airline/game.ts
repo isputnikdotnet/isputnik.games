@@ -1,6 +1,6 @@
 import { MOST_SAVED, cabinTitle, readCabin, refitCost, withCabin, type SavedCabin } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
-import { CONTRACT_MONTHS, RAISE, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening } from "./events.js";
+import { ASKS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISE, SCHOOL, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
 import { HOURS, fly, hoursOf, knownAt, marketOf, type Market, type RouteResult } from "./economy.js";
 import { FIRST, MOST_ORDERED, costFor, MOST_PART, PARTS, SOLD, START, STEP, fortuneOf, isOwn, leaseOf, lineNow, lineWorth, makerWorth, makersNow, newStakes, orderPrice, partOf, payout, priceOf, setback, spentOn, stakeWorth, study, waits, type Line, type Order, type Project, type Stake } from "./makers.js";
@@ -74,6 +74,8 @@ export interface State {
   contract: number;
   sponsor: number;
   ask: Ask | null;
+  /** What it was offered in its first year. */
+  offered: Offer[];
   orders: Order[];
   stakes: Stake[];
   project: Project | null;
@@ -120,7 +122,7 @@ export type Outcome = { state: State; refused?: undefined } | { state?: undefine
 
 export const start = ({ cash, loan }: Founding, seed: number): State => ({
   month: 0, cash, loan, fleet: [], routes: [], base: null, orders: [], stakes: [], project: null, lines: [], cabins: [], history: [], red: 0, closed: false,
-  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, ask: null
+  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, ask: null, offered: []
 });
 
 /** A kept promise brings this part of the backer's first money again. */
@@ -162,7 +164,8 @@ export const sizeOf = (state: State): number => state.fleet.reduce((sum, { owned
 /** Hours a week the model's aircraft are busy. */
 export function busy(home: Place, state: State, model: string, without?: Route): number {
   return state.routes.filter((route) => route.model === model && route !== without)
-    .reduce((sum, route) => sum + route.flights * hoursOf(modelOf(model), lengthOf(home, route)), 0);
+    .reduce((sum, route) => sum + route.flights * hoursOf(modelOf(model), lengthOf(home, route)), 0)
+    + state.events.reduce((sum, event) => sum + (event.kind === "charter" && event.model === model ? CHARTER_HOURS : 0), 0);
 }
 
 const bySize = (one: Fleet, two: Fleet): number => modelOf(one.model).seats - modelOf(two.model).seats || one.model.localeCompare(two.model);
@@ -225,7 +228,8 @@ export function refit(home: Place, state: State, id: string, code: string | null
   const left: Fleet = { ...now, owned: now.owned - owned, rented: now.rented - (count - owned), paid: each * (now.owned - owned) };
   const fleet = [...state.fleet.filter((had) => had !== now && had !== there), left, changed].filter((had) => had.owned + had.rented > 0).sort(bySize);
   const routes = count === all ? state.routes.map((route) => (route.model === id ? { ...route, model: next } : route)) : state.routes;
-  const after = { ...state, cash: state.cash - cost, fleet, routes };
+  const events = count === all ? state.events.map((event) => (event.kind === "charter" && event.model === id ? { ...event, model: next } : event)) : state.events;
+  const after = { ...state, cash: state.cash - cost, fleet, routes, events };
   return [id, next].some((model) => busy(home, after, model) > HOURS * countOf(after, model) + 1e-6) ? { refused: "inUse" } : { state: after };
 }
 
@@ -254,6 +258,34 @@ export function tryOut(home: Place, state: State, to: Place, id: string, from: P
     if (!best || profit > best.profit) best = { profit, flights, price, load: made.load, passengers: made.passengers };
   }
   return best;
+}
+
+/** An aircraft worth having now, and what fills its week. */
+export interface Hint { model: string; profit: number; to: string[]; pays: number }
+/** It must leave most of the money for the months before the routes are known. */
+const HINT_COSTS = 0.3;
+/** Up to three aircraft that would earn the most from home on routes not flown yet:
+ *  each fills its week with a flight a day to the best cities, once they know it. */
+export function hints(home: Place, state: State): Hint[] {
+  const all = MODELS.filter(({ id, runway }) => runway <= home.runway && leaseOf(state, id) * (DEPOSIT + 9) <= state.cash * HINT_COSTS).map((model): Hint => {
+    const lease = leaseOf(state, model.id);
+    const roads = PLACES.filter((to) => to.id !== home.id && !routeTo(home, state, to) && !barred(home, to, model.id)).map((to) => {
+      const market = marketNow(home, state, to);
+      const hours = hoursOf(model, market.distance);
+      const flights = Math.min(7, Math.floor(HOURS / hours));
+      const best = Math.max(...[0.8, 1, 1.25].map((price) => fly(home, to, market, { model, flights, price }, 1, conditionsOf(state)).profit));
+      return { to: to.id, hours: hours * flights, flights, profit: best / 1e6 - (lease * hours * flights) / HOURS };
+    }).filter(({ flights, profit }) => flights > 0 && profit > 0).sort((one, two) => two.profit / two.hours - one.profit / one.hours);
+    let free = HOURS;
+    let profit = 0;
+    const to: string[] = [];
+    for (const road of roads) if (road.hours <= free) { free -= road.hours; profit += road.profit; to.push(road.to); }
+    return { model: model.id, profit: profit - (lease * free) / HOURS, to, pays: roads.length };
+  }).filter(({ profit }) => profit > 0).sort((one, two) => two.profit - one.profit);
+  // Three that differ: not the same size again.
+  const picked: Hint[] = [];
+  for (const each of all) if (picked.length < 3 && picked.every((other) => Math.abs(modelOf(other.model).seats / modelOf(each.model).seats - 1) > 0.12)) picked.push(each);
+  return picked;
 }
 
 /** Orders aircraft early: part of the money now, the rest when they come. */
@@ -359,7 +391,8 @@ export function rentOf(home: Place, state: State, { to, from, model, flights }: 
 }
 
 /** The rent for time in which aircraft stand still, millions a month. */
-export const idleRent = (home: Place, state: State): number => Math.max(0, state.fleet.reduce((sum, { rented, model }) => sum + rented * leaseOf(state, model), 0) - state.routes.reduce((sum, route) => sum + rentOf(home, state, route), 0));
+export const idleRent = (home: Place, state: State): number => Math.max(0, state.fleet.reduce((sum, { rented, model }) => sum + rented * leaseOf(state, model), 0) - state.routes.reduce((sum, route) => sum + rentOf(home, state, route), 0)
+  - state.events.reduce((sum, { kind, model }) => sum + (kind === "charter" && state.fleet.some((each) => each.model === model && each.rented) ? (leaseOf(state, model!) * CHARTER_HOURS) / HOURS : 0), 0));
 
 /** How far ahead a warning looks, months. */
 const AHEAD = 12;
@@ -421,7 +454,9 @@ export function pass(founding: Founding, home: Place, state: State): State {
     tell(about);
   }
   const crew = next.routes.reduce((sum, route) => sum + resultOf(home, next, route).crew, 0) / 1e6;
-  return { ...next, ask: question(next, crew), news: [...next.news, ...news].slice(-NEWS) };
+  const offered = offer(next, (model) => HOURS * countOf(next, model) - busy(home, next, model));
+  if (offered) next = { ...next, offered: [...next.offered, offered.kind as Offer] };
+  return { ...next, ask: offered ?? question(next, crew), news: [...next.news, ...news].slice(-NEWS) };
 }
 
 type Tell = (item: Omit<News, "month">) => void;
@@ -522,7 +557,13 @@ export function answer(state: State, yes: boolean): Outcome {
   if (ask.kind === "pay") return { state: yes ? { ...next, wages: state.wages * RAISE } : { ...next, strike: month + 1 } };
   if (!yes) return { state: next };
   if (ask.kind === "fuel") return { state: { ...next, contract: month + CONTRACT_MONTHS } };
-  return state.cash < ask.sum ? { refused: "noMoney" } : { state: { ...next, cash: state.cash - ask.sum, sponsor: month + SPONSOR_MONTHS } };
+  if (ask.kind === "charter") return { state: { ...next, events: [...state.events, { kind: "charter", until: month + CHARTER_MONTHS, model: ask.model!, sum: ask.sum }] } };
+  if (state.cash < ask.sum) return { refused: "noMoney" };
+  const paid = { ...next, cash: state.cash - ask.sum };
+  if (ask.kind === "launch") return { state: { ...paid, routes: state.routes.map((route) => ({ ...route, opened: Math.min(route.opened, month - KNOWN) })) } };
+  if (ask.kind === "school") return { state: { ...paid, wages: state.wages * SCHOOL } };
+  if (ask.kind === "used") return { state: { ...paid, fleet: change(state, ask.model!, 1, 0, ask.sum) } };
+  return { state: { ...next, cash: state.cash - ask.sum, sponsor: month + SPONSOR_MONTHS } };
 }
 
 export function repay(state: State, sum: number): Outcome {
@@ -607,7 +648,7 @@ export function soundState(home: Place, value: unknown): State | null {
   // Airlines kept before there were rivals and events have none of the rest yet.
   const more = value as Partial<State>;
   const number = (each: unknown, or: number): number => (fine(each) ? each : or);
-  const ask = more.ask && ["pay", "fuel", "sponsor"].includes(more.ask.kind) && fine(more.ask.sum) ? more.ask : null;
+  const ask = more.ask && ASKS.includes(more.ask.kind) && fine(more.ask.sum) && (!["charter", "used"].includes(more.ask.kind) || isModel(followed(more.ask.model ?? ""))) ? { ...more.ask, ...(more.ask.model ? { model: followed(more.ask.model) } : {}) } : null;
   return {
     month: month!, cash: cash!, loan: loan!, fleet, base, red: red!, closed: closed === true,
     routes: flown.map(({ foe, safe, ...route }) => ({ ...route, ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),
@@ -618,6 +659,7 @@ export function soundState(home: Place, value: unknown): State | null {
     stakes: Array.isArray(stakes) ? stakes.filter((each) => each && typeof each.maker === "string" && fine(each.part) && fine(each.base) && each.part > 0 && each.part <= MOST_PART) : [],
     seed: number(more.seed, seedOf(home.id)), claim: number(more.claim, 0), wages: number(more.wages, 1),
     strike: number(more.strike, 0), contract: number(more.contract, 0), sponsor: number(more.sponsor, 0), ask,
+    offered: Array.isArray(more.offered) ? OFFERS.filter((kind) => more.offered!.includes(kind)) : [],
     events: Array.isArray(more.events) ? more.events.map((each) => (each?.model ? { ...each, model: followed(each.model) } : each)).filter(soundEvent) : [],
     news: Array.isArray(more.news) ? more.news.filter((each) => each && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || isModel(each.model))) : [],
     judged: typeof more.judged === "object" && more.judged ? Object.fromEntries(Object.entries(more.judged).filter(([, kept]) => typeof kept === "boolean")) : {}

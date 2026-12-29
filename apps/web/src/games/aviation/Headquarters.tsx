@@ -144,7 +144,7 @@ function Question({ ask, cash, onAnswer }: { ask: NonNullable<State["ask"]>; cas
     <section className="check warning" aria-label={t("hq.question")}>
       <p><b>{title}</b></p>
       <p className="hint">{text}</p>
-      <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{no}</button><button type="button" className="save" disabled={ask.kind === "sponsor" && cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
+      <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{no}</button><button type="button" className="save" disabled={!["pay", "fuel", "charter"].includes(ask.kind) && cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
     </section>
   );
 }
@@ -429,15 +429,18 @@ function RouteDesk({ desk: { home, state, act }, from, to, onBack, onFleet }: { 
           </label>
           {limit === 0 ? <p className="check warning">{t("route.noTime", { model: model.name })}</p> : (
             <>
+              {made && first && (
+                <dl className="figures result" aria-live="polite">
+                  <div className="sum"><dt>{t("route.once")}<small>{t("route.filled")}: {Math.round(made.load * 100)}%</small></dt><dd className={tone(made.profit / 1e6 - rent)}>{gain(made.profit / 1e6 - rent)}</dd></div>
+                </dl>
+              )}
               {slide(t("route.flights"), weekly, 1, limit, 1, weekly, setFlights)}
               {slide(t("route.ticket"), price, PRICES[0], PRICES[1], 0.05, dollars(market.fare * price), setPrice)}
               <p className="hint">{t(`route.who.${whoFlies(market)}`)}</p>
               <p className="hint">{t("route.keeps", { value: fixed(hours, 1) })} {weekly === limit ? t("route.allTime") : t("route.timeFor", { flights: limit })}</p>
               {made && first && (
                 <dl className="figures">
-                  <div className="sum"><dt>{t("route.once")}</dt><dd className={tone(made.profit / 1e6 - rent)}>{gain(made.profit / 1e6 - rent)}</dd></div>
                   {knownAt(age) < 1 && <div><dt>{now ? t("route.thisMonth") : t("route.firstMonth")}</dt><dd className={tone(first.profit / 1e6 - rent)}>{gain(first.profit / 1e6 - rent)}</dd></div>}
-                  <div><dt>{t("route.filled")}</dt><dd>{Math.round(made.load * 100)}%</dd></div>
                   <div><dt>{t("tickets")}</dt><dd>{sum(made.income / 1e6)}</dd></div>
                   {costs.map(([name, cost]) => <div key={name}><dt>{name}</dt><dd>{sum(-cost / 1e6)}</dd></div>)}
                 </dl>

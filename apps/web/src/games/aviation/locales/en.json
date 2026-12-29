@@ -301,6 +301,10 @@
     "grounded": {
       "title": "Every {{model}} must be checked",
       "text": "A fault was found in one. Two in five of its flights can't go until the checks are done."
+    },
+    "charter": {
+      "title": "A travel company hires your {{model}}",
+      "text": "It pays {{sum}} a month for part of the week."
     }
   },
   "over": {
@@ -312,6 +316,7 @@
     "visitors": "The film is forgotten: visitors are as many as usual",
     "pilgrims": "The pilgrim season is over",
     "grounded": "Every {{model}} is checked and flies again",
+    "charter": "The travel company's time with your {{model}} is over",
     "usual": "Things are as usual again"
   },
   "news": {
@@ -385,6 +390,26 @@
       "title": "Your name on the football shirts?",
       "text": "The country's best club asks {{sum}}. More people would fly with you for {{months}} months.",
       "yes": "Pay {{sum}}"
+    },
+    "launch": {
+      "title": "Tell the whole city about your new routes?",
+      "text": "New routes take half a year to become known. For {{sum}} everybody hears about them now. The more new routes you have, the better it pays.",
+      "yes": "Pay {{sum}}"
+    },
+    "charter": {
+      "title": "A travel company wants to hire your {{model}}",
+      "text": "It pays {{sum}} a month for {{months}} months and takes {{part}} of an aircraft's time. That time can't go to routes of your own.",
+      "yes": "Hire it out"
+    },
+    "school": {
+      "title": "A school of your own for crews?",
+      "text": "It costs {{sum}} once and takes {{percent}}% off what crews cost you, for good. It saves little now, and more as you grow.",
+      "yes": "Pay {{sum}}"
+    },
+    "used": {
+      "title": "A used {{model}} for sale",
+      "text": "Another airline has closed. You can buy its aircraft for {{sum}}, {{percent}}% less than a new one, and pay no rent for it. But then the money is gone.",
+      "yes": "Buy it for {{sum}}"
     },
     "no": "No, thank you"
   },
@@ -507,7 +532,7 @@
     "coming": "The coming month",
     "flying": "Flying: fuel, crew, upkeep and fees",
     "rent": "Aircraft rent",
-    "aid": "Support from the state and cities",
+    "aid": "From the state, cities and travel companies",
     "makers": "From makers and your own aircraft",
     "back": "Money back to your backers",
     "interest": "Loan interest",
@@ -1176,7 +1201,15 @@
     "same": "More like this",
     "howMany": "How many",
     "fewer": "One fewer",
-    "more": "One more"
+    "more": "One more",
+    "good": {
+      "first": "Good for a start",
+      "next": "Good for you now",
+      "flying": "With a flight a day to: {{cities}}.",
+      "pays_one": "It earns money on {{count}} route.",
+      "pays_other": "It earns money on {{count}} routes.",
+      "about": "What one would earn from {{city}} after its rent, once people know the routes. The office is not counted."
+    }
   },
   "fit": {
     "title": "Cabin",

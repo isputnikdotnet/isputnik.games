@@ -1,11 +1,12 @@
-import { CONTRACT, CONTRACT_MONTHS, FEWEST_FLIGHTS, OIL, RAISE, SPONSOR_MONTHS, lasts, type Ask, type EventKind, type Happening } from "@isputnik/games-engine/aviation/airline/events";
+import { CHARTER_HOURS, CHARTER_MONTHS, CONTRACT, CONTRACT_MONTHS, FEWEST_FLIGHTS, OIL, RAISE, SCHOOL, SPONSOR_MONTHS, USED, lasts, type Ask, type EventKind, type Happening } from "@isputnik/games-engine/aviation/airline/events";
 import type { News } from "@isputnik/games-engine/aviation/airline/game";
+import { HOURS } from "@isputnik/games-engine/aviation/airline/economy";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { sum, until } from "./airline-money";
 import { pledgeWords } from "./airline-words";
 import { t } from "./text";
-import { cityName } from "./words";
+import { cityName, fixed } from "./words";
 
 export type Mood = "good" | "bad" | "plain";
 export interface Words { title: string; text: string; mood: Mood }
@@ -16,7 +17,7 @@ const WEATHER: Record<string, Weather> = {
   au: "smoke", ch: "fog", de: "fog", ae: "sand", qa: "sand", sa: "sand", es: "heat", fr: "storms"
 };
 const MOODS: Record<EventKind, Mood> = {
-  dearFuel: "bad", cheapFuel: "good", slump: "bad", boom: "good", festival: "good", strike: "bad", support: "good", weather: "bad", train: "bad", visitors: "good", pilgrims: "good", grounded: "bad"
+  dearFuel: "bad", cheapFuel: "good", slump: "bad", boom: "good", festival: "good", strike: "bad", support: "good", weather: "bad", train: "bad", visitors: "good", pilgrims: "good", grounded: "bad", charter: "good"
 };
 const cityOf = (id?: string): string => (id ? cityName(id) : "");
 const nameOf = (id?: string): string => (id ? modelOf(id).name : "");
@@ -34,7 +35,7 @@ export function eventWords(home: string, { kind, place, model, sum: money }: Pic
 function overWords(what: EventKind | undefined, values: { city: string; model: string }): string {
   switch (what) {
     case "dearFuel": case "cheapFuel": return t("over.fuel");
-    case "slump": case "boom": case "festival": case "support": case "visitors": case "pilgrims": case "grounded": return t(`over.${what}`, values);
+    case "slump": case "boom": case "festival": case "support": case "visitors": case "pilgrims": case "grounded": case "charter": return t(`over.${what}`, values);
     default: return t("over.usual");
   }
 }
@@ -58,10 +59,10 @@ export const endOf = (event: Happening): string => (lasts(event) ? until(event.u
 
 export function askWords(ask: Ask): { title: string; text: string; yes: string; no: string } {
   const values = {
-    sum: sum(ask.sum),
-    percent: Math.round(((ask.kind === "pay" ? RAISE : CONTRACT) - 1) * 100),
-    months: ask.kind === "fuel" ? CONTRACT_MONTHS : SPONSOR_MONTHS
+    sum: sum(ask.sum), model: nameOf(ask.model), part: fixed(CHARTER_HOURS / HOURS, 1),
+    percent: Math.round(Math.abs((ask.kind === "pay" ? RAISE : ask.kind === "school" ? SCHOOL : ask.kind === "used" ? USED : CONTRACT) - 1) * 100),
+    months: ask.kind === "fuel" ? CONTRACT_MONTHS : ask.kind === "charter" ? CHARTER_MONTHS : SPONSOR_MONTHS
   };
   const { kind } = ask;
-  return { title: t(`ask.${kind}.title`), text: t(`ask.${kind}.text`, values), yes: t(`ask.${kind}.yes`, values), no: kind === "pay" ? t("ask.pay.no") : t("ask.no") };
+  return { title: t(`ask.${kind}.title`, values), text: t(`ask.${kind}.text`, values), yes: t(`ask.${kind}.yes`, values), no: kind === "pay" ? t("ask.pay.no") : t("ask.no") };
 }

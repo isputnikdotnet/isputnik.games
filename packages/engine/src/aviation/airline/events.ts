@@ -1,14 +1,15 @@
 import { chance } from "./chance.js";
-import { marketOf, type Market } from "./economy.js";
+import { HOURS, marketOf, type Market } from "./economy.js";
 import type { State } from "./game.js";
 import { bareOf } from "./cabins.js";
-import { MODELS, isModel } from "./market.js";
+import { isOwn } from "./makers.js";
+import { MODELS, isModel, modelOf } from "./market.js";
 import { PLACES, distance, mayFly, placeOf, type Place } from "./places.js";
 
 // What happens in the world. Every country has its own mix. An event begins between
 // two months, never inside one, so the forecast for the coming month is always true.
 
-export type EventKind = "dearFuel" | "cheapFuel" | "slump" | "boom" | "festival" | "strike" | "support" | "weather" | "train" | "visitors" | "pilgrims" | "grounded";
+export type EventKind = "dearFuel" | "cheapFuel" | "slump" | "boom" | "festival" | "strike" | "support" | "weather" | "train" | "visitors" | "pilgrims" | "grounded" | "charter";
 export interface Happening {
   kind: EventKind;
   /** The first month it is over. */
@@ -16,17 +17,22 @@ export interface Happening {
   /** The city it is about. */
   place?: string;
   model?: string;
-  /** Millions a month, for a city's support. */
+  /** Millions a month, from a city or a travel company. */
   sum?: number;
 }
 
 /** Questions the player answers before the next month. */
-export type AskKind = "pay" | "fuel" | "sponsor";
-export interface Ask { kind: AskKind; sum: number }
+export type AskKind = "pay" | "fuel" | "sponsor" | Offer;
+/** What a young airline is offered, each once in its first year. */
+export const OFFERS = ["launch", "charter", "school", "used"] as const;
+export type Offer = (typeof OFFERS)[number];
+export const ASKS: readonly AskKind[] = ["pay", "fuel", "sponsor", ...OFFERS];
+/** Millions: paid now, or by a travel company each month. */
+export interface Ask { kind: AskKind; sum: number; model?: string }
 
 const FOREVER = 100000;
 export const lasts = ({ until }: Happening): boolean => until < FOREVER;
-const LENGTH: Record<EventKind, number> = { dearFuel: 8, cheapFuel: 8, slump: 9, boom: 9, festival: 3, strike: 1, support: 18, weather: 1, train: FOREVER, visitors: 6, pilgrims: 2, grounded: 2 };
+const LENGTH: Record<EventKind, number> = { dearFuel: 8, cheapFuel: 8, slump: 9, boom: 9, festival: 3, strike: 1, support: 18, weather: 1, train: FOREVER, visitors: 6, pilgrims: 2, grounded: 2, charter: 6 };
 export const FEWEST_FLIGHTS = 3;
 
 /** Countries that sell oil or gas: when fuel is dear, more people there can fly. */
@@ -40,7 +46,7 @@ const WEIGHT: Partial<Record<EventKind, Record<string, number>>> = {
   support: { us: 2, ca: 3, ru: 3, cn: 3, au: 2, nz: 2, no: 2, se: 2, fi: 2, by: 3, pl: 3, sa: 2, jp: 2, es: 1, fr: 1, de: 1, dk: 1, ch: 1, ae: 2, qa: 2 }
 };
 const COMMON: Partial<Record<EventKind, number>> = { dearFuel: 2, cheapFuel: 2, slump: 2, boom: 2, festival: 3, grounded: 2 };
-const KINDS: EventKind[] = ["dearFuel", "cheapFuel", "slump", "boom", "festival", "strike", "support", "weather", "train", "visitors", "pilgrims", "grounded"];
+const KINDS: EventKind[] = ["dearFuel", "cheapFuel", "slump", "boom", "festival", "strike", "support", "weather", "train", "visitors", "pilgrims", "grounded", "charter"];
 
 export interface Conditions {
   /** Times the usual price. */
@@ -86,9 +92,9 @@ export function flying(state: State, to: string, model: string): number {
   return part;
 }
 
-/** A month's money from cities that pay to be flown to. */
+/** A month's money from cities that pay to be flown to, and from a travel company. */
 export const supportOf = (state: State): number => state.events
-  .filter(({ kind, place }) => kind === "support" && state.routes.some(({ to, flights }) => to === place && flights >= FEWEST_FLIGHTS))
+  .filter(({ kind, place }) => kind === "charter" || kind === "support" && state.routes.some(({ to, flights }) => to === place && flights >= FEWEST_FLIGHTS))
   .reduce((all, { sum }) => all + (sum ?? 0), 0);
 
 /** At a second base people know the airline less, and more of them choose another. */
@@ -102,9 +108,18 @@ export const worldNow = (home: Place, state: State, to: Place, from: Place = hom
 
 const pick = <Item>(from: Item[], at: number): Item | undefined => from[Math.floor(at * from.length)];
 
+const INVITED = 3;
+const INVITED_MONTHS = 12;
 /** What begins this month, if anything: about one thing in five months. */
 export function happen(home: Place, state: State): Happening | null {
   const { seed, month } = state;
+  // In its first spring one city it can reach asks a young airline to come.
+  if (month === INVITED) {
+    const to = pick(PLACES.filter((each) => each.id !== home.id && mayFly(home.country, each.country) && !state.routes.some((route) => route.to === each.id)
+      && state.fleet.some(({ model }) => { const { range, runway } = modelOf(model); return range >= distance(home, each) && runway <= Math.min(home.runway, each.runway); })
+      && distance(home, each) > 350 && distance(home, each) < 3000 && each.travellers <= 3), chance(seed, month, 5));
+    return to ? { kind: "support", until: month + INVITED_MONTHS, place: to.id, sum: 0.15 + 0.05 * Math.round(chance(seed, month, 6) * 3) } : null;
+  }
   if (month < 5 || chance(seed, month, 3) > 0.2) return null;
   const on = new Set(state.events.map(({ kind }) => kind));
   const flown = state.routes.map(({ to }) => placeOf(to)!);
@@ -141,6 +156,49 @@ export function happen(home: Place, state: State): Happening | null {
   }
 }
 
+/** The months in which a young airline is offered something. */
+const OFFERED = [2, 5, 7, 9, 11];
+/** Hours a week a travel company takes, and what it pays against the rent for them. */
+export const CHARTER_HOURS = 40;
+export const CHARTER_MONTHS = LENGTH.charter;
+const CHARTER_PAYS = 1.2;
+/** What a school for crews takes off their pay, for good. */
+export const SCHOOL = 0.95;
+/** The part of its price a used aircraft costs. */
+export const USED = 0.72;
+/** What it costs to tell everybody about routes that are still new. */
+const LAUNCH = { first: 0.3, each: 0.35 };
+/** Months after which a route is known. */
+export const KNOWN = 6;
+
+/** An offer for an airline in its first year, one it hasn't had and can use. */
+export function offer(state: State, free: (model: string) => number): Ask | null {
+  const { seed, month } = state;
+  if (!OFFERED.includes(month) || !state.routes.length) return null;
+  const top = [...state.fleet].sort((one, two) => two.owned + two.rented - one.owned - one.rented)[0]!;
+  const round = (sum: number): number => Math.round(sum * 100) / 100;
+  const made: Record<Offer, () => Ask | null> = {
+    launch: () => {
+      const young = state.routes.filter(({ opened }) => month - opened < KNOWN - 1).length;
+      return young ? { kind: "launch", sum: round(LAUNCH.first + LAUNCH.each * young) } : null;
+    },
+    charter: () => {
+      const { model } = state.fleet.find((each) => free(each.model) >= CHARTER_HOURS) ?? {};
+      return model ? { kind: "charter", model, sum: round((modelOf(model).lease * CHARTER_HOURS * CHARTER_PAYS) / HOURS) } : null;
+    },
+    school: () => ({ kind: "school", sum: 1.2 }),
+    used: () => { const sum = Math.round(modelOf(top.model).price * USED); return isOwn(top.model) || state.cash < sum * 1.3 ? null : { kind: "used", model: top.model, sum }; }
+  };
+  // The first is about being known, when that still helps; the others come in any order.
+  const left = OFFERS.filter((kind) => !state.offered.includes(kind));
+  const turn = Math.floor(chance(seed, month, 9) * left.length);
+  for (const kind of left[0] === "launch" ? left : [...left.slice(turn), ...left.slice(0, turn)]) {
+    const ask = made[kind]();
+    if (ask) return ask;
+  }
+  return null;
+}
+
 /** A question for the player, about twice in three years. */
 export function question(state: State, crew: number): Ask | null {
   const { seed, month } = state;
@@ -153,4 +211,4 @@ export function question(state: State, crew: number): Ask | null {
 
 export const soundEvent = (each: Partial<Happening> | null): each is Happening => !!each && KINDS.includes(each.kind!) && Number.isFinite(each.until)
   && (each.place === undefined || !!placeOf(each.place)) && (each.model === undefined || isModel(each.model))
-  && (!["festival", "strike", "train", "support"].includes(each.kind!) || !!each.place) && (each.kind !== "grounded" || !!each.model);
+  && (!["festival", "strike", "train", "support"].includes(each.kind!) || !!each.place) && (!["grounded", "charter"].includes(each.kind!) || !!each.model) && (each.kind !== "charter" || Number.isFinite(each.sum));

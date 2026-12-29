@@ -290,6 +290,11 @@ routes is fun is for the owner to say.
   passengers for good, films that bring visitors, the pilgrim season, a fault in one kind of
   aircraft, and cities that pay to be flown to.
 - **Questions:** crews who want more pay, a fixed price for fuel, a football club to sponsor.
+- **The first year has offers** (2026-12-28), each once, in months 2, 5, 7, 9 and 11: tell everybody
+  about new routes, hire out free time to a travel company, a school that makes crews cheaper for
+  good, a used aircraft. In month 3 a city the fleet can reach pays for a year to be flown to.
+- **The showroom suggests three aircraft** (`hints`): what one would earn in a week filled with the
+  best routes not flown yet, after its rent, among those the airline can afford.
 - **The forecast is always true.** Things happen between two months, never inside one, and the
   same airline always meets the same future, so reloading the page changes nothing.
 - **The computer player** in 20 countries: with backers it stays alive for five years and

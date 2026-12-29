@@ -169,7 +169,8 @@ export function sensible(choice: Choice, years: number, seed?: number, way: Way 
     const owed = founding.pledges.filter((pledge) => { const { now, of } = progress(home, state, pledge); return (pledge.kind === "homeCities" || pledge.kind === "abroad") && now < of; });
     const countries = new Set(state.routes.map(({ to }) => PLACES.find(({ id }) => id === to)!.country));
     const wanted = (to: Place): boolean => owed.some(({ kind }) => (kind === "homeCities" ? to.country === home.country : to.country !== home.country && !countries.has(to.country)));
-    if (state.ask) state = answer(state, state.ask.kind !== "fuel" && (state.ask.kind === "pay" || state.cash > 15)).state ?? answer(state, false).state!;
+    // Good offers are taken when there is money to spare; a used aircraft only when there is plenty.
+    if (state.ask) state = answer(state, state.ask.kind !== "fuel" && (state.ask.kind === "pay" || state.cash > (state.ask.kind === "used" ? state.ask.sum * 2 + 20 : 15))).state ?? answer(state, false).state!;
     if (month % 3 === 2) state = tend(home, state);
     // In a year that must end in profit, nothing new until the profit is safe.
     const year = Math.floor(month / 12) + 1;

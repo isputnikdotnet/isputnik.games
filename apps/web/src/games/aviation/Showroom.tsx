@@ -3,7 +3,7 @@ import { ArrowLeft, Armchair, Minus, Plus, Save, Star, Trash2 } from "lucide-rea
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, mostSeats, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { barred, buy, countOf, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, MODELS, modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, waits } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -72,10 +72,27 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
   const place = placeOf(to);
   const all = [...MODELS, ...state.lines.map((line) => modelOf(line.model))];
   const shown = all.filter((model) => (kind === "all" || kindOf(model) === kind) && (!place || !barred(home, place, model.id))).sort(SORTS[sort]);
+  const good = useMemo(() => hints(home, state), [home, state]);
   const have = (id: string): number => state.fleet.filter((each) => bareOf(each.model) === id).reduce((count, { model }) => count + countOf(state, model), 0);
   return (
     <>
       <h1>{t("shop.title")}</h1>
+      {good.length > 0 && !place && kind === "all" && (
+        <section className="good" aria-labelledby="good-now">
+          <h2 id="good-now">{t(state.fleet.length ? "shop.good.next" : "shop.good.first")}</h2>
+          <div className="catalogue">
+            {good.map((hint) => (
+              <button key={hint.model} type="button" className="card plane" onClick={() => onPick(hint.model)}>
+                <span className="plane-name"><b>{modelOf(hint.model).name}</b><em>{gain(hint.profit)} {t("routes.aMonth")}</em></span>
+                <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map(cityName).join(", ") })}</span>
+                <span className="hint">{t("shop.good.pays", { count: hint.pays })}</span>
+              </button>
+            ))}
+          </div>
+          <p className="hint">{t("shop.good.about", { city: cityName(home.id) })}</p>
+          <h2>{t("shop.all")}</h2>
+        </section>
+      )}
       <div className="filters">
         <div className="kinds" role="group" aria-label={t("fleet.kind")}>
           {KINDS.filter((id) => id !== "own" || state.lines.length > 0).map((id) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => onFilter({ ...filter, kind: id })}>{t(`kind.${id}`)}</button>)}

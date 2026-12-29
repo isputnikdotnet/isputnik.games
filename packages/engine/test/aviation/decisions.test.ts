@@ -18,7 +18,7 @@ function play(state: State, decisions: Decision[], each?: (state: State) => void
     return next!;
   }, state);
 }
-const YEAR: Decision[] = [{ do: "rent", model: "sb106" }, { do: "plan", to: "lhr", model: "sb106", flights: 7, price: 1 }, ...Array.from({ length: 4 }, (): Decision => ({ do: "pass", months: 1 }))];
+const YEAR: Decision[] = [{ do: "rent", model: "sb106" }, { do: "plan", to: "lhr", model: "sb106", flights: 7, price: 1 }, { do: "pass", months: 1 }, { do: "pass", months: 1 }, { do: "answer", yes: true }, { do: "pass", months: 1 }, { do: "pass", months: 1 }];
 
 test("the same decisions always make the same airline, also through a store", () => {
   const { state, home } = first();
