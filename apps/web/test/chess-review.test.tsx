@@ -168,7 +168,7 @@ describe("a finished game on this device", () => {
     }));
     window.history.replaceState(null, "", "/games/chess");
     render(<ChessPage />);
-    await waitFor(() => expect(api.reportComputerResult).toHaveBeenCalledWith({ game: "chess", level: "hard", result: "lost", key: "local-key-02" }));
+    await waitFor(() => expect(api.reportComputerResult).toHaveBeenCalledWith({ game: "chess", level: "hard", result: "lost", key: "local-key-02", strength: 100 }));
     const line = await screen.findByText("Chess rating");
     expect(line.parentElement).toHaveTextContent("Chess rating 1032+8provisional");
   });

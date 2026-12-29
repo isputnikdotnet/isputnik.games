@@ -1032,3 +1032,57 @@
 .history-page .setup-row {
   margin-bottom: var(--space-3);
 }
+
+/* The computer at its move: three dots beside its name while it thinks, then
+   its piece slides from where it stood (--slide-x/y, in squares) to its place. */
+.chess-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.chess-thinking i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: chess-thinking 1.2s ease-in-out infinite;
+}
+
+.chess-thinking i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.chess-thinking i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes chess-thinking {
+  0%, 60%, 100% { opacity: 0.25; transform: none; }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+.chess-square.is-arriving {
+  z-index: 4;
+}
+
+.chess-square.is-arriving .chess-piece {
+  animation: chess-arrive 0.38s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/* A piece fills 92% of its square, so one square is 108.7% of it. */
+@keyframes chess-arrive {
+  from { transform: translate(calc(var(--slide-x) * 108.7%), calc(var(--slide-y) * 108.7%)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chess-thinking i,
+  .chess-square.is-arriving .chess-piece {
+    animation: none;
+  }
+
+  .chess-thinking i {
+    opacity: 0.7;
+  }
+}

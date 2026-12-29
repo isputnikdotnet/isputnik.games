@@ -15,6 +15,7 @@
     "vsGuest": "против: {{name}} (гость)",
     "computer": "Компьютер ({{level}})",
     "computerStrength": "Компьютер (сила {{strength}})",
+    "computerLevel": "Компьютер (уровень {{level}})",
     "local": "Вдвоём за одним экраном",
     "moves_one": "{{count}} ход",
     "moves_few": "{{count}} хода",
@@ -781,6 +782,10 @@
       "custom": "Свой",
       "adaptive": "Адаптивный",
       "label": "Сила",
+      "levelNote": "Уровень {{level}} из {{of}} — играет примерно на {{elo}}",
+      "shortLevel": "уровень {{level}}",
+      "shortCustom": "сила {{strength}}",
+      "shortAdaptive": "адаптивный",
       "valueText": "{{strength}} из 100 — играет примерно на {{elo}}",
       "from": {
         "games": "Играет на вашем уровне: около {{elo}}, по вашему шахматному рейтингу ({{target}}). Выигрываете — становится сильнее, проигрываете — слабее.",

@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Chess, TIME_CONTROLS, timeControlKey, type AiLevel, type PlayerIndex } from "@isputnik/games-engine";
+import { Chess, TIME_CONTROLS, timeControlKey, type PlayerIndex } from "@isputnik/games-engine";
 import { fetchAdaptiveStrength, type AdaptiveStrength } from "../../api";
 import { clockLabel } from "./clockText";
+import { numberedLevelOptions } from "./levelText";
 import { Button } from "../../shared/Button";
 import { Choice } from "../../shared/Choice";
 import { href, navigate } from "../../router";
@@ -50,19 +51,22 @@ export function ChessNewGameForm({ onStart }: { onStart: (setup: ChessSetup) => 
       return;
     }
     let chosen: ChessSetup = { ...setup, mode: what };
-    if (what === "computer" && setup.levelMode !== "level") {
-      // Adaptive with no answer (offline): the strength it last played at, or the middle.
-      const strength = setup.levelMode === "adaptive" ? adaptive?.strength ?? setup.strength ?? 50 : setup.strength ?? 50;
+    if (what === "computer" && setup.levelMode === "adaptive") {
+      // With no answer (offline): the strength it last played at.
+      const strength = adaptive?.strength ?? setup.strength;
       chosen = { ...chosen, strength, level: Chess.levelOfStrength(strength) };
     }
     onStart(chosen);
   };
 
-  const levelValue: AiLevel | LevelMode = setup.levelMode === "level" ? setup.level : setup.levelMode;
-  const chooseLevel = (value: AiLevel | LevelMode) => {
-    if (value === "custom") patch({ levelMode: "custom", strength: setup.strength ?? 50, level: Chess.levelOfStrength(setup.strength ?? 50) });
-    else if (value === "adaptive") patch({ levelMode: "adaptive" });
-    else patch({ levelMode: "level", level: value as AiLevel, strength: null });
+  const number = setup.levelMode === "level" ? Chess.numberOfStrength(setup.strength) : null;
+  const levelValue: LevelValue = setup.levelMode === "level" ? number ?? 0 : setup.levelMode;
+  const setStrength = (strength: number) => patch({ strength, level: Chess.levelOfStrength(strength) });
+  const chooseLevel = (value: LevelValue) => {
+    if (typeof value === "number") {
+      patch({ levelMode: "level" });
+      setStrength(Chess.strengthOfNumber(value));
+    } else patch({ levelMode: value });
   };
 
   return (
@@ -90,27 +94,28 @@ export function ChessNewGameForm({ onStart }: { onStart: (setup: ChessSetup) => 
             ]}
             onChange={(you) => patch({ computerPlays: you === 0 ? 1 : 0 })}
           />
-          <Choice<AiLevel | LevelMode>
+          <Choice<LevelValue>
             label={t("chess.setup.level")}
             value={levelValue}
             options={[
-              { value: "easy", label: t("chess.setup.levelEasy") },
-              { value: "normal", label: t("chess.setup.levelNormal") },
-              { value: "hard", label: t("chess.setup.levelHard") },
+              ...numberedLevelOptions(),
               { value: "custom", label: t("chess.strength.custom") },
               { value: "adaptive", label: t("chess.strength.adaptive") }
             ]}
             onChange={chooseLevel}
           />
-          {setup.levelMode === "custom" && (
-            <StrengthSlider value={setup.strength ?? 50} onChange={(strength) => patch({ strength, level: Chess.levelOfStrength(strength) })} />
+          {number !== null && (
+            <p className="muted strength-note">
+              {t("chess.strength.levelNote", { level: number, of: Chess.NUMBERED_LEVELS.length, elo: Chess.strengthElo(setup.strength) })}
+            </p>
           )}
+          {setup.levelMode === "custom" && <StrengthSlider value={setup.strength} onChange={setStrength} />}
           {setup.levelMode === "adaptive" && (
             <p className="muted strength-note">
               {adaptive
                 ? t(`chess.strength.from.${adaptive.source}`, { elo: adaptive.elo, target: adaptive.target })
                 : adaptiveFailed
-                  ? t("chess.strength.offline", { elo: Chess.strengthElo(setup.strength ?? 50) })
+                  ? t("chess.strength.offline", { elo: Chess.strengthElo(setup.strength) })
                   : t("app.loading")}
             </p>
           )}
@@ -141,6 +146,9 @@ export function ChessNewGameForm({ onStart }: { onStart: (setup: ChessSetup) => 
     </section>
   );
 }
+
+/** A numbered level, or one of the two other ways to set the strength. */
+type LevelValue = number | Exclude<LevelMode, "level">;
 
 type Translate = TFunction;
 

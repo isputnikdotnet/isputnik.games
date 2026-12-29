@@ -5,6 +5,7 @@ import { GAMES } from "@isputnik/games-engine";
 import { fetchHistory, fetchMyStats, type HistoryItem, type MyStats } from "../api";
 import { MyStatsSummary } from "./MyStatsSummary";
 import { CATALOG } from "../games/catalog";
+import { computerAt } from "../games/chess/levelText";
 import { Choice } from "../shared/Choice";
 import { MessageBox } from "../shared/MessageBox";
 import { follow, href } from "../router";
@@ -67,7 +68,7 @@ export function HistoryPage({ game: initial }: { game: string | null }) {
   const against = (item: HistoryItem) => {
     if (item.mode === "online") return t(item.opponentGuest ? "history.vsGuest" : "history.vs", { name: item.opponent ?? "?" });
     if (item.mode === "local") return t("history.local");
-    if (item.strength !== null) return t("history.vs", { name: t("history.computerStrength", { strength: item.strength }) });
+    if (item.strength !== null) return t("history.vs", { name: computerAt(item.strength, t) });
     return t("history.vs", { name: item.level ? t("history.computer", { level: t(LEVEL_LABEL[item.level]) }) : t("chess.players.computer") });
   };
   const when = (iso: string) => new Date(iso).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });

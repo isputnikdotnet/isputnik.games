@@ -17,7 +17,9 @@ export function ChessTable({
   names,
   hint,
   unmarked,
-  clock
+  clock,
+  computer = null,
+  thinking = false
 }: {
   state: ChessState;
   orientation: PlayerIndex;
@@ -28,6 +30,10 @@ export function ChessTable({
   unmarked?: number;
   /** Each side's time, in a game played on the clock. */
   clock?: ChessClock | null;
+  /** The computer's seat: its pieces slide to where they go, so its answer is seen. */
+  computer?: PlayerIndex | null;
+  /** The computer is choosing its move. */
+  thinking?: boolean;
 }) {
   const { taken, points } = Chess.material(state);
   const turn = state.status.kind === "playing" ? state.status.turn : null;
@@ -38,6 +44,7 @@ export function ChessTable({
       taken={taken[seat]}
       lead={points[seat] - points[seat === 0 ? 1 : 0]}
       active={turn === seat}
+      thinking={thinking && computer === seat}
       time={clock ? clock.left[seat] : null}
       running={clock?.running === seat}
     />
@@ -46,7 +53,7 @@ export function ChessTable({
     <div className="chess-main">
       {strip(orientation === 0 ? 1 : 0)}
       <div className="chess-board-wrap">
-        <ChessBoard state={state} orientation={orientation} movable={movable} onMove={onMove} hint={hint} unmarked={unmarked} />
+        <ChessBoard state={state} orientation={orientation} movable={movable} onMove={onMove} hint={hint} unmarked={unmarked} slides={computer} />
       </div>
       {strip(orientation)}
     </div>
@@ -55,8 +62,8 @@ export function ChessTable({
 
 const ORDER = "qrbnp";
 
-function PlayerStrip({ seat, name, taken, lead, active, time, running }: {
-  seat: PlayerIndex; name: string; taken: string; lead: number; active: boolean; time: number | null; running: boolean;
+function PlayerStrip({ seat, name, taken, lead, active, thinking, time, running }: {
+  seat: PlayerIndex; name: string; taken: string; lead: number; active: boolean; thinking: boolean; time: number | null; running: boolean;
 }) {
   const { t } = useTranslation();
   // What White took are Black's pieces, drawn black; and the other way round.
@@ -65,7 +72,11 @@ function PlayerStrip({ seat, name, taken, lead, active, time, running }: {
     <div className={`chess-player is-${seat === 0 ? "white" : "black"}${active ? " is-active" : ""}`}>
       <span className="chess-player-pip" aria-hidden="true" />
       <div className="chess-player-info">
-        <span className="chess-player-name" title={name}>{name}</span>
+        <span className="chess-player-name" title={name}>
+          {name}
+          {/* The status line says it in words. */}
+          {thinking && <span className="chess-thinking" aria-hidden="true"><i /><i /><i /></span>}
+        </span>
         {(pieces.length > 0 || lead > 0) && (
           <span className="chess-player-material">
             <span className="chess-taken" aria-label={t("chess.taken")}>

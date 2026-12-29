@@ -4,9 +4,8 @@ import { Play, Trash2 } from "lucide-react";
 import { Button } from "../../shared/Button";
 import { Dialog } from "../../shared/Dialog";
 import { clockLabel } from "./clockText";
+import { strengthText } from "./levelText";
 import { deleteShelvedGame, listShelvedGames, type ShelvedGame } from "./storage";
-
-const LEVEL_LABEL = { easy: "chess.setup.levelEasy", normal: "chess.setup.levelNormal", hard: "chess.setup.levelHard" } as const;
 
 // The games put aside on this device (Save and leave), under the new-game
 // form: what each one is, how far it got, when it was left — Continue takes it
@@ -20,7 +19,7 @@ export function ShelvedGames({ onResume }: { onResume: (id: string) => void }) {
   const title = (item: ShelvedGame) => {
     const { setup } = item.game;
     return setup.mode === "computer"
-      ? t("chess.saved.vsComputer", { level: t(LEVEL_LABEL[setup.level]) })
+      ? t("chess.saved.vsComputer", { level: strengthText(setup, t) })
       : t("chess.saved.twoPlayers");
   };
   const detail = (item: ShelvedGame) => {

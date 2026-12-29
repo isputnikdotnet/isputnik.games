@@ -38,7 +38,7 @@ describe("game history", () => {
     const dotsId = finished("dots", { size: 10, targetCaptures: 1 });
     at("matches", "2026-12-09T10:00:00.000Z", `id = '${dotsId}'`);
     saveRecord(db, "mum", { game: "chess", key: "game-key-0001", mode: "computer", level: "easy", seat: 1, moves: FOOLS });
-    recordComputerResult(db, "mum", { game: "chess", level: "easy", result: "won", key: "game-key-0001" });
+    recordComputerResult(db, "mum", { game: "chess", level: "easy", result: "won", key: "game-key-0001", strength: 20 });
     at("game_records", "2026-12-08T10:00:00.000Z");
     recordComputerResult(db, "mum", { game: "checkers", level: "hard", result: "lost", key: "game-key-0002" });
     at("computer_results", "2026-12-07T10:00:00.000Z", "game = 'checkers'");
@@ -55,7 +55,7 @@ describe("game history", () => {
     expect(mine[0]).toMatchObject({ opponent: "Dad", seat: 0, reason: "resigned", moveCount: 1, replayable: true });
     // A rated chess game says what it did to the rating; the computer game too, found by its key.
     expect(mine[0].ratingChange).toBeGreaterThan(0);
-    expect(mine[2]).toMatchObject({ mode: "computer", level: "easy", ratingChange: expect.any(Number) });
+    expect(mine[2]).toMatchObject({ mode: "computer", level: "easy", strength: 20, ratingChange: expect.any(Number) });
     expect(mine[1].ratingChange).toBeNull();
     expect(mine[3]).toMatchObject({ mode: "computer", level: "hard", replayable: false, moveCount: null });
 
