@@ -8,7 +8,7 @@ import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, MODELS, followed, isModel, modelOf } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
-import { AWAY, GROWN, MOVES, PEACE, PUSH_MONTHS, SETTLED, SHARED, TEMPTING, strengthOf, holdsOf, joined, losing, patienceOf, LOW, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.js";
+import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, SETTLED, SHARED, TEMPTING, strengthOf, holdsOf, joined, losing, patienceOf, LOW, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.js";
 import { makingIn, mayBase, type Pledge } from "./world.js";
 
 // The airline as months pass. Money is in millions of dollars. Every order gives a
@@ -157,7 +157,7 @@ export function marketNow(home: Place, state: State, to: Place, from: Place = ho
   const market = worldNow(home, state, to, from);
   const foe = routeTo(home, state, to, from)?.foe;
   const rival = foe && rivalOf(home.country, foe.rival);
-  return rival ? joined(market, rival, price, strengthOf(foe, state.month)) : market;
+  return rival ? joined(market, rival, to.id, price, strengthOf(foe, state.month)) : market;
 }
 
 export const countOf = (state: State, model: string): number => state.fleet.filter((each) => each.model === model).reduce((sum, { owned, rented }) => sum + owned + rented, 0);
@@ -394,10 +394,15 @@ export function fightOf(home: Place, state: State, route: Route): Fight | null {
   return { months, cost: Math.max(0, months * (beside - by(LOW, route.foe))), gain: Math.max(0, alone - beside) };
 }
 
+/** Whether a route is good enough for a rival to stay on it and bring more flights. */
+export const temptedBy = (home: Place, state: State, route: Route): boolean => {
+  const alone = { ...route, foe: undefined };
+  return resultOf(home, { ...ordinary(state), routes: state.routes.map((each) => (each.to === route.to && each.from === route.from ? alone : each)) }, alone, 1).profit > TEMPTING;
+};
+
 /** What sharing a route brings a month more than living beside all of the rival's flights, millions. */
 export function sharingOf(home: Place, state: State, route: Route): number {
-  const usual = ordinary(state);
-  const best = (foe: Foe): number => Math.max(...[0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5].map((price) => { const as = { ...route, foe, price }; return resultOf(home, { ...usual, routes: usual.routes.map((each) => (each.to === route.to && each.from === route.from ? as : each)) }, as, 1).profit / 1e6; }));
+  const best = (foe: Foe): number => Math.max(...[0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5].map((price) => { const as = { ...route, foe, price }; return resultOf(home, { ...state, routes: state.routes.map((each) => (each.to === route.to && each.from === route.from ? as : each)) }, as, 1).profit / 1e6; }));
   return Math.max(0, best({ ...route.foe!, push: 0, size: SHARED, deal: true }) - best({ ...route.foe!, push: 0 }));
 }
 
@@ -573,12 +578,14 @@ function compete(home: Place, state: State, tell: Tell): State {
     // Left alone, it doesn't stay the same for ever.
     if (foe.weary > 0 || month - foe.since < SETTLED || luck(11) > MOVES) return { ...route, foe: rests };
     const move = luck(12);
-    if (move < 0.4) { tell({ kind: "quit", ...about }); return { ...route, foe: undefined, safe: month + PEACE / 2 }; }
+    const leaves = temptedBy(home, state, route) ? LEAVES.good : LEAVES.poor;
+    if (move < leaves) { tell({ kind: "quit", ...about }); return { ...route, foe: undefined, safe: month + PEACE / 2 }; }
     if (foe.deal) return { ...route, foe: rests };
-    if (move < 0.7 && !ask) { ask = share(); return { ...route, foe: rests }; }
-    if ((foe.size ?? 1) >= GROWN) return { ...route, foe: rests };
+    if (move < leaves + 0.25 && !ask) { ask = share(); return { ...route, foe: rests }; }
+    const size = Math.min(LARGEST, (foe.size ?? 1) * GROWN);
+    if (size === foe.size) return { ...route, foe: rests };
     tell({ kind: "grew", ...about });
-    return { ...route, foe: { ...rests, size: GROWN } };
+    return { ...route, foe: { ...rests, size } };
   });
   // Now and then a rival that fights on many routes goes bankrupt.
   const names = rivalsOf(home.country).map(({ name }) => name).filter((name) => routes.filter(({ foe }) => foe?.rival === name).length >= 2);

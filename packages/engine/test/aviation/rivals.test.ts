@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { HOURS, hoursOf, knownAt, marketOf } from "../../src/aviation/airline/economy.ts";
-import { answer, barred, begin, fightOf, hints, marketNow, ordinary, pass, plan, rent, resultOf, rentOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { answer, barred, begin, fightOf, hints, marketNow, ordinary, pass, plan, temptedBy, rent, resultOf, rentOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
-import { AWAY, GROWN, LOW, PEACE, PUSH_MONTHS, SHARED, rivalsOf, type Foe } from "../../src/aviation/airline/rivals.ts";
+import { AWAY, GROWN, LARGEST, LOW, PEACE, PUSH_MONTHS, SHARED, rivalsOf, type Foe } from "../../src/aviation/airline/rivals.ts";
 
 test("some rivals are worth fighting and some are not", () => {
   let all = 0;
@@ -19,7 +19,7 @@ test("some rivals are worth fighting and some are not", () => {
         const now: State = { ...state, month: 30, fleet: [{ model, owned: 0, rented: 1 }], routes: [route] };
         if (Math.max(...[0.8, 0.9, 1, 1.15, 1.3].map((price) => resultOf(home, { ...now, routes: [] }, { ...route, price }, 1).profit)) / 1e6 < rentOf(home, now, route) + 0.1) continue;
         const { cost, gain, months } = fightOf(home, now, route)!;
-        assert.ok(months >= 4 && cost >= 0 && gain > 0, JSON.stringify({ route, months, cost, gain }));
+        assert.ok(months >= 4 && months <= 12 && cost >= 0 && gain > 0, JSON.stringify({ route, months, cost, gain }));
         all += 1;
         if (gain * PEACE > cost) worth += 1;
       }
@@ -124,4 +124,25 @@ test("a game kept before rivals moved is still good", () => {
   const { founding: { home }, now } = met({}, 1, 1);
   const { beaten: _, ...old } = now;
   assert.deepEqual(soundState(home, old), now);
+});
+
+test("left alone, a rival grows on a good route and leaves a poor one", () => {
+  const years = (people: number): { quit: number; most: number } => {
+    let quit = 0;
+    let most = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { founding: { founding, home }, now: first } = met({}, 1, seed);
+      let now: State = { ...first, routes: first.routes.map((route) => ({ ...route, flights: people })) };
+      assert.equal(temptedBy(home, now, now.routes[0]!), people > 1);
+      for (let month = 0; month < 36 && now.routes[0]!.foe; month += 1) {
+        now = pass(founding, home, { ...now, ask: null });
+        most = Math.max(most, now.routes[0]!.foe?.size ?? 1);
+      }
+      if (now.news.some(({ kind }) => kind === "quit")) quit += 1;
+    }
+    return { quit, most };
+  };
+  const [good, poor] = [years(7), years(1)];
+  assert.ok(poor.quit > good.quit * 2, `${poor.quit} and ${good.quit}`);
+  assert.ok(good.most > GROWN && good.most <= LARGEST);
 });

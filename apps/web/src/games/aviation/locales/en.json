@@ -327,7 +327,7 @@
     },
     "left": {
       "title": "{{rival}} has given up {{city}}",
-      "text": "The route is yours, and nobody will try again for a year. It keeps away from all your other routes for two years."
+      "text": "The route is yours, and nobody will try again for two years. It keeps away from all your other routes as long."
     },
     "quit": {
       "title": "{{rival}} has stopped flying to {{city}}",
@@ -429,8 +429,14 @@
     },
     "share": {
       "title": "{{rival}} offers to share {{city}}",
-      "text": "It would fly half as much, and you'd earn about {{sum}} a month more than with all its flights there. You'd stop trying to drive it out: if your ticket is very cheap now, it goes back to the usual one. The deal lasts until one of you leaves or you attack again.",
-      "yes": "Share the route"
+      "text": "It would fly half as much, and you'd stop trying to drive it out. If your ticket is very cheap now, it goes back to the usual one. The deal lasts until one of you leaves or you attack again.",
+      "yes": "Share the route",
+      "keepFighting": "Fight on",
+      "sharing": "If you share: about {{sum}} more a month from now on.",
+      "fightOn_one": "If you fight on: about {{count}} more month, which costs {{cost}} in all. Then {{gain}} more a month.",
+      "fightOn_other": "If you fight on: about {{count}} more months, which cost {{cost}} in all. Then {{gain}} more a month.",
+      "driveOut_one": "If you say no, you could still drive it out: about {{count}} month of cheap tickets, which costs {{cost}} in all. Then {{gain}} more a month.",
+      "driveOut_other": "If you say no, you could still drive it out: about {{count}} months of cheap tickets, which cost {{cost}} in all. Then {{gain}} more a month."
     },
     "no": "No, thank you"
   },
@@ -660,6 +666,8 @@
     "rivalWants": "{{rival}} wants this route",
     "rivalShares": "You share this route with {{rival}}",
     "halfWay": "Half-way through it may offer to share the route, or make a last push.",
+    "willGrow": "This is a good route. If you leave it alone, it will probably bring more flights, and seldom goes away.",
+    "mayLeave": "This route doesn't earn much. If you leave it alone, it may go away by itself.",
     "dealEnds": "The deal is over if you cut your ticket to {{ticket}} or less.",
     "pushes": "This is its last push: it flies half as much again. Keep your ticket low for three months in all, and it gives up.",
     "rivalFlies": "It flies {{flights}} times a week.",
@@ -668,8 +676,8 @@
     "givesUpMore": "It gives up after {{months}} months of losing money: with your ticket at {{ticket}} or less, or with {{flights}} flights a week or more.",
     "answers": "If you cut your ticket that far, it cuts its own and takes more of your passengers.",
     "answersCheap": "If you cut your ticket that far, it goes lower still and takes many of your passengers.",
-    "fight_one": "Cheap tickets for about {{count}} month would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month. Nobody comes here for {{quiet}} months, and it keeps away from your other routes for {{away}}.",
-    "fight_other": "Cheap tickets for about {{count}} months would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month. Nobody comes here for {{quiet}} months, and it keeps away from your other routes for {{away}}.",
+    "fight_one": "Cheap tickets for about {{count}} month would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month. For two years after that nobody else comes here, and it keeps away from all your routes.",
+    "fight_other": "Cheap tickets for about {{count}} months would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month. For two years after that nobody else comes here, and it keeps away from all your routes.",
     "beaten": "This plan makes it lose money.",
     "notBeaten": "This plan doesn't hurt it.",
     "soFar": "So far: {{now}} of {{of}} months.",

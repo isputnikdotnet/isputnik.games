@@ -386,6 +386,7 @@
   .slide { display: grid; gap: 5px; }
   .slide span { display: flex; justify-content: space-between; }
   .check .hint { font-size: 14px; margin: 5px 0 9px; }
+  .ways-out { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
   .about .bad svg.lucide { color: #f2a08f; }
   .about .unlikely { color: #f0c36a; }
   .about .unlikely svg.lucide { color: inherit; }
