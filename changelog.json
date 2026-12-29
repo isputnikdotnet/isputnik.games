@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.42.0",
+    "label": "Chess: ten levels, and a computer that thinks",
+    "changes": [
+      "**Ten levels.** Against the computer you now pick a level from 1 to 10 instead of Easy, Normal or Hard, and see about what rating it plays at. Custom and Adaptive are still there, and the level can be changed during a game in Settings. Saved games carry over: Easy is now level 1, Normal level 7 and Hard level 10.",
+      "**The computer takes its time.** It used to answer almost before you had let go of your piece. Now it thinks for a moment, one to three and a half seconds, with dots moving beside its name, and then its piece slides to its new square so you can see what it played. In a game on the clock it thinks faster, so it does not run out of time.",
+      "**The level in your history.** New chess games against the computer show the level they were played at in the game history and in the review."
+    ]
+  },
+  {
     "version": "0.41.0",
     "label": "Football Dynasty: player swaps",
     "changes": [
