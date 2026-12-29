@@ -22,13 +22,15 @@ export interface Happening {
 }
 
 /** Questions the player answers before the next month. */
-export type AskKind = "pay" | "fuel" | "sponsor" | Offer;
+export type AskKind = "pay" | "fuel" | "sponsor" | "share" | Offer;
 /** What a young airline is offered, each once in its first year. */
 export const OFFERS = ["launch", "charter", "school", "used"] as const;
 export type Offer = (typeof OFFERS)[number];
-export const ASKS: readonly AskKind[] = ["pay", "fuel", "sponsor", ...OFFERS];
+export const ASKS: readonly AskKind[] = ["pay", "fuel", "sponsor", "share", ...OFFERS];
 /** Millions: paid now, or by a travel company each month. */
-export interface Ask { kind: AskKind; sum: number; model?: string }
+export interface Ask { kind: AskKind; sum: number; model?: string;
+  /** The route a rival offers to share, and the rival. */
+  place?: string; from?: string; rival?: string }
 
 const FOREVER = 100000;
 export const lasts = ({ until }: Happening): boolean => until < FOREVER;

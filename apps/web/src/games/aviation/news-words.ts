@@ -48,8 +48,8 @@ export function newsWords(home: string, news: News): Words {
     case "came": return told(t("news.came.title", values), t(rivalOf(home, news.rival!)?.kind === "cheap" ? "news.came.cheap" : "news.came.text"), "bad");
     case "kept": return told(t("news.kept.title"), news.sum ? t("news.kept.text", values) : `${values.pledge}.`, "good");
     case "broken": return told(t("news.broken.title"), t(news.sum ? "news.broken.back" : "news.broken.text", values), "bad");
-    case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
-    case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
+    case "left": case "quit": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
+    case "grew": case "push": case "angry": case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
     default: return eventWords(home, { ...news, kind: news.kind });
   }
 }
@@ -59,7 +59,7 @@ export const endOf = (event: Happening): string => (lasts(event) ? until(event.u
 
 export function askWords(ask: Ask): { title: string; text: string; yes: string; no: string } {
   const values = {
-    sum: sum(ask.sum), model: nameOf(ask.model), part: fixed(CHARTER_HOURS / HOURS, 1),
+    sum: sum(ask.sum), model: nameOf(ask.model), city: cityOf(ask.place), rival: ask.rival ?? "", part: fixed(CHARTER_HOURS / HOURS, 1),
     percent: Math.round(Math.abs((ask.kind === "pay" ? RAISE : ask.kind === "school" ? SCHOOL : ask.kind === "used" ? USED : CONTRACT) - 1) * 100),
     months: ask.kind === "fuel" ? CONTRACT_MONTHS : ask.kind === "charter" ? CHARTER_MONTHS : SPONSOR_MONTHS
   };

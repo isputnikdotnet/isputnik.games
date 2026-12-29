@@ -288,6 +288,11 @@ routes is fun is for the owner to say.
 - **Not every rival is worth fighting** (2026-12-28). It answers cheap tickets with its own, a cheap
   airline hardest. It holds on for 4 to 19 months: longer if it is large, if many people fly there,
   or if it cares for that city. The route's page says what a fight would cost and bring (`fightOf`).
+- **Rivals keep moving** (2026-12-28). Half-way through a fight the rival offers to share the route,
+  or makes a last push: half as many flights again for three months, then it gives up. Driven out,
+  it keeps away from all other routes for two years. One left alone may leave, bring more flights or
+  offer to share. A shared route has half its flights, until the player cuts the ticket again.
+  Checked over six years with sixteen futures: never fighting must earn less than choosing fights.
 - **Events, with each country's own mix:** dear or cheap fuel (good for oil countries when dear),
   good and hard times, games in a city, airport strikes, bad weather, fast trains that take
   passengers for good, films that bring visitors, the pilgrim season, a fault in one kind of

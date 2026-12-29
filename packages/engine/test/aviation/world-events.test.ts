@@ -43,7 +43,7 @@ test("a rival takes passengers, and gives up against low prices", () => {
   assert.equal(state.routes[0]!.foe!.weary, 0, "a usual price doesn't hurt it");
   state = plan(home, state, { to: "lhr", model: "lr168", flights: 7, price: LOW }).state!;
   assert.equal(state.routes[0]!.foe!.rival, name, "changing the route doesn't chase it away");
-  for (let count = 0; count < patienceOf(rivalOf("es", name)!, marketNow(home, first, at("lhr")), "lhr"); count += 1) month();
+  for (let count = 0; state.routes[0]!.foe && count < patienceOf(rivalOf("es", name)!, marketNow(home, first, at("lhr")), "lhr"); count += 1) month();
   assert.equal(state.routes[0]!.foe, undefined);
   assert.equal(state.routes[0]!.safe, state.month + PEACE);
   assert.ok(state.news.some(({ kind, rival }) => kind === "left" && rival === name));

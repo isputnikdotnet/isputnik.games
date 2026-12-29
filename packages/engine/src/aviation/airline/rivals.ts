@@ -18,6 +18,14 @@ export interface Foe {
   since: number;
   /** Months it has been losing money. */
   weary: number;
+  /** Its flights against the usual, after it brought more or shared the route. */
+  size?: number;
+  /** It shares the route, as long as the player doesn't drive it out. */
+  deal?: boolean;
+  /** Half-way through a fight it has made its move. */
+  turned?: boolean;
+  /** Until this month it flies all it can. */
+  push?: number;
 }
 
 /** Losing money this many months, a rival leaves: a large one has more to spend, and
@@ -29,6 +37,22 @@ const CARES = [0, 2, 5, 9];
 export const patienceOf = ({ name, kind }: Rival, { people }: Market, city: string): number => HOLDS[kind] + Math.min(LONGEST, Math.floor(people / 2500)) + CARES[Math.floor(chance(seedOf(`${name} ${city}`), 0, 1) * CARES.length)]!;
 /** Once it has left, nobody tries again for this long. */
 export const PEACE = 12;
+/** Driven out once, an airline doesn't come to any other route for this long. */
+export const AWAY = 24;
+/** Its flights when it shares a route, when it has grown, and in its last push of so many months. */
+export const SHARED = 0.5;
+export const GROWN = 1.4;
+export const PUSH = 1.5;
+export const PUSH_MONTHS = 3;
+/** Left alone this long it may move, and how often it does. */
+export const SETTLED = 6;
+export const MOVES = 0.07;
+export const strengthOf = ({ size = 1, push = 0 }: Foe, month: number): number => size * (push > month ? PUSH : 1);
+
+/** The same when asking what drives it out: sharing a route, only cheap tickets do, so
+ *  flying as before never breaks the deal. */
+export const holdsOf = (foe: Foe, month: number): number => (foe.deal ? Infinity : strengthOf(foe, month));
+
 /** What its flights count for when it answers a low ticket with one of its own: a
  *  cheap airline draws more people away than a large one. */
 const ANSWERS: Record<Rival["kind"], number> = { cheap: 6, large: 3 };
@@ -82,11 +106,11 @@ export const rivalOf = (country: string, name: string): Rival | undefined => riv
 export const flightsOf = (rival: Rival, { people }: Market): number => (rival.kind === "large" ? 4 + (people / 150) * 0.3 : 3 + (people / 150) * 0.18);
 
 /** The market once a rival has joined it, and what it does against the player's ticket. */
-export const joined = (market: Market, rival: Rival, price = 1): Market => ({ ...market, rivals: market.rivals + flightsOf(rival, market) * (price <= LOW ? ANSWERS[rival.kind] : 1), fare: market.fare * (rival.kind === "cheap" ? 0.9 : 0.96) });
+export const joined = (market: Market, rival: Rival, price = 1, times = 1): Market => ({ ...market, rivals: market.rivals + flightsOf(rival, market) * times * (price <= LOW ? ANSWERS[rival.kind] : 1), fare: market.fare * (rival.kind === "cheap" ? 0.9 : 0.96) });
 
 /** Whether the player makes it lose money. */
-export const losing = (rival: Rival, market: Market, { flights, price, seats }: { flights: number; price: number; seats: number }): boolean =>
-  price <= LOW || flights * (seats / 150) >= CROWDED * flightsOf(rival, market);
+export const losing = (rival: Rival, market: Market, { flights, price, seats }: { flights: number; price: number; seats: number }, times = 1): boolean =>
+  price <= LOW || flights * (seats / 150) >= CROWDED * flightsOf(rival, market) * times;
 
 /** Which rival looks for a route this month, if any: more where it is crowded, and against a
  *  bigger airline. */

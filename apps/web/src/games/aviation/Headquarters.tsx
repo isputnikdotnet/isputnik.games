@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, FastForward, Pencil, Plane, Plus, Route as RouteIcon, Search, Swords, Table2, Trophy } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
-import { CROWDED, LOW, PEACE, flightsOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
+import { AWAY, CROWDED, LOW, PEACE, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { HOURS, hoursOf, knownAt, marketOf, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
 import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, routeTo, startOf, barred, brokenOf, fightOf, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
@@ -144,7 +144,7 @@ function Question({ ask, cash, onAnswer }: { ask: NonNullable<State["ask"]>; cas
     <section className="check warning" aria-label={t("hq.question")}>
       <p><b>{title}</b></p>
       <p className="hint">{text}</p>
-      <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{no}</button><button type="button" className="save" disabled={!["pay", "fuel", "charter"].includes(ask.kind) && cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
+      <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{no}</button><button type="button" className="save" disabled={!["pay", "fuel", "charter", "share"].includes(ask.kind) && cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
     </section>
   );
 }
@@ -386,7 +386,9 @@ function RouteDesk({ desk: { home, state, act }, from, to, onBack, onFleet }: { 
   const special = goes < 1 || conditionsOf(state).fuel !== 1 || state.events.length > 0;
   const age = now ? state.month - now.opened : 0;
   const first = chosen && resultOf(home, state, chosen);
-  const beaten = !!rival && !!model && losing(rival, market0, { flights: weekly, price, seats: model.seats });
+  const times = now?.foe ? strengthOf(now.foe, state.month) : 1;
+  const theirs = rival ? flightsOf(rival, market0) * times : 0;
+  const beaten = !!rival && !!model && losing(rival, market0, { flights: weekly, price, seats: model.seats }, now?.foe ? holdsOf(now.foe, state.month) : 1);
   const patience = rival ? patienceOf(rival, marketOf(from, to), to.id) : 0;
   const fight = now?.foe ? fightOf(home, state, now) : null;
   const hours = model ? (weekly * hoursOf(model, market.distance)) / HOURS : 0;
@@ -407,12 +409,12 @@ function RouteDesk({ desk: { home, state, act }, from, to, onBack, onFleet }: { 
         <div><dt>{t("route.usual")}</dt><dd>{dollars(market.fare)}</dd></div>
       </dl>
       {rival && now?.foe && (
-        <div className={beaten ? "check" : "check warning"}>
-          <p><Swords aria-hidden />{t("route.rivalWants", { rival: rival.name })}</p>
-          <p className="hint">{t(rival.kind === "cheap" ? "route.rivalFliesCheap" : "route.rivalFlies", { flights: whole(flightsOf(rival, market0)) })} {t(model ? "route.givesUpMore" : "route.givesUp", { months: patience, ticket: dollars(market.fare * LOW), flights: model ? Math.ceil((CROWDED * flightsOf(rival, market0)) / (model.seats / 150)) : 0 })}</p>
-          <p className="hint">{t(rival.kind === "cheap" ? "route.answersCheap" : "route.answers")}</p>
-          {fight && <p className="hint">{t("route.fight", { count: fight.months, cost: sum(fight.cost), gain: sum(fight.gain), quiet: PEACE })}</p>}
-          <p className="hint"><span><b className={beaten ? "up" : "down"}>{beaten ? t("route.beaten") : t("route.notBeaten")}</b> {t("route.soFar", { now: now.foe.weary, of: patience })}</span></p>
+        <div className={beaten !== !!now.foe.deal ? "check" : "check warning"}>
+          <p><Swords aria-hidden />{t(now.foe.deal ? "route.rivalShares" : "route.rivalWants", { rival: rival.name })}</p>
+          <p className="hint">{t(rival.kind === "cheap" ? "route.rivalFliesCheap" : "route.rivalFlies", { flights: whole(theirs) })} {now.foe.deal ? t("route.dealEnds", { ticket: dollars(market.fare * LOW) }) : t(model ? "route.givesUpMore" : "route.givesUp", { months: patience, ticket: dollars(market.fare * LOW), flights: model ? Math.ceil((CROWDED * theirs) / (model.seats / 150)) : 0 })}</p>
+          {!now.foe.deal && <p className="hint">{(now.foe.push ?? 0) > state.month ? t("route.pushes") : t(rival.kind === "cheap" ? "route.answersCheap" : "route.answers")}</p>}
+          {fight && !now.foe.deal && <p className="hint">{t("route.fight", { count: fight.months, cost: sum(fight.cost), gain: sum(fight.gain), quiet: PEACE, away: AWAY })}{!now.foe.turned && ` ${t("route.halfWay")}`}</p>}
+          {!now.foe.deal && <p className="hint"><span><b className={beaten ? "up" : "down"}>{beaten ? t("route.beaten") : t("route.notBeaten")}</b> {t("route.soFar", { now: now.foe.weary, of: patience })}</span></p>}
         </div>
       )}
       {!rival && (now?.safe ?? 0) > state.month && <p className="hint up">{t("route.safe", { date: dateGen(now!.safe!) })}</p>}

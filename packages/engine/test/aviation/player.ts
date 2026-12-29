@@ -72,9 +72,9 @@ function tend(home: Place, state: State): State {
   for (const route of state.routes) {
     if (!route.foe && !state.events.some(({ place }) => place === route.to) && state.month % 6) continue;
     const by = (price: number): number => resultOf(home, next, { ...route, price }).profit;
-    const best = [0.75, 0.85, 1, 1.15, 1.3].sort((one, two) => by(two) - by(one))[0]!;
+    const best = [0.75, 0.85, 1, 1.15, 1.3].filter((price) => !route.foe?.deal || price > LOW).sort((one, two) => by(two) - by(one))[0]!;
     // A rival is driven away when the quiet year after it is worth the fight.
-    const fight = fightOf(home, usual(next), route);
+    const fight = route.foe?.deal ? null : fightOf(home, usual(next), route);
     const price = fight && fight.cost < fight.gain * PEACE && state.cash > 5 + fight.cost * 2 ? LOW : best;
     next = { ...next, routes: next.routes.map((each) => (each.to === route.to && each.from === route.from ? { ...each, price } : each)) };
     const plain = resultOf(home, usual(next), { ...route, price: 1 }).profit / 1e6;

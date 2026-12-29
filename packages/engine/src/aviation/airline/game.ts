@@ -8,7 +8,7 @@ import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, MODELS, followed, isModel, modelOf } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
-import { PEACE, TEMPTING, joined, losing, patienceOf, LOW, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.js";
+import { AWAY, GROWN, MOVES, PEACE, PUSH_MONTHS, SETTLED, SHARED, TEMPTING, strengthOf, holdsOf, joined, losing, patienceOf, LOW, rivalOf, rivalsOf, seeker, type Foe } from "./rivals.js";
 import { makingIn, mayBase, type Pledge } from "./world.js";
 
 // The airline as months pass. Money is in millions of dollars. Every order gives a
@@ -76,6 +76,8 @@ export interface State {
   ask: Ask | null;
   /** What it was offered in its first year. */
   offered: Offer[];
+  /** Rivals it drove out, and the month until which each stays away. */
+  beaten: Record<string, number>;
   orders: Order[];
   stakes: Stake[];
   project: Project | null;
@@ -88,7 +90,7 @@ export interface State {
 /** Something worth telling the player. */
 export interface News {
   month: number;
-  kind: EventKind | "over" | "came" | "left" | "bankrupt" | "kept" | "broken" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished";
+  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "kept" | "broken" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished";
   /** Which event is over. */
   what?: EventKind;
   place?: string;
@@ -122,7 +124,7 @@ export type Outcome = { state: State; refused?: undefined } | { state?: undefine
 
 export const start = ({ cash, loan }: Founding, seed: number): State => ({
   month: 0, cash, loan, fleet: [], routes: [], base: null, orders: [], stakes: [], project: null, lines: [], cabins: [], history: [], red: 0, closed: false,
-  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, ask: null, offered: []
+  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, ask: null, offered: [], beaten: {}
 });
 
 /** A kept promise brings this part of the backer's first money again. */
@@ -155,7 +157,7 @@ export function marketNow(home: Place, state: State, to: Place, from: Place = ho
   const market = worldNow(home, state, to, from);
   const foe = routeTo(home, state, to, from)?.foe;
   const rival = foe && rivalOf(home.country, foe.rival);
-  return rival ? joined(market, rival, price) : market;
+  return rival ? joined(market, rival, price, strengthOf(foe, state.month)) : market;
 }
 
 export const countOf = (state: State, model: string): number => state.fleet.filter((each) => each.model === model).reduce((sum, { owned, rented }) => sum + owned + rented, 0);
@@ -392,6 +394,13 @@ export function fightOf(home: Place, state: State, route: Route): Fight | null {
   return { months, cost: Math.max(0, months * (beside - by(LOW, route.foe))), gain: Math.max(0, alone - beside) };
 }
 
+/** What sharing a route brings a month more than living beside all of the rival's flights, millions. */
+export function sharingOf(home: Place, state: State, route: Route): number {
+  const usual = ordinary(state);
+  const best = (foe: Foe): number => Math.max(...[0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5].map((price) => { const as = { ...route, foe, price }; return resultOf(home, { ...usual, routes: usual.routes.map((each) => (each.to === route.to && each.from === route.from ? as : each)) }, as, 1).profit / 1e6; }));
+  return Math.max(0, best({ ...route.foe!, push: 0, size: SHARED, deal: true }) - best({ ...route.foe!, push: 0 }));
+}
+
 /** Desks, managers and computers, millions a month: they grow with the airline. */
 export const office = (state: State): number => 0.18 + 0.05 * sizeOf(state) + 0.0018 * sizeOf(state) ** 2 + 0.012 * state.routes.length + (state.base ? BASE_MONTHLY : 0);
 
@@ -471,9 +480,9 @@ export function pass(founding: Founding, home: Place, state: State): State {
     tell(about);
   }
   const crew = next.routes.reduce((sum, route) => sum + resultOf(home, next, route).crew, 0) / 1e6;
-  const offered = offer(next, (model) => HOURS * countOf(next, model) - busy(home, next, model));
+  const offered = next.ask ? null : offer(next, (model) => HOURS * countOf(next, model) - busy(home, next, model));
   if (offered) next = { ...next, offered: [...next.offered, offered.kind as Offer] };
-  return { ...next, ask: offered ?? question(next, crew), news: [...next.news, ...news].slice(-NEWS) };
+  return { ...next, ask: next.ask ?? offered ?? question(next, crew), news: [...next.news, ...news].slice(-NEWS) };
 }
 
 type Tell = (item: Omit<News, "month">) => void;
@@ -535,14 +544,41 @@ function judge(founding: Founding, home: Place, state: State, tell: Tell): State
 /** Rivals grow tired and leave, or find a route worth coming to. */
 function compete(home: Place, state: State, tell: Tell): State {
   const { month, seed } = state;
+  let { ask, beaten } = state;
   let routes = state.routes.map((route): Route => {
     const rival = route.foe && rivalOf(home.country, route.foe.rival);
     if (!route.foe || !rival) return route;
-    const hurt = losing(rival, worldNow(home, state, placeOf(route.to)!, startOf(home, route)), { ...route, seats: modelOf(route.model).seats });
-    const weary = hurt ? route.foe.weary + 1 : Math.max(0, route.foe.weary - 1);
-    if (weary < patienceOf(rival, marketOf(startOf(home, route), placeOf(route.to)!), route.to)) return { ...route, foe: { ...route.foe, weary } };
-    tell({ kind: "left", place: route.to, rival: rival.name });
-    return { ...route, foe: undefined, safe: month + PEACE };
+    const { foe } = route;
+    const about = { place: route.to, rival: rival.name };
+    const patience = patienceOf(rival, marketOf(startOf(home, route), placeOf(route.to)!), route.to);
+    const luck = (question: number): number => chance(seed ^ seedOf(`${route.from ?? ""}${route.to}`), month, question);
+    const share = (): Ask => ({ kind: "share", sum: sharingOf(home, state, route), ...about, ...(route.from ? { from: route.from } : {}) });
+    if (losing(rival, worldNow(home, state, placeOf(route.to)!, startOf(home, route)), { ...route, seats: modelOf(route.model).seats }, holdsOf(foe, month - 1))) {
+      const weary = foe.weary + 1;
+      if (weary >= patience) {
+        tell({ kind: "left", ...about });
+        beaten = { ...beaten, [rival.name]: month + AWAY };
+        return { ...route, foe: undefined, safe: month + PEACE };
+      }
+      // Driven out after all, it takes its flights back.
+      if (foe.deal) tell({ kind: "angry", ...about });
+      const fights: Foe = foe.deal ? { rival: foe.rival, since: foe.since, weary } : { ...foe, weary };
+      if (fights.turned || weary < patience / 2) return { ...route, foe: fights };
+      // Half-way it offers to share the route, or spends its last money on one big push.
+      if (!ask && luck(10) < 0.5) { ask = share(); return { ...route, foe: { ...fights, turned: true } }; }
+      tell({ kind: "push", ...about });
+      return { ...route, foe: { ...fights, turned: true, weary: Math.max(weary, patience - PUSH_MONTHS), push: month + PUSH_MONTHS } };
+    }
+    const rests: Foe = { ...foe, weary: Math.max(0, foe.weary - 1) };
+    // Left alone, it doesn't stay the same for ever.
+    if (foe.weary > 0 || month - foe.since < SETTLED || luck(11) > MOVES) return { ...route, foe: rests };
+    const move = luck(12);
+    if (move < 0.4) { tell({ kind: "quit", ...about }); return { ...route, foe: undefined, safe: month + PEACE / 2 }; }
+    if (foe.deal) return { ...route, foe: rests };
+    if (move < 0.7 && !ask) { ask = share(); return { ...route, foe: rests }; }
+    if ((foe.size ?? 1) >= GROWN) return { ...route, foe: rests };
+    tell({ kind: "grew", ...about });
+    return { ...route, foe: { ...rests, size: GROWN } };
   });
   // Now and then a rival that fights on many routes goes bankrupt.
   const names = rivalsOf(home.country).map(({ name }) => name).filter((name) => routes.filter(({ foe }) => foe?.rival === name).length >= 2);
@@ -552,7 +588,7 @@ function compete(home: Place, state: State, tell: Tell): State {
     routes = routes.map((route) => (route.foe?.rival === name ? { ...route, foe: undefined, safe: month + PEACE } : route));
   }
   const rival = seeker(home, routes.length, seed, month);
-  if (rival && routes.filter(({ foe }) => foe).length < Math.ceil(routes.length * 0.3)) {
+  if (rival && (beaten[rival.name] ?? 0) <= month && routes.filter(({ foe }) => foe).length < Math.ceil(routes.length * 0.3)) {
     // Nobody comes to a route where the player would beat it from the first day.
     const open = (route: Route): boolean => !losing(rival, marketOf(startOf(home, route), placeOf(route.to)!), { ...route, seats: modelOf(route.model).seats });
     const best = routes.filter((route) => !route.foe && (route.safe ?? 0) <= month && month - route.opened >= 6 && open(route))
@@ -563,8 +599,12 @@ function compete(home: Place, state: State, tell: Tell): State {
       routes = routes.map((route) => (route === best ? { ...route, foe: { rival: rival.name, since: month, weary: 0 } } : route));
     }
   }
-  return { ...state, routes };
+  // An offer from a rival that has just gone means nothing.
+  if (ask?.kind === "share" && !routes.some((route) => sharedIn(ask!, route))) ask = null;
+  return { ...state, routes, ask, beaten };
 }
+
+const sharedIn = ({ place, from, rival }: Ask, route: Route): boolean => route.to === place && route.from === from && route.foe?.rival === rival;
 
 /** Answers the question that is waiting. */
 export function answer(state: State, yes: boolean): Outcome {
@@ -573,6 +613,9 @@ export function answer(state: State, yes: boolean): Outcome {
   const next = { ...state, ask: null };
   if (ask.kind === "pay") return { state: yes ? { ...next, wages: state.wages * RAISE } : { ...next, strike: month + 1 } };
   if (!yes) return { state: next };
+  // Both keep out of each other's way: the ticket goes back to the usual one if it was cut.
+  if (ask.kind === "share") return { state: { ...next, routes: state.routes.map((route) => (sharedIn(ask, route)
+    ? { ...route, price: route.price <= LOW ? 1 : route.price, foe: { rival: ask.rival!, since: route.foe!.since, weary: 0, size: SHARED, deal: true } } : route)) } };
   if (ask.kind === "fuel") return { state: { ...next, contract: month + CONTRACT_MONTHS } };
   if (ask.kind === "charter") return { state: { ...next, events: [...state.events, { kind: "charter", until: month + CHARTER_MONTHS, model: ask.model!, sum: ask.sum }] } };
   if (state.cash < ask.sum) return { refused: "noMoney" };
@@ -665,10 +708,10 @@ export function soundState(home: Place, value: unknown): State | null {
   // Airlines kept before there were rivals and events have none of the rest yet.
   const more = value as Partial<State>;
   const number = (each: unknown, or: number): number => (fine(each) ? each : or);
-  const ask = more.ask && ASKS.includes(more.ask.kind) && fine(more.ask.sum) && (!["charter", "used"].includes(more.ask.kind) || isModel(followed(more.ask.model ?? ""))) ? { ...more.ask, ...(more.ask.model ? { model: followed(more.ask.model) } : {}) } : null;
+  const ask = more.ask && ASKS.includes(more.ask.kind) && fine(more.ask.sum) && (!["charter", "used"].includes(more.ask.kind) || isModel(followed(more.ask.model ?? ""))) && (more.ask.kind !== "share" || flown.some((route) => sharedIn(more.ask!, route))) ? { ...more.ask, ...(more.ask.model ? { model: followed(more.ask.model) } : {}) } : null;
   return {
     month: month!, cash: cash!, loan: loan!, fleet, base, red: red!, closed: closed === true,
-    routes: flown.map(({ foe, safe, ...route }) => ({ ...route, ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),
+    routes: flown.map(({ foe, safe, ...route }) => ({ ...route, ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) && fine(foe.size ?? 1) && fine(foe.push ?? 0) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),
     history: history.map((each) => ({ ...each, aid: each.aid ?? 0, back: each.back ?? 0, makers: each.makers ?? 0, develop: each.develop ?? 0 })),
     cabins: Array.isArray(more.cabins) ? more.cabins.filter((each) => each && cabinTitle(each.name) === each.name && each.name && readCabin(each.code)).slice(0, MOST_SAVED).map(({ name, code }) => ({ name, code })) : [],
     lines: built, project: soundProject(home, project),
@@ -676,6 +719,7 @@ export function soundState(home: Place, value: unknown): State | null {
     stakes: Array.isArray(stakes) ? stakes.filter((each) => each && typeof each.maker === "string" && fine(each.part) && fine(each.base) && each.part > 0 && each.part <= MOST_PART) : [],
     seed: number(more.seed, seedOf(home.id)), claim: number(more.claim, 0), wages: number(more.wages, 1),
     strike: number(more.strike, 0), contract: number(more.contract, 0), sponsor: number(more.sponsor, 0), ask,
+    beaten: typeof more.beaten === "object" && more.beaten ? Object.fromEntries(Object.entries(more.beaten).filter(([, until]) => fine(until))) : {},
     offered: Array.isArray(more.offered) ? OFFERS.filter((kind) => more.offered!.includes(kind)) : [],
     events: Array.isArray(more.events) ? more.events.map((each) => (each?.model ? { ...each, model: followed(each.model) } : each)).filter(soundEvent) : [],
     news: Array.isArray(more.news) ? more.news.filter((each) => each && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || isModel(each.model))) : [],

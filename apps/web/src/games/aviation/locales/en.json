@@ -327,7 +327,23 @@
     },
     "left": {
       "title": "{{rival}} has given up {{city}}",
-      "text": "The route is yours, and nobody will try again for a year."
+      "text": "The route is yours, and nobody will try again for a year. It keeps away from all your other routes for two years."
+    },
+    "quit": {
+      "title": "{{rival}} has stopped flying to {{city}}",
+      "text": "It didn't earn enough there. The route is yours again."
+    },
+    "grew": {
+      "title": "{{rival}} brings more flights to {{city}}",
+      "text": "It likes the route, and takes more of your passengers."
+    },
+    "push": {
+      "title": "{{rival}} makes a last push for {{city}}",
+      "text": "It spends its last money there and flies half as much again. Hold on for three more months and it gives up."
+    },
+    "angry": {
+      "title": "{{rival}} no longer shares {{city}} with you",
+      "text": "You tried to drive it out, so all its flights are back."
     },
     "bankrupt": {
       "title": "{{rival}} is bankrupt",
@@ -410,6 +426,11 @@
       "title": "A used {{model}} for sale",
       "text": "Another airline has closed. You can buy its aircraft for {{sum}}, {{percent}}% less than a new one, and pay no rent for it. But then the money is gone.",
       "yes": "Buy it for {{sum}}"
+    },
+    "share": {
+      "title": "{{rival}} offers to share {{city}}",
+      "text": "It would fly half as much, and you'd earn about {{sum}} a month more than with all its flights there. You'd stop trying to drive it out: if your ticket is very cheap now, it goes back to the usual one. The deal lasts until one of you leaves or you attack again.",
+      "yes": "Share the route"
     },
     "no": "No, thank you"
   },
@@ -637,14 +658,18 @@
     "rivals": "Rival flights",
     "usual": "Usual ticket",
     "rivalWants": "{{rival}} wants this route",
+    "rivalShares": "You share this route with {{rival}}",
+    "halfWay": "Half-way through it may offer to share the route, or make a last push.",
+    "dealEnds": "The deal is over if you cut your ticket to {{ticket}} or less.",
+    "pushes": "This is its last push: it flies half as much again. Keep your ticket low for three months in all, and it gives up.",
     "rivalFlies": "It flies {{flights}} times a week.",
     "rivalFliesCheap": "It flies {{flights}} times a week and has pushed the ticket down.",
     "givesUp": "It gives up after {{months}} months of losing money: with your ticket at {{ticket}} or less.",
     "givesUpMore": "It gives up after {{months}} months of losing money: with your ticket at {{ticket}} or less, or with {{flights}} flights a week or more.",
     "answers": "If you cut your ticket that far, it cuts its own and takes more of your passengers.",
     "answersCheap": "If you cut your ticket that far, it goes lower still and takes many of your passengers.",
-    "fight_one": "Cheap tickets for about {{count}} month would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month, and nobody comes for {{quiet}} months.",
-    "fight_other": "Cheap tickets for about {{count}} months would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month, and nobody comes for {{quiet}} months.",
+    "fight_one": "Cheap tickets for about {{count}} month would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month. Nobody comes here for {{quiet}} months, and it keeps away from your other routes for {{away}}.",
+    "fight_other": "Cheap tickets for about {{count}} months would cost you {{cost}} in all. Without this rival you'd earn {{gain}} more a month. Nobody comes here for {{quiet}} months, and it keeps away from your other routes for {{away}}.",
     "beaten": "This plan makes it lose money.",
     "notBeaten": "This plan doesn't hurt it.",
     "soFar": "So far: {{now}} of {{of}} months.",
