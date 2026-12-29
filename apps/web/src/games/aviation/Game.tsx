@@ -89,7 +89,7 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
       ) : airline
         ? <Headquarters key={airline.id} airline={airline} designs={own.designs} notice={said} onAct={act} onClose={() => void close()} onLists={lists} onFamily={family} />
         : <Founding notice={said} onFound={start} onLists={lists} onFamily={family} />}
-      {open === "lists" && <ListsDialog lists={own.lists} onUse={swap} onClose={() => setOpen(null)} />}
+      {open === "lists" && <ListsDialog member={member} lists={own.lists} onUse={swap} onClose={() => setOpen(null)} />}
       {open === "family" && <FamilyDialog member={member} onClose={() => setOpen(null)} />}
     </>
   );

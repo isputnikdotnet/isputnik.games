@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Download, RotateCcw, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Download, Trash2, Upload, X } from "lucide-react";
 import { MOST, countryName, readAircraft, readAirlines, standardAirlines, withoutMakers, writeAircraft, writeAirlines, type Wrong } from "@isputnik/games-engine/aviation/airline/lists";
 import { STANDARD, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import type { Named } from "@isputnik/games-engine/aviation/airline/rivals";
 import type { Lists } from "@isputnik/games-engine/aviation/airline/own-lists";
+import { ApiError } from "../../api";
+import { addList, deleteList, loadLibrary, readList, type LibraryList, type ListKind } from "./server";
 import { tens, unit } from "./words";
 import { t } from "./text";
 
@@ -12,83 +14,161 @@ const wrongWords = ({ code, ...values }: Wrong): string => t(`lists.wrong.${code
 function save(name: string, text: string): void {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  link.download = name;
+  link.download = `${name.replace(/[\\/:*?"<>|]+/g, "-")}.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
-type Waiting = { aircraft: Model[] } | { airlines: Named[] };
-type Trouble = { of: "aircraft" | "airlines"; wrong: string[] };
+type Read = { of: "aircraft"; items: Model[] } | { of: "airlines"; items: Named[] };
+/** A list that was read and waits for a yes. `name` is given when it goes into the library. */
+type Waiting = Read & { name?: string };
+interface Trouble { of: ListKind; wrong: string[] }
 const LARGEST = 1_000_000;
+const LONGEST = 60;
 
-/** The player's own aircraft and airlines, in place of the game's. */
-export function ListsDialog({ lists, onUse, onClose }: { lists: Lists; onUse: (lists: Lists) => Promise<boolean>; onClose: () => void }) {
+const tableOf = (read: Read): string => (read.of === "aircraft" ? writeAircraft(read.items) : writeAirlines(read.items));
+const patchOf = (read: Read): Partial<Lists> => (read.of === "aircraft" ? { aircraft: read.items } : { airlines: read.items });
+function readTable(of: ListKind, text: string): { read: Read; wrong?: undefined } | { read?: undefined; wrong: Wrong[] } {
+  if (of === "aircraft") {
+    const { items, wrong } = readAircraft(text);
+    return items ? { read: { of, items } } : { wrong };
+  }
+  const { items, wrong } = readAirlines(text);
+  return items ? { read: { of, items } } : { wrong };
+}
+const numberOf = (of: ListKind, number: number): string => t(of === "aircraft" ? "lists.numberAircraft" : "lists.numberAirlines", { number });
+
+/** The family's lists of aircraft and rival airlines, and which of them the player uses. */
+export function ListsDialog({ member, lists, onUse, onClose }: { member: string; lists: Lists; onUse: (lists: Lists) => Promise<boolean>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [library, setLibrary] = useState<LibraryList[] | null>(null);
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  const put = async (next: Lists): Promise<void> => {
-    setFailed(false);
-    if (await onUse(next)) setWaiting(null); else setFailed(true);
-  };
+  const [failed, setFailed] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const refresh = useCallback(async (): Promise<void> => {
+    try { setLibrary(await loadLibrary()); } catch { setFailed(t("lists.unable")); }
+  }, []);
+  useEffect(() => { dialog.current?.showModal(); void refresh(); }, [refresh]);
+  useEffect(() => { if (waiting || failed) dialog.current?.scrollTo(0, 0); }, [waiting, failed]);
 
-  const pick = (of: Trouble["of"]) => async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+  /** One thing at a time, and what went wrong said at the top. */
+  const run = async (work: () => Promise<void>, wrong: string): Promise<void> => {
+    setBusy(true);
+    setFailed(null);
+    setTrouble(null);
+    try { await work(); } catch (error) {
+      setFailed(error instanceof ApiError && error.status === 409 ? t("lists.full") : wrong);
+    }
+    setBusy(false);
+  };
+  const put = async (patch: Partial<Lists>): Promise<void> => {
+    if (await onUse({ ...lists, ...patch })) { setWaiting(null); await refresh(); } else setFailed(t("sync.unableLists"));
+  };
+  const add = (read: Read, name: string, use: boolean): Promise<void> => run(async () => {
+    await addList({ kind: read.of, name, list: tableOf(read) });
+    setWaiting(null);
+    if (use) await put(patchOf(read)); else await refresh();
+  }, t("lists.unableAdd"));
+  const look = (of: ListKind, text: string, name?: string): void => {
+    const { read, wrong } = readTable(of, text);
+    if (read) setWaiting({ ...read, name }); else setTrouble({ of, wrong: wrong.map(wrongWords) });
+  };
+  const pick = async (of: ListKind, event: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     setWaiting(null);
     setTrouble(null);
+    setFailed(null);
     if (file.size > LARGEST) return setTrouble({ of, wrong: [t("lists.large")] });
-    const text = await file.text();
-    if (of === "aircraft") {
-      const { items, wrong } = readAircraft(text);
-      if (items) setWaiting({ aircraft: items }); else setTrouble({ of, wrong: wrong.map(wrongWords) });
-    } else {
-      const { items, wrong } = readAirlines(text);
-      if (items) setWaiting({ airlines: items }); else setTrouble({ of, wrong: wrong.map(wrongWords) });
-    }
+    look(of, await file.text(), file.name.replace(/\.[^.]*$/, "").replace(/[-_]+/g, " ").trim().slice(0, LONGEST));
   };
-  const part = (of: Trouble["of"], title: string, about: string, now: string, download: () => void) => {
-    const own = lists[of] !== null;
+
+  const shelf = (of: ListKind, title: string, about: string) => {
+    const items = library?.filter(({ kind }) => kind === of) ?? [];
+    const mine: Read | null = of === "aircraft" ? lists.aircraft && { of, items: lists.aircraft } : lists.airlines && { of, items: lists.airlines };
+    const games: Read = of === "aircraft" ? { of, items: [...STANDARD] } : { of, items: standardAirlines() };
+    const now = <span className="now">{t("lists.now")}</span>;
+    const load = (name: string, act: () => void) => <button type="button" className="plain square" aria-label={t("lists.download", { name })} title={t("lists.download", { name })} disabled={busy} onClick={act}><Download aria-hidden /></button>;
+    const take = (act: () => void) => <button type="button" className="plain bordered" disabled={busy} onClick={act}>{t("lists.take")}</button>;
     return (
       <section className="card">
         <h3>{title}</h3>
         <p className="hint">{about}</p>
-        <p>{t("lists.inUse")} <b>{now}</b></p>
-        <div className="go">
-          <button type="button" className="plain bordered" onClick={download}><Download aria-hidden />{t("lists.download")}</button>
-          {own && <button type="button" className="plain bordered" onClick={() => { setWaiting(null); setTrouble(null); void put({ ...lists, [of]: null }); }}><RotateCcw aria-hidden />{t("lists.useGames")}</button>}
-          <label className="save file"><Upload aria-hidden />{t("lists.load")}<input type="file" accept=".csv,.txt,text/csv" onChange={(event) => { void pick(of)(event); }} /></label>
-        </div>
+        <ul className="shelf">
+          <li>
+            <span><b>{t("lists.games")}</b><small>{numberOf(of, games.items.length)}</small></span>
+            <span className="does">{mine ? take(() => void run(() => put({ [of]: null }), t("sync.unableLists"))) : now}{load(t("lists.games"), () => save(of, tableOf(games)))}</span>
+          </li>
+          {library && mine && !items.some(({ using }) => using) && (
+            <li>
+              <span><b>{t("lists.alone")}</b><small>{t("lists.aloneHint", { number: numberOf(of, mine.items.length) })}</small></span>
+              <span className="does">{now}{load(t("lists.alone"), () => save(of, tableOf(mine)))}</span>
+              <span className="sure"><button type="button" className="plain bordered" disabled={busy} onClick={() => setWaiting({ ...mine, name: "" })}>{t("lists.shareIt")}</button></span>
+            </li>
+          )}
+          {items.map(({ id, name, count, owner, using, mayDelete }) => (
+            <li key={id}>
+              <span><b>{name}</b><small>{t(owner.id === member ? "lists.byYou" : "lists.by", { number: numberOf(of, count), name: owner.name })}</small></span>
+              <span className="does">
+                {using ? now : take(() => void run(async () => look(of, await readList(id)), t("lists.unable")))}
+                {load(name, () => void run(async () => save(name, await readList(id)), t("lists.unable")))}
+                {mayDelete && <button type="button" className="plain square" aria-label={t("lists.remove", { name })} title={t("lists.remove", { name })} disabled={busy} onClick={() => setDeleting(id)}><Trash2 aria-hidden /></button>}
+              </span>
+              {deleting === id && (
+                <span className="sure" role="alert">{t("lists.sure", { name })}
+                  <span className="does">
+                    <button type="button" className="plain bordered" onClick={() => setDeleting(null)}>{t("cancel")}</button>
+                    <button type="button" className="plain bordered" disabled={busy} onClick={() => void run(async () => { await deleteList(id); setDeleting(null); await refresh(); }, t("lists.unableDelete"))}>{t("lists.delete")}</button>
+                  </span>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <div className="go"><label className="save file"><Upload aria-hidden />{t("lists.load")}<input type="file" accept=".csv,.txt,text/csv" disabled={busy} onChange={(event) => { void pick(of, event); }} /></label></div>
         {trouble?.of === of && (
           <div className="check error" role="alert"><p>{t("lists.cantUse")}</p><ul>{trouble.wrong.slice(0, 8).map((each) => <li key={each}>{each}</li>)}</ul>{trouble.wrong.length > 8 && <p className="hint">{t("lists.more", { number: trouble.wrong.length - 8 })}</p>}</div>
         )}
       </section>
     );
   };
-  const makers = waiting && "aircraft" in waiting ? withoutMakers(waiting.aircraft) : [];
+  const makers = waiting?.of === "aircraft" ? withoutMakers(waiting.items) : [];
+  const title = waiting?.name?.trim() ?? "";
 
   return (
     <dialog ref={dialog} className="lists" aria-labelledby="lists-title" onClose={onClose}>
       <header><h2 id="lists-title">{t("lists.title")}</h2><button type="button" className="plain" aria-label={t("close")} onClick={() => dialog.current?.close()}><X aria-hidden /></button></header>
-      <p className="hint">{t("lists.hint")}</p>
-      {failed && <p className="check error" role="alert">{t("sync.unableLists")}</p>}
+      <p className="hint">{t("lists.hint")} {t("lists.howTo")}</p>
+      {failed && <div className="check error" role="alert"><p>{failed}</p>{!library && <button type="button" className="plain bordered" onClick={() => { setFailed(null); void refresh(); }}>{t("lists.again")}</button>}</div>}
       {waiting && (
         <section className="check" aria-live="polite">
-          <p>{"aircraft" in waiting ? t("lists.readAircraft", { number: waiting.aircraft.length }) : t("lists.readAirlines", { number: waiting.airlines.length })}</p>
+          <p>{waiting.of === "aircraft" ? t("lists.readAircraft", { number: waiting.items.length }) : t("lists.readAirlines", { number: waiting.items.length })}</p>
           <ul>
-            {"aircraft" in waiting
-              ? waiting.aircraft.slice(0, 5).map(({ id, name, seats, range }) => <li key={id}>{name}: {t("seatsCount", { count: seats })}, {unit("km", tens(range))}</li>)
-              : waiting.airlines.slice(0, 5).map(({ name, country, kind }) => <li key={`${country}${name}`}>{name}: {t(`lists.kind.${kind}`)}, {country ? countryName(country) : t("lists.everywhere")}</li>)}
+            {waiting.of === "aircraft"
+              ? waiting.items.slice(0, 5).map(({ id, name, seats, range }) => <li key={id}>{name}: {t("seatsCount", { count: seats })}, {unit("km", tens(range))}</li>)
+              : waiting.items.slice(0, 5).map(({ name, country, kind }) => <li key={`${country}${name}`}>{name}: {t(`lists.kind.${kind}`)}, {country ? countryName(country) : t("lists.everywhere")}</li>)}
           </ul>
-          <p className="hint">{"aircraft" in waiting ? t("lists.placeAircraft") : t("lists.placeAirlines")}</p>
+          {waiting.name !== undefined && (
+            <label className="name"><span>{t("lists.name")}</span><input value={waiting.name} maxLength={LONGEST} onChange={(event) => setWaiting({ ...waiting, name: event.target.value })} />
+              <small className="hint">{t(library?.some(({ kind, name, owner }) => kind === waiting.of && name === title && owner.id === member) ? "lists.replaces" : "lists.seen")}</small>
+            </label>
+          )}
+          <p className="hint">{waiting.of === "aircraft" ? t("lists.placeAircraft") : t("lists.placeAirlines")}</p>
           {makers.length > 0 && <p className="hint">{t("lists.withoutMakers", { countries: makers.map(countryName).join(", ") })}</p>}
-          <div className="go"><button type="button" className="plain bordered" onClick={() => setWaiting(null)}>{t("cancel")}</button><button type="button" className="save" onClick={() => void put({ ...lists, ...waiting })}>{t("lists.use")}</button></div>
+          <div className="go">
+            <button type="button" className="plain bordered" onClick={() => setWaiting(null)}>{t("cancel")}</button>
+            {waiting.name === undefined
+              ? <button type="button" className="save" disabled={busy} onClick={() => void run(() => put(patchOf(waiting)), t("sync.unableLists"))}>{t("lists.use")}</button>
+              : <><button type="button" className="plain bordered" disabled={busy || !title} onClick={() => void add(waiting, title, false)}>{t("lists.onlyAdd")}</button><button type="button" className="save" disabled={busy || !title} onClick={() => void add(waiting, title, true)}>{t("lists.addAndUse")}</button></>}
+          </div>
         </section>
       )}
-      {part("aircraft", t("lists.aircraft"), t("lists.aircraftHint"), t(lists.aircraft ? "lists.yours" : "lists.games", { number: (lists.aircraft ?? STANDARD).length }), () => save("aircraft.csv", writeAircraft(lists.aircraft ?? STANDARD)))}
-      {part("airlines", t("lists.rivals"), t("lists.rivalsHint"), t(lists.airlines ? "lists.yours" : "lists.games", { number: (lists.airlines ?? standardAirlines()).length }), () => save("airlines.csv", writeAirlines(lists.airlines ?? standardAirlines())))}
+      {!library && !failed && <p className="hint">{t("lists.loading")}</p>}
+      {shelf("aircraft", t("lists.aircraft"), t("lists.aircraftHint"))}
+      {shelf("airlines", t("lists.rivals"), t("lists.rivalsHint"))}
     </dialog>
   );
 }

@@ -457,6 +457,10 @@ world, content packs.
   the end of year 1, 3, 5 or 10, so that playing longer is no advantage by itself. An
   airline that ever used the member's own lists is marked. Under it are the best
   scores for each brief.
+- **The library** holds lists of aircraft and rival airlines, each with a name. Any
+  member adds one, everyone sees it, downloads it and may play with it; who added it, or
+  an admin, deletes it. Playing with a list takes a copy, so changing or deleting it in
+  the library changes nobody's game. Up to 20 lists a member. `aviation_library`.
 - **Own lists and designs** belong to a member, up to 100 designs. Aircraft an airline
   already flies stay in it when their list is taken away.
 - Everything is in the games database, so it is in the games backup.

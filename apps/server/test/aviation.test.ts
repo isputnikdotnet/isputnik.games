@@ -104,6 +104,34 @@ describe("aviation on the server", () => {
     expect(airlines.map((each: { owner: { id: string }; ownLists: boolean }) => [each.owner.id, each.ownLists]).sort()).toEqual([["dad", false], ["mum", true]]);
   });
 
+  it("shares lists in the family's library, and lets only their owner or an admin delete them", async () => {
+    await open();
+    const list = (name: string) => writeAircraft([{ ...STANDARD[0]!, id: "mine", name, maker: "Me" }]);
+    const add = (name: string, table: string, headers = mum) => call("POST", "/library", headers, { kind: "aircraft", name, list: table });
+    expect((await add("Bad", "name\nx")).status).toBe(400);
+    expect((await add(" ", list("Lark"))).status).toBe(400);
+    const { status, body: { id } } = await add("Birds", list("Lark"));
+    expect(status).toBe(201);
+    const seen = async (headers = dad) => (await call("GET", "/library", headers)).body;
+    expect(await seen()).toEqual([{ id, kind: "aircraft", name: "Birds", count: 1, owner: { id: "mum", name: "mum" }, using: false, mayDelete: false }]);
+    // Another member plays with it: a copy, which stays when the list goes.
+    const { body: { list: table } } = await call("GET", `/library/${id}`, dad);
+    expect((await call("PUT", "/lists", dad, { aircraft: table, airlines: null })).status).toBe(200);
+    expect((await seen())[0].using).toBe(true);
+    expect((await seen(mum))[0]).toMatchObject({ using: false, mayDelete: true });
+    // The same name again replaces one's own, never another's.
+    expect((await add("Birds", list("Finch"))).body.id).toBe(id);
+    expect((await add("Birds", list("Robin"), dad)).body.id).not.toBe(id);
+    expect(await seen()).toHaveLength(2);
+    expect((await call("DELETE", `/library/${id}`, dad)).status).toBe(403);
+    expect((await call("DELETE", `/library/${id}`, as("gran", "admin"))).status).toBe(200);
+    expect((await call("GET", `/library/${id}`)).status).toBe(404);
+    expect((await call("GET", "", dad)).body.lists.aircraft).toBe(table);
+    for (let at = 0; at < 20; at += 1) expect((await add(`List ${at}`, list("Lark"))).status).toBe(201);
+    expect((await add("One more", list("Lark"))).status).toBe(409);
+    expect((await call("GET", "/library", as("guest_1", "guest"))).status).toBe(403);
+  });
+
   it("keeps designs by name, made sound", async () => {
     await open();
     const first = await call("POST", "/designs", mum, { ...TEMPLATES.narrow, name: "Lark", length: 9999, extra: "x" });

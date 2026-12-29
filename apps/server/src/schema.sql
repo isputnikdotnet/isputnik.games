@@ -347,6 +347,19 @@ CREATE TABLE IF NOT EXISTS aviation_lists (
   old         TEXT
 );
 
+-- The family's library: lists of aircraft or rival airlines any member adds, for
+-- everyone to play with. Playing with one copies it into aviation_lists.
+CREATE TABLE IF NOT EXISTS aviation_library (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('aircraft', 'airlines')),
+  name        TEXT NOT NULL,
+  list        TEXT NOT NULL,                   -- the table, as the engine writes it
+  count       INTEGER NOT NULL,
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  UNIQUE (owner_id, kind, name)
+);
+
 CREATE TABLE IF NOT EXISTS aviation_designs (
   id          TEXT PRIMARY KEY,
   owner_id    TEXT NOT NULL,

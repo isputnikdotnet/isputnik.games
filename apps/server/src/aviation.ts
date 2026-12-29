@@ -8,7 +8,7 @@ import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { decide, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import type { Choice } from "@isputnik/games-engine/aviation/airline/founding";
 import { begin, sizeOf, soundState, worth, type State } from "@isputnik/games-engine/aviation/airline/game";
-import { readAircraft, readAirlines } from "@isputnik/games-engine/aviation/airline/lists";
+import { readAircraft, readAirlines, writeAircraft, writeAirlines } from "@isputnik/games-engine/aviation/airline/lists";
 import { NO_LISTS, keepLists, putInUse, type KeptLists } from "@isputnik/games-engine/aviation/airline/own-lists";
 import { BRIEFS, BRIEF_RULES, markOf } from "@isputnik/games-engine/aviation/design/briefs";
 import { soundDesign } from "@isputnik/games-engine/aviation/design/sound";
@@ -16,6 +16,8 @@ import type { Design } from "@isputnik/games-engine/aviation/design/types";
 import type { Db } from "./db.js";
 import { MatchError } from "./matches.js";
 
+/** Lists one member may keep in the family's library. */
+export const LIBRARY_MAX = 20;
 /** Designs a member may keep. */
 export const DESIGNS_MAX = 100;
 
@@ -158,6 +160,53 @@ export function setLists(db: Db, member: string, given: { aircraft: string | nul
     save(db, { ...row, revision: row.revision + 1 }, opened.home.country, state, own(kept));
   })();
   return overview(db, member);
+}
+
+export type ListKind = "aircraft" | "airlines";
+/** Who is asking, as the library needs it. */
+export interface Asker { id: string; admin: boolean }
+interface ListRow { id: string; owner_id: string; kind: ListKind; name: string; list: string; count: number }
+
+/** Every list in the family's library, without the tables themselves. */
+export function library(db: Db, asker: Asker) {
+  const kept = listsOf(db, asker.id);
+  const rows = db.prepare(`
+    SELECT l.*, m.name AS owner_name FROM aviation_library l LEFT JOIN members m ON m.id = l.owner_id
+    ORDER BY l.name COLLATE NOCASE, l.id
+  `).all() as (ListRow & { owner_name: string | null })[];
+  return rows.map(({ id, owner_id, owner_name, kind, name, list, count }) => ({
+    id, kind, name, count, owner: { id: owner_id, name: owner_name ?? owner_id },
+    using: kept[kind] === list, mayDelete: owner_id === asker.id || asker.admin
+  }));
+}
+
+/** Adds a list for everyone; the member's own of the same name is replaced. Read
+ *  here again: one with anything wrong in it is refused whole. */
+export function addList(db: Db, member: string, { kind, name, list }: { kind: ListKind; name: string; list: string }): { id: string } {
+  const aircraft = kind === "aircraft" ? readAircraft(list).items : undefined;
+  const airlines = kind === "airlines" ? readAirlines(list).items : undefined;
+  const table = aircraft ? writeAircraft(aircraft) : airlines && writeAirlines(airlines);
+  if (table === undefined) throw new MatchError(400, "This list can't be used");
+  const same = db.prepare("SELECT id FROM aviation_library WHERE owner_id = ? AND kind = ? AND name = ?").get(member, kind, name) as { id: string } | undefined;
+  const { had } = db.prepare("SELECT COUNT(*) AS had FROM aviation_library WHERE owner_id = ?").get(member) as { had: number };
+  if (!same && had >= LIBRARY_MAX) throw new MatchError(409, "Too many lists: delete one first");
+  const id = same?.id ?? nanoid(12);
+  db.prepare("INSERT OR REPLACE INTO aviation_library (id, owner_id, kind, name, list, count) VALUES (?, ?, ?, ?, ?, ?)").run(id, member, kind, name, table, (aircraft ?? airlines)!.length);
+  return { id };
+}
+
+function listRow(db: Db, id: string): ListRow {
+  const row = db.prepare("SELECT * FROM aviation_library WHERE id = ?").get(id) as ListRow | undefined;
+  if (!row) throw new MatchError(404, "No such list");
+  return row;
+}
+export const readList = (db: Db, id: string): { list: string } => ({ list: listRow(db, id).list });
+
+/** Gone from the library; whoever plays with it has a copy. */
+export function deleteList(db: Db, asker: Asker, id: string): { ok: true } {
+  if (listRow(db, id).owner_id !== asker.id && !asker.admin) throw new MatchError(403, "Only who added it, or an admin, can delete it");
+  db.prepare("DELETE FROM aviation_library WHERE id = ?").run(id);
+  return { ok: true };
 }
 
 export function designFrom(given: unknown): Design {

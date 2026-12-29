@@ -1,6 +1,6 @@
 // Aviation Dynasty's API, under /games/api/aviation (docs/aviation-plan.md › On
 // the server). Every route is a member's, for their own airline; the family's
-// comparison is the one thing they share. The work is in aviation.ts; this file
+// comparison and the library of lists are what they share. The work is in aviation.ts; this file
 // checks shapes, and the engine checks what may be done.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -46,6 +46,8 @@ const playSchema = z.object({ revision: z.number().int().min(0), decisions: z.ar
 const LIST = z.string().max(1_000_000).nullable();
 const listsSchema = z.object({ aircraft: LIST, airlines: LIST });
 
+const libraryItem = z.object({ kind: z.enum(["aircraft", "airlines"]), name: z.string().trim().min(1).max(60), list: z.string().min(1).max(1_000_000) });
+
 const PLAY_BODY = 512 * 1024;
 const LISTS_BODY = 5 * 1024 * 1024;
 
@@ -70,6 +72,12 @@ export function registerAviation(app: FastifyInstance, db: Db, api: string, requ
   app.delete(`${base}/airline/:id`, guard, async (request) => aviation.end(db, owner(request), params(request).id));
 
   app.put(`${base}/lists`, { ...guard, bodyLimit: LISTS_BODY }, async (request) => aviation.setLists(db, owner(request), listsSchema.parse(request.body ?? {})));
+
+  const asker = (request: FastifyRequest): aviation.Asker => ({ id: owner(request), admin: request.identity!.role === "admin" });
+  app.get(`${base}/library`, guard, async (request) => aviation.library(db, asker(request)));
+  app.get(`${base}/library/:id`, guard, async (request) => aviation.readList(db, params(request).id));
+  app.post(`${base}/library`, { ...guard, bodyLimit: LISTS_BODY }, async (request, reply) => reply.code(201).send(aviation.addList(db, owner(request), libraryItem.parse(request.body ?? {}))));
+  app.delete(`${base}/library/:id`, guard, async (request) => aviation.deleteList(db, asker(request), params(request).id));
 
   app.post(`${base}/designs`, { ...guard, bodyLimit: PLAY_BODY }, async (request) => aviation.saveDesign(db, owner(request), request.body));
   app.delete(`${base}/designs/:id`, guard, async (request) => aviation.deleteDesign(db, owner(request), params(request).id));

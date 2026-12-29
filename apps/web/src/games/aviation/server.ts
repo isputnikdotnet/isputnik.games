@@ -53,6 +53,14 @@ export async function useTables(tables: Pick<KeptLists, "aircraft" | "airlines">
   await settled();
   return take(await send<Answer>("PUT", "/lists", tables));
 }
+export type ListKind = "aircraft" | "airlines";
+/** A list in the family's library. */
+export interface LibraryList { id: string; kind: ListKind; name: string; count: number; owner: Owner; using: boolean; mayDelete: boolean }
+export const loadLibrary = (): Promise<LibraryList[]> => apiFetch<LibraryList[]>(`${PATH}/library`);
+export const readList = async (id: string): Promise<string> => (await apiFetch<{ list: string }>(`${PATH}/library/${id}`)).list;
+export const addList = (item: { kind: ListKind; name: string; list: string }): Promise<{ id: string }> => send("POST", "/library", item);
+export const deleteList = (id: string): Promise<unknown> => send("DELETE", `/library/${id}`);
+
 export const saveDesign = (design: Design): Promise<Saved & { again: boolean }> => send("POST", "/designs", design);
 export const deleteDesign = (id: string): Promise<unknown> => send("DELETE", `/designs/${id}`);
 export const handIn = (brief: string, design: Design): Promise<{ score: number; before: number | null }> => send("POST", `/briefs/${brief}`, design);

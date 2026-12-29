@@ -423,6 +423,17 @@
 
   .card .go .bordered, .card .go .save { padding: 0 9px; font-size: 14px; }
   .lists .card .go { flex-wrap: wrap; }
+  .shelf { list-style: none; margin: 0; padding: 0; display: grid; }
+  .shelf li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .shelf li > span { min-width: 0; overflow-wrap: anywhere; }
+  .shelf b { font-weight: 600; }
+  .shelf small { display: block; color: var(--soft); font-size: 13px; }
+  .shelf .does { display: flex; align-items: center; gap: 4px; }
+  .shelf .now { padding: 0 9px; color: #7fd6a8; font-size: 14px; }
+  .shelf .does .bordered { padding: 0 11px; font-size: 14px; }
+  .shelf .sure { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .lists .name { display: grid; gap: 5px; }
+  .lists .name input { height: 38px; min-width: 0; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
   @media (max-width: 560px) { .airline .top .long { display: none; } }
   .card .title { flex-wrap: wrap; }
   .side { display: block; flex: 1 0 100%; margin: 8px 0 10px; }
