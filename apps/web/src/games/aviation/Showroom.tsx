@@ -84,7 +84,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
             {good.map((hint) => (
               <button key={hint.model} type="button" className="card plane" onClick={() => onPick(hint.model)}>
                 <span className="plane-name"><b>{modelOf(hint.model).name}</b><em>{gain(hint.profit)} {t("routes.aMonth")}</em></span>
-                <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map(cityName).join(", ") })}</span>
+                <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map((city, at) => t("shop.good.city", { city: cityName(city), flights: hint.flights[at] })).join(", ") })}</span>
                 <span className="hint">{t("shop.good.pays", { count: hint.pays })}</span>
               </button>
             ))}

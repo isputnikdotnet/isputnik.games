@@ -1,4 +1,4 @@
-import { fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
+import { fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
 import { HOURS, fly, hoursOf, marketOf } from "../../src/aviation/airline/economy.ts";
 import { MODELS, modelOf, type Model } from "../../src/aviation/airline/market.ts";
 import { PLACES, mayFly, type Place } from "../../src/aviation/airline/places.ts";
@@ -6,6 +6,7 @@ import { LOW, PEACE } from "../../src/aviation/airline/rivals.ts";
 import { leaseOf, orderPrice } from "../../src/aviation/airline/makers.ts";
 import { suggest } from "../../src/aviation/design/suggest.ts";
 import type { Design } from "../../src/aviation/design/types.ts";
+import { openGoal } from "../../src/aviation/airline/goals.ts";
 import { makingIn, mayBase } from "../../src/aviation/airline/world.ts";
 import type { Choice, Founding } from "../../src/aviation/airline/founding.ts";
 
@@ -151,6 +152,14 @@ function invest(founding: Founding, home: Place, state: State, way: Way): State 
   return state;
 }
 
+/** Works towards the goal it chose, where money alone can do it: buys what it rents most. */
+function reach(home: Place, state: State): State {
+  const top = openGoal(state)?.kind === "bought" ? [...state.fleet].filter(({ rented }) => rented).sort((one, two) => two.rented - one.rented)[0] : undefined;
+  if (!top || state.cash < modelOf(top.model).price + 40) return state;
+  const bought = buy(state, top.model).state;
+  return (bought && part(home, bought, top.model, "return").state) ?? state;
+}
+
 /** The best second base of the ten largest cities it may have. */
 const seconds = new Map<string, Place | null>();
 export function secondFor(home: Place): Place | null {
@@ -167,12 +176,14 @@ export function sensible(choice: Choice, years: number, seed?: number, way: Way 
   let state = first;
   let low = state.cash;
   for (let month = 0; month < years * 12 && !state.closed; month += 1) {
-    const owed = founding.pledges.filter((pledge) => { const { now, of } = progress(home, state, pledge); return (pledge.kind === "homeCities" || pledge.kind === "abroad") && now < of; });
+    const aim = openGoal(state);
+    const owed = [...founding.pledges, ...(aim ? [aim] : [])].filter((pledge) => { const { now, of } = progress(home, state, pledge); return (pledge.kind === "homeCities" || pledge.kind === "abroad") && now < of; });
     const countries = new Set(state.routes.map(({ to }) => PLACES.find(({ id }) => id === to)!.country));
     const wanted = (to: Place): boolean => owed.some(({ kind }) => (kind === "homeCities" ? to.country === home.country : to.country !== home.country && !countries.has(to.country)));
     // Good offers are taken when there is money to spare; a used aircraft only when there is plenty.
     if (state.ask) state = answer(state, state.ask.kind !== "fuel" && (state.ask.kind === "pay" || state.cash > (state.ask.kind === "used" ? state.ask.sum * 2 + 20 : 15))).state ?? answer(state, false).state!;
     if (month % 3 === 2) state = tend(home, state);
+    state = reach(home, state);
     // In a year that must end in profit, nothing new until the profit is safe.
     const year = Math.floor(month / 12) + 1;
     const careful = founding.pledges.some((pledge) => pledge.kind === "profit" && pledge.year === year) && yearOf(state, year) < 12;

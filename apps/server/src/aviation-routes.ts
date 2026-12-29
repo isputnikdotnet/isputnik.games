@@ -38,7 +38,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("base"), city: id }),
   z.object({ do: z.literal("leaveBase") }),
   z.object({ do: z.literal("pass"), months: count }),
-  z.object({ do: z.literal("answer"), yes: z.boolean() }),
+  z.object({ do: z.literal("answer"), yes: z.boolean(), pick: z.number().int().min(0).max(2).optional() }),
   z.object({ do: z.literal("repay"), sum: z.number() })
 ]);
 const playSchema = z.object({ revision: z.number().int().min(0), decisions: z.array(decisionSchema).min(1).max(200) });

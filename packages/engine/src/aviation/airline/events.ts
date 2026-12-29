@@ -2,9 +2,11 @@ import { chance } from "./chance.js";
 import { HOURS, marketOf, type Market } from "./economy.js";
 import type { State } from "./game.js";
 import { bareOf } from "./cabins.js";
+import { fameOf } from "./goals.js";
 import { isOwn } from "./makers.js";
 import { MODELS, isModel, modelOf } from "./market.js";
 import { PLACES, distance, mayFly, placeOf, type Place } from "./places.js";
+import type { Pledge } from "./world.js";
 
 // What happens in the world. Every country has its own mix. An event begins between
 // two months, never inside one, so the forecast for the coming month is always true.
@@ -22,15 +24,19 @@ export interface Happening {
 }
 
 /** Questions the player answers before the next month. */
-export type AskKind = "pay" | "fuel" | "sponsor" | "share" | Offer;
+export type AskKind = "pay" | "fuel" | "sponsor" | "share" | "goal" | Offer;
 /** What a young airline is offered, each once in its first year. */
 export const OFFERS = ["launch", "charter", "school", "used"] as const;
 export type Offer = (typeof OFFERS)[number];
-export const ASKS: readonly AskKind[] = ["pay", "fuel", "sponsor", "share", ...OFFERS];
+export const ASKS: readonly AskKind[] = ["pay", "fuel", "sponsor", "share", "goal", ...OFFERS];
 /** Millions: paid now, or by a travel company each month. */
 export interface Ask { kind: AskKind; sum: number; model?: string;
   /** The route a rival offers to share, and the rival. */
-  place?: string; from?: string; rival?: string }
+  place?: string; from?: string; rival?: string;
+  /** How much more the crews want: 0.05 is 5%. */
+  raise?: number;
+  /** The goals to choose from. */
+  goals?: Pledge[] }
 
 const FOREVER = 100000;
 export const lasts = ({ until }: Happening): boolean => until < FOREVER;
@@ -63,12 +69,16 @@ export const conditionsOf = (state: State): Conditions => {
 /** Times the usual fuel price in a contract, and its months. */
 export const CONTRACT = 1.08;
 export const CONTRACT_MONTHS = 18;
-export const RAISE = 1.06;
+/** What crews ask for: a little is best paid, a lot is worth a strike. */
+export const RAISES = [0.02, 0.04, 0.07] as const;
+/** Crews that were refused look after passengers badly: fewer come, for so many months. */
+export const SOUR = 0.02;
+export const SOUR_MONTHS = 18;
 export const SPONSOR_MONTHS = 12;
 
 /** How many people want to fly there now, against the usual. */
 export function wish(home: Place, state: State, to: Place, from: Place = home): number {
-  let times = state.sponsor > state.month ? 1.07 : 1;
+  let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state));
   // Visitors come to the airline's country: a second base elsewhere gets them only from there.
   const abroad = (to.country === home.country) !== (from.country === home.country);
   for (const { kind, place } of state.events) {
@@ -206,7 +216,7 @@ export function question(state: State, crew: number): Ask | null {
   const { seed, month } = state;
   if (month < 8 || state.routes.length < 3 || chance(seed, month, 7) > 0.06) return null;
   const at = chance(seed, month, 8);
-  if (at < 0.4) return { kind: "pay", sum: crew * (RAISE - 1) };
+  if (at < 0.4) { const raise = pick([...RAISES], chance(seed, month, 15))!; return { kind: "pay", sum: crew * raise, raise }; }
   if (at < 0.7) return state.contract > month || state.events.some(({ kind }) => kind === "dearFuel" || kind === "cheapFuel") ? null : { kind: "fuel", sum: 0 };
   return state.sponsor > month ? null : { kind: "sponsor", sum: Math.round((0.4 + 0.12 * state.routes.length) * 10) / 10 };
 }

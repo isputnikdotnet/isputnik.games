@@ -306,11 +306,21 @@ routes is fun is for the owner to say.
   passengers for good, films that bring visitors, the pilgrim season, a fault in one kind of
   aircraft, and cities that pay to be flown to.
 - **Questions:** crews who want more pay, a fixed price for fuel, a football club to sponsor.
+- **Crews ask for 2, 4 or 7% more** (2026-12-29, `RAISES`). Refusing costs a month's strike and then a
+  year and a half with 2% fewer passengers (`SOUR`); the question shows both sides in money (`payWays`).
+  Measured on six airlines over four years: 2% is better paid, 7% better refused, 4% is close.
+- **Goals after the first promises** (2026-12-29, `goals.ts`). When the last promise is over, or after
+  two years with own money, the player picks one of three goals for the next three years, or none:
+  more countries, more cities at home, more passengers in a month, more money put into aircraft of its own, a higher profit
+  in twelve months. Each is a step up from what there is that day. A goal counts as soon as it is reached:
+  3% more passengers for good, and the backers give back 5% of the airline. A missed one
+  costs nothing, and the next question comes when a year is over. There is no goal for the
+  number of aircraft: it could be reached by renting some that stand still.
 - **The first year has offers** (2026-12-28), each once, in months 2, 5, 7, 9 and 11: tell everybody
   about the new routes already flown, hire out free time to a travel company, a school that makes crews cheaper for
   good, a used aircraft. In month 3 a city the fleet can reach pays for a year to be flown to.
 - **The showroom suggests three aircraft** (`hints`): what one would earn in a week filled with the
-  best routes not flown yet, after its rent, among those the airline can afford. Always in
+  best routes not flown yet, with as many flights to each city as it is worth, after its rent, among those the airline can afford. Always in
   ordinary times, so a boom or a film doesn't promise too much.
 - **The forecast is always true.** Things happen between two months, never inside one, and the
   same airline always meets the same future, so reloading the page changes nothing.

@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { HOURS, hoursOf, knownAt, marketOf, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { MODELS, modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { leaseOf } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, distance, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -13,7 +13,9 @@ import { PRICES, type Decision } from "@isputnik/games-engine/aviation/airline/d
 import { cheapFuel, mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import type { Look, Pin } from "./scene/globe";
 import { dateFirst, dateOf, gain, sum, tone, until, dateGen } from "./airline-money";
-import { pledgeWords } from "./airline-words";
+import { FAME, GIVEN, fameOf, keepsOf, nextGoalYear, openGoal } from "@isputnik/games-engine/aviation/airline/goals";
+import { SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
+import { amountOf, pledgeWords } from "./airline-words";
 import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words";
 import { PaintedAircraft } from "./Hangar";
 import { Makers } from "./Makers";
@@ -112,7 +114,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
             <nav className="tabs" aria-label={t("hq.airline")}>
               {TABS.map(({ id, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => go(id)}><Icon aria-hidden />{t(`tab.${id}`)}</button>)}
             </nav>
-            {state.ask && <Question home={home} state={state} ask={state.ask} onAnswer={(yes) => act({ do: "answer", yes })} />}
+            {state.ask && <Question desk={desk} ask={state.ask} onAnswer={(yes, pick) => act({ do: "answer", yes, ...(pick === undefined ? {} : { pick }) })} />}
             {fresh.length > 0 && <section className="news" aria-label={t("hq.news")} aria-live="polite">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.place ? () => visit(placeOf(each.place!)!) : undefined} />)}</section>}
             {left !== null && <p className="check warning" role="status">{state.cash < 0 ? t("warn.debt", { count: PATIENCE }) : t("warn.lasts", { count: left })} {t("warn.help")}</p>}
             {refused && <p className="check warning" role="alert">{refused}</p>}
@@ -138,8 +140,23 @@ function Item({ words: { title, text, mood }, note, onSee }: { words: Words; not
   return <div className={`item is-${mood}`}><b>{title}</b>{text && <p>{text}</p>}{note && <small>{note}</small>}{onSee && <button type="button" className="link" onClick={onSee}>{t("hq.seeRoute")}</button>}</div>;
 }
 
-function Question({ home, state, ask, onAnswer }: { home: Place; state: State; ask: NonNullable<State["ask"]>; onAnswer: (yes: boolean) => void }) {
+function Question({ desk: { founding, home, state }, ask, onAnswer }: { desk: Desk; ask: NonNullable<State["ask"]>; onAnswer: (yes: boolean, pick?: number) => void }) {
   const { title, text, yes, no } = askWords(ask);
+  if (ask.kind === "goal") return (
+    <section className="check" aria-label={t("hq.question")}>
+      <p><b>{title}</b></p>
+      <p className="hint">{text} {t(keepsOf(founding, state) < 100 ? "ask.goal.given" : "ask.goal.reward", { percent: FAME * 100, part: GIVEN })}</p>
+      <div className="goals">
+        {ask.goals!.map((goal, at) => (
+          <button key={goal.kind} type="button" className="plain bordered" onClick={() => onAnswer(true, at)}>
+            <b>{pledgeWords(goal)}</b><small>{t("ask.goal.now", { value: amountOf(goal.kind, progress(home, state, goal).now) })}</small>
+          </button>
+        ))}
+      </div>
+      <div className="go"><button type="button" className="plain" onClick={() => onAnswer(false)}>{no}</button></div>
+    </section>
+  );
+  const ways = ask.kind === "pay" ? payWays(home, state) : null;
   // A rival's offer: both ways side by side.
   const route = ask.kind === "share" ? state.routes.find((each) => each.to === ask.place && each.from === ask.from) : undefined;
   const fight = route && fightOf(home, state, route);
@@ -151,6 +168,10 @@ function Question({ home, state, ask, onAnswer }: { home: Place; state: State; a
       {route && fight && <ul className="hint ways-out">
         <li>{t("ask.share.sharing", { sum: sum(sharingOf(home, state, route)) })}</li>
         <li>{t(fighting ? "ask.share.fightOn" : "ask.share.driveOut", { count: fight.months, cost: sum(fight.cost), gain: sum(fight.gain) })}</li>
+      </ul>}
+      {ways && <ul className="hint ways-out">
+        <li>{t("ask.pay.paying", { sum: sum(ways.pay) })}</li>
+        <li>{t("ask.pay.refusing", { strike: sum(ways.strike), sour: sum(ways.sour), count: SOUR_MONTHS })}</li>
       </ul>}
       <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{fighting ? t("ask.share.keepFighting") : no}</button><button type="button" className="save" disabled={!["pay", "fuel", "charter", "share"].includes(ask.kind) && state.cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
     </section>
@@ -171,6 +192,7 @@ function Closed({ state, onClose }: { state: State; onClose: () => void }) {
 function Office({ desk: { founding, home, state, act }, name, onClose, onTab, onVisit }: { desk: Desk; name: string; onClose: () => void; onVisit: (to: Place) => void; onTab: (tab: Tab) => void }) {
   const [closing, setClosing] = useState(false);
   const next = forecast(founding, home, state);
+  const goalHint = [fameOf(state) > 0 && t("office.famous", { percent: Math.round(fameOf(state) * 100) }), !openGoal(state) && state.ask?.kind !== "goal" && t("office.nextGoal", { year: nextGoalYear(founding, state) })].filter(Boolean).join(" ");
   const last = state.history.slice(-24);
   const high = Math.max(0.1, ...last.map(({ profit }) => Math.abs(profit)));
   const year = state.history.slice(-12).reduce((all, { profit }) => all + profit, 0);
@@ -193,11 +215,12 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
         <div className="sum"><dt>{next.profit < 0 ? t("office.loss") : t("office.profit")}</dt><dd className={tone(next.profit)}>{gain(next.profit)}</dd></div>
         {next.develop > 0 && <div><dt>{t("office.building")}</dt><dd>{sum(-next.develop)}</dd></div>}
       </dl>
-      {(state.events.length > 0 || state.contract > state.month || state.sponsor > state.month || state.strike > state.month) && (
+      {(state.events.length > 0 || state.contract > state.month || state.sponsor > state.month || state.strike > state.month || state.sour > state.month) && (
         <>
           <h2>{t("office.now")}</h2>
           <section className="news">
             {state.strike > state.month && <Item words={{ title: t("office.strike"), text: t("office.strikeHint"), mood: "bad" }} />}
+            {state.sour > state.month && <Item words={{ title: t("office.sour"), text: t("office.sourHint"), mood: "bad" }} note={until(state.sour)} />}
             {state.events.map((event) => <Item key={`${event.kind}${event.place ?? ""}`} words={eventWords(home.country, event)} note={endOf(event)} onSee={event.place ? () => onVisit(placeOf(event.place!)!) : undefined} />)}
             {state.contract > state.month && <Item words={{ title: t("office.fuelFixed"), text: "", mood: "plain" }} note={until(state.contract)} />}
             {state.sponsor > state.month && <Item words={{ title: t("office.shirts"), text: "", mood: "good" }} note={until(state.sponsor)} />}
@@ -215,7 +238,7 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
       )}
       <dl className="figures">
         <div><dt>{t("office.worth")}</dt><dd>{sum(value)}</dd></div>
-        <div><dt>{t("office.yourPart", { percent: founding.keeps })}</dt><dd>{sum((value * founding.keeps) / 100)}</dd></div>
+        <div><dt>{t("office.yourPart", { percent: keepsOf(founding, state) })}</dt><dd>{sum((value * keepsOf(founding, state)) / 100)}</dd></div>
         {state.loan > 0 && <div><dt>{t("office.loan", { percent: founding.backer.interest })}</dt><dd>{sum(state.loan)}</dd></div>}
       </dl>
       {state.loan > 0 && <button type="button" className="plain bordered" disabled={state.cash < Math.min(5, state.loan)} onClick={() => act({ do: "repay", sum: 5 })}>{t("office.payBack", { sum: sum(Math.min(5, state.loan)) })}</button>}
@@ -235,6 +258,17 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
           <p className="hint">{t(`backer.${founding.backer.kind}.name`)}. {t("office.theyLook")}</p>
         </>
       )}
+      {(state.goals.length > 0 || goalHint) && <h2>{t("office.goals")}</h2>}
+      {state.goals.length > 0 && (
+        <ul className="promises">
+          {state.goals.map((goal, at) => (
+            <li key={at}><b>{t("office.year", { year: goal.year })}</b><span>{pledgeWords(goal)}</span>
+              {goal.kept === undefined ? <em>{t("office.of", { now: amountOf(goal.kind, Math.max(0, progress(home, state, goal).now)), of: amountOf(goal.kind, goal.count) })}</em>
+                : <em className={goal.kept ? "up" : undefined}>{t(goal.kept ? "office.reached" : "office.missed")}</em>}</li>
+          ))}
+        </ul>
+      )}
+      {goalHint && <p className="hint">{goalHint}</p>}
       {state.news.length > 0 && (
         <details className="past"><summary>{t("office.past")}</summary>
           <ul>{state.news.slice().reverse().map((each, at) => <li key={at}><small>{dateOf(each.month)}</small>{newsWords(home.country, each).title}</li>)}</ul>

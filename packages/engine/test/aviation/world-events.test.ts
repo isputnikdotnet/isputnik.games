@@ -91,7 +91,7 @@ test("questions wait for an answer and do what they say", () => {
   const [yes, no] = [answer(asked, true).state!, answer(asked, false).state!];
   assert.ok(forecast(founding, home, yes).flying > forecast(founding, home, flying).flying);
   assert.ok(forecast(founding, home, no).passengers < forecast(founding, home, flying).passengers);
-  near(forecast(founding, home, { ...no, month: 1, events: [] }).passengers, forecast(founding, home, { ...flying, month: 1 }).passengers);
+  near(forecast(founding, home, { ...no, month: no.sour, events: [] }).passengers, forecast(founding, home, { ...flying, month: no.sour }).passengers);
   const fixed = answer({ ...flying, ask: { kind: "fuel", sum: 0 } }, true).state!;
   assert.equal(conditionsOf({ ...fixed, events: [{ kind: "dearFuel", until: 9 }] }).fuel, 1.08);
   assert.equal(answer({ ...flying, cash: 1, ask: { kind: "sponsor", sum: 2 } }, true).refused, "noMoney");
@@ -115,7 +115,7 @@ test("an airline kept before there were rivals still opens", () => {
   const old = { month: 14, cash: 9, loan: 12, red: 0, closed: false, fleet: [{ model: "lr168", owned: 0, rented: 1 }], routes: [{ to: "lhr", model: "lr168", flights: 7, price: 1, opened: 1 }],
     history: [{ month: 14, income: 1, flying: 1, rent: 0, office: 0, interest: 0, profit: 0, cash: 9, passengers: 1 }] };
   const state = soundState(home, old)!;
-  assert.deepEqual([state.events, state.news, state.judged, state.claim, state.wages, state.ask], [[], [], {}, 0, 1, null]);
+  assert.deepEqual([state.events, state.news, state.judged, state.claim, state.wages, state.ask, state.goals, state.sour], [[], [], {}, 0, 1, null, [], 0]);
   assert.equal(state.history[0]!.aid, 0);
   assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(state))), state);
   const odd = soundState(home, { ...state, events: [{ kind: "festival", until: 20 }, { kind: "boom", until: 20 }, null], news: [null, { month: 1, kind: "came", place: "atlantis" }] })!;

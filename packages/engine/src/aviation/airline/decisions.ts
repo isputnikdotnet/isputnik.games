@@ -25,7 +25,7 @@ export type Decision =
   | { do: "base"; city: string }
   | { do: "leaveBase" }
   | { do: "pass"; months: number }
-  | { do: "answer"; yes: boolean }
+  | { do: "answer"; yes: boolean; pick?: number }
   | { do: "repay"; sum: number };
 
 /** The ticket, against the usual one. */
@@ -73,7 +73,7 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
       }
       return { state: next };
     }
-    case "answer": return state.closed ? { refused: "closed" } : answer(state, decision.yes);
+    case "answer": return state.closed ? { refused: "closed" } : answer(state, decision.yes, decision.pick);
     case "repay": return !state.closed && decision.sum > 0 ? repay(state, decision.sum) : { refused: "nothing" };
   }
 }

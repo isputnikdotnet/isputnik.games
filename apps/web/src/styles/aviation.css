@@ -386,6 +386,10 @@
   .slide { display: grid; gap: 5px; }
   .slide span { display: flex; justify-content: space-between; }
   .check .hint { font-size: 14px; margin: 5px 0 9px; }
+  .goals { display: grid; gap: 8px; }
+  .goals button { display: grid; gap: 2px; justify-content: start; justify-items: start; height: auto; padding: 10px 12px; text-align: left; white-space: normal; }
+  .goals b { font-weight: 600; }
+  .goals small { color: var(--soft); font-size: 13px; }
   .ways-out { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
   .about .bad svg.lucide { color: #f2a08f; }
   .about .unlikely { color: #f0c36a; }

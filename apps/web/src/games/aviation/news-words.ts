@@ -1,5 +1,6 @@
-import { CHARTER_HOURS, CHARTER_MONTHS, CONTRACT, CONTRACT_MONTHS, FEWEST_FLIGHTS, OIL, RAISE, SCHOOL, SPONSOR_MONTHS, USED, lasts, type Ask, type EventKind, type Happening } from "@isputnik/games-engine/aviation/airline/events";
+import { CHARTER_HOURS, CHARTER_MONTHS, CONTRACT, CONTRACT_MONTHS, FEWEST_FLIGHTS, OIL, RAISES, SCHOOL, SPONSOR_MONTHS, USED, lasts, type Ask, type EventKind, type Happening } from "@isputnik/games-engine/aviation/airline/events";
 import type { News } from "@isputnik/games-engine/aviation/airline/game";
+import { FAME } from "@isputnik/games-engine/aviation/airline/goals";
 import { HOURS } from "@isputnik/games-engine/aviation/airline/economy";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
@@ -48,6 +49,8 @@ export function newsWords(home: string, news: News): Words {
     case "came": return told(t("news.came.title", values), t(rivalOf(home, news.rival!)?.kind === "cheap" ? "news.came.cheap" : "news.came.text"), "bad");
     case "kept": return told(t("news.kept.title"), news.sum ? t("news.kept.text", values) : `${values.pledge}.`, "good");
     case "broken": return told(t("news.broken.title"), t(news.sum ? "news.broken.back" : "news.broken.text", values), "bad");
+    case "reached": return told(t("news.reached.title"), [`${values.pledge}.`, t("news.reached.text", { percent: FAME * 100 }), news.count ? t("news.reached.given", { percent: news.count }) : ""].filter(Boolean).join(" "), "good");
+    case "missed": return told(t("news.missed.title"), t("news.missed.text", values), "plain");
     case "quit": return told(t("news.quit.title", values), t(news.why ? `news.quit.${news.why}` : "news.quit.text"), "good");
     case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");
     case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
@@ -62,9 +65,9 @@ export const endOf = (event: Happening): string => (lasts(event) ? until(event.u
 export function askWords(ask: Ask): { title: string; text: string; yes: string; no: string } {
   const values = {
     sum: sum(ask.sum), model: nameOf(ask.model), city: cityOf(ask.place), rival: ask.rival ?? "", part: fixed(CHARTER_HOURS / HOURS, 1),
-    percent: Math.round(Math.abs((ask.kind === "pay" ? RAISE : ask.kind === "school" ? SCHOOL : ask.kind === "used" ? USED : CONTRACT) - 1) * 100),
+    percent: Math.round(Math.abs((ask.kind === "pay" ? 1 + (ask.raise ?? RAISES[1]) : ask.kind === "school" ? SCHOOL : ask.kind === "used" ? USED : CONTRACT) - 1) * 100),
     months: ask.kind === "fuel" ? CONTRACT_MONTHS : ask.kind === "charter" ? CHARTER_MONTHS : SPONSOR_MONTHS
   };
   const { kind } = ask;
-  return { title: t(`ask.${kind}.title`, values), text: t(`ask.${kind}.text`, values), yes: t(`ask.${kind}.yes`, values), no: kind === "pay" ? t("ask.pay.no") : t("ask.no") };
+  return { title: t(`ask.${kind}.title`, values), text: t(`ask.${kind}.text`, values), yes: t(`ask.${kind}.yes`, values), no: kind === "pay" || kind === "goal" ? t(`ask.${kind}.no`) : t("ask.no") };
 }

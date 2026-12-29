@@ -29,7 +29,11 @@ export type PromiseKind =
   | "fleet"      // aircraft flying
   | "homeCities" // home cities with a route
   | "abroad"     // foreign countries with a route
-  | "homeBuilt"; // aircraft from the country's own makers
+  | "homeBuilt"  // aircraft from the country's own makers
+  // Later goals only (goals.ts):
+  | "carried"    // passengers in one month
+  | "bought"     // paid for aircraft the airline owns, millions
+  | "earned";    // profit in twelve months, millions
 
 export interface Pledge { kind: PromiseKind; count: number; year: number }
 

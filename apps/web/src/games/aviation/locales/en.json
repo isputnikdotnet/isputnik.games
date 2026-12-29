@@ -235,7 +235,10 @@
     "abroad_one": "Fly to {{count}} foreign country by the end of year {{year}}",
     "abroad_other": "Fly to {{count}} foreign countries by the end of year {{year}}",
     "homeBuilt_one": "Fly {{count}} aircraft built in this country by the end of year {{year}}",
-    "homeBuilt_other": "Fly {{count}} aircraft built in this country by the end of year {{year}}"
+    "homeBuilt_other": "Fly {{count}} aircraft built in this country by the end of year {{year}}",
+    "carried": "Carry {{value}} passengers in one month by the end of year {{year}}",
+    "bought": "Own aircraft that cost {{value}} together by the end of year {{year}}",
+    "earned": "Earn {{value}} in twelve months by the end of year {{year}}"
   },
   "people": {
     "thousand": "{{value}} thousand",
@@ -394,14 +397,26 @@
     "founded": {
       "title": "{{rival}}: a new airline starts",
       "text": "It takes the place of one that went bankrupt, and may come to your routes."
+    },
+    "reached": {
+      "title": "You reached your goal",
+      "text": "People talk about your airline: {{percent}}% more of them want to fly with you, for good.",
+      "given": "Your backers give you {{percent}}% of the airline back."
+    },
+    "missed": {
+      "title": "You missed your goal",
+      "text": "{{pledge}}. It costs you nothing: when the year is over you can choose again."
     }
   },
   "ask": {
     "pay": {
       "title": "Your crews ask for more pay",
-      "text": "They want {{percent}}% more, for good: about {{sum}} a month today. If you refuse they strike, and half of your flights won't go next month.",
+      "text": "They want {{percent}}% more, for good. If you refuse they strike for a month, and work without joy for a year and a half.",
       "yes": "Pay them more",
-      "no": "Refuse"
+      "no": "Refuse",
+      "paying": "Raise their pay: {{sum}} a month today, and more as you grow.",
+      "refusing_one": "Refuse: about {{strike}} once, and {{sour}} a month for {{count}} month.",
+      "refusing_other": "Refuse: about {{strike}} once, and {{sour}} a month for {{count}} months."
     },
     "fuel": {
       "title": "A fixed price for fuel?",
@@ -444,7 +459,16 @@
       "driveOut_one": "If you say no, you could still drive it out: about {{count}} month of cheap tickets, which costs {{cost}} in all. Then {{gain}} more a month.",
       "driveOut_other": "If you say no, you could still drive it out: about {{count}} months of cheap tickets, which cost {{cost}} in all. Then {{gain}} more a month."
     },
-    "no": "No, thank you"
+    "no": "No, thank you",
+    "goal": {
+      "title": "What do you want to reach next?",
+      "text": "Choose one goal. You have three years.",
+      "reward": "Reach it and {{percent}}% more people want to fly with you, for good.",
+      "given": "Reach it and {{percent}}% more people want to fly with you, for good, and your backers give you {{part}}% of the airline back.",
+      "now": "Now: {{value}}",
+      "yes": "Choose",
+      "no": "Not this year"
+    }
   },
   "until": "Until {{date}}",
   "forGood": "For good",
@@ -598,7 +622,14 @@
     "theyLook": "They look at each promise when its year is over.",
     "past": "What has happened",
     "closeAsk": "Close {{name}} for good?",
-    "close": "Close the airline"
+    "close": "Close the airline",
+    "sour": "Your crews are unhappy",
+    "sourHint": "You refused them more pay. A few passengers choose another airline.",
+    "goals": "Your goals",
+    "reached": "Reached",
+    "missed": "Missed",
+    "famous": "The goals you reached bring {{percent}}% more passengers.",
+    "nextGoal": "You choose your next goal when year {{year}} is over."
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -1253,10 +1284,11 @@
     "good": {
       "first": "Good for a start",
       "next": "Good for you now",
-      "flying": "With a flight a day to: {{cities}}.",
+      "flying": "Flights a week: {{cities}}.",
       "pays_one": "It earns money on {{count}} route.",
       "pays_other": "It earns money on {{count}} routes.",
-      "about": "What one would earn from {{city}} after its rent, in ordinary times and once people know the routes. The office is not counted."
+      "about": "What one would earn from {{city}} after its rent, with the best ticket prices, in ordinary times and once people know the routes. The office is not counted.",
+      "city": "{{city}} {{flights}}"
     }
   },
   "fit": {
