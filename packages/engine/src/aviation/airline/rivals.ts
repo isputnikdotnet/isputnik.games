@@ -148,6 +148,12 @@ export function rivalsNow(country: string, gone: Record<string, Gone>, month: nu
   return [...rivalsOf(country), ...heirs].filter(({ name }) => !(name in gone));
 }
 
+/** Each country has one strong rival, the first large one there is: this part of its costs it saves. */
+export const SAVES = 0.08;
+export const strongIn = (rivals: readonly Rival[]): Rival | undefined => rivals.find(({ kind }) => kind === "large") ?? rivals[0];
+/** How often a rival misjudges a route and comes where it won't earn. */
+export const MISJUDGES = 0.2;
+
 /** Who may take the place of a bankrupt airline: one of its kind if there still is one. */
 export function heirOf(country: string, gone: Record<string, Gone>, { kind }: Rival): Rival | undefined {
   const known = [...rivalsOf(country).map(({ name }) => name), ...Object.values(gone).map(({ heir }) => heir)];

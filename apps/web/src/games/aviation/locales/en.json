@@ -332,7 +332,7 @@
     "quit": {
       "title": "{{rival}} has stopped flying to {{city}}",
       "text": "The route is yours again.",
-      "poor": "It didn't earn enough there. The route is yours again.",
+      "poor": "It didn't earn enough there. The route is yours, and nobody will try it for two years.",
       "elsewhere": "It made money there, but needs its aircraft on other routes. The route is yours again."
     },
     "grew": {
@@ -716,6 +716,7 @@
     "change": "Change the route",
     "openFor": "Open it for {{sum}}",
     "cheapFuel": "Fuel is {{percent}}% cheaper at home. That is already counted.",
+    "strong": "It is the strongest airline in your country: flying costs it less.",
     "fares": {
       "well": "It earns well here: about {{sum}} a month. If you leave it alone, it will probably bring more flights, and it seldom goes away.",
       "fair": "It earns about {{sum}} a month here. If you leave it alone, it will probably stay as it is: more flights wouldn't pay.",

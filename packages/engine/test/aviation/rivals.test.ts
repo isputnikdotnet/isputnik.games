@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { HOURS, hoursOf, knownAt, marketOf } from "../../src/aviation/airline/economy.ts";
-import { answer, barred, begin, fightOf, hints, marketNow, earnsOf, faresOf, ordinary, pass, plan, rent, resultOf, rentOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { answer, barred, begin, fightOf, hints, marketNow, earnsOf, faresOf, isStrong, ordinary, pass, plan, rent, resultOf, rentOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
-import { AWAY, GROWN, LARGEST, LOW, PEACE, PUSH_MONTHS, REBORN, SHARED, heirOf, rivalOf, rivalsNow, rivalsOf, type Foe, type Gone } from "../../src/aviation/airline/rivals.ts";
+import { AWAY, GROWN, LARGEST, LOW, PEACE, PUSH_MONTHS, REBORN, SHARED, heirOf, rivalOf, rivalsNow, rivalsOf, strongIn, type Foe, type Gone } from "../../src/aviation/airline/rivals.ts";
 import { COUNTRIES } from "../../src/aviation/airline/world.ts";
 
 test("some rivals are worth fighting and some are not", () => {
@@ -208,4 +208,33 @@ test("every country has new airlines waiting, until there are none", () => {
   });
   assert.equal(new Set(all).size, all.length);
   assert.ok(all.length >= COUNTRIES.length * 7);
+});
+
+test("each country has one strong rival, which earns more, and the next one follows it", () => {
+  for (const { id } of COUNTRIES) assert.equal(strongIn(rivalsOf(id))!.kind, "large");
+  const { founding: { home }, now } = met({}, 1, 1);
+  const [first, second] = rivalsOf("nz").filter(({ kind }) => kind === "large");
+  const earns = (rival: string): number => earnsOf(home, now, { ...now.routes[0]!, foe: { rival, since: 0, weary: 0 } });
+  assert.ok(isStrong(home, now, first!.name) && !isStrong(home, now, second!.name));
+  assert.ok(earns(first!.name) > earns(second!.name));
+  assert.ok(isStrong(home, { ...now, gone: { [first!.name]: { heir: "Silver Tussock Air", from: 99 } } }, second!.name));
+});
+
+test("rivals mostly come where they earn, and one that failed scares the others off", () => {
+  let came = 0;
+  let wrong = 0;
+  let failed = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const { founding: { founding, home }, now: first } = met({}, 1, seed);
+    let now: State = { ...first, routes: ["chc", "wlg", "syd", "mel", "bne", "nan", "adl"].map((to) => ({ ...first.routes[0]!, to, foe: undefined })) };
+    for (let month = 0; month < 60; month += 1) {
+      now = pass(founding, home, { ...now, ask: null, cash: 500 });
+      for (const { kind, place, why } of now.news.filter((each) => each.month === now.month)) {
+        const route = now.routes.find(({ to }) => to === place);
+        if (kind === "came") { came += 1; if (faresOf(home, now, route!) === "poor") wrong += 1; }
+        if (kind === "quit" && why === "poor") { failed += 1; assert.equal(route!.safe, now.month + PEACE); }
+      }
+    }
+  }
+  assert.ok(came > 60 && failed > 3 && wrong > 0 && wrong / came < 0.3, `${wrong} of ${came}, ${failed}`);
 });

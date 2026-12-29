@@ -295,7 +295,10 @@ routes is fun is for the owner to say.
   earns there itself (`earnsOf`, `faresOf`): where it earns well it brings more flights, where it
   earns a little it stays as it is, and where it loses money it mostly leaves within two years. The
   route's page says which, and the news says why it left. It may also offer to share, and the offer
-  shows sharing and fighting side by side. It doesn't come where it would surely lose. A shared route has half its flights, until the player cuts the ticket again.
+  shows sharing and fighting side by side. A rival mostly comes where it
+  would earn the most itself, and one time in five it misjudges (`MISJUDGES`). When one leaves
+  because it earned too little, nobody tries that route for two years. The first large airline of
+  each country is its strong rival: flying costs it 8% less (`SAVES`), and the route's page says so. A shared route has half its flights, until the player cuts the ticket again.
   Checked over six years with forty futures in New York, Madrid, Auckland and Tokyo: choosing fights must
   earn more than never fighting and more than fighting everyone.
 - **Events, with each country's own mix:** dear or cheap fuel (good for oil countries when dear),

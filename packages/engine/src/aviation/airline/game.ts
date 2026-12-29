@@ -8,7 +8,7 @@ import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, MODELS, followed, isModel, modelOf } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
-import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, REBORN, SETTLED, SHARED, TEMPTING, flightsOf, heirOf, strengthOf, holdsOf, joined, losing, patienceOf, LOW, rivalOf, rivalsNow, seeker, type Fares, type Foe, type Gone } from "./rivals.js";
+import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, REBORN, SETTLED, SHARED, TEMPTING, flightsOf, heirOf, strengthOf, holdsOf, joined, losing, patienceOf, LOW, MISJUDGES, SAVES, rivalOf, rivalsNow, seeker, strongIn, type Fares, type Foe, type Gone } from "./rivals.js";
 import { makingIn, mayBase, type Pledge } from "./world.js";
 
 // The airline as months pass. Money is in millions of dollars. Every order gives a
@@ -398,6 +398,9 @@ export function fightOf(home: Place, state: State, route: Route): Fight | null {
   return { months, cost: Math.max(0, months * (beside - by(LOW, route.foe))), gain: Math.max(0, alone - beside) };
 }
 
+/** Whether this is the strongest airline of the country: flying costs it less. */
+export const isStrong = (home: Place, state: State, name: string): boolean => strongIn(rivalsNow(home.country, state.gone, state.month))?.name === name;
+
 /** What a route's rival earns there itself, millions a month in ordinary times: it flies the
  *  aircraft on sale that suits the route best, against the player's flights and ticket. */
 export function earnsOf(home: Place, state: State, route: Route, times = strengthOf(route.foe!, state.month)): number {
@@ -405,10 +408,12 @@ export function earnsOf(home: Place, state: State, route: Route, times = strengt
   const [from, to] = [startOf(home, route), placeOf(route.to)!];
   const market = worldNow(home, ordinary(state), to, from);
   const mine = route.flights * (modelOf(route.model).seats / 150) * Math.exp(-CHOOSES * market.thrift * (route.price - 1));
+  const costs = isStrong(home, state, rival.name) ? 1 - SAVES : 1;
   const theirs = { ...market, fare: joined(market, rival, route.to).fare, rivals: market.rivals + mine };
   const profits = MODELS.filter(({ id }) => !barred(home, to, id, from)).map((model) => {
     const flights = (flightsOf(rival, market) * times * 150) / model.seats;
-    return fly(from, to, theirs, { model, flights, price: 1 }).profit / 1e6 - (model.lease * flights * hoursOf(model, market.distance)) / HOURS;
+    const { income, profit } = fly(from, to, theirs, { model, flights, price: 1 });
+    return (income - (income - profit) * costs) / 1e6 - (model.lease * costs * flights * hoursOf(model, market.distance)) / HOURS;
   });
   return Math.max(...profits, -99);
 }
@@ -606,7 +611,7 @@ function compete(home: Place, state: State, tell: Tell): State {
     const fares = faresOf(home, state, route);
     if (luck(11) > MOVES[fares]) return { ...route, foe: rests };
     const move = luck(12);
-    if (move < LEAVES[fares]) { tell({ kind: "quit", why: fares === "poor" ? "poor" : "elsewhere", ...about }); return { ...route, foe: undefined, safe: month + PEACE / 2 }; }
+    if (move < LEAVES[fares]) { tell({ kind: "quit", why: fares === "poor" ? "poor" : "elsewhere", ...about }); return { ...route, foe: undefined, safe: month + (fares === "poor" ? PEACE : PEACE / 2) }; }
     if (foe.deal) return { ...route, foe: rests };
     if (move < LEAVES[fares] + 0.25 && !ask) { ask = share(); return { ...route, foe: rests }; }
     if (fares !== "well") return { ...route, foe: rests };
@@ -629,9 +634,13 @@ function compete(home: Place, state: State, tell: Tell): State {
   if (rival && (beaten[rival.name] ?? 0) <= month && routes.filter(({ foe }) => foe).length < Math.ceil(routes.length * 0.3)) {
     // Nobody comes to a route where the player would beat it from the first day.
     const open = (route: Route): boolean => !losing(rival, marketOf(startOf(home, route), placeOf(route.to)!), { ...route, seats: modelOf(route.model).seats });
-    const best = routes.filter((route) => !route.foe && (route.safe ?? 0) <= month && month - route.opened >= 6 && open(route))
-      .map((route) => ({ route, profit: resultOf(home, state, route).profit })).filter(({ route, profit }) => profit > TEMPTING && earnsOf(home, state, { ...route, foe: { rival: rival.name, since: month, weary: 0 } }) > HOPELESS)
-      .sort((one, two) => two.profit - one.profit)[0]?.route;
+    const tempting = routes.filter((route) => !route.foe && (route.safe ?? 0) <= month && month - route.opened >= 6 && open(route))
+      .map((route) => ({ route, profit: resultOf(home, state, route).profit })).filter(({ profit }) => profit > TEMPTING)
+      .map((each) => ({ ...each, earns: earnsOf(home, state, { ...each.route, foe: { rival: rival.name, since: month, weary: 0 } }) }));
+    // Mostly it goes where it would earn the most itself; now and then only where the player does.
+    const best = (chance(seed, month, 14) < MISJUDGES
+      ? tempting.filter(({ earns }) => earns > HOPELESS).sort((one, two) => two.profit - one.profit)
+      : tempting.filter(({ earns }) => earns > NOTHING).sort((one, two) => two.earns - one.earns))[0]?.route;
     if (best) {
       tell({ kind: "came", place: best.to, rival: rival.name });
       routes = routes.map((route) => (route === best ? { ...route, foe: { rival: rival.name, since: month, weary: 0 } } : route));

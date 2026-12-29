@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { HOURS, hoursOf, knownAt, marketOf, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { MODELS, modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { leaseOf } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, distance, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -423,7 +423,7 @@ function RouteDesk({ desk: { home, state, act }, from, to, onBack, onFleet }: { 
           <p className="hint">{t(rival.kind === "cheap" ? "route.rivalFliesCheap" : "route.rivalFlies", { flights: whole(theirs) })} {now.foe.deal ? t("route.dealEnds", { ticket: dollars(market.fare * LOW) }) : t(model ? "route.givesUpMore" : "route.givesUp", { months: patience, ticket: dollars(market.fare * LOW), flights: model ? Math.ceil((CROWDED * theirs) / (model.seats / 150)) : 0 })}</p>
           {!now.foe.deal && <p className="hint">{(now.foe.push ?? 0) > state.month ? t("route.pushes") : t(rival.kind === "cheap" ? "route.answersCheap" : "route.answers")}</p>}
           {fight && !now.foe.deal && <p className="hint">{t("route.fight", { count: fight.months, cost: sum(fight.cost), gain: sum(fight.gain) })}{!now.foe.turned && ` ${t("route.halfWay")}`}</p>}
-          {!now.foe.deal && !now.foe.weary && !beaten && <p className="hint">{t(Math.abs(theirProfit) < NOTHING ? "route.fares.nothing" : `route.fares.${faresOf(home, state, now)}`, { sum: sum(Math.abs(theirProfit)) })}</p>}
+          {!now.foe.deal && !now.foe.weary && !beaten && <p className="hint">{isStrong(home, state, rival.name) && `${t("route.strong")} `}{t(Math.abs(theirProfit) < NOTHING ? "route.fares.nothing" : `route.fares.${faresOf(home, state, now)}`, { sum: sum(Math.abs(theirProfit)) })}</p>}
           {!now.foe.deal && <p className="hint"><span><b className={beaten ? "up" : "down"}>{beaten ? t("route.beaten") : t("route.notBeaten")}</b> {t("route.soFar", { now: now.foe.weary, of: patience })}</span></p>}
         </div>
       )}
