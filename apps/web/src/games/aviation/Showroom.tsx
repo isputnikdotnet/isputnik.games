@@ -5,7 +5,7 @@ import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
 import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, presetsIn, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { BASE_COST, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { baseCost, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, waits } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -94,7 +94,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
   const shown = all.filter((model) => (kind === "all" || kindOf(model) === kind) && (!place || !barred(home, place, model.id))).sort(SORTS[sort]);
   const good = useMemo(() => hints(home, state), [home, state]);
   // Home gives little more: a second city would.
-  const roomElsewhere = !state.base && state.routes.length >= BASE_ROUTES && state.cash > BASE_COST * 2 && (good[0]?.profit ?? 0) < LITTLE && PLACES.some(({ id, country }) => id !== home.id && mayBase(home.country, country));
+  const roomElsewhere = !state.base && state.routes.length >= BASE_ROUTES && state.cash > baseCost(state) * 2 && (good[0]?.profit ?? 0) < LITTLE && PLACES.some(({ id, country }) => id !== home.id && mayBase(home.country, country, yearNow(state)));
   const have = (id: string): number => state.fleet.filter((each) => bareOf(each.model) === id).reduce((count, { model }) => count + countOf(state, model), 0);
   return (
     <>

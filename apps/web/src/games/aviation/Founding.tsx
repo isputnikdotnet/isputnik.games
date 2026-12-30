@@ -4,7 +4,7 @@ import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { outlook } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { difficultyOf, found, moneyFrom } from "@isputnik/games-engine/aviation/airline/founding";
-import { COUNTRIES, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
+import { COUNTRIES, UNION_FROM, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
 import { MOST_PART } from "@isputnik/games-engine/aviation/airline/makers";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
@@ -40,12 +40,12 @@ const NONE: [Pin, Pin][] = [];
 const countryPins = (): Pin[] => COUNTRIES.map(({ id, look }) => ({ id, name: countryName(id), lat: look.lat, lon: look.lon }));
 
 /** What the country gives an airline besides its passengers, and what it doesn't. */
-function edges({ id }: Country): { good: boolean; text: string }[] {
+function edges({ id }: Country, year: number): { good: boolean; text: string }[] {
   const fuel = cheapFuel(id);
   const making = makingIn(id);
   return [
     ...(fuel ? [{ good: true, text: t("edge.fuel", { percent: Math.round(fuel * 100) }) }] : []),
-    ...(mayBase(id, id) ? [{ good: true, text: t(mayBase(id, "Italy") ? "edge.baseUnion" : "edge.baseHome") }] : []),
+    ...(mayBase(id, id) ? [{ good: true, text: t(!mayBase(id, "Italy") ? "edge.baseHome" : year < UNION_FROM ? "edge.baseUnionLater" : "edge.baseUnion", { year: UNION_FROM }) }] : []),
     ...(!making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
       : making.orders ? [{ good: true, text: t("edge.makerState", { percent: Math.round(making.helped * 100) }) }]
       : [{ good: true, text: making.helped ? t("edge.makerHelped", { percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest") }])
@@ -220,9 +220,9 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
             <div className="about">
               <h2>{countryName(country.id)}</h2>
               <p><ThumbsUp aria-label={t("founding.good")} />{say(`about.${country.id}.good`)}</p>
-              {edges(country).filter(({ good }) => good).map(({ text }) => <p key={text}><ThumbsUp aria-label={t("founding.good")} />{text}</p>)}
+              {edges(country, year).filter(({ good }) => good).map(({ text }) => <p key={text}><ThumbsUp aria-label={t("founding.good")} />{text}</p>)}
               <p className="bad"><ThumbsDown aria-label={t("founding.hard")} />{say(`about.${country.id}.hard`)}</p>
-              {edges(country).filter(({ good }) => !good).map(({ text }) => <p key={text} className="bad"><ThumbsDown aria-label={t("founding.hard")} />{text}</p>)}
+              {edges(country, year).filter(({ good }) => !good).map(({ text }) => <p key={text} className="bad"><ThumbsDown aria-label={t("founding.hard")} />{text}</p>)}
               <p><Landmark aria-hidden />{t(`rule.${ruleOf(country)}`)}</p>
               <dl><Rated name={t("founding.passengers")} value={country.travellers} /><Rated name={t("founding.waysAbroad")} value={country.abroad} /><Rated name={t("founding.rivals")} value={country.rivals} bad /><Rated name={t("founding.costs")} value={country.costs} bad /></dl>
             </div>

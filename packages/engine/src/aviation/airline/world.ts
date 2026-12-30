@@ -84,7 +84,9 @@ export const cheapFuel = (country: string): number => CHEAP_FUEL[country] ?? 0;
 /** Where an airline may fly from a second city: anywhere in the European Union and the
  *  countries that share its market, or anywhere at home in America. */
 export const UNION = ["de", "fr", "es", "pl", "ch", "se", "no", "dk", "fi", "Ireland", "Netherlands", "Belgium", "Austria", "Italy", "Portugal", "Greece", "Czechia", "Hungary", "Romania", "Iceland"];
-export const mayBase = (country: string, at: string): boolean => (UNION.includes(country) ? UNION.includes(at) : ["us", "ca"].includes(country) && at === country);
+/** The first year European airlines may fly from each other's countries; until then only from their own. */
+export const UNION_FROM = 1993;
+export const mayBase = (country: string, at: string, year = UNION_FROM): boolean => (UNION.includes(country) ? at === country || (year >= UNION_FROM && UNION.includes(at)) : ["us", "ca"].includes(country) && at === country);
 
 /** How an aircraft company does in the country. In the west the airline pays, and the
  *  world buys; elsewhere the state pays a part and orders first, and fewer others buy.

@@ -7,7 +7,7 @@ import "../src/games/aviation/text";
 
 const KINDS: News["kind"][] = [
   "over", "came", "left", "quit", "grew", "push", "angry", "bankrupt", "founded", "kept", "broken", "reached", "missed", "delivered", "late", "unpaid", "flop", "hit", "setback", "finished", "partnerLeft", "partnerReady",
-  "soonSold", "nowSold", "lastSold", "aged", "films", "screens", "beds", "wifi", "winglets", "lithium", "raked", "composite", "engines", "cheapCome", "fuelUp", "fuelDown", "dearFuel", "slump", "boom", "festival", "strike", "support", "weather", "train", "grounded", "charter"
+  "soonSold", "nowSold", "lastSold", "aged", "films", "screens", "beds", "wifi", "winglets", "lithium", "raked", "composite", "engines", "cheapCome", "marketOpen", "halted", "soldOff", "terminal", "fuelUp", "fuelDown", "dearFuel", "slump", "boom", "festival", "strike", "support", "weather", "train", "grounded", "charter"
 ];
 
 test.each(["en", "ru"])("all news is told in full in %s", async (language) => {

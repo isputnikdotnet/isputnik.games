@@ -119,7 +119,11 @@ export interface Project { design: Design; model: string; part: number;
   /** Paid by the airline at the start, and each month. */
   start: number; monthly: number; since: number; until: number;
   /** Half-way it is known whether all goes well. */
-  tested: boolean }
+  tested: boolean;
+  /** Nobody works on it now: it costs nothing and gets no further. */
+  paused?: boolean;
+  /** Months it stood still so far. */
+  rested?: number }
 /** An aircraft of your own that is built and sold. */
 export interface Line { design: Design; model: string; part: number; since: number; unit: number; sold: number }
 
@@ -218,7 +222,9 @@ export function lineNow(state: State, line: Line, country: string): { sold: numb
 /** What a line could be sold for: its next two years. */
 export const lineWorth = (state: State, line: Line, country: string): number => lineNow(state, line, country).income * 24;
 /** What the airline has paid for a development so far. */
-export const spentOn = (state: State, { monthly, since, start }: Project): number => start + monthly * (state.month - since);
+export const spentOn = (state: State, { monthly, since, start, rested = 0 }: Project): number => start + monthly * (state.month - since - rested);
+/** How far it is, from 0 to 1. */
+export const builtOf = (state: Pick<State, "month">, { since, until, rested = 0 }: Project): number => (state.month - since - rested) / (until - since - rested);
 /** Months late when something goes wrong half-way, or 0. */
 export function setback(state: State, project: Project, risky: boolean): number {
   const luck = chance(state.seed ^ seedOf(project.model), project.since, 33);

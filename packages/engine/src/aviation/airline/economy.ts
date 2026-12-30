@@ -153,7 +153,9 @@ const OFTEN = 0.4;
 const EVERY_DAY = 1.08;
 const oftenAt = (flights: number, far: number): number => EVERY_DAY * Math.min(1, flights / DAILY) ** (OFTEN * (1 - 0.7 * Math.min(1, Math.max(0, (far - 1500) / 4500))));
 
-export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now: { fuel: number; crew: number; rich?: number; service?: Service; menu?: string | null;
+export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now: { fuel: number; crew: number; rich?: number;
+  /** Times the usual landing fees where the flight starts. */
+  fees?: number; service?: Service; menu?: string | null;
   /** Times the repairs of new aircraft. */
   wear?: number } = { fuel: 1, crew: 1 }): RouteResult {
   const { distance: far, people, rivals, detours, fare, thrift } = market;
@@ -181,7 +183,7 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   const trips = flights * months;
   const wages = 0.68 + 0.11 * landOf(home.country).costs;
   const landingAt = (rating: Rating): number => 0.52 + 0.16 * rating;
-  const landing = (landingAt(home.fees) + landingAt(to.fees)) / 2;
+  const landing = (landingAt(home.fees) * (now.fees ?? 1) + landingAt(to.fees)) / 2;
   const tickets = (rich * dear + rest + suites * dearest) * months * fare * price;
   const total = (of: "sales" | "cost"): number => (behind && front && nose ? (rest * behind[of] + rich * front[of] + suites * nose[of]) * months : 0);
   const sales = total("sales");

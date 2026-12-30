@@ -1,4 +1,4 @@
-import { DESK, fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
+import { DESK, fightOf, baseCost, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
 import { HOURS, fly, hoursOf, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
 import { modelOf, soldIn, soldNow, type Model } from "../../src/aviation/airline/market.ts";
 import { TODAY, yearNow } from "../../src/aviation/airline/years.ts";
@@ -171,7 +171,7 @@ export function secondFor(home: Place, year = TODAY): Place | null {
   const key = `${home.id} ${Math.min(year, TODAY)}`;
   const had = seconds.get(key);
   if (had !== undefined) return had;
-  const best = PLACES.filter((at) => at.id !== home.id && mayBase(home.country, at.country)).sort((one, two) => two.travellers - one.travellers || two.people - one.people).slice(0, 10)
+  const best = PLACES.filter((at) => at.id !== home.id && mayBase(home.country, at.country, year)).sort((one, two) => two.travellers - one.travellers || two.people - one.people).slice(0, 10)
     .map((at) => ({ at, gain: prospects(at, year) })).sort((one, two) => two.gain - one.gain)[0]?.at ?? null;
   seconds.set(key, best);
   return best;
@@ -212,7 +212,7 @@ export function sensible(choice: Choice, years: number, seed?: number, way: Way 
       if (!made.state) break;
       state = made.state;
     }
-    if (base && !owed.length && !careful && !state.base && state.routes.length >= BASE_ROUTES + 3 && month >= 12 && state.cash > BASE_COST * 4) {
+    if (base && !owed.length && !careful && !state.base && state.routes.length >= BASE_ROUTES + 3 && month >= 12 && state.cash > baseCost(state) * 4) {
       const at = secondFor(home, yearNow(state));
       if (at) state = openBase(home, state, at.id).state ?? state;
     }

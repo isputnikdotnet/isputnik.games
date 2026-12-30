@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, worth, type State } from "../../src/aviation/airline/game.ts";
+import { MOST_BOUGHT, TERMINAL_MONTHS, terminalAt, terminalCost } from "../../src/aviation/airline/grand.ts";
+import { spentOn } from "../../src/aviation/airline/makers.ts";
+import { rivalsNow } from "../../src/aviation/airline/rivals.ts";
+import { UNION_FROM, mayBase } from "../../src/aviation/airline/world.ts";
+import { suggest } from "../../src/aviation/design/suggest.ts";
+
+// What a rich airline can buy, and how patient the bank is.
+
+const { founding, home, state: first } = begin({ country: "pl", city: "waw", backer: "own", extras: [] }, 5)!;
+function flying(cash: number): State {
+  let state = rent({ ...first, cash: 500 }, "ax180", 6).state!;
+  for (const to of ["lhr", "par", "mad", "fco", "ber"]) state = plan(home, state, { to, model: "ax180", flights: 14, price: 1 }).state!;
+  return { ...state, cash, month: 30, routes: state.routes.map((route) => ({ ...route, opened: 0 })) };
+}
+const design = suggest({ kind: "any", passengers: 160, distance: 4000, airport: "most", comfort: "standard" }, "thrifty")!.design;
+const building = (cash: number): State => ({ ...develop(home, { ...flying(cash), cash: 5000 }, design, 10).state!, cash });
+const next = (state: State): State => pass(founding, home, { ...state, ask: null });
+
+test("before the common market a base may only be at home", () => {
+  assert.ok(mayBase("se", "se", 1960) && !mayBase("se", "Italy", UNION_FROM - 1) && mayBase("se", "Italy", UNION_FROM));
+  const early = { ...flying(500), began: 1960 as const };
+  assert.equal(openBase(home, early, "fco").refused, "nothing");
+  assert.ok(openBase(home, early, "krk").state);
+  // One that was opened before there was such a rule stays.
+  assert.equal(soundState(home, { ...early, base: "fco" })!.base, "fco");
+});
+
+test("a second base costs a larger airline more, to open and each month", () => {
+  const small = flying(500);
+  const large = rent(small, "ax180", 10).state!;
+  assert.ok(baseCost(large) > baseCost(small));
+  const open = openBase(home, large, "fco").state!;
+  assert.ok(Math.abs(large.cash - open.cash - baseCost(large)) < 1e-9);
+  const flown = plan(home, open, { to: "mad", from: "fco", model: "ax180", flights: 20, price: 1 }).state!;
+  assert.ok(baseMonthly(flown) > baseMonthly(open) && office(flown) > office(open));
+});
+
+test("building stops when the money is gone, and goes on when there is some again", () => {
+  const start = building(1);
+  const halted = next(start);
+  assert.ok(halted.cash < 0 && !halted.closed && halted.project!.paused);
+  assert.ok(halted.news.some(({ kind }) => kind === "halted"));
+  assert.equal(forecast(founding, home, halted).develop, 0);
+  const later = next(halted);
+  assert.equal(later.project!.until, halted.project!.until + 1);
+  assert.ok(Math.abs(spentOn(later, later.project!) - spentOn(halted, halted.project!)) < 1e-9);
+  assert.equal(pause(halted, false).refused, "noMoney");
+  const on = pause({ ...later, cash: 4000 }, false).state!;
+  assert.equal(on.project!.paused, undefined);
+  assert.equal(pause(on, false).refused, "nothing");
+  assert.ok(Math.abs(spentOn(next(on), next(on).project!) - spentOn(on, on.project!) - on.project!.monthly) < 1e-9);
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(later)))!.project, later.project);
+});
+
+test("the bank waits for an airline that will soon be out of debt, and for no other", () => {
+  assert.ok(recovers({ profit: 2, cash: -20 }) && !recovers({ profit: 1, cash: -20 }) && !recovers({ profit: -1, cash: -1 }));
+  const { routes, fleet, ...rest } = flying(0);
+  // Only its best route: the others lose money here.
+  const best = [...routes].sort((one, two) => resultOf(home, flying(0), two).profit - resultOf(home, flying(0), one).profit)[0]!;
+  const small: State = { ...rest, routes: [best], fleet: fleet.map((each) => ({ ...each, rented: 0, owned: 2 })) };
+  const { profit } = forecast(founding, home, small);
+  assert.ok(profit > 0, `it earns ${profit}`);
+  const earns = { ...small, cash: -8 * profit };
+  assert.ok(!next({ ...earns, red: PATIENCE - 1 }).closed);
+  assert.ok(next({ ...earns, routes: [], red: PATIENCE - 1 }).closed);
+});
+
+test("before the bank closes an airline it sells the aircraft being built", () => {
+  const state = { ...building(-5), routes: [], red: PATIENCE - 1 };
+  const sold = next(state);
+  assert.ok(!sold.closed && sold.project === null && sold.red === 0 && sold.cash > state.cash);
+  assert.ok(sold.news.some(({ kind }) => kind === "soldOff"));
+});
+
+test("a terminal takes its time, then brings people and cheaper landings", () => {
+  const state = flying(400);
+  assert.equal(buildTerminal(home, state, "lhr").refused, "nothing");
+  assert.equal(buildTerminal(home, { ...state, cash: 10 }, home.id).refused, "noMoney");
+  const built = buildTerminal(home, state, home.id).state!;
+  assert.ok(Math.abs(state.cash - built.cash - terminalCost(state)) < 1e-9);
+  assert.ok(worth(built) > worth(state) - terminalCost(state) / 2);
+  assert.equal(buildTerminal(home, built, home.id).refused, "nothing");
+  assert.ok(!terminalAt(built, home.id) && terminalAt({ ...built, month: built.month + TERMINAL_MONTHS }, home.id));
+  const open = { ...built, terminals: built.terminals.map((each) => ({ ...each, ready: 0 })) };
+  const [before, after] = [built, open].map((each) => resultOf(home, each, each.routes[0]!));
+  assert.ok(after!.passengers > before!.passengers && after!.fees / after!.passengers < before!.fees / before!.passengers);
+  assert.ok(terminalCost({ began: 1960, month: 0 }) < terminalCost({ began: 2026, month: 0 }));
+  assert.deepEqual(soundState(home, built)!.terminals, built.terminals);
+});
+
+test("a bought airline leaves the routes, and its passengers stay", () => {
+  const all = forSale(home, flying(0));
+  const name = all[0]!.rival.name;
+  const state = { ...flying(3000), routes: flying(0).routes.map((route, at) => (at ? route : { ...route, foe: { rival: name, since: 20, weary: 0 } })) };
+  assert.equal(takeOver(home, { ...state, cash: 5 }, name).refused, "noMoney");
+  assert.equal(takeOver(home, state, "Nobody").refused, "nothing");
+  const got = takeOver(home, state, name).state!;
+  assert.ok(got.routes.every(({ foe }) => !foe) && !rivalsNow("pl", got.gone, got.month).some((each) => each.name === name));
+  assert.ok(onceKnown(founding, home, got) > onceKnown(founding, home, state));
+  let more = got;
+  while (more.bought.length < MOST_BOUGHT) more = takeOver(home, more, forSale(home, more)[0]!.rival.name).state!;
+  assert.equal(takeOver(home, more, forSale(home, more)[0]!.rival.name).refused, "enough");
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(more)))!.bought, more.bought);
+});
+
+test("the last other airline can't be bought when no new one would come", () => {
+  let state: State = { ...flying(9000), bought: [] };
+  for (let turn = 0; forSale(home, state).length > 1 || turn < 1; turn += 1) state = { ...takeOver(home, state, forSale(home, state)[0]!.rival.name).state!, bought: [] };
+  for (let turn = 0; turn < 9; turn += 1) { const got = takeOver(home, state, forSale(home, state)[0]!.rival.name).state; if (!got) break; state = { ...got, bought: [], month: got.month + 30 }; }
+  assert.ok(forSale(home, state).length > 0);
+});

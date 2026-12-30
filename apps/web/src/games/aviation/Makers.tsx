@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { AlertTriangle, Pencil, Rocket } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
-import type { State } from "@isputnik/games-engine/aviation/airline/game";
+import { GOES_ON, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { makingIn } from "@isputnik/games-engine/aviation/airline/world";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
-import { MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, isKnown, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { builtOf, MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, isKnown, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
 import { BRIEFS } from "@isputnik/games-engine/aviation/design/briefs";
 import { dateOf, sum } from "./airline-money";
 import { airlineOf } from "./Briefs";
@@ -39,7 +39,7 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
           </section>
         );
       })}
-      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} /> : makingIn(home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{t("makers.notHere", { country: countryName(home.country) })}</p>}
+      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} onRest={(on) => act({ do: "pause", on })} /> : makingIn(home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{t("makers.notHere", { country: countryName(home.country) })}</p>}
 
       <h2>{t("makers.part")}</h2>
       <p className="hint">{t("makers.partHint")}</p>
@@ -75,9 +75,10 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
 
 const spread = (seats: number[]): string => { const [low, high] = [Math.min(...seats), Math.max(...seats)]; return low === high ? `${low}` : `${low}–${high}`; };
 
-function Building({ state, project, paint, onStop }: { state: State; project: Project; paint: Airline["paint"]; onStop: () => void }) {
+function Building({ state, project, paint, onStop, onRest }: { state: State; project: Project; paint: Airline["paint"]; onStop: () => void; onRest: (on: boolean) => void }) {
   const [stopping, setStopping] = useState(false);
-  const done = (state.month - project.since) / (project.until - project.since);
+  const done = builtOf(state, project);
+  const needs = project.monthly * GOES_ON;
   const left = project.until - state.month;
   const model = modelOf(project.model);
   return (
@@ -85,10 +86,12 @@ function Building({ state, project, paint, onStop }: { state: State; project: Pr
       <h3>{model.name}</h3>
       <SideView model={model} paint={paint} />
       <div className="use"><i style={{ width: `${done * 100}%` }} /></div>
-      <p className="hint">{t(project.tested ? "makers.ready" : "makers.readyIf", { date: dateOf(project.until) })} {t("makers.paid", { paid: sum(spentOn(state, project)), left: sum(project.monthly * left), monthly: sum(project.monthly) })}</p>
+      {project.paused && <p className="check warning">{t("makers.resting", { sum: sum(needs) })}</p>}
+      <p className="hint">{!project.paused && t(project.tested ? "makers.ready" : "makers.readyIf", { date: dateOf(project.until) })} {t("makers.paid", { paid: sum(spentOn(state, project)), left: sum(project.monthly * left), monthly: sum(project.monthly) })}</p>
       {stopping
         ? <div className="go"><span>{t("makers.stopAsk")}</span><button type="button" className="plain" onClick={() => setStopping(false)}>{t("keepIt")}</button><button type="button" className="danger" onClick={onStop}>{t("makers.stop")}</button></div>
-        : <div className="go"><button type="button" className="plain bordered" onClick={() => setStopping(true)}>{t("makers.stopIt")}</button></div>}
+        : <div className="go"><button type="button" className="plain bordered" onClick={() => setStopping(true)}>{t("makers.stopIt")}</button>
+          {project.paused ? <button type="button" className="save" disabled={state.cash < needs} onClick={() => onRest(false)}>{t("makers.goOn")}</button> : <button type="button" className="plain bordered" onClick={() => onRest(true)}>{t("makers.rest")}</button>}</div>}
     </section>
   );
 }

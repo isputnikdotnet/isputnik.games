@@ -1,15 +1,17 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Utensils } from "lucide-react";
 import { LEVELS, LOUNGE_COST, LOUNGE_MONTHLY, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
-import { onceKnown, partnerBar, sizeOf, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { BOUGHT_DRAW, MOST_BOUGHT, TERMINAL_DRAW, TERMINAL_MONTHS, TERMINAL_SAVES, terminalAt, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
+import { forSale, onceKnown, partnerBar, sizeOf, takeOver, withoutRival, type State } from "@isputnik/games-engine/aviation/airline/game";
 import type { Desk } from "./Headquarters";
-import { gain, sum, tone } from "./airline-money";
+import { dateFirst, gain, sum, tone } from "./airline-money";
 import { t } from "./text";
 import { cityName, fixed } from "./words";
 
 /** What the airline does for its name, and what a good name opens: lounges and partners. */
 export function Reputation({ desk: { founding, home, state, act, onBoard } }: { desk: Desk }) {
   const size = sizeOf(state);
+  const [buying, setBuying] = useState<string | null>(null);
   // What each choice brings a month in the end, against doing nothing there.
   const brings = useMemo(() => {
     const at = (change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change });
@@ -17,6 +19,8 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
     return {
       styles: STYLES.map((kind) => { const by = LEVELS.map((level) => (level === state.style[kind] ? now : at({ style: { ...state.style, [kind]: level } }))); return by.map((each) => each - by[0]!); }),
       lounge: (city: string) => at({ lounges: [...state.lounges.filter((each) => each !== city), city] }) - at({ lounges: state.lounges.filter((each) => each !== city) }),
+      terminal: (city: string) => { const others = state.terminals.filter((each) => each.city !== city); return at({ terminals: [...others, { city, ready: 0, paid: 0 }] }) - at({ terminals: others }); },
+      airlines: forSale(home, state).map((each) => ({ ...each, bar: takeOver(home, { ...state, cash: Infinity }, each.rival.name).refused, more: at({ bought: [...state.bought, { name: each.rival.name, paid: 0 }], routes: withoutRival(state, each.rival.name) }) - now })),
       partners: ZONES.map((zone) => ({ zone, more: at({ partners: [...state.partners.filter((each) => each !== zone), zone] }) - at({ partners: state.partners.filter((each) => each !== zone) }) }))
         .sort((one, two) => Number(state.partners.includes(two.zone)) - Number(state.partners.includes(one.zone)) || two.more - one.more)
     };
@@ -72,6 +76,20 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
           </section>
         );
       })}
+      <h2>{t("terminal.title")}</h2>
+      <p className="hint">{t("terminal.about", { percent: Math.round(TERMINAL_DRAW * 100), saves: Math.round(TERMINAL_SAVES * 100), count: TERMINAL_MONTHS })}</p>
+      {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
+        const has = state.terminals.find((each) => each.city === city);
+        const worth = brings.terminal(city);
+        return (
+          <section key={city} className="card name">
+            <h3>{t(has && terminalAt(state, city) ? "terminal.yours" : "terminal.at", { city: cityName(city) })}</h3>
+            {has && !terminalAt(state, city) && <p className="hint">{t("terminal.building", { city: cityName(city), date: dateFirst(has.ready) })}</p>}
+            <p className="hint">{t(has && terminalAt(state, city) ? "terminal.brings" : "name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</p>
+            {!has && <div className="go"><button type="button" className="save" disabled={state.cash < terminalCost(state)} onClick={() => act({ do: "terminal", city })}>{t("terminal.build", { sum: sum(terminalCost(state)) })}</button></div>}
+          </section>
+        );
+      })}
       <h2>{t("partner.title")}</h2>
       <p className="hint">{t("partner.about", { sum: sum(PARTNER_MONTHLY) })}</p>
       {bar === null && <p className="hint up">{t("partner.ready")}</p>}
@@ -80,6 +98,19 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
       <ul className="promises partners">
         {brings.partners.map(({ zone, more: worth }) => <PartnerRow key={zone} zone={zone} worth={worth} joined={state.partners.includes(zone)} barred={bar !== null} onChange={(join) => act({ do: "partner", zone, join })} />)}
       </ul>
+      <h2>{t("takeOver.title")}</h2>
+      <p className="hint">{t("takeOver.about", { count: MOST_BOUGHT })}</p>
+      {state.bought.length > 0 && <p className="hint up">{t("takeOver.yours", { names: state.bought.map(({ name: each }) => each).join(", ") })}{state.bought.length >= MOST_BOUGHT && ` ${t("takeOver.enough")}`}</p>}
+      {state.bought.length < MOST_BOUGHT && brings.airlines.map(({ rival, strong, cost, bar: no, more: worth }) => (
+        <section key={rival.name} className="card name">
+          <h3>{rival.name}</h3>
+          <p className="hint">{t(`takeOver.${strong ? "strong" : rival.kind}`, { percent: Math.round(BOUGHT_DRAW[rival.kind] * 100) })} {t("name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</p>
+          {no ? <p className="hint">{t("takeOver.last")}</p>
+            : buying === rival.name
+              ? <><p>{t("takeOver.ask", { rival: rival.name, sum: sum(cost) })}</p><div className="go"><button type="button" className="plain" onClick={() => setBuying(null)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "takeOver", rival: rival.name }); setBuying(null); }}>{t("takeOver.yes")}</button></div></>
+              : <div className="go"><button type="button" className="save" disabled={state.cash < cost} onClick={() => setBuying(rival.name)}>{t("takeOver.buy", { sum: sum(cost) })}</button></div>}
+        </section>
+      ))}
     </>
   );
 }

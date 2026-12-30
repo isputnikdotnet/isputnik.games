@@ -2,7 +2,7 @@ import { bareOf, cabinIn, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { answer, buy, buyUsed, develop, forecast, drop, giveUp, leaveBase, lounge, openBase, partner, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
+import { answer, buildTerminal, buy, buyUsed, develop, forecast, drop, giveUp, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
 import { makersNow, partOf } from "./makers.js";
 import { isModel, soldNow } from "./market.js";
 import type { Flight, Menus } from "./service.js";
@@ -24,6 +24,10 @@ export type Decision =
   | { do: "share"; maker: string; how: "buy" | "sell" }
   | { do: "develop"; design: Design; part: number }
   | { do: "giveUp" }
+  /** Lets the building of an aircraft rest, or goes on with it. */
+  | { do: "pause"; on: boolean }
+  | { do: "terminal"; city: string }
+  | { do: "takeOver"; rival: string }
   | { do: "plan"; to: string; model: string; flights: number; price: number; from?: string }
   | { do: "drop"; to: string; from?: string }
   | { do: "base"; city: string }
@@ -46,7 +50,7 @@ export const PRICES = [0.6, 1.6] as const;
 export const MOST_MONTHS = 3;
 export const YEAR = 12;
 /** News that stops even a whole year: something waits to be done. */
-const STOPS: readonly News["kind"][] = ["delivered", "unpaid", "finished", "broken", "partnerReady"];
+const STOPS: readonly News["kind"][] = ["delivered", "unpaid", "finished", "broken", "partnerReady", "halted", "soldOff"];
 /** Aircraft bought or rented in one go. */
 export const MOST_AT_ONCE = 10;
 
@@ -71,6 +75,9 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "share": return makersNow(state).includes(decision.maker) || partOf(state, decision.maker) ? share(state, decision.maker, decision.how) : { refused: "nothing" };
     case "develop": return develop(home, state, decision.design, decision.part);
     case "giveUp": return state.project && !state.closed ? { state: giveUp(state) } : { refused: "nothing" };
+    case "pause": return pause(state, decision.on);
+    case "terminal": return buildTerminal(home, state, decision.city);
+    case "takeOver": return takeOver(home, state, decision.rival);
     case "plan": {
       const { to, model, flights, price, from } = decision;
       const owned = state.fleet.some((had) => had.model === model);

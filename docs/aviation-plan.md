@@ -514,6 +514,23 @@ Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu 
   today. In 13 games of 22 years, 11 lived through every rise of fuel; those that failed
   were in Belarus (from 1960) and Poland (from 1970), both marked as hard.
 
+#### Bases of their time, a fairer bank, and big plans (built 2026-12-30)
+
+After a play review from 1960. `grand.ts` holds the big plans, `grand.test.ts` checks all of it.
+
+- **A second base** abroad is allowed in the European market from 1993 (`UNION_FROM`), with
+  news that year; before it only at home. Opening one costs $30 million and $2 million more for
+  each aircraft over ten; each month it costs $80,000 for every aircraft flying from there.
+- **The bank.** The first month without money stops the building of an aircraft; nothing is
+  lost, it only comes later, and the player goes on with three months of it in the bank. The
+  bank waits for an airline that will be out of debt within a year. Before it closes any other,
+  it sells the aircraft being built for half of what was paid.
+- **A terminal** at home and at the second base: 18 months to build, 6% more people on flights
+  from it, 40% lower landing fees there.
+- **Buying another airline**, two at most: 8% (large) or 5% (cheap) more people everywhere, and
+  it leaves every route. A new one takes its place if there is one left. Both cost less in earlier
+  years, and count for 70% of their price in what the airline is worth.
+
 #### What sets countries apart (built 2026-12-28)
 
 Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,

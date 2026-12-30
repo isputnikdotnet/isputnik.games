@@ -396,7 +396,7 @@
     },
     "founded": {
       "title": "{{rival}}: a new airline starts",
-      "text": "It takes the place of one that went bankrupt, and may come to your routes."
+      "text": "It takes the place of one that is gone, and may come to your routes."
     },
     "reached": {
       "title": "You reached your goal",
@@ -481,6 +481,22 @@
     "engines": {
       "title": "New engines for your own aircraft",
       "text": "On sale now: {{names}}. You can use them in the designer."
+    },
+    "marketOpen": {
+      "title": "Europe is one market now",
+      "text": "You may open a second base in any country of it. Look under Routes."
+    },
+    "halted": {
+      "title": "Nobody is building the {{model}} now",
+      "text": "The money ran out. What you paid isn't lost: you can go on when there is money again."
+    },
+    "soldOff": {
+      "title": "The bank sold your part of the {{model}}",
+      "text": "You were in debt for too long. It brought {{sum}}, and your airline flies on."
+    },
+    "terminal": {
+      "title": "Your terminal in {{city}} is open",
+      "text": "More people choose your flights from there, and landing costs less."
     }
   },
   "ask": {
@@ -671,7 +687,6 @@
     "yearStops": "Stops only when you are needed"
   },
   "office": {
-    "red": "You are in debt. The bank closes the airline after {{of}} months of it: this was month {{month}}.",
     "first": "First, rent an aircraft",
     "firstHint": "Renting asks for little money at first. Then open a route for it.",
     "nowhere": "Your aircraft has nowhere to fly",
@@ -723,7 +738,9 @@
     "settled_one": "A new city counts once you have flown there for {{count}} month.",
     "settled_other": "A new city counts once you have flown there for {{count}} months.",
     "brand": "Reputation, lounges and partners",
-    "litre": "One litre of fuel"
+    "litre": "One litre of fuel",
+    "plenty": "You have more money than your flights need. You could build a terminal of your own or buy another airline.",
+    "plentySee": "See what you can buy"
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -906,7 +923,10 @@
     "notHere": "Nobody can start an aircraft company in this country: {{country}}. You can still own part of a maker, below.",
     "ofYear": "It can only have parts that exist in {{year}}.",
     "tooNew_one": "{{count}} saved aircraft uses newer parts. Open it in the designer to redraw it.",
-    "tooNew_other": "{{count}} saved aircraft use newer parts. Open them in the designer to redraw them."
+    "tooNew_other": "{{count}} saved aircraft use newer parts. Open them in the designer to redraw them.",
+    "resting": "Nobody is working on it now, and it costs nothing. To go on you need {{sum}} in the bank.",
+    "rest": "Let it rest",
+    "goOn": "Go on building"
   },
   "plan": {
     "yourPrice": "Your price",
@@ -1159,7 +1179,8 @@
     "makerBest": "You can start an aircraft company, and nobody sells more aircraft than one from here.",
     "makerHelped": "You can start an aircraft company. With a big maker next door it costs {{percent}}% less.",
     "makerState": "You can start an aircraft company. The state pays {{percent}}% and orders first, but fewer other airlines buy.",
-    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker."
+    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker.",
+    "baseUnionLater": "Later you can open a second base at home, and from {{year}} in any country of the European market."
   },
   "place": {
     "name": "Where",
@@ -1358,8 +1379,8 @@
     "title": "A second base",
     "yours": "Your second base: {{city}}",
     "costs": "It costs {{sum}} a month. After two years people know you there as well as at home.",
-    "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month. At first fewer people know you there; after two years as many as at home.",
-    "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month. At first fewer people know you there; after two years as many as at home.",
+    "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
+    "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
     "first_one": "Open {{count}} more route first.",
     "first_other": "Open {{count}} more routes first.",
     "where": "Where",
@@ -1373,7 +1394,9 @@
       "good": "Several routes from here should pay well.",
       "thin": "Few routes from here pay well.",
       "poor": "Hardly any route from here pays."
-    }
+    },
+    "later": "From {{year}} European airlines may do so in any country of their market.",
+    "large": "The bigger your airline, the more it costs to open."
   },
   "shop": {
     "open": "Buy or rent aircraft",
@@ -1487,8 +1510,12 @@
   "warn": {
     "lasts_one": "Your money runs out in about {{count}} month.",
     "lasts_other": "Your money runs out in about {{count}} months.",
-    "debt": "You are in debt. After {{count}} months of it the bank closes your airline.",
-    "help": "Stop routes that lose money and give back aircraft you don't need."
+    "debt": "You are in debt. After {{count}} months of it the bank closes your airline: this was month {{month}}.",
+    "help": "Stop routes that lose money and give back aircraft you don't need.",
+    "debtNew": "You are in debt. After {{count}} months of it the bank closes your airline.",
+    "waits": "You are in debt, but you earn enough to pay it back within a year. The bank waits for you.",
+    "building": "Building your aircraft takes more than you earn. If the money runs out, the work stops until you have some again.",
+    "rest": "See your aircraft"
   },
   "pay": {
     "title": "How to pay",
@@ -1726,5 +1753,27 @@
     "mixed_other": "With this one, yours will be about {{count}} years old on average.",
     "buy": "Buy one for {{sum}}",
     "tryHint": "At its best price and number of flights, once people know the route. Its repairs are counted, and there is no rent."
+  },
+  "terminal": {
+    "title": "A terminal of your own",
+    "brings": "It brings",
+    "about": "{{percent}}% more people choose flights that start at your own terminal, and landing there costs {{saves}}% less. Building it takes {{count}} months. It pays for a large airline.",
+    "at": "A terminal in {{city}}",
+    "building": "Your terminal in {{city}} opens in {{date}}.",
+    "yours": "Your terminal in {{city}}",
+    "build": "Build it: {{sum}}"
+  },
+  "takeOver": {
+    "title": "Buy another airline",
+    "about": "Those who flew with it then fly with you, on every route, and it leaves you alone. After a year or two a new airline may take its place. You can buy {{count}} airlines, no more.",
+    "large": "A large airline: {{percent}}% more passengers.",
+    "strong": "The strongest airline of the country: {{percent}}% more passengers.",
+    "cheap": "A cheap airline: {{percent}}% more passengers.",
+    "buy": "Buy it: {{sum}}",
+    "yours": "You bought {{names}}.",
+    "enough": "The law doesn't let you buy another one.",
+    "last": "It is the only other airline left, so the law doesn't let you buy it.",
+    "ask": "Buy {{rival}} for {{sum}}?",
+    "yes": "Buy"
   }
 }

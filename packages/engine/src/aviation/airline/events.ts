@@ -5,6 +5,8 @@ import { bareOf } from "./cabins.js";
 import type { Service } from "./service.js";
 import { LOUNGE_RICH, PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./brand.js";
 import { fameOf } from "./goals.js";
+import { BOUGHT_DRAW, TERMINAL_DRAW, TERMINAL_SAVES, terminalAt } from "./grand.js";
+import { rivalOf } from "./rivals.js";
 import { isOwn } from "./makers.js";
 import { isModel, modelOf, soldNow } from "./market.js";
 import { fuelIn, trainsIn } from "./times.js";
@@ -66,6 +68,8 @@ export interface Conditions {
   crew: number;
   /** Business passengers, times the usual: more where the airline has a lounge. */
   rich: number;
+  /** Landing fees where the flight starts, times the usual: less at a terminal of its own. */
+  fees: number;
   /** What is offered aboard. */
   service: Service;
 }
@@ -75,7 +79,7 @@ export const conditionsOf = (state: State, from?: string): Conditions => {
   const on = (kind: EventKind): boolean => state.events.some((each) => each.kind === kind);
   // A contract keeps the price of the year it was signed in.
   const price = fuelIn(yearNow(state.contract > state.month ? { began: state.began, month: state.contract - CONTRACT_MONTHS } : state));
-  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1), crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, service: state.service };
+  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1), crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, fees: from && terminalAt(state, from) ? 1 - TERMINAL_SAVES : 1, service: state.service };
 };
 /** Times the usual fuel price in a contract, and its months. */
 export const CONTRACT = 1.08;
@@ -91,7 +95,8 @@ export const SPONSOR_MONTHS = 12;
 
 /** How many people want to fly there now, against the usual. */
 export function wish(home: Place, state: State, to: Place, from: Place = home): number {
-  let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state)) * drawOf(state);
+  let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state)) * drawOf(state) * (terminalAt(state, from.id) ? 1 + TERMINAL_DRAW : 1);
+  for (const { name } of state.bought) times *= 1 + BOUGHT_DRAW[rivalOf(home.country, name)?.kind ?? "cheap"];
   // Visitors come to the airline's country: a second base elsewhere gets them only from there.
   const abroad = (to.country === home.country) !== (from.country === home.country);
   for (const { kind, place } of state.events) {
