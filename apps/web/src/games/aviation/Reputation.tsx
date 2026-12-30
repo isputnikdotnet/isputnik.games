@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Utensils } from "lucide-react";
-import { LEVELS, LOUNGE_COST, LOUNGE_MONTHLY, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
+import { LEVELS, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { BOUGHT_DRAW, MOST_BOUGHT, TERMINAL_DRAW, TERMINAL_MONTHS, TERMINAL_SAVES, terminalAt, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
-import { forSale, onceKnown, partnerBar, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { forSale, loungeCost, loungeMonthly, onceKnown, partnerBar, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
 import type { Desk } from "./Headquarters";
 import { dateFirst, gain, sum, tone } from "./airline-money";
 import { t } from "./text";
@@ -62,17 +62,17 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
         <div className="go"><button type="button" className="save" onClick={onBoard}><Utensils aria-hidden />{t("board.open")}</button></div>
       </section>
       <h2>{t("lounge.title")}</h2>
-      <p className="hint">{t("lounge.about", { sum: sum(LOUNGE_MONTHLY) })}</p>
+      <p className="hint">{t("lounge.about")}</p>
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
         const open = state.lounges.includes(city);
         const worth = brings.lounge(city);
         return (
           <section key={city} className="card name">
             <h3>{t(open ? "lounge.open" : "lounge.at", { city: cityName(city) })}</h3>
-            <p className="hint">{t("name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</p>
+            <p className="hint">{t("lounge.costs", { sum: sum(loungeMonthly(state, city)) })} {t("name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</p>
             <div className="go">{open
               ? <button type="button" className="plain bordered" onClick={() => act({ do: "lounge", city, open: false })}>{t("lounge.close")}</button>
-              : <button type="button" className="save" disabled={state.cash < LOUNGE_COST} onClick={() => act({ do: "lounge", city, open: true })}>{t("lounge.build", { sum: sum(LOUNGE_COST) })}</button>}</div>
+              : <button type="button" className="save" disabled={state.cash < loungeCost(state, city)} onClick={() => act({ do: "lounge", city, open: true })}>{t("lounge.build", { sum: sum(loungeCost(state, city)) })}</button>}</div>
           </section>
         );
       })}

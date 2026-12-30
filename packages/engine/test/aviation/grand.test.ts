@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
+import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, TAX, loungeCost, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
 import { MOST_BOUGHT, TERMINAL_MONTHS, terminalAt, terminalCost } from "../../src/aviation/airline/grand.ts";
+import { soldNow } from "../../src/aviation/airline/market.ts";
 import { spentOn } from "../../src/aviation/airline/makers.ts";
 import { conditionsOf } from "../../src/aviation/airline/events.ts";
 import { rivalsNow } from "../../src/aviation/airline/rivals.ts";
@@ -139,4 +140,19 @@ test("good and bad times are felt, but don't decide everything", () => {
   assert.ok(fuel(during("cheapFuel")) < 0.95 && fuel(during("cheapFuel")) > 0.8);
   const earns = (at: State): number => forecast(founding, home, at).profit;
   assert.ok(earns(during("slump")) < earns(state) && earns(during("boom")) > earns(state));
+});
+
+test("a large airline pays more for its lounge and its offices, and tax on a large profit", () => {
+  const small = flying(500);
+  const large = rent(small, "ax180", 60).state!;
+  assert.ok(loungeCost(large, home.id) > loungeCost(small, home.id) * 5 && loungeMonthly(large, home.id) > loungeMonthly(small, home.id) * 5);
+  const each = (state: State): number => office(state) / state.fleet.reduce((sum, { owned, rented }) => sum + owned + rented, 0);
+  assert.ok(each(large) > each(small));
+  // At a new second base nothing flies yet, so a small lounge will do.
+  assert.ok(loungeCost({ ...large, base: "fco" }, "fco") < loungeCost(large, home.id));
+  assert.equal(forecast(founding, home, small).tax, 0);
+  // Far more of the makers than anybody may own, for a large profit.
+  const { profit, tax } = forecast(founding, home, { ...small, stakes: soldNow(small).map(({ maker }) => ({ maker, part: 3000, base: 1 })) });
+  assert.ok(tax > 0 && Math.abs(tax - TAX * (profit + tax - taxFree(small))) < 1e-9, `${profit} ${tax}`);
+  assert.ok(TAX < 0.5 && taxFree(small) > 5 && taxFree({ ...small, began: 1960 }) < taxFree(small));
 });

@@ -387,7 +387,7 @@ Asked for by the owner: more ways to earn besides routes. The rules are in `airl
   often ask for higher raises. The page says to add one thing at a time: the name rises no
   faster for more, and all of it is paid from the first month. Better cabins
   (legroom, food, screens, wifi) add up to 8 points, worse ones take them away.
-- **A lounge** at home and at the second base: $8 million, then $350,000 a month, for 20% more
+- **A lounge** at home and at the second base: $8 million, then $350,000 a month (more for a large airline since 2026-12-30), for 20% more
   business passengers on flights that start there. It is best on long routes.
 - **Partner airlines**, one for each part of the world, all invented: 10% more people on flights
   there, for 3% of those tickets and $200,000 a month. The first wants a reputation of 60, the
@@ -602,6 +602,19 @@ After a play review of Sydney and Moscow, played from 2026 to 2040.
   how much to save when the money, less what hard times would cost, isn't enough.
 - A computer player that follows this advice had 9.1 billion in Sydney in 2041 and 4.5 in Moscow,
   against 3.0 and 2.0 when it only let the money pile up; with a second base 12 to 13 and 8.8.
+
+#### Harder to stay rich (built 2026-12-30)
+
+A large airline kept 27% of its ticket money, a small one 6%, and nothing got harder with size.
+
+- **A lounge is as large as the airline is at that city** (`loungeCost`, `loungeMonthly`): $8 million
+  up to 10 aircraft there, then $2 million more to build and $50,000 more a month for each.
+  One built early grows with the airline at no price but the monthly one.
+- **Offices of a very large airline** cost more over 40 aircraft (`HUGE`); a second base has its own.
+- **Profit tax** (`TAX`): 30% of a month's profit over $8 million, less in earlier years as everything
+  was. Money for an aircraft of its own is not taxed. The Office shows it when it is paid.
+- Following the advice now ends 2040 with 4.8 billion in Sydney and 2.5 in Moscow (was 9.1 and 4.5),
+  with a second base 6.7 and 4.3 (was 13.3 and 8.8), against 2.5 and 1.8 for letting money pile up.
 
 #### What sets countries apart (built 2026-12-28)
 

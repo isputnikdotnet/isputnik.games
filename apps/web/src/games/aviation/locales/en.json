@@ -741,6 +741,7 @@
     "settled_one": "A new city counts once you have flown there for {{count}} month.",
     "settled_other": "A new city counts once you have flown there for {{count}} months.",
     "brand": "Reputation, lounges and partners",
+    "tax": "Profit tax: {{percent}}% of what is over {{sum}}",
     "litre": "One litre of fuel",
     "uses": {
       "title": "What your spare money could do",
@@ -752,7 +753,7 @@
       "buyOut_one": "Buy {{count}} {{what}} you rent now",
       "buyOut_other": "Buy {{count}} {{what}} you rent now",
       "brings": "{{cost}}, brings {{sum}} a month",
-      "saves": "{{cost}}, saves {{sum}} rent a month",
+      "saves": "{{cost}}, saves {{sum}} a month",
       "years_one": "Paid back in about {{count}} year.",
       "years_other": "Paid back in about {{count}} years.",
       "soon": "Paid back within a year.",
@@ -1657,7 +1658,8 @@
   },
   "lounge": {
     "title": "Airport lounges",
-    "about": "More business passengers choose flights that start where you have a lounge. Each costs {{sum}} a month.",
+    "about": "More business passengers choose flights that start where you have a lounge. The more aircraft you have there, the larger the lounge must be, and the more it costs.",
+    "costs": "It costs {{sum}} a month.",
     "at": "A lounge in {{city}}",
     "open": "Your lounge in {{city}}",
     "build": "Build it: {{sum}}",

@@ -52,7 +52,8 @@ export const nameNext = (state: State): number => { const to = nameAhead(state);
 /** How many more people want to fly with it, against an airline nobody minds. */
 export const drawOf = ({ regard }: Pick<State, "regard">): number => 1 + (regard - NEUTRAL) * EVERY_POINT;
 
-/** A lounge at a city the airline flies from: more business passengers choose it there. */
+/** A lounge at a city the airline flies from: more business passengers choose it there. This is what
+ *  a small one costs; more aircraft flying from there need a larger one. */
 export const LOUNGE_COST = 8;
 export const LOUNGE_MONTHLY = 0.35;
 export const LOUNGE_RICH = 1.2;
@@ -93,10 +94,10 @@ export const partnerTo = (home: Place, { partners }: Pick<State, "partners">, to
 /** What one aircraft more costs for the name, millions a month. */
 export const styleEach = ({ style }: Pick<State, "style">): number => STYLES.reduce((sum, kind) => sum + EACH[kind][style[kind] as 0 | 1 | 2], 0);
 export const styleCost = (kind: StyleKind, level: number, aircraft: number): number => EACH[kind][level as 0 | 1 | 2] * aircraft + ONCE[kind][level as 0 | 1 | 2];
-/** All that the name, the lounges and the partners cost, millions a month. */
-export function brandCost(state: Pick<State, "style" | "lounges" | "partners" | "fleet">): number {
+/** What the name and the partners cost, millions a month; lounges cost what the airline's size calls for. */
+export function brandCost(state: Pick<State, "style" | "partners" | "fleet">): number {
   const aircraft = state.fleet.reduce((sum, { owned, rented }) => sum + owned + rented, 0);
-  return STYLES.reduce((sum, kind) => sum + styleCost(kind, state.style[kind], aircraft), 0) + LOUNGE_MONTHLY * state.lounges.length + PARTNER_MONTHLY * state.partners.length;
+  return STYLES.reduce((sum, kind) => sum + styleCost(kind, state.style[kind], aircraft), 0) + PARTNER_MONTHLY * state.partners.length;
 }
 
 export const isZone = (value: unknown): value is Zone => (ZONES as readonly unknown[]).includes(value);

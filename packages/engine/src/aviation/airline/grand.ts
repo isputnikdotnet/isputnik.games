@@ -28,7 +28,7 @@ export const MOST_BOUGHT = 2;
 const KEEPS = 0.7;
 
 /** Less was flown in earlier years, so terminals and airlines were smaller and cheaper. */
-const sizeThen = (state: Pick<State, "began" | "month">): number => { const { people, fare } = eraOf(yearNow(state)); return people * fare; };
+export const sizeThen = (state: Pick<State, "began" | "month">): number => { const { people, fare } = eraOf(yearNow(state)); return people * fare; };
 /** Its owners know what it is worth to a large airline: at least so many months of what it brings. */
 const MONTHS = 42;
 const round = (value: number): number => Math.round(value / 5) * 5;

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { LOUNGE_COST, LOUNGE_MONTHLY, NEUTRAL, PARTNERS, PARTNER_COST, STYLES, ZONES, brandCost, cabinPoints, drawOf, nameAhead, partnerTo, styleCost, zoneOf } from "../../src/aviation/airline/brand.ts";
+import { NEUTRAL, PARTNERS, PARTNER_COST, STYLES, ZONES, brandCost, cabinPoints, drawOf, nameAhead, partnerTo, styleCost, zoneOf } from "../../src/aviation/airline/brand.ts";
 import { codeOf, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { conditionsOf, question, worldNow } from "../../src/aviation/airline/events.ts";
-import { answer, begin, earnsOf, forecast, leaveBase, openBase, ordinary, partnerBar, pass, resultOf, soundState, startOf, type State } from "../../src/aviation/airline/game.ts";
+import { loungeCost, loungeMonthly, answer, begin, earnsOf, forecast, leaveBase, openBase, ordinary, partnerBar, pass, resultOf, soundState, startOf, type State } from "../../src/aviation/airline/game.ts";
 import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
 import { STANDARD_RIVALS } from "../../src/aviation/airline/rivals.ts";
 import { sensible } from "./player.ts";
@@ -89,8 +89,8 @@ test("the best of everything pays only for a large airline", () => {
 
 test("a lounge brings business passengers to the flights that start there", () => {
   const open = decide(founding, home, played, { do: "lounge", city: home.id, open: true }).state!;
-  assert.equal(open.cash, played.cash - LOUNGE_COST);
-  assert.equal(brandCost(open), LOUNGE_MONTHLY);
+  assert.equal(open.cash, played.cash - loungeCost(played, home.id));
+  assert.equal(forecast(founding, home, open).brand, loungeMonthly(open, home.id));
   assert.ok(conditionsOf(open, home.id).rich > 1 && conditionsOf(open, "nyc").rich === 1);
   assert.ok(open.routes.reduce((sum, route) => sum + resultOf(home, open, route).income, 0) > played.routes.reduce((sum, route) => sum + resultOf(home, played, route).income, 0));
   assert.equal(decide(founding, home, open, { do: "lounge", city: home.id, open: true }).refused, "nothing");

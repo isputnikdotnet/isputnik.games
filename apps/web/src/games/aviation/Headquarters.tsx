@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { usesOf, type Use, lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { TAX, taxFree, usesOf, type Use, lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -343,6 +343,7 @@ function Office({ desk, name, onClose, onTab, onVisit }: { desk: Desk; name: str
         {next.aid > 0 && <div><dt>{t("office.aid")}</dt><dd>{sum(next.aid)}</dd></div>}
         {next.makers > 0 && <div><dt>{t("office.makers")}</dt><dd>{sum(next.makers)}</dd></div>}
         {next.back > 0 && <div><dt>{t("office.back")}</dt><dd>{sum(-next.back)}</dd></div>}
+        {next.tax > 0 && <div><dt>{t("office.tax", { percent: Math.round(TAX * 100), sum: sum(taxFree(state)) })}</dt><dd>{sum(-next.tax)}</dd></div>}
         {next.interest > 0 && <div><dt>{t("office.interest")}</dt><dd>{sum(-next.interest)}</dd></div>}
         <div className="sum"><dt>{next.profit < 0 ? t("office.loss") : t("office.profit")}</dt><dd className={tone(next.profit)}>{gain(next.profit)}</dd></div>
         {next.develop > 0 && <div><dt>{t("office.building")}</dt><dd>{sum(-next.develop)}</dd></div>}
