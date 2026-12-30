@@ -103,6 +103,9 @@ export const leaseOf = (state: State, id: string): number => priceOf(state, id) 
 export const isKnown = ({ year = TODAY }: Pick<Design, "year">, now: number): boolean => year <= now;
 
 export const PARTS = [2, 5, 10, 20, 40] as const;
+/** The one who drew it gets more of what sales bring than the part it paid, percent. */
+const LEAD = 1.5;
+export const getsOf = (part: number): number => part * LEAD;
 /** Paid at the start; the rest month by month. */
 export const START = 0.2;
 /** Aircraft the development is shared between, whatever the designer was told. */
@@ -217,7 +220,7 @@ export function lineNow(state: State, line: Line, country: string): { sold: numb
   const made = lineStudy(line, country, yearNow(state));
   if (!made) return { sold: 0, income: 0 };
   const sold = salesOf(made, state.month - line.since, state.seed, state.month);
-  return { sold, income: (sold * marginOf(made) * line.part) / 100 };
+  return { sold, income: (sold * marginOf(made) * getsOf(line.part)) / 100 };
 }
 /** What a line could be sold for: its next two years. */
 export const lineWorth = (state: State, line: Line, country: string): number => lineNow(state, line, country).income * 24;

@@ -61,6 +61,22 @@ test("an airline kept before there were offers opens as it was", () => {
   assert.deepEqual(soundState(home, old)!.offered, []);
 });
 
+test("an aircraft that takes much of the money is suggested only with a warning, and when it earns clearly more", () => {
+  const start = begin({ country: "by", city: "msq", backer: "own", extras: [] }, 5)!;
+  let warned = 0;
+  for (const cash of [10, 16, 22, 30, 45, 5000]) {
+    const list = hints(start.home, { ...start.state, cash });
+    const safe = Math.max(0, ...list.filter(({ risky }) => !risky).map(({ profit }) => profit));
+    const bold = list.filter(({ risky }) => risky);
+    warned += bold.length;
+    assert.ok(bold.length <= 1);
+    for (const { profit, needs } of bold) assert.ok(profit > safe && needs > cash * 0.3 && needs <= cash * 0.55);
+    for (const { needs, risky } of list) assert.ok(risky || needs <= cash * 0.3);
+    if (cash === 5000) assert.equal(bold.length, 0);
+  }
+  assert.ok(warned >= 2, `${warned} warnings`);
+});
+
 test("the aircraft suggested for a start can be paid for and earn money", () => {
   let without = 0;
   for (const country of COUNTRIES) for (const { id } of country.cities) {

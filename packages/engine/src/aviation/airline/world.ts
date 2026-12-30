@@ -36,7 +36,7 @@ export type PromiseKind =
   | "earned";    // profit in twelve months, millions
 
 export interface Pledge { kind: PromiseKind; count: number; year: number;
-  /** The count for an airline that starts in earlier years, when fewer routes paid. */
+  /** The count for an airline that starts in earlier years or in a small city, where fewer routes pay. */
   early?: number }
 
 /** More money for one more promise: the player may say no. */
@@ -47,6 +47,8 @@ export type BackerKind = "own" | "investors" | "fund" | "state";
 export interface Backer {
   kind: BackerKind;
   money: number;
+  /** The money for an airline that starts before today or in a small city, where flying earns less. */
+  early?: number;
   /** Part of the money that is a loan, and what it costs a year, percent. */
   loan: number;
   interest: number;
@@ -121,8 +123,8 @@ const investors = (money: number, share: number, year: number, extras: Extra[] =
   ({ kind: "investors", money, loan: 0, interest: 0, share, pledges: [{ kind: "profit", count: 1, year }], extras });
 const fund = (money: number, share: number, fleet: number, year: number, extras: Extra[] = []): Backer =>
   ({ kind: "fund", money, loan: 0, interest: 0, share, pledges: [{ kind: "fleet", count: fleet, year }, { kind: "profit", count: 1, year: year + 1 }], extras });
-const state = (money: number, share: number, pledges: Pledge[], extras: Extra[]): Backer =>
-  ({ kind: "state", money, loan: 0, interest: 0, share, pledges, extras });
+const state = (money: number, share: number, pledges: Pledge[], extras: Extra[], early?: number): Backer =>
+  ({ kind: "state", money, ...(early ? { early } : {}), loan: 0, interest: 0, share, pledges, extras });
 const extra = (kind: PromiseKind, count: number, year: number, money: number, early?: number): Extra => ({ id: `${kind}-${count}`, money, pledge: { kind, count, year, ...(early ? { early } : {}) } });
 
 export const COUNTRIES: Country[] = [
@@ -317,7 +319,7 @@ export const COUNTRIES: Country[] = [
       city("kgd", "Kaliningrad", "KGD", 54.89, 20.59, 0.5, 3350, 2, 2, 1),
       city("yks", "Yakutsk", "YKS", 62.09, 129.77, 0.36, 3400, 1, 1, 3)
     ],
-    backers: [own(20, 10, 14), investors(60, 45, 3), state(190, 70, [{ kind: "homeCities", count: 8, year: 3 }], [extra("homeBuilt", 6, 5, 90), extra("abroad", 5, 5, 40)])]
+    backers: [own(20, 10, 14), investors(60, 45, 3), state(130, 70, [{ kind: "homeCities", count: 13, year: 3, early: 8 }, { kind: "abroad", count: 12, year: 4, early: 3 }], [extra("homeBuilt", 6, 5, 60), extra("abroad", 18, 6, 40, 5)], 190)]
   },
   {
     id: "cn", name: "China", region: "eastAsia", look: { lat: 34, lon: 106, away: 1.95 },
@@ -347,7 +349,7 @@ export const COUNTRIES: Country[] = [
       city("kwl", "Guilin", "KWL", 25.22, 110.04, 1.7, 3200, 2, 2, 2),
       city("lxa", "Lhasa", "LXA", 29.3, 90.91, 0.6, 4000, 2, 1, 3)
     ],
-    backers: [own(30, 15, 5), investors(95, 45, 3), state(260, 75, [{ kind: "homeCities", count: 10, year: 3 }], [extra("homeBuilt", 8, 5, 100), extra("abroad", 8, 5, 70)])]
+    backers: [own(30, 15, 5), investors(95, 45, 3), state(180, 75, [{ kind: "homeCities", count: 18, year: 3, early: 10 }, { kind: "abroad", count: 9, year: 4, early: 4 }], [extra("homeBuilt", 8, 5, 70), extra("abroad", 14, 6, 60, 8)], 260)]
   },
   {
     id: "au", name: "Australia", region: "oceania", look: { lat: -27, lon: 134, away: 2 },
@@ -381,7 +383,7 @@ export const COUNTRIES: Country[] = [
       city("hlz", "Hamilton", "HLZ", -37.87, 175.33, 0.19, 2200, 1, 1, 1),
       city("nsn", "Nelson", "NSN", -41.3, 173.22, 0.07, 1350, 1, 2, 1)
     ],
-    backers: [own(28, 15, 7), investors(70, 40, 3), state(150, 51, [{ kind: "homeCities", count: 3, year: 2 }], [extra("abroad", 5, 5, 70)])]
+    backers: [own(28, 15, 7), investors(70, 40, 3), state(105, 51, [{ kind: "homeCities", count: 5, year: 3, early: 3 }], [extra("abroad", 8, 6, 60, 5)], 150)]
   },
   {
     id: "jp", name: "Japan", region: "eastAsia", look: { lat: 36.5, lon: 137.5, away: 1.65 },
@@ -483,6 +485,6 @@ export const COUNTRIES: Country[] = [
       city("vtb", "Vitebsk", "VTB", 55.13, 30.35, 0.36, 2620, 1, 1, 1),
       city("mvq", "Mogilev", "MVQ", 53.95, 30.1, 0.35, 2570, 1, 1, 1)
     ],
-    backers: [own(16, 8, 12), investors(35, 45, 3), state(110, 75, [{ kind: "abroad", count: 5, year: 3 }], [extra("abroad", 10, 5, 45), extra("homeCities", 4, 3, 20)])]
+    backers: [own(16, 8, 12), investors(35, 45, 3), state(80, 75, [{ kind: "abroad", count: 18, year: 4, early: 5 }], [extra("abroad", 24, 6, 35, 10), extra("homeCities", 4, 3, 15)], 110)]
   }
 ];

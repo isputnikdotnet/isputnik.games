@@ -5,7 +5,7 @@ import { GOES_ON, type State } from "@isputnik/games-engine/aviation/airline/gam
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { makingIn } from "@isputnik/games-engine/aviation/airline/world";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
-import { builtOf, MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, isKnown, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { builtOf, MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, getsOf, makerWorth, makersNow, isKnown, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
 import { BRIEFS } from "@isputnik/games-engine/aviation/design/briefs";
 import { dateOf, sum } from "./airline-money";
 import { airlineOf } from "./Briefs";
@@ -32,7 +32,7 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
             <dl className="facts">
               <div><dt>{t("makers.sold")}</dt><dd>{whole(Math.floor(line.sold))}</dd></div>
               <div><dt>{t("makers.thisMonth")}</dt><dd>{whole(Math.round(sold))}</dd></div>
-              <div><dt>{t("makers.earns", { percent: line.part })}</dt><dd>{sum(income)}</dd></div>
+              <div><dt>{t("makers.earns", { percent: fixed(getsOf(line.part), line.part % 2) })}</dt><dd>{sum(income)}</dd></div>
             </dl>
             <p className="hint">{t("makers.youPay", { sum: sum(line.unit), price: sum(modelOf(line.model).price) })}</p>
             <div className="go"><button type="button" className="plain bordered" onClick={onFleet}>{t("makers.rentBuy")}</button></div>
@@ -133,7 +133,8 @@ function Plan({ state, made, part, paint, onPart, onStart }: { state: State; mad
   const earns = last.length ? last.reduce((total, { profit }) => total + profit, 0) / last.length : 0;
   const short = state.cash - first + (earns - monthly) * months < 0;
   // Years of sales until the money is back; it sells slowly in the first.
-  const back = Math.round(Math.max(0, cost - made.state * marginOf(made)) / (rate * marginOf(made)) / 12 + 0.5);
+  const each = marginOf(made) * getsOf(1);
+  const back = Math.round(Math.max(0, cost - made.state * each) / (rate * each) / 12 + 0.5);
   const seat = Math.round(Math.abs(1 - 1 / better) * 100);
   const already = state.lines.some((line) => line.model === model.id);
   return (
@@ -158,7 +159,7 @@ function Plan({ state, made, part, paint, onPart, onStart }: { state: State; mad
       <dl className="figures">
         <div><dt>{t("plan.now")}</dt><dd>{sum(first)}</dd></div>
         <div><dt>{t("plan.monthly", { count: months })}</dt><dd>{sum(monthly)}</dd></div>
-        <div className="sum"><dt>{t("plan.later")}</dt><dd className="up">{t("plan.about", { sum: sum((rate * marginOf(made) * part) / 100) })}</dd></div>
+        <div className="sum"><dt>{t("plan.later")}</dt><dd className="up">{t("plan.about", { sum: sum((rate * marginOf(made) * getsOf(part)) / 100) })}</dd></div>
       </dl>
       <p className={back > 7 ? "hint down" : "hint"}>{back > 15 ? t("plan.never") : t("plan.back", { count: back })}{back > 5 && ` ${t("plan.tip")}`}</p>
       <p className="hint">{t(risky ? "plan.risky" : "plan.mayTake")}</p>

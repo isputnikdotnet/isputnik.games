@@ -110,6 +110,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
                 <SideView model={modelOf(hint.model)} paint={paint} />
                 {state.base && <span className="hint">{t("base.fromCity", { city: cityName(hint.from) })}</span>}
                 <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map((city, at) => t(hint.now[at] ? "shop.good.more" : "shop.good.city", { city: cityName(city), flights: hint.flights[at] })).join(", ") })}</span>
+                {hint.risky && <span className="hint down">{t("shop.good.risky", { needs: money(hint.needs) })}</span>}
               </button>
             ))}
           </div>

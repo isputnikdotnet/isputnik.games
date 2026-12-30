@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { difficultyOf, found, moneyFrom } from "../../src/aviation/airline/founding.ts";
+import { askedIn, difficultyOf, found, moneyFrom } from "../../src/aviation/airline/founding.ts";
 import { COUNTRIES, ruleOf } from "../../src/aviation/airline/world.ts";
 import { TEMPLATES } from "../../src/aviation/design/catalog.ts";
 import { costOf } from "../../src/aviation/design/cost.ts";
@@ -14,6 +14,19 @@ test("the government pays only where there are national airlines", () => {
   }
   const national = COUNTRIES.filter((country) => ruleOf(country) === "national").map(({ id }) => id);
   assert.deepEqual(national, ["ae", "qa", "sa", "ru", "cn", "nz", "by"]);
+});
+
+test("a government asks more of an airline in a large city today than elsewhere or earlier", () => {
+  for (const [id, large, small] of [["by", "msq", "gme"], ["ru", "mow", "yks"], ["nz", "akl", "wlg"]] as const) {
+    const start = (city: string, year: 1960 | 2026) => found({ country: id, city, backer: "state", extras: [], year })!;
+    const counts = (city: string, year: 1960 | 2026): number[] => start(city, year).pledges.map(({ count }) => count);
+    const today = counts(large, 2026);
+    assert.deepEqual(counts(small, 2026), counts(large, 1960), id);
+    counts(small, 2026).forEach((count, at) => assert.ok(count < today[at]!, id));
+    assert.ok(start(large, 2026).cash < start(large, 1960).cash, id);
+  }
+  const [msq] = COUNTRIES.find(({ id }) => id === "by")!.cities;
+  assert.deepEqual(askedIn({ kind: "abroad", count: 9, year: 3 }, msq!, 1960), { kind: "abroad", count: 9, year: 3 });
 });
 
 test("every start in the world is possible and complete", () => {

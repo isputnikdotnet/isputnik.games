@@ -45,7 +45,7 @@ test("a dearer ticket sells less, more flights sell more, and there is a best pr
 });
 
 test("promises can be kept from every country's cities", () => {
-  for (const year of STARTS) for (const country of COUNTRIES) for (const { pledges, extras } of country.backers) for (const pledge of [...pledges, ...extras.map((extra) => extra.pledge)].map((each) => askedIn(each, year))) {
+  for (const year of STARTS) for (const country of COUNTRIES) for (const { pledges, extras } of country.backers) for (const pledge of [...pledges, ...extras.map((extra) => extra.pledge)].map((each) => askedIn(each, country.cities[0]!, year))) {
     const home = at(country.cities[0]!.id);
     const open = PLACES.filter((to) => to.id !== home.id && soldIn(year + pledge.year - 1).some(({ id }) => !barred(home, to, id)));
     if (pledge.kind === "abroad") assert.ok(new Set(open.filter((to) => to.country !== home.country).map((to) => to.country)).size >= pledge.count * 1.5, `${country.id} abroad ${pledge.count}`);

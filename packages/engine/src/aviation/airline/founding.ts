@@ -36,9 +36,13 @@ export function cityFactor(kind: BackerKind, { travellers }: City): number {
 
 const round = (value: number): number => Math.round(value);
 
-/** The promise as it is asked for in the year the airline starts. */
-export const askedIn = ({ early, ...pledge }: Pledge, year: Start = TODAY): Pledge => (early && year < TODAY ? { ...pledge, count: early } : pledge);
-export const moneyFrom = (backer: Backer, city: City): number => round(backer.money * cityFactor(backer.kind, city));
+/** From a small city, a short runway, or before today, few far routes pay: a government asks less then. */
+const SMALL = 2;
+const SHORT = 2200;
+const gentle = (city: City, year: Start): boolean => year < TODAY || city.travellers <= SMALL || city.runway < SHORT;
+/** The promise as it is asked for from this city in the year the airline starts. */
+export const askedIn = ({ early, ...pledge }: Pledge, city: City, year: Start = TODAY): Pledge => (early && gentle(city, year) ? { ...pledge, count: early } : pledge);
+export const moneyFrom = ({ kind, money, early }: Backer, city: City, year: Start = TODAY): number => round((early && gentle(city, year) ? early : money) * cityFactor(kind, city));
 
 /** Null when the choice names something that isn't there. */
 export function found({ country: countryId, city: cityId, backer: kind, extras: taken, year = TODAY }: Choice): Founding | null {
@@ -46,11 +50,11 @@ export function found({ country: countryId, city: cityId, backer: kind, extras: 
   const city = country?.cities.find(({ id }) => id === cityId);
   const backer = country?.backers.find((each) => each.kind === kind);
   if (!country || !city || !backer || !isStart(year)) return null;
-  const extras = backer.extras.filter(({ id }) => taken.includes(id)).map((each) => ({ ...each, pledge: askedIn(each.pledge, year) }));
-  const pledges: Pledge[] = [...backer.pledges.map((pledge) => askedIn(pledge, year)), ...extras.map(({ pledge }) => pledge)].sort((one, two) => one.year - two.year);
+  const extras = backer.extras.filter(({ id }) => taken.includes(id)).map((each) => ({ ...each, pledge: askedIn(each.pledge, city, year) }));
+  const pledges: Pledge[] = [...backer.pledges.map((pledge) => askedIn(pledge, city, year)), ...extras.map(({ pledge }) => pledge)].sort((one, two) => one.year - two.year);
   return {
     year, country, city, backer, extras, pledges,
-    cash: moneyFrom(backer, city) + extras.reduce((sum, { money }) => sum + money, 0),
+    cash: moneyFrom(backer, city, year) + extras.reduce((sum, { money }) => sum + money, 0),
     loan: backer.loan,
     interest: (backer.loan * backer.interest) / 100,
     keeps: 100 - backer.share

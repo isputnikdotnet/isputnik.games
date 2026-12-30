@@ -1,5 +1,5 @@
 import { appealOf } from "./cabins.js";
-import type { Model } from "./market.js";
+import { isDrawn, type Model } from "./market.js";
 import { TROLLEY, aboard, flightOf, planOf, type Service } from "./service.js";
 import { distance, landOf, type Place } from "./places.js";
 import { cheapFuel, type Rating } from "./world.js";
@@ -15,6 +15,8 @@ export const WEEKS = 52 / 12;
 export const HOURS = 112;
 /** Dollars for a litre of fuel today. */
 export const FUEL = 0.55;
+/** Repairs of an aircraft of its own, against one from another maker: the people who built it look after it. */
+export const OWN_UPKEEP = 0.65;
 /** No route fills every seat of every flight. */
 export const FULL = 0.93;
 /** Kilometres' worth of fuel spent climbing. */
@@ -198,7 +200,7 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   // Half of the fuel is bought at home.
   const fuel = trips * ((model.fuel * model.seats * (far + CLIMB)) / 100) * FUEL * now.fuel * (1 - cheapFuel(home.country) / 2) * (0.72 + 0.28 * (passengers / Math.max(1, seats)));
   const crew = trips * airborne * (600 + 6 * model.seats) * wages * now.crew;
-  const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250) * (now.wear ?? 1);
+  const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250) * (now.wear ?? 1) * (isDrawn(model.id) ? OWN_UPKEEP : 1);
   const fees = trips * model.weight * 7 * landing + passengers * 11 * landing;
   const service = passengers * (7 + far * 0.005 + liked.meal) + trips * airborne * liked.hour + tickets * 0.05 + total("cost") + (behind?.sells || front?.sells ? trips * TROLLEY : 0);
   return { passengers, seats, load: seats ? passengers / seats : 0, income, sales, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };

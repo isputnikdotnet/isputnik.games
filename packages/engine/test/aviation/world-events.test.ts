@@ -62,17 +62,17 @@ test("a kept promise brings money, a broken one costs it and the support", () =>
   const { founding, home, state: first } = begin({ country: "by", city: "msq", backer: "state", extras: ["homeCities-4"] }, 1)!;
   assert.ok(stateAid(founding, first) > 0 && rewardOf(founding, first) > 0);
   const extra = founding.pledges.find(({ kind }) => kind === "homeCities")!;
-  assert.equal(penaltyOf(founding, extra), 20);
+  assert.equal(penaltyOf(founding, extra), 15);
   const late: State = { ...first, month: 35 };
   const judged = pass(founding, home, late);
-  assert.deepEqual(judged.judged, { [keyOf(extra)]: false, "abroad-5-3": false });
-  assert.ok(brokenOf(judged) && judged.claim === 20);
+  assert.deepEqual(judged.judged, { [keyOf(extra)]: false });
+  assert.ok(brokenOf(judged) && judged.claim === 15);
   assert.equal(stateAid(founding, judged), 0);
   assert.equal(rewardOf(founding, judged), 0);
   let state = judged;
   for (let month = 0; month < 40; month += 1) state = pass(founding, home, { ...state, ask: null });
   near(state.claim, 0);
-  near(state.history.reduce((sum, { back }) => sum + back, 0), 20);
+  near(state.history.reduce((sum, { back }) => sum + back, 0), 15);
   assert.equal(state.news.filter(({ kind }) => kind === "broken").length, 2, "each promise is judged once");
 });
 

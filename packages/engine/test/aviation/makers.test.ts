@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { begin, buy, develop, forecast, giveUp, order, pass, rent, resale, share, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
-import { FIRST, MOST_PART, PARTS, START, fortuneOf, isOwn, leaseOf, makerWorth, makersNow, partOf, priceOf, study, type Study } from "../../src/aviation/airline/makers.ts";
+import { OWN_UPKEEP, fly, marketOf } from "../../src/aviation/airline/economy.ts";
+import { placeOf } from "../../src/aviation/airline/places.ts";
+import { FIRST, MOST_PART, PARTS, START, fortuneOf, getsOf, lineNow, marginOf, isOwn, leaseOf, makerWorth, makersNow, partOf, priceOf, study, type Study } from "../../src/aviation/airline/makers.ts";
 import { TEMPLATES } from "../../src/aviation/design/catalog.ts";
 import { STYLES, suggest } from "../../src/aviation/design/suggest.ts";
 
@@ -87,6 +89,14 @@ test("an aircraft of your own is developed, sold to others and cheap for you", (
   const sold = later(done, 24);
   assert.ok(sold.lines[0]!.sold > 50);
   assert.ok(sold.history.at(-1)!.makers > 0);
+  // The one who drew it gets more than its part, and repairs it for less.
+  const { sold: count, income } = lineNow(done, done.lines[0]!, "pl");
+  assert.ok(getsOf(10) > 10 && count > 0);
+  near(income, (count * marginOf(made) * getsOf(10)) / 100);
+  const to = placeOf("mad")!;
+  const model = modelOf(id);
+  const repairs = (each: typeof model): number => fly(home, to, marketOf(home, to), { model: each, flights: 7, price: 1 }).upkeep;
+  near(repairs(model) / repairs({ ...model, id: "somebody's" }), OWN_UPKEEP);
   assert.equal(develop(home, done, good, 10).refused, "already");
   assert.equal(giveUp(state).project, null);
 });

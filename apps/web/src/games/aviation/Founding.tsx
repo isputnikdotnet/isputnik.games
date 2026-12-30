@@ -180,19 +180,19 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
                   <div key={each.kind} className={chosen ? "offer chosen" : "offer"}>
                     <button type="button" aria-pressed={chosen} onClick={() => { if (!chosen) { setBacker(each.kind); setExtras([]); } }}>
                       <b><Icon aria-hidden />{t(`backer.${each.kind}.name`)}</b>
-                      <strong>{money(moneyFrom(each, city))}</strong>
+                      <strong>{money(moneyFrom(each, city, year))}</strong>
                       <small>{t(`backer.${each.kind}.about`)}</small>
                       <ul>
                         <li>{t("founding.youOwn", { percent: 100 - each.share })}</li>
                         {each.loan > 0 && <li>{t("founding.loan", { sum: money(each.loan), percent: each.interest })}</li>}
-                        {each.pledges.map((pledge) => <li key={pledge.kind}>{pledgeWords(askedIn(pledge, year), year)}</li>)}
+                        {each.pledges.map((pledge) => <li key={pledge.kind}>{pledgeWords(askedIn(pledge, city, year), year)}</li>)}
                       </ul>
                     </button>
                     {chosen && each.extras.length > 0 && (
                       <fieldset>
                         <legend>{t("founding.promiseMore")}</legend>
                         {each.extras.map((extra) => (
-                          <label key={extra.id}><input type="checkbox" checked={extras.includes(extra.id)} onChange={(event) => setExtras(event.target.checked ? [...extras, extra.id] : extras.filter((id) => id !== extra.id))} /><span>{pledgeWords(askedIn(extra.pledge, year), year)}</span><b>+{money(extra.money)}</b></label>
+                          <label key={extra.id}><input type="checkbox" checked={extras.includes(extra.id)} onChange={(event) => setExtras(event.target.checked ? [...extras, extra.id] : extras.filter((id) => id !== extra.id))} /><span>{pledgeWords(askedIn(extra.pledge, city, year), year)}</span><b>+{money(extra.money)}</b></label>
                         ))}
                       </fieldset>
                     )}

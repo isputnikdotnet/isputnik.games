@@ -616,6 +616,23 @@ A large airline kept 27% of its ticket money, a small one 6%, and nothing got ha
 - Following the advice now ends 2040 with 4.8 billion in Sydney and 2.5 in Moscow (was 9.1 and 4.5),
   with a second base 6.7 and 4.3 (was 13.3 and 8.8), against 2.5 and 1.8 for letting money pile up.
 
+#### Larger aircraft with a warning, harder promises, own aircraft that pay (built 2026-12-30)
+
+After a play review of Minsk, played from 2026 to 2041.
+
+- **The Buy page** suggested only aircraft whose deposit and nine months' rent were under 30% of the bank.
+  One up to 55% is now shown too, with a warning, when it earns a quarter more than the best safe one
+  (`HINT_RISK`, `HINT_WORTH`). After 30 months Minsk then has 99 million instead of 30 (own money, the same three games).
+- **Government promises outside the Gulf**: about a third less money and more places. Belarus 80 million for
+  18 countries in four years; Russia 130 for 13 home cities and 12 countries; China 180 for 18 home cities
+  and 9 countries; New Zealand 105 for 5 home cities. Steady play takes 13 to 18 months, not 2 to 5; New
+  Zealand's fifth city must be flown to on purpose.
+- **Small cities, short runways and starts before 2026** keep the old counts, in the Gulf too, and outside the
+  Gulf the old money (`gentle` in founding.ts). With 18 countries to reach, every small Belarusian city failed.
+- **An aircraft of its own**: the airline gets one and a half times its part of what sales bring (`LEAD`), and
+  repairs cost a third less (`OWN_UPKEEP`). With a part of 5% in 2041: Minsk 6.9 billion against 5.3
+  without, Warsaw 7.0 against 6.4, New York 12.2 against 9.5. A part too large for the bank still slows growth.
+
 #### Owning pays again, the second base is advised, harder Gulf deals (built 2026-12-30)
 
 After a play review of Doha, played from 2026 to 2041.

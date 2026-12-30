@@ -406,9 +406,16 @@ export interface Hint { model: string; profit: number; to: string[];
   /** Flights a week to each: new ones, on top of those there now. */
   flights: number[];
   now: number[];
-  pays: number }
-/** It must leave most of the money for the months before the routes are known. */
+  pays: number;
+  /** What it costs until its routes are known. */
+  needs: number;
+  /** That is a large part of the money in the bank. */
+  risky: boolean }
+/** Most of the money is left for the months before the routes are known; a risky one leaves less. */
 const HINT_COSTS = 0.3;
+const HINT_RISK = 0.55;
+/** Times what the best safe one earns before a risky one is worth a word. */
+const HINT_WORTH = 1.25;
 /** Flights a week a hint looks at, those it adds to a route that is flown, and tickets. */
 const HINT_FLIGHTS = [3, 5, 7, 10, 14, 21];
 const HINT_MORE = [2, 4, 7, 11, 14];
@@ -423,7 +430,9 @@ export function hints(home: Place, given: State): Hint[] {
   const all = [...hintsFrom(home, state, home), ...(second ? hintsFrom(home, state, second) : [])].sort((one, two) => two.profit - one.profit);
   // Three that differ: not the same size again from the same city.
   const picked: Hint[] = [];
-  for (const each of all) if (picked.length < 3 && picked.every((other) => other.from !== each.from || Math.abs(modelOf(other.model).seats / modelOf(each.model).seats - 1) > 0.12)) picked.push(each);
+  // One that takes much of the money is shown when it earns clearly more than the safe ones.
+  const safe = all.find(({ risky }) => !risky)?.profit ?? 0;
+  for (const each of all) if (picked.length < 3 && (!each.risky || (each.profit > safe * HINT_WORTH && !picked.some(({ risky }) => risky))) && picked.every((other) => other.from !== each.from || Math.abs(modelOf(other.model).seats / modelOf(each.model).seats - 1) > 0.12)) picked.push(each);
   return picked;
 }
 
@@ -432,7 +441,7 @@ function hintsFrom(home: Place, state: State, from: Place): Hint[] {
   const there = aircraftAt(state);
   const has = from === home ? sizeOf(state) - there : there;
   const more = staff(has + 1) - staff(has) + styleEach(state);
-  return soldNow(state).filter(({ id, runway }) => runway <= from.runway && leaseOf(state, id) * (DEPOSIT + 9) <= state.cash * HINT_COSTS).map((model): Hint => {
+  return soldNow(state).filter(({ id, runway }) => runway <= from.runway && leaseOf(state, id) * (DEPOSIT + 9) <= state.cash * HINT_RISK).map((model): Hint => {
     const lease = leaseOf(state, model.id);
     const now = conditionsOf(state, from.id);
     const roads = PLACES.filter((to) => to.id !== home.id && to !== from && !routeTo(home, state, to, from) && !barred(home, to, model.id, from)).flatMap((to) => {
@@ -466,7 +475,7 @@ function hintsFrom(home: Place, state: State, from: Place): Hint[] {
       free -= best.more;
       taken.set(best.to, best);
     }
-    return { model: model.id, from: from.id, profit: [...taken.values()].reduce((sum, each) => sum + each.profit, 0) - lease - more, to: [...taken.keys()], flights: [...taken.values()].map(({ flights }) => flights), now: [...taken.keys()].map((id) => roads.find(({ to }) => to === id)!.had), pays: roads.length };
+    return { model: model.id, from: from.id, profit: [...taken.values()].reduce((sum, each) => sum + each.profit, 0) - lease - more, to: [...taken.keys()], flights: [...taken.values()].map(({ flights }) => flights), now: [...taken.keys()].map((id) => roads.find(({ to }) => to === id)!.had), pays: roads.length, needs: lease * (DEPOSIT + 9), risky: lease * (DEPOSIT + 9) > state.cash * HINT_COSTS };
   }).filter(({ profit }) => profit > 0);
 }
 
