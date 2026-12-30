@@ -433,7 +433,7 @@ Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu 
 
 #### Starting in another year (step 1 built 2026-12-30)
 
-- **An airline starts in 1960 or today.** The choice is kept with the airline (`year`);
+- **An airline starts in 1960 or today** (since step 3 also in years between). The choice is kept with the airline (`year`);
   without one it is today, so airlines from before play on unchanged. `airline/years.ts`.
 - **Dates are real:** "March 1961" on the screen, and "by the end of 1962" in a promise.
 - **Aircraft come and go.** Each has a first year on sale, and 37 older ones a last year
@@ -451,8 +451,7 @@ Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu 
 - **A player's own list** may have `first_year` and `last_year`. Without them one of the
   game's aircraft keeps the game's years, and any other is always sold.
 - **Older aircraft have no pictures yet:** the game draws them from their figures.
-- **Next:** 3. Cabins, fuel prices and rivals of their time, and starts in 1970, 1985 and 2000.
-  4. Designing with what could be built then.
+- **Next:** 4. Designing with what could be built then.
 
 #### Old and used aircraft, and a whole year (step 2 built 2026-12-30)
 
@@ -474,6 +473,29 @@ Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu 
   every country. Over 25 years from 1960 an airline that never replaces anything loses up
   to a quarter of its later profit. Buying used in place of renting comes out better in
   some countries and worse in others.
+
+#### Each year as it was (step 3 built 2026-12-30)
+
+- **Five starts:** 1960, 1970, 1985, 2000 and today. Each has its own list of easy and
+  hard countries (`founding.ts`). What each year had is in `airline/times.ts`.
+- **Cabins:** a big screen for all from 1965, a screen at every seat from 1990, beds from
+  1998, wifi from 2008. Before that they can't be chosen, and passengers don't miss them. The
+  ready cabins leave them out. A wide aircraft that is no longer built keeps the cabin of
+  the year it came out.
+- **Food and drinks:** films and wifi are on the plan only once they exist. Before 1990
+  large rivals give meals away on short flights abroad too.
+- **Fuel** has a price for each year, near what it really was but with softer peaks: cheap
+  until 1973, dear in 1974, 1981, 2008 and 2022. A quarter of the change goes into every ticket.
+  A fuel contract keeps the price of the year it was signed in, so one signed in 1973 is
+  worth a lot. The surprise events of dear and cheap fuel begin only today.
+- **Rivals:** no cheap airlines before tickets had free prices: 1979 in the United States,
+  1995 in most of Europe, later elsewhere. Where a country has one large rival today, an
+  earlier airline meets a second. Fast trains come when each country built its first.
+- **The news** tells of each of these when the year begins.
+- **Balance:** an airline of today plays exactly as before. For the earlier years ticket
+  prices and passenger numbers were set again (`eraOf`), so that three years bring about as much as they do
+  today. In 13 games of 22 years, 11 lived through every rise of fuel; those that failed
+  were in Belarus (from 1960) and Poland (from 1970), both marked as hard.
 
 #### What sets countries apart (built 2026-12-28)
 

@@ -3,12 +3,12 @@ import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, Star, FastF
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
-import { DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
+import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
 import { ageOf, agedCost, BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
-import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
+import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { leaseOf } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, distance, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { PRICES, YEAR, onSale, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
@@ -29,7 +29,7 @@ import { SideView } from "./SideView";
 import { World } from "./World";
 import { Showroom, type Visit } from "./Showroom";
 import { cabinNameOf } from "./cabin-words";
-import { tens, whole, cityName, unit, fixed, countryName, dollars } from "./words";
+import { tens, whole, cityName, unit, fixed, countryName, cents, dollars } from "./words";
 import { type Saved } from "./server";
 import { t } from "./text";
 import { aviationHref, follow } from "../../router";
@@ -290,6 +290,7 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
       <dl className="figures">
         <div><dt>{t("office.worth")}</dt><dd>{sum(value)}</dd></div>
         <div><dt>{t("office.yourPart", { percent: keepsOf(founding, state) })}</dt><dd>{sum((value * keepsOf(founding, state)) / 100)}</dd></div>
+        {yearNow(state) < TODAY && <div><dt>{t("office.litre")}</dt><dd>{cents(FUEL * conditionsOf(state).fuel)}</dd></div>}
         {state.loan > 0 && <div><dt>{t("office.loan", { percent: founding.backer.interest })}</dt><dd>{sum(state.loan)}</dd></div>}
       </dl>
       {state.loan > 0 && <button type="button" className="plain bordered" disabled={state.cash < Math.min(5, state.loan)} onClick={() => act({ do: "repay", sum: 5 })}>{t("office.payBack", { sum: sum(Math.min(5, state.loan)) })}</button>}

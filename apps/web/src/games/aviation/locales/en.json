@@ -433,6 +433,34 @@
       "title": "Your {{model}} aircraft are getting old",
       "text_one": "They are {{count}} year old now, and repairs cost {{percent}}% more than for new ones. It may be time for others.",
       "text_other": "They are {{count}} years old now, and repairs cost {{percent}}% more than for new ones. It may be time for others."
+    },
+    "films": {
+      "title": "Films on board",
+      "text": "A cabin can now have a big screen that everybody watches. Long flights gain most."
+    },
+    "screens": {
+      "title": "A screen at every seat",
+      "text": "New cabins can have one. On long flights passengers will choose it."
+    },
+    "beds": {
+      "title": "Seats that turn into beds",
+      "text": "Business class can now sleep on long flights. You can put beds in your aircraft."
+    },
+    "wifi": {
+      "title": "Wi-Fi on board",
+      "text": "You can now put it in your cabins, free or for money."
+    },
+    "cheapCome": {
+      "title": "Cheap airlines may fly now",
+      "text": "Ticket prices are free, and new airlines sell very cheap ones. They may come to your routes."
+    },
+    "fuelUp": {
+      "title": "Fuel costs {{percent}}% more this year",
+      "text": "Old aircraft suffer most. Tickets get a little dearer too."
+    },
+    "fuelDown": {
+      "title": "Fuel costs {{percent}}% less this year",
+      "text": "Every flight costs you less. Tickets get a little cheaper too."
     }
   },
   "ask": {
@@ -563,8 +591,13 @@
     "starting": "Starting…",
     "when": "When does your airline start?",
     "today": "Today ({{year}})",
-    "startToday": "Modern aircraft and plenty of passengers.",
-    "start1960": "The first jets. Few people fly yet, but tickets are dear. New aircraft come year by year."
+    "years": {
+      "1960": "The first jets. Few people fly yet, but tickets are dear.",
+      "1970": "The first giants. Fuel is cheap, but it will not stay so.",
+      "1985": "More people fly each year. Cheap airlines are still to come.",
+      "2000": "Beds in business class, but no wifi yet. Cheap airlines have come to many countries.",
+      "2026": "Modern aircraft and plenty of passengers."
+    }
   },
   "yourLists": "Library",
   "aircraftDesigner": "Aircraft designer",
@@ -669,7 +702,8 @@
     "nextGoal": "You choose your next goal when {{year}} is over.",
     "settled_one": "A new city counts once you have flown there for {{count}} month.",
     "settled_other": "A new city counts once you have flown there for {{count}} months.",
-    "brand": "Reputation, lounges and partners"
+    "brand": "Reputation, lounges and partners",
+    "litre": "One litre of fuel"
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -1099,7 +1133,7 @@
     "makerHelped": "You can start an aircraft company. With a big maker next door it costs {{percent}}% less.",
     "makerState": "You can start an aircraft company. The state pays {{percent}}% and orders first, but fewer other airlines buy.",
     "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker.",
-    "noDesign": "In an airline from 1960 you can't build an aircraft of your own yet, only own part of a maker."
+    "noDesign": "An airline that starts in an earlier year can't build an aircraft of its own yet, only own part of a maker."
   },
   "place": {
     "name": "Where",
@@ -1386,7 +1420,8 @@
     "screen": {
       "0": "None",
       "1": "On their phones",
-      "2": "Own screen"
+      "2": "Own screen",
+      "shared": "One big screen"
     },
     "food": "Food",
     "meal": {
@@ -1474,9 +1509,9 @@
     "falling": "It falls a little every month, to {{to}} as things stand.",
     "stays": "It stays there as things stand.",
     "cabins": {
-      "good": "Your cabins help it: legroom, food, films and wifi.",
-      "poor": "Your cabins hurt it: legroom, food, films and wifi.",
-      "plain": "Better cabins help too: legroom, food, films and wifi. Choose them for each aircraft."
+      "good": "Your cabins help it: legroom, food and extras.",
+      "poor": "Your cabins hurt it: legroom, food and extras.",
+      "plain": "Better cabins help too: legroom, food and extras. Choose them for each aircraft."
     },
     "costs": "costs {{sum}}",
     "brings": "The last number of each choice is what it adds to your profit every month, its cost already taken off. It takes months to get there: until then it mostly costs money.",
@@ -1552,7 +1587,7 @@
     "ready": "One of them can join you now."
   },
   "board": {
-    "title": "Food, drinks and wifi",
+    "title": "Food, drinks and extras",
     "open": "Set what is free and what costs money",
     "about": "Decide what is free aboard and what people pay for, for each class. What you sell brings money; what is free brings passengers.",
     "where": "Used on",
@@ -1622,7 +1657,7 @@
     },
     "sales": "Sold aboard",
     "expects": {
-      "economy": "Here people expect a drink and a snack for free, and a meal on a long flight. For wifi and wine they are ready to pay.",
+      "economy": "Here people expect a drink and a snack for free, and a meal on a long flight. For wine and other extras they are ready to pay.",
       "business": "These people paid a lot for the ticket. If you ask money for small things too, many choose another airline.",
       "first": "Everything should be free here: that is why they fly first class."
     },

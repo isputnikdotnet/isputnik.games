@@ -14,6 +14,7 @@ import { DEPOSIT, followed, isModel, lastIn, modelOf, newIn, soldIn, soldNow } f
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
 import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, REBORN, SETTLED, SHARED, TEMPTING, flightsOf, heirOf, strengthOf, holdsOf, joined, losing, patienceOf, LOW, MISJUDGES, SAVES, rivalOf, rivalsNow, seeker, strongIn, type Fares, type Foe, type Gone } from "./rivals.js";
 import { mayBase, type Pledge } from "./world.js";
+import { NOVELTIES, SINCE, TALKED, cheapFrom, fuelIn, type Novelty } from "./times.js";
 import { TODAY, isStart, yearNow } from "./years.js";
 
 // The airline as months pass. Money is in millions of dollars. Every order gives a
@@ -124,7 +125,7 @@ export interface State {
 /** Something worth telling the player. */
 export interface News {
   month: number;
-  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged";
+  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | "cheapCome" | "fuelUp" | "fuelDown";
   /** The partner that left. */
   zone?: Zone;
   /** Which event is over. */
@@ -503,7 +504,7 @@ export function fightOf(home: Place, state: State, route: Route): Fight | null {
 }
 
 /** Whether this is the strongest airline of the country: flying costs it less. */
-export const isStrong = (home: Place, state: State, name: string): boolean => strongIn(rivalsNow(home.country, state.gone, state.month))?.name === name;
+export const isStrong = (home: Place, state: State, name: string): boolean => strongIn(rivalsNow(home.country, state.gone, state.month, state.began))?.name === name;
 
 /** The airline as a rival sees it: people who come for its good name, its lounge or its
  *  partner are not there for anybody else. */
@@ -625,6 +626,10 @@ export function pass(founding: Founding, home: Place, state: State): State {
     for (const { id } of newIn(year + 1)) tell({ kind: "soonSold", model: id });
     for (const { id } of lastIn(year)) tell({ kind: "lastSold", model: id });
     for (const { id } of newIn(year)) tell({ kind: "nowSold", model: id });
+    for (const what of NOVELTIES) if (SINCE[what] === year) tell({ kind: what });
+    if (cheapFrom(home.country) === year) tell({ kind: "cheapCome" });
+    const dearer = fuelIn(year) / fuelIn(year - 1) - 1;
+    if (Math.abs(dearer) >= TALKED) tell({ kind: dearer > 0 ? "fuelUp" : "fuelDown", count: Math.round(Math.abs(dearer) * 100) });
   }
   for (const { model, owned, since = 0 } of next.fleet) for (const years of owned ? TOLD : []) {
     const old = next.month - since - years * 12;
@@ -849,11 +854,11 @@ function compete(home: Place, state: State, tell: Tell): State {
     return { ...route, foe: { ...rests, size: Math.min(LARGEST, (foe.size ?? 1) * GROWN) } };
   });
   for (const { heir, from } of Object.values(gone)) if (from === month && rivalOf(home.country, heir)) tell({ kind: "founded", rival: heir });
-  const rivals = rivalsNow(home.country, gone, month);
+  const rivals = rivalsNow(home.country, gone, month, state.began);
   // Now and then a rival that fights on many routes goes bankrupt. It never comes back:
   // after a year or two a new airline takes its place.
   const wide = rivals.find(({ name }) => routes.filter(({ foe }) => foe?.rival === name).length >= 2);
-  const heir = wide && heirOf(home.country, gone, wide);
+  const heir = wide && heirOf(home.country, gone, wide, state.began);
   if (wide && heir && chance(seed, month, 9) < 0.02) {
     const { name } = wide;
     tell({ kind: "bankrupt", rival: name });
@@ -949,7 +954,7 @@ export function prospects(home: Place, year = TODAY): number {
     for (const model of soldIn(year)) {
       if (barred(home, to, model.id)) continue;
       const full = Math.floor(HOURS / hoursOf(model, market.distance));
-      for (const flights of [Math.ceil(full / 2), full]) for (const price of [0.85, 1, 1.15]) best = Math.max(best, fly(home, to, market, { model, flights, price }).profit / 1e6 - (model.lease * flights) / full);
+      for (const flights of [Math.ceil(full / 2), full]) for (const price of [0.85, 1, 1.15]) best = Math.max(best, fly(home, to, market, { model, flights, price }, 1, { fuel: fuelIn(year), crew: 1 }).profit / 1e6 - (model.lease * flights) / full);
     }
     return best === -Infinity ? [] : [best];
   }).sort((one, two) => two - one).slice(0, 5);

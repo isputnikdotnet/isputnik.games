@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarDays, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Maximize2, Minimize2, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarDays, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Maximize2, Minimize2, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Projector, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
-import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
+import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, presetsIn, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
 import { BASE_COST, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
@@ -11,6 +11,7 @@ import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, wait
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import { gain, sum, tone } from "./airline-money";
+import { PHONES, isThere, screensIn } from "@isputnik/games-engine/aviation/airline/times";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { cabinName, cabinNameOf } from "./cabin-words";
 import { PaintedAircraft } from "./Hangar";
@@ -245,21 +246,23 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
   const model = modelOf(id);
   const cabin = cabinOf(model);
   const { cabins } = state;
+  const year = yearNow(state);
+  const presets = useMemo(() => presetsIn(year), [year]);
   // The maker's own cabin may give business a part that is not on the scale.
   const share = SHARES.reduce<number>((best, each) => (Math.abs(each - cabin.share) < Math.abs(best - cabin.share) ? each : best), 0);
   const change = (patch: Partial<Cabin>): void => setCode(codeOf({ ...cabin, share, ...patch }));
   const saved = cabins.find((each) => each.code === code);
-  const known = code === null || PRESETS.some((each) => each.code === code) || saved !== undefined;
+  const known = code === null || presets.some((each) => each.code === code) || saved !== undefined;
   const [mixing, setMixing] = useState(!known);
   const trying = useRoads(desk, bare, reach);
   const { road } = trying;
   const ready: { code: string | null; label: string; icon: LucideIcon }[] = [
     { code: null, label: t("fit.makers"), icon: Factory },
-    ...PRESETS.map((each) => ({ code: each.code as string, label: t(`fit.preset.${each.id}`), icon: PRESET_ICONS[each.id] })),
+    ...presets.map((each) => ({ code: each.code, label: t(`fit.preset.${each.id}`), icon: PRESET_ICONS[each.id] })),
     ...cabins.map((each) => ({ code: each.code, label: each.name, icon: Save }))
   ];
   // What every ready cabin would earn on the chosen route, so that one look is enough.
-  const earns = useMemo(() => new Map([null, ...PRESETS.map((each) => each.code as string), ...cabins.map((each) => each.code)].map((each) => [each, road ? tryOut(desk.home, state, road.to, withCabin(bare, each), road.start)?.profit ?? null : null])), [desk.home, state, cabins, bare, road]);
+  const earns = useMemo(() => new Map([null, ...presets.map((each) => each.code), ...cabins.map((each) => each.code)].map((each) => [each, road ? tryOut(desk.home, state, road.to, withCabin(bare, each), road.start)?.profit ?? null : null])), [desk.home, state, cabins, presets, bare, road]);
   const top = Math.max(...[...earns.values()].map((each) => each ?? -Infinity));
   const tile = (each: string | null, label: string, Icon: LucideIcon): ReactNode => {
     const profit = earns.get(each) ?? null;
@@ -305,20 +308,20 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
           <div className="mix">
             <Pick name={t("fit.legroom")} says={`${t(`fit.room.${cabin.legroom as 28}`)}, ${unit("in", cabin.legroom)}`} value={cabin.legroom} items={LEGROOM.map((each) => ({ id: each as number, label: String(each) }))} onPick={(legroom) => change({ legroom })} />
             <Pick name={t("fit.share")} says={share || model.business ? t("fit.shareOf", { percent: cabin.share, seats: model.business }) : t("fit.none")} value={share} items={SHARES.map((each) => ({ id: each as number, label: String(each) }))} onPick={(next) => change({ share: next })} />
-            {cabin.share > 0 && <Pick name={t("fit.seat")} value={cabin.beds ? 1 : 0} items={[{ id: 0, label: t("fit.recliner"), icon: Armchair }, { id: 1, label: t("fit.bed"), icon: BedDouble }]} onPick={(beds) => change({ beds: beds === 1 })} />}
+            {cabin.share > 0 && isThere("beds", year) && <Pick name={t("fit.seat")} value={cabin.beds ? 1 : 0} items={[{ id: 0, label: t("fit.recliner"), icon: Armchair }, { id: 1, label: t("fit.bed"), icon: BedDouble }]} onPick={(beds) => change({ beds: beds === 1 })} />}
             <Pick name={t("fit.first")} says={model.first ? t("fit.firstOf", { seats: model.first }) : t("fit.none")} value={cabin.first ?? 0} items={FIRST_SEATS.map((each) => ({ id: each as number, label: each ? String(each) : t("fit.none"), icon: each ? Crown : X }))} onPick={(seats) => change({ first: seats })} />
             {!!cabin.first && <p className="hint">{t(cabin.first > (model.first ?? 0) ? "fit.firstLess" : "fit.firstHint")}</p>}
-            <Pick name={t("fit.screens")} value={cabin.screens} items={([0, 1, 2] as const).map((each) => ({ id: each, label: t(`fit.screen.${each}`), icon: [X, Smartphone, Tv][each] }))} onPick={(screens) => change({ screens })} />
+            {screensIn(year) > 0 && <Pick name={t("fit.screens")} value={cabin.screens} items={([0, 1, 2] as const).filter((each) => each <= screensIn(year)).map((each) => ({ id: each, label: t(each === 1 && year < PHONES ? "fit.screen.shared" : `fit.screen.${each}`), icon: [X, year < PHONES ? Projector : Smartphone, Tv][each] }))} onPick={(screens) => change({ screens })} />}
             <Pick name={t("fit.food")} value={cabin.food} items={([0, 1, 2] as const).map((each) => ({ id: each, label: t(`fit.meal.${each}`), icon: [X, Cookie, UtensilsCrossed][each] }))} onPick={(food) => change({ food })} />
-            <Pick name={t("fit.wifi")} value={cabin.wifi ? 1 : 0} items={[{ id: 0, label: t("fit.no"), icon: WifiOff }, { id: 1, label: t("fit.yes"), icon: Wifi }]} onPick={(wifi) => change({ wifi: wifi === 1 })} />
+            {isThere("wifi", year) && <Pick name={t("fit.wifi")} value={cabin.wifi ? 1 : 0} items={[{ id: 0, label: t("fit.no"), icon: WifiOff }, { id: 1, label: t("fit.yes"), icon: Wifi }]} onPick={(wifi) => change({ wifi: wifi === 1 })} />}
           </div>
         )}
         <dl className="comfort">
-          <div><dt>{t("fit.shortFlights")}</dt><dd><Stars value={comfortOf(model, SHORT)} label={t("fit.shortFlights")} /></dd></div>
-          <div><dt>{t("fit.longFlights")}</dt><dd><Stars value={comfortOf(model, LONG)} label={t("fit.longFlights")} /></dd></div>
+          <div><dt>{t("fit.shortFlights")}</dt><dd><Stars value={comfortOf(model, SHORT, year)} label={t("fit.shortFlights")} /></dd></div>
+          <div><dt>{t("fit.longFlights")}</dt><dd><Stars value={comfortOf(model, LONG, year)} label={t("fit.longFlights")} /></dd></div>
         </dl>
         {saved ? <button type="button" className="link" onClick={() => act({ do: "dropCabin", name: saved.name })}><Trash2 aria-hidden />{t("fit.forget", { name: saved.name })}</button>
-          : mixing && code !== null && !PRESETS.some((each) => each.code === code) && (
+          : mixing && code !== null && !presets.some((each) => each.code === code) && (
             <form className="keep" onSubmit={(event) => { event.preventDefault(); if (act({ do: "saveCabin", name: title.trim(), code })) setTitle(""); }}>
               <input value={title} maxLength={24} aria-label={t("fit.nameIt")} placeholder={t("fit.nameIt")} onChange={(event) => setTitle(event.target.value)} />
               <button type="submit" className="plain bordered" disabled={!title.trim() || (cabins.length >= MOST_SAVED && !cabins.some((each) => each.name === title.trim()))}><Save aria-hidden />{t("fit.keep")}</button>

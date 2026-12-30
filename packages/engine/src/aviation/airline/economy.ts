@@ -3,6 +3,7 @@ import type { Model } from "./market.js";
 import { TROLLEY, aboard, flightOf, planOf, type Service } from "./service.js";
 import { distance, landOf, type Place } from "./places.js";
 import { cheapFuel, type Rating } from "./world.js";
+import { fuelIn } from "./times.js";
 import { TODAY, eraOf } from "./years.js";
 
 // One route, one month: who wants to fly, who chooses you, what they pay and what
@@ -12,8 +13,8 @@ import { TODAY, eraOf } from "./years.js";
 export const WEEKS = 52 / 12;
 /** Hours a week an aircraft can be busy, turning round at the gate included. */
 export const HOURS = 112;
-/** Dollars for a litre of fuel. */
-const FUEL = 0.55;
+/** Dollars for a litre of fuel today. */
+export const FUEL = 0.55;
 /** No route fills every seat of every flight. */
 export const FULL = 0.93;
 /** Kilometres' worth of fuel spent climbing. */
@@ -74,6 +75,8 @@ export function marketOf(home: Place, to: Place): Market {
   return market;
 }
 
+/** The part of dearer or cheaper fuel that goes into the ticket: every airline pays it. */
+const PASSED_ON = 0.25;
 /** The same in another year: fewer people flew, for more money. */
 const inYears = new WeakMap<Market, Map<number, Market>>();
 export function marketIn(home: Place, to: Place, year: number): Market {
@@ -84,7 +87,7 @@ export function marketIn(home: Place, to: Place, year: number): Market {
   let market = years.get(year);
   if (!market) {
     const { people, fare } = eraOf(year);
-    years.set(year, (market = Object.freeze({ ...today, people: today.people * people, rivals: today.rivals * people, detours: 3 + (today.detours - 3) * people, fare: today.fare * fare })));
+    years.set(year, (market = Object.freeze({ ...today, people: today.people * people, rivals: today.rivals * people, detours: 3 + (today.detours - 3) * people, fare: today.fare * fare * (1 + PASSED_ON * (fuelIn(year) - 1)) })));
   }
   return market;
 }

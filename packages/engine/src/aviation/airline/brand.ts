@@ -2,6 +2,7 @@ import { bareOf, comfortOf } from "./cabins.js";
 import type { State } from "./game.js";
 import { modelOf } from "./market.js";
 import type { Place } from "./places.js";
+import { yearNow } from "./years.js";
 import { COUNTRIES, type RegionId } from "./world.js";
 
 // The airline's name with passengers: 50 is one nobody minds, 100 one they choose first.
@@ -33,12 +34,13 @@ const CABINS = 8;
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /** Better or worse cabins than the maker's, over all aircraft: seats, screens, food and wifi. */
-export function cabinPoints({ fleet }: Pick<State, "fleet">): number {
+export function cabinPoints({ fleet, ...time }: Pick<State, "fleet" | "began" | "month">): number {
   let sum = 0;
   let count = 0;
+  const year = yearNow(time);
   for (const { model, owned, rented } of fleet) {
     count += owned + rented;
-    sum += (owned + rented) * (comfortOf(modelOf(model), 4) - comfortOf(modelOf(bareOf(model)), 4));
+    sum += (owned + rented) * (comfortOf(modelOf(model), 4, year) - comfortOf(modelOf(bareOf(model)), 4, year));
   }
   return count ? clamp((sum / count) * 6, -CABINS, CABINS) : 0;
 }

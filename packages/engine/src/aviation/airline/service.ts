@@ -2,6 +2,8 @@ import { cabinOf, type Cabin } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import type { Model } from "./market.js";
 import type { Rival } from "./rivals.js";
+import { isThere } from "./times.js";
+import { TODAY } from "./years.js";
 
 // What passengers get aboard, and what they pay for. A plan says it for every class:
 // not offered, free, or for a price. The player makes plans and says on which flights
@@ -65,6 +67,8 @@ export const costOf = (item: Item, kind: Class): number => COST[item] * FINER[ki
 
 /** What the cabin itself allows: an oven for hot meals, aerials for the wifi, films. */
 export const possible = (item: Item, { food, screens, wifi }: Cabin): boolean => (item === "meal" ? food === 2 : item === "films" ? screens > 0 : item === "wifi" ? wifi : true);
+/** What there was to offer in a year: films and wifi came later than food. */
+export const itemsIn = (year: number): Item[] => ITEMS.filter((item) => (item !== "films" && item !== "wifi") || isThere(item, year));
 /** What passengers get without a plan: all the cabin has, free. */
 export function freeMenu({ food, screens, wifi }: Cabin, kind: Class): Menu {
   const free = (is: boolean): number | null => (is ? 0 : null);
@@ -117,8 +121,10 @@ export function readyMenus(kind: (typeof READY_PLANS)[number]): Menus {
   return { economy: kind === "paid" ? economy : { ...economy, snack: 0, drinks: 0, films: 0 }, business: front, first: same(0) };
 }
 
+/** Until then everything but strong drinks came with the ticket. */
+const ALL_IN = 1990;
 /** What a rival does on such flights: null for a class it doesn't have. */
-export function rivalMenus({ name, kind }: Rival, flight: Flight): Record<Class, Menu | null> {
+export function rivalMenus({ name, kind }: Rival, flight: Flight, year = TODAY): Record<Class, Menu | null> {
   const luck = (question: number): number => chance(seedOf(name), 0, question);
   const asks = (item: Item, of: Class, times: number): number => round(askedFor(item, of) * (times + 0.4 * luck(ITEMS.indexOf(item) + (of === "economy" ? 20 : 30))));
   if (kind === "cheap") return {
@@ -126,7 +132,7 @@ export function rivalMenus({ name, kind }: Rival, flight: Flight): Record<Class,
     business: null, first: null
   };
   return {
-    economy: { snack: 0, meal: flight === "long" ? 0 : flight === "home" ? null : asks("meal", "economy", 0.85), drinks: 0, alcohol: flight === "long" ? 0 : asks("alcohol", "economy", 0.85), films: flight === "home" && luck(2) < 0.5 ? null : 0, wifi: asks("wifi", "economy", 0.9), gifts: flight === "home" ? null : asks("gifts", "economy", 0.9) },
+    economy: { snack: 0, meal: flight === "long" ? 0 : flight === "home" ? null : year < ALL_IN ? 0 : asks("meal", "economy", 0.85), drinks: 0, alcohol: flight === "long" ? 0 : asks("alcohol", "economy", 0.85), films: flight === "home" && luck(2) < 0.5 ? null : 0, wifi: asks("wifi", "economy", 0.9), gifts: flight === "home" ? null : asks("gifts", "economy", 0.9) },
     business: { ...same(0), wifi: luck(3) < 0.6 ? 0 : asks("wifi", "business", 0.8), gifts: flight === "home" ? null : asks("gifts", "business", 0.9) },
     first: flight === "long" ? same(0) : null
   };

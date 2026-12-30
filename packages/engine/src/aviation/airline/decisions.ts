@@ -1,4 +1,4 @@
-import { bareOf } from "./cabins.js";
+import { bareOf, cabinIn, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
@@ -7,6 +7,7 @@ import { makersNow, partOf } from "./makers.js";
 import { isModel, soldNow } from "./market.js";
 import type { Flight, Menus } from "./service.js";
 import type { Place } from "./places.js";
+import { yearNow } from "./years.js";
 
 // Everything a player can do, as plain data. The screen plays a decision at once
 // and sends it on; the server plays the same one on the airline it keeps, so no
@@ -50,7 +51,7 @@ const STOPS: readonly News["kind"][] = ["delivered", "unpaid", "finished", "brok
 export const MOST_AT_ONCE = 10;
 
 /** Whether the airline can buy or rent it now: one on sale this year, or its own. */
-export const onSale = (state: State, id: string): boolean => isModel(id) && (soldNow(state).some((model) => model.id === bareOf(id)) || state.lines.some(({ model }) => model === bareOf(id)));
+export const onSale = (state: State, id: string): boolean => isModel(id) && couldHave(cabinIn(id), yearNow(state)) && (soldNow(state).some((model) => model.id === bareOf(id)) || state.lines.some(({ model }) => model === bareOf(id)));
 const whole = (value: number, low: number, high: number): boolean => Number.isInteger(value) && value >= low && value <= high;
 
 /** Plays a decision. `each` sees the airline after every month that passes. */
@@ -62,8 +63,8 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
       return decision.do === "buy" ? buy(state, model, count) : rent(state, model, count);
     }
     case "used": return buyUsed(home, state, decision.key);
-    case "refit": return whole(decision.count, 1, 1000) ? refit(home, state, decision.model, decision.cabin, decision.count) : { refused: "nothing" };
-    case "saveCabin": return saveCabin(state, decision.name, decision.code);
+    case "refit": return whole(decision.count, 1, 1000) && couldHave(decision.cabin, yearNow(state)) ? refit(home, state, decision.model, decision.cabin, decision.count) : { refused: "nothing" };
+    case "saveCabin": return couldHave(decision.code, yearNow(state)) ? saveCabin(state, decision.name, decision.code) : { refused: "nothing" };
     case "dropCabin": return state.cabins.some(({ name }) => name === decision.name) ? { state: { ...state, cabins: state.cabins.filter(({ name }) => name !== decision.name) } } : { refused: "nothing" };
     case "part": return part(home, state, decision.model, decision.how);
     case "order": return onSale(state, decision.model) && whole(decision.count, 1, 20) ? order(state, decision.model, decision.count) : { refused: "nothing" };

@@ -1,6 +1,8 @@
 import { chance, seedOf } from "./chance.js";
 import type { Market } from "./economy.js";
 import type { Place } from "./places.js";
+import { cheapFrom } from "./times.js";
+import { TODAY } from "./years.js";
 
 // Rival airlines. They come where the player earns well, and give up after months
 // of losing money: against low prices, or against many more flights than their own.
@@ -142,10 +144,21 @@ export function rivalsOf(country: string): Rival[] {
 }
 export const rivalOf = (country: string, name: string): Rival | undefined => [...rivalsOf(country), ...NEXT[country]!].find((each) => each.name === name);
 
+/** The rivals an airline that began in that year has known by now. Before there were cheap
+ *  ones, a second large one flies where the country has only one today. */
+function knownTo(country: string, began: number, year: number): Rival[] {
+  const all = rivalsOf(country);
+  if (began >= TODAY) return all;
+  const had = all.filter(({ kind }) => kind === "large" || year >= cheapFrom(country));
+  if (all !== STANDARD_RIVALS[country]) return had.length ? had : all;
+  const second = began < cheapFrom(country) && all.filter(({ kind }) => kind === "large").length < 2 ? NEXT[country]!.find(({ kind }) => kind === "large") : undefined;
+  return second ? [...had, second] : had;
+}
+
 /** The rivals there are this month: without the bankrupt, with those that took their place. */
-export function rivalsNow(country: string, gone: Record<string, Gone>, month: number): Rival[] {
+export function rivalsNow(country: string, gone: Record<string, Gone>, month: number, began = TODAY): Rival[] {
   const heirs = Object.values(gone).filter(({ from }) => from <= month).flatMap(({ heir }) => rivalOf(country, heir) ?? []);
-  return [...rivalsOf(country), ...heirs].filter(({ name }) => !(name in gone));
+  return [...knownTo(country, began, began + Math.floor(month / 12)), ...heirs].filter(({ name }) => !(name in gone));
 }
 
 /** Each country has one strong rival, the first large one there is: this part of its costs it saves. */
@@ -155,10 +168,10 @@ export const strongIn = (rivals: readonly Rival[]): Rival | undefined => rivals.
 export const MISJUDGES = 0.2;
 
 /** Who may take the place of a bankrupt airline: one of its kind if there still is one. */
-export function heirOf(country: string, gone: Record<string, Gone>, { kind }: Rival): Rival | undefined {
-  const known = [...rivalsOf(country).map(({ name }) => name), ...Object.values(gone).map(({ heir }) => heir)];
+export function heirOf(country: string, gone: Record<string, Gone>, { kind }: Rival, began = TODAY): Rival | undefined {
+  const known = [...rivalsOf(country), ...knownTo(country, began, began)].map(({ name }) => name).concat(Object.values(gone).map(({ heir }) => heir));
   const free = NEXT[country]!.filter(({ name }) => !known.includes(name));
-  return free.find((each) => each.kind === kind) ?? free[0];
+  return free.find((each) => each.kind === kind) ?? free.find((each) => each.kind === "large") ?? free[0];
 }
 
 /** A rival's flights a week on a route. */

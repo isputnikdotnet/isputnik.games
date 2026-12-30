@@ -7,7 +7,8 @@ import { LOUNGE_RICH, PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./bra
 import { fameOf } from "./goals.js";
 import { isOwn } from "./makers.js";
 import { isModel, modelOf, soldNow } from "./market.js";
-import { yearNow } from "./years.js";
+import { fuelIn, trainsIn } from "./times.js";
+import { TODAY, yearNow } from "./years.js";
 import { PLACES, distance, mayFly, placeOf, type Place } from "./places.js";
 import type { Pledge } from "./world.js";
 
@@ -72,7 +73,9 @@ export interface Conditions {
 /** `from` is the city a route starts at. */
 export const conditionsOf = (state: State, from?: string): Conditions => {
   const on = (kind: EventKind): boolean => state.events.some((each) => each.kind === kind);
-  return { fuel: state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1, crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, service: state.service };
+  // A contract keeps the price of the year it was signed in.
+  const price = fuelIn(yearNow(state.contract > state.month ? { began: state.began, month: state.contract - CONTRACT_MONTHS } : state));
+  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1), crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, service: state.service };
 };
 /** Times the usual fuel price in a contract, and its months. */
 export const CONTRACT = 1.08;
@@ -149,10 +152,12 @@ export function happen(home: Place, state: State): Happening | null {
   if (month < 5 || chance(seed, month, 3) > 0.2) return null;
   const on = new Set(state.events.map(({ kind }) => kind));
   const flown = state.routes.map(({ to }) => placeOf(to)!);
+  const year = yearNow(state);
   const blocked = (kind: EventKind): boolean => {
-    if (kind === "train") return state.events.filter((each) => each.kind === "train").length >= 4;
+    if (kind === "train") return !trainsIn(home.country, year) || state.events.filter((each) => each.kind === "train").length >= 4;
     if (on.has(kind) || state.news.some((each) => each.kind === kind && month - each.month < 11)) return true;
-    if (kind === "dearFuel" || kind === "cheapFuel") return on.has("dearFuel") || on.has("cheapFuel");
+    // In earlier years fuel costs what it did then.
+    if (kind === "dearFuel" || kind === "cheapFuel") return year < TODAY || on.has("dearFuel") || on.has("cheapFuel");
     if (kind === "slump" || kind === "boom") return on.has("slump") || on.has("boom");
     return kind === "grounded" && state.fleet.reduce((sum, { owned, rented }) => sum + owned + rented, 0) < 4;
   };

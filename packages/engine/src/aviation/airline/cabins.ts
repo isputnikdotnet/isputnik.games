@@ -1,4 +1,6 @@
 import type { Model } from "./market.js";
+import { SINCE, screensIn, isThere, timely } from "./times.js";
+import { TODAY } from "./years.js";
 
 // What is inside an aircraft: the seats, and what passengers get. A cabin is written
 // as a short code after the aircraft's id ("ax180~30-10r-111"), so the same aircraft
@@ -30,6 +32,8 @@ export const PRESETS = [
   { id: "comfort", code: "32-10r-212" },
   { id: "longHaul", code: "32-30b-211" }
 ] as const;
+/** The same with only what a cabin could have in that year. */
+export const presetsIn = (year: number): { id: (typeof PRESETS)[number]["id"]; code: string }[] => PRESETS.map(({ id, code }) => ({ id, code: codeOf(timely(readCabin(code)!, year)) }));
 
 const SHAPE = /^(\d\d)-(\d\d?)([rb])-([012])([01])([012])(?:-([1-9]\d?)f)?$/;
 export const codeOf = ({ legroom, share, beds, screens, wifi, food, first }: Cabin): string => `${legroom}-${share}${beds ? "b" : "r"}-${screens}${wifi ? 1 : 0}${food}${first ? `-${first}f` : ""}`;
@@ -43,6 +47,8 @@ export function readCabin(code: unknown): Cabin | null {
   if (!(FIRST_SEATS as readonly number[]).includes(cabin.first ?? 0)) return null;
   return codeOf(cabin) === code ? cabin : null;
 }
+/** Whether a cabin could be had that year; the maker's own always. */
+export const couldHave = (code: string | null, year: number): boolean => { const cabin = code === null ? null : readCabin(code); return !cabin || codeOf(timely(cabin, year)) === code; };
 
 const MARK = "~";
 /** The aircraft without its cabin, and the cabin's code: none is the maker's own. */
@@ -56,11 +62,14 @@ const ROOM = { recliner: 2.4, bed: 3.4, first: 6.5 };
 const MOST_FIRST = 0.2;
 const roomOf = (beds: boolean): number => (beds ? ROOM.bed : ROOM.recliner);
 
-/** As the maker sends it: two aisles are for long flights, one is for short ones. */
-export function makersCabin({ aisles, economy, business }: Pick<Model, "aisles" | "economy" | "business">): Cabin {
+/** As the maker sends it: two aisles are for long flights, one is for short ones. One that
+ *  is no longer built keeps the cabin of the year it came out. */
+export function makersCabin({ aisles, economy, business, from = TODAY, until }: Pick<Model, "aisles" | "economy" | "business" | "from" | "until">): Cabin {
   const wide = aisles > 1;
-  const taken = business * roomOf(wide);
-  return { legroom: 30, share: Math.round((100 * taken) / (economy + taken)), beds: wide, screens: wide ? 2 : 0, wifi: false, food: wide ? 2 : 1 };
+  const year = until === undefined ? TODAY : from;
+  const beds = wide && year >= SINCE.beds;
+  const taken = business * roomOf(beds);
+  return { legroom: 30, share: Math.round((100 * taken) / (economy + taken)), beds, screens: wide ? screensIn(year) : 0, wifi: false, food: wide ? 2 : 1 };
 }
 export const cabinOf = (model: Model): Cabin => model.fitted?.cabin ?? makersCabin(model);
 
@@ -93,7 +102,7 @@ export function fit(bare: Model, code: string, cabin: Cabin): Model {
 }
 
 const POINTS: Record<number, number> = { 28: -1.1, 29: -0.5, 30: 0, 31: 0.4, 32: 0.75, 34: 1.2 };
-const treats = ({ screens, wifi, food }: Cabin): number => [0, 0.4, 1][screens]! + (wifi ? 0.4 : 0) + [0, 0.3, 0.9][food]!;
+const treats = ({ screens, wifi, food }: Pick<Cabin, "screens" | "wifi" | "food">): number => [0, 0.4, 1][screens]! + (wifi ? 0.4 : 0) + [0, 0.3, 0.9][food]!;
 /** How much hours in the air make people care: seven are as bad as it gets. */
 const longing = (hours: number): number => Math.min(1, hours / 7);
 const pleasure = (cabin: Cabin, hours: number): number => POINTS[cabin.legroom]! * (0.2 + 0.8 * longing(hours)) + treats(cabin) * longing(hours);
@@ -126,10 +135,13 @@ export function appealOf({ fitted, seats, business, first = 0 }: Model, hours: n
   };
 }
 
-/** How people like it on a flight that long, 1 to 5. */
-export const comfortOf = (model: Model, hours: number): number => {
+/** The part of the best there is that people expect. */
+const EXPECTED = 0.61;
+/** How people like it on a flight that long, 1 to 5: they expect what there was that year. */
+export const comfortOf = (model: Model, hours: number, year = TODAY): number => {
   const cabin = cabinOf(model);
-  return between(1, 3 + 1.3 * (pleasure(cabin, hours) - 1.4 * longing(hours)), 5);
+  const best = treats({ screens: screensIn(year), wifi: isThere("wifi", year), food: 2 });
+  return between(1, 3 + 1.3 * (pleasure(cabin, hours) - EXPECTED * best * longing(hours)), 5);
 };
 
 /** Seats next to each other, block by block, window to window. */

@@ -133,7 +133,7 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
           <>
             <h1 ref={heading} tabIndex={-1}>{t("founding.when")}</h1>
             <div className="choices two years" role="group" aria-label={t("founding.when")}>
-              {STARTS.map((each) => <button key={each} type="button" aria-pressed={each === year} onClick={() => setYear(each)}><b>{each === TODAY ? t("founding.today", { year: each }) : each}</b><small>{t(`founding.start${each === TODAY ? "Today" : "1960"}`)}</small></button>)}
+              {STARTS.map((each) => <button key={each} type="button" aria-pressed={each === year} onClick={() => setYear(each)}><b>{each === TODAY ? t("founding.today", { year: each }) : each}</b><small>{t(`founding.years.${each}`)}</small></button>)}
             </div>
             <h1 className="next">{t("founding.where")}</h1>
             {(REGIONS).map((region) => (

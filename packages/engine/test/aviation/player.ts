@@ -2,6 +2,7 @@ import { DESK, fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, pros
 import { HOURS, fly, hoursOf, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
 import { modelOf, soldIn, soldNow, type Model } from "../../src/aviation/airline/market.ts";
 import { TODAY, yearNow } from "../../src/aviation/airline/years.ts";
+import { fuelIn } from "../../src/aviation/airline/times.ts";
 import { PLACES, mayFly, type Place } from "../../src/aviation/airline/places.ts";
 import { LOW, PEACE } from "../../src/aviation/airline/rivals.ts";
 import { leaseOf, orderPrice } from "../../src/aviation/airline/makers.ts";
@@ -32,7 +33,7 @@ export function keen(home: Place, year = TODAY): readonly Model[] {
     const market = marketIn(home, to, year);
     const ranked = sold.filter(({ id }) => !barred(home, to, id)).map((model) => {
       const full = Math.floor(HOURS / hoursOf(model, market.distance));
-      return { model, gain: Math.max(...[2, 7, full].filter((flights) => flights > 0 && flights <= full).map((flights) => fly(home, to, market, { model, flights, price: 1 }).profit / 1e6 - (model.lease * flights) / full)) };
+      return { model, gain: Math.max(...[2, 7, full].filter((flights) => flights > 0 && flights <= full).map((flights) => fly(home, to, market, { model, flights, price: 1 }, 1, { fuel: fuelIn(year), crew: 1 }).profit / 1e6 - (model.lease * flights) / full)) };
     }).sort((one, two) => two.gain - one.gain);
     if (ranked[0]) wins.set(ranked[0].model, (wins.get(ranked[0].model) ?? 0) + 1);
   }
@@ -56,7 +57,7 @@ function ideas(home: Place, state: State, from: Place = home): Idea[] {
       for (const flights of new Set([2, 4, 7, 14, 21, 28, Math.floor(HOURS / hours)])) {
         if (flights < 1 || flights * hours > HOURS) continue;
         for (const price of [0.8, 1, 1.25]) {
-          const made = fly(from, to, market, { model, flights, price }, 1, { fuel: 1, crew: state.wages }).profit / 1e6;
+          const made = fly(from, to, market, { model, flights, price }, 1, { fuel: fuelIn(yearNow(state)), crew: state.wages }).profit / 1e6;
           // Free hours cost nothing more; new ones their share of the rent and office.
           const share = flights <= spare ? 0 : (leaseOf(state, model.id) + 0.045) * Math.max(0.5, (flights * hours) / HOURS);
           out.push({ from, to, model: model.id, flights, price, gain: made - DESK - share });

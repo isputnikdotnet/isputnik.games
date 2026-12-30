@@ -65,7 +65,7 @@ test("investors like a big city, a government a small one", () => {
 });
 
 test("there are easier and harder countries, and nonsense is refused", () => {
-  assert.equal(new Set(COUNTRIES.map(difficultyOf)).size, 3);
+  assert.equal(new Set(COUNTRIES.map((country) => difficultyOf(country))).size, 3);
   assert.equal(found({ country: "us", city: "par", backer: "own", extras: [] }), null);
   assert.equal(found({ country: "us", city: "nyc", backer: "state", extras: [] }), null);
 });

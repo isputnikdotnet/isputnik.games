@@ -1,4 +1,4 @@
-import { TODAY, isStart } from "./years.js";
+import { TODAY, isStart, type Start } from "./years.js";
 import { COUNTRIES, type Backer, type BackerKind, type City, type Country, type Extra, type Pledge } from "./world.js";
 
 /** What the player chose. Money and promises are always worked out from it. */
@@ -57,13 +57,17 @@ export function found({ country: countryId, city: cityId, backer: kind, extras: 
 
 export type Difficulty = "easy" | "medium" | "hard";
 
-/** As the computer player found it, for an airline that starts today and for one of 1960: what a sensible airline with its own money makes in
- *  three years from the biggest city, over $130 million, over $60 million, or less. */
-const EASY = ["ae", "qa", "sa", "ru", "by", "cn"];
-const HARD = ["au", "nz", "de", "fr", "ch", "dk"];
-const EASY_THEN = ["us", "jp", "cn", "ae", "de", "fr", "sa"];
-const HARD_THEN = ["by", "nz", "pl"];
-export function difficultyOf({ id }: Country, year = TODAY): Difficulty {
-  const [easy, hard] = year < TODAY ? [EASY_THEN, HARD_THEN] : [EASY, HARD];
+/** As the computer player found it for each year an airline can start in: what a sensible
+ *  one with its own money makes in three years from the biggest city, over $130 million,
+ *  over $60 million, or less. */
+const RATED: Record<Start, { easy: string[]; hard: string[] }> = {
+  1960: { easy: ["us", "jp", "ae"], hard: ["by", "pl", "nz", "ru", "dk", "au", "fi"] },
+  1970: { easy: ["us", "ae", "cn", "jp", "es", "sa", "no"], hard: ["by", "pl", "dk", "nz", "ru"] },
+  1985: { easy: ["us", "cn", "jp", "es", "sa", "no", "ae"], hard: ["by", "pl", "dk", "ru", "nz"] },
+  2000: { easy: ["us", "cn", "jp", "ae", "no", "sa", "fr", "qa"], hard: ["by", "pl", "dk"] },
+  [TODAY]: { easy: ["ae", "qa", "sa", "ru", "by", "cn"], hard: ["au", "nz", "de", "fr", "ch", "dk"] }
+};
+export function difficultyOf({ id }: Country, year: Start = TODAY): Difficulty {
+  const { easy, hard } = RATED[year];
   return easy.includes(id) ? "easy" : hard.includes(id) ? "hard" : "medium";
 }

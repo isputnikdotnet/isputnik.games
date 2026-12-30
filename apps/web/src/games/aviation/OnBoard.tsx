@@ -4,7 +4,8 @@ import { cabinOf } from "@isputnik/games-engine/aviation/airline/cabins";
 import { onceKnown } from "@isputnik/games-engine/aviation/airline/game";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { rivalsNow } from "@isputnik/games-engine/aviation/airline/rivals";
-import { CLASSES, FLIGHTS, ITEMS, MOST_PLANS, READY_PLANS, askedFor, costOf, possible, readyMenus, rivalMenus, takers, type Class, type Flight, type Item, type Menus, type Service } from "@isputnik/games-engine/aviation/airline/service";
+import { CLASSES, FLIGHTS, MOST_PLANS, READY_PLANS, askedFor, costOf, itemsIn, possible, readyMenus, rivalMenus, takers, type Class, type Flight, type Item, type Menus, type Service } from "@isputnik/games-engine/aviation/airline/service";
+import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import type { Desk } from "./Headquarters";
 import { gain, sum, tone } from "./airline-money";
 import { t } from "./text";
@@ -44,7 +45,8 @@ export function OnBoard({ desk, refused, onClose }: { desk: Desk; refused: strin
   const set = (item: Item, price: number | null): void => setMenus({ ...menus, [kind]: { ...menus[kind], [item]: price } });
   const cabins = state.fleet.map(({ model }) => cabinOf(modelOf(model)));
   const seats = state.fleet.reduce((count, { model, owned, rented }) => { const { business, first = 0 } = modelOf(model); return count + (kind === "first" ? first : kind === "business" ? business : 1) * (owned + rented); }, 0);
-  const rivals = rivalsNow(home.country, state.gone, state.month).map((rival) => ({ name: rival.name, menu: rivalMenus(rival, flight)[kind] }));
+  const year = yearNow(state);
+  const rivals = rivalsNow(home.country, state.gone, state.month, state.began).map((rival) => ({ name: rival.name, menu: rivalMenus(rival, flight, year)[kind] }));
   const others = rivals.filter(({ menu }) => menu);
   const priceWords = (price: number | null): string => (price === null ? t("board.not") : price === 0 ? t("board.free") : dollars(price));
   const full = plans.length >= MOST_PLANS && !plans.some((each) => each.name === name);
@@ -97,7 +99,7 @@ export function OnBoard({ desk, refused, onClose }: { desk: Desk; refused: strin
             <select value={flight} onChange={(event) => setFlight(event.target.value as Flight)}>{FLIGHTS.map((each) => <option key={each} value={each}>{t(`board.flight.${each}`)}</option>)}</select>
           </label>
           {others.length === 0 && <p className="hint">{t("board.noOthers")}</p>}
-          {ITEMS.map((item) => {
+          {itemsIn(year).map((item) => {
             const price = menus[kind][item];
             const usual = Math.max(1, Math.round(askedFor(item, kind)));
             const most = Math.ceil(askedFor(item, kind) * 2.2);
