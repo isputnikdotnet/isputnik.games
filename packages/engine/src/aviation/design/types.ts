@@ -52,6 +52,8 @@ export const tipOf = ({ look, tip }: Pick<Design, "look" | "tip">): TipShape => 
 
 export interface Design {
   name: string;
+  /** The year it is drawn in, with what could be built then; today when it says nothing. */
+  year?: number;
   body: Body;
   /** A thin high wing held up by a strut from the belly. */
   strut: boolean;

@@ -1,5 +1,6 @@
 import { cabinOf, type Cabin } from "./cabin.js";
 import { MATERIAL_FACTOR, engineOf } from "./catalog.js";
+import { craftOf } from "./craft.js";
 import { TAPER, layoutOf, type Layout } from "./layout.js";
 import type { Design, Finding } from "./types.js";
 
@@ -65,7 +66,7 @@ function wettedFuselage(design: Design, layout: Layout): number {
 
 /** Every part's weight for an aircraft that takes off at `takeoff` kg. */
 function weigh(design: Design, layout: Layout, cabin: Cabin, takeoff: number): Weights {
-  const factor = MATERIAL_FACTOR[design.material];
+  const factor = MATERIAL_FACTOR[design.material] * craftOf(design).weight;
   const engine = engineOf(design);
   const loads = (takeoff / LB) * 3.75;
   const cos = Math.cos((design.sweep * Math.PI) / 180);
@@ -107,6 +108,7 @@ function heightAt(pressure: number): number {
 
 function cruise(design: Design, layout: Layout, weight: number): { ratio: number; height: number; divergence: number } {
   const engine = engineOf(design);
+  const craft = craftOf(design);
   const cos = Math.cos((design.sweep * Math.PI) / 180);
   const mach = design.cruiseMach;
   const tips = design.tip === "none" ? 1 : design.tip === "raked" ? 1.07 : 1.05;
@@ -117,7 +119,7 @@ function cruise(design: Design, layout: Layout, weight: number): { ratio: number
   // One smooth shape has no corners for the air to tumble in, and its long body
   // has less skin drag than a short wing.
   const smooth = layout.bodyArea ? 0.88 : 1;
-  const friction = (smooth * 0.00295 * (30 / Math.max(design.length, 15)) ** 0.1 * wetted) / area;
+  const friction = (craft.drag * smooth * 0.00295 * (30 / Math.max(design.length, 15)) ** 0.1 * wetted) / area;
   const induced = 1 / (Math.PI * ((design.span * design.span) / area) * tips * 0.8);
   const best = Math.sqrt(friction / induced);
   // As high as the wing likes, but no higher than airliners are certified for.
@@ -127,7 +129,7 @@ function cruise(design: Design, layout: Layout, weight: number): { ratio: number
   const lift = (weight * G) / (area * 0.7 * mach * mach * pressure);
   const divergence = 0.955 / cos - layout.thickness / cos ** 2 - lift / (10 * cos ** 3) -
     // A body deep enough to stand up in meets the speed of sound sooner.
-    (layout.bodyArea ? 0.04 : 0);
+    (layout.bodyArea ? 0.04 : 0) - craft.mach;
   const onset = divergence - 0.07;
   const wave = mach > onset ? 20 * (mach - onset) ** 4 + (mach > divergence ? 0.35 * (mach - divergence) ** 1.5 : 0) : 0;
   return { ratio: lift / (friction + induced * lift * lift + wave), height: heightAt(pressure), divergence };

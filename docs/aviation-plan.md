@@ -446,12 +446,29 @@ Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu 
   a little less in its first three years than one that starts today.
 - **How hard a country is** differs by year: the United States and Japan are easier in
   1960; Belarus, New Zealand and Poland are the hardest.
-- **An aircraft of the airline's own** can only be built when it starts today: the
-  designer knows today's engines and materials only.
+- **An aircraft of the airline's own** can be built in any year since step 4.
 - **A player's own list** may have `first_year` and `last_year`. Without them one of the
   game's aircraft keeps the game's years, and any other is always sold.
 - **Older aircraft have no pictures yet:** the game draws them from their figures.
-- **Next:** 4. Designing with what could be built then.
+- **The fourth step** is below: designing with what could be built then.
+
+#### Designing with what could be built then (step 4 built 2026-12-30)
+
+- **A design may say its year** (`year`; without one it is of today, and nothing changes for
+  it). `design/craft.ts` holds what builders could do: weight, drag, own engines, and what a
+  development costs, for some years and evenly between them.
+- **Engines have years too.** 13 older ones with invented names are sold until newer ones take
+  their place. Lighter aluminium comes in 1988, carbon fibre in 2008, winglets in 1985, raked
+  tips in 1995. The shapes nobody has flown stay with today.
+- **The designer follows the airline's year,** and can be switched to today. A design with
+  newer parts is redrawn with the nearest there were (`drawnIn`); undo brings it back. The
+  helper offers only engines of the year.
+- **Makers:** an airline can only build what its year has. Its aircraft is compared with those
+  sold now, so it sells less as newer ones come. Fewer people flew, so fewer are bought.
+- **News** tells airlines that can build aircraft about new engines, materials and tips.
+- **Balance:** the best design of a year costs a passenger about as much to fly as the best on
+  sale, or up to a quarter less. Over ten years a sensible airline that starts in 1960 with a
+  small part gains little by it; later ones gain more. An airline of today plays as before.
 
 #### Old and used aircraft, and a whole year (step 2 built 2026-12-30)
 

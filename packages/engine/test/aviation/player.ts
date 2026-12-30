@@ -114,8 +114,10 @@ const drawings = new Map<string, Design>();
 function drawing(state: State): Design {
   const top = [...state.fleet].sort((one, two) => (two.owned + two.rented) * modelOf(two.model).price - (one.owned + one.rented) * modelOf(one.model).price)[0]!.model;
   const { seats, range, runway } = modelOf(top);
-  const made = drawings.get(top) ?? suggest({ kind: "any", passengers: seats, distance: Math.round(range / 100) * 100, airport: runway > 2300 ? "large" : "most", comfort: "standard" }, "thrifty").design;
-  drawings.set(top, made);
+  const now = yearNow(state);
+  const key = `${top} ${now}`;
+  const made = drawings.get(key) ?? suggest({ year: now, kind: "any", passengers: seats, distance: Math.round(range / 100) * 100, airport: runway > 2300 ? "large" : "most", comfort: "standard" }, "thrifty").design;
+  drawings.set(key, made);
   return made;
 }
 

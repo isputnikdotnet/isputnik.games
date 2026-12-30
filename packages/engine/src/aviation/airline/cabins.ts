@@ -63,10 +63,11 @@ const MOST_FIRST = 0.2;
 const roomOf = (beds: boolean): number => (beds ? ROOM.bed : ROOM.recliner);
 
 /** As the maker sends it: two aisles are for long flights, one is for short ones. One that
- *  is no longer built keeps the cabin of the year it came out. */
-export function makersCabin({ aisles, economy, business, from = TODAY, until }: Pick<Model, "aisles" | "economy" | "business" | "from" | "until">): Cabin {
+ *  is no longer built keeps the cabin of the year it came out, and one of the airline's own
+ *  the cabin of the year it was drawn in. */
+export function makersCabin({ aisles, economy, business, from = TODAY, until, design }: Pick<Model, "aisles" | "economy" | "business" | "from" | "until" | "design">): Cabin {
   const wide = aisles > 1;
-  const year = until === undefined ? TODAY : from;
+  const year = design?.year ?? (until === undefined ? TODAY : from);
   const beds = wide && year >= SINCE.beds;
   const taken = business * roomOf(beds);
   return { legroom: 30, share: Math.round((100 * taken) / (economy + taken)), beds, screens: wide ? screensIn(year) : 0, wifi: false, food: wide ? 2 : 1 };

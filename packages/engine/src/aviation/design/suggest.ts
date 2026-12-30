@@ -1,6 +1,8 @@
 import { cabinOf } from "./cabin.js";
-import { ENGINES, LIMITS, OWN, TEMPLATES } from "./catalog.js";
-import { futureOf } from "./future.js";
+import { TODAY } from "../airline/years.js";
+import { LIMITS, OWN, TEMPLATES, enginesIn } from "./catalog.js";
+import { materialsIn, tipThere } from "./craft.js";
+import { futureOf, mostThrust } from "./future.js";
 import { fuelled } from "./fuel.js";
 import type { Performance } from "./performance.js";
 import type { Design, Tech } from "./types.js";
@@ -36,6 +38,8 @@ export interface Wishes {
   /** The smallest airports it must be able to use. */
   airport: Airport;
   comfort: Comfort;
+  /** The year it is drawn in; today when it says nothing. */
+  year?: number;
 }
 
 export const WISH_LIMITS = { passengers: [30, 550], distance: [500, 16000] } as const;
@@ -147,22 +151,24 @@ export function suggest(wishes: Wishes, style: Style, source?: Source): Suggesti
   const speeds = SPEEDS[style];
   const tech = source && "own" in source ? source.own : null;
   const cabin = CABINS[wishes.comfort];
+  const { year = TODAY } = wishes;
   const base: Design = {
-    ...TEMPLATES.narrow, name: "", livery: { ...LOOKS[style] }, pitch: cabin.pitch, seatWidth: cabin.seatWidth,
-    material: style === "simple" ? "aluminium" : "composite", tip: style === "simple" ? "none" : "winglet",
+    ...TEMPLATES.narrow, ...(year < TODAY ? { year } : {}), name: "", livery: { ...LOOKS[style] }, pitch: cabin.pitch, seatWidth: cabin.seatWidth,
+    material: style === "simple" ? "aluminium" : materialsIn(year).at(-1)!, tip: style === "simple" || !tipThere("winglet", year) ? "none" : "winglet",
     distance: wishes.distance, ...KINDS[wishes.kind]
   };
+  const pushes = [LIMITS.ownThrust[0], mostThrust(base)] as const;
   const steps = [
     { key: "area", sizes: [0.16, 0.05, 0.015], limits: LIMITS.area, step: 1 },
     { key: "span", sizes: [0.1, 0.035, 0.012], limits: LIMITS.span, step: 0.5 },
     { key: "sweep", sizes: [6, 3, 1], limits: LIMITS.sweep, step: 1 },
     { key: "cruiseMach", sizes: [0.02, 0.01, 0.01], limits: [speeds.from, speeds.to] as const, step: 0.01 },
-    ...(tech ? [{ key: "ownThrust", sizes: [0.12, 0.05, 0.02], limits: LIMITS.ownThrust, step: 5 }] as const : [])
+    ...(tech ? [{ key: "ownThrust", sizes: [0.12, 0.05, 0.02], limits: pushes, step: 5 }] as const : [])
   ] as const;
 
   let best: { design: Design; result: Performance } | null = null;
   let bestScore = Infinity;
-  const fits = ENGINES.filter((engine) => (!engine.open || takesOpenFans(wishes.kind)) && (!source || ("maker" in source && engine.maker === source.maker)));
+  const fits = enginesIn(year).filter((engine) => (!engine.open || takesOpenFans(wishes.kind)) && (!source || ("maker" in source && engine.maker === source.maker)));
   if (!fits.length && !tech) return null;
   for (const body of fuselages(wishes, base)) {
     const aspect = body.strut ? 17 : 10.5;
@@ -177,7 +183,7 @@ export function suggest(wishes: Wishes, style: Style, source?: Source): Suggesti
     // Nothing near the right size: the nearest at either end.
     const ends = tech ? [] : [{ engine: sized.at(-1)!.id, thrust: sized.at(-1)!.thrust, engines: 4 as const }, { engine: sized[0]!.id, thrust: sized[0]!.thrust, engines: 2 as const }];
     // An own engine is made to measure, so its size is one more thing to search.
-    const made = ([2, 4] as const).map((engines) => ({ engine: OWN, thrust: snap((wanted * (engines === 2 ? 0.31 : 0.26)) / engines, 5, LIMITS.ownThrust), engines }));
+    const made = ([2, 4] as const).map((engines) => ({ engine: OWN, thrust: snap((wanted * (engines === 2 ? 0.31 : 0.26)) / engines, 5, pushes), engines }));
     for (const { engine, thrust, engines } of tech ? made : powers.length ? powers : ends) for (const { mach, sweep } of speeds.starts) {
       const start: Design = {
         ...body, engine, engines, ...(tech ? { ownThrust: thrust, ownTech: tech } : { ownThrust: snap(thrust, 5, LIMITS.ownThrust) }),
@@ -228,5 +234,5 @@ export function suggest(wishes: Wishes, style: Style, source?: Source): Suggesti
   if (result.layout.gateSpan > airport.span) missed.push("gate");
   if ((result.takeoffWeight ?? Infinity) > airport.weight * 1.005) missed.push("weight");
   if (result.findings.some((finding) => finding.severity !== "advice" && finding.code !== "tooShort")) missed.push("sound");
-  return { style, design: { ...design, name: `Aurora ${futureOf(design).length ? "FX" : "AX"}-${result.cabin.seats}` }, result, missed };
+  return { style, design: { ...design, name: `Aurora ${year < TODAY ? String(year).slice(2) : futureOf(design).length ? "FX" : "AX"}-${result.cabin.seats}` }, result, missed };
 }

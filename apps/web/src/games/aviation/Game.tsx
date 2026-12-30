@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { decide, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import { found } from "@isputnik/games-engine/aviation/airline/founding";
@@ -85,7 +86,7 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
     <>
       {designer ? (
         <Suspense fallback={<p className="hint waiting">{t("loading")}</p>}>
-          <Designer member={member} designs={own.designs} answers={own.answers} onFamily={family}
+          <Designer year={airline ? yearNow(airline.state) : TODAY} member={member} designs={own.designs} answers={own.answers} onFamily={family}
             onKept={(patch) => setOwn((now) => ({ ...now, ...patch }))} />
         </Suspense>
       ) : airline

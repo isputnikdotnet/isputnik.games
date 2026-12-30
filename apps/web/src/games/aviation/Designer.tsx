@@ -4,10 +4,13 @@ import {
   Rocket, Route, Ruler, Save, Trash2, TriangleAlert, Trophy, Undo2, WandSparkles, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
 } from "lucide-react";
 import { BRIEFS, forBrief, mark, type Brief } from "@isputnik/games-engine/aviation/design/briefs";
-import { ENGINES, LIMITS, MAKERS, OWN, TEMPLATES, engineOf } from "@isputnik/games-engine/aviation/design/catalog";
+import { LIMITS, MAKERS, OWN, TEMPLATES, engineOf, enginesIn } from "@isputnik/games-engine/aviation/design/catalog";
+import { TODAY } from "@isputnik/games-engine/aviation/airline/years";
+import { EARLY_STARTS, futureThere, materialsIn, teethThere, tipThere } from "@isputnik/games-engine/aviation/design/craft";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
 import { fuelled } from "@isputnik/games-engine/aviation/design/fuel";
-import { futureOf, settle } from "@isputnik/games-engine/aviation/design/future";
+import { suggest } from "@isputnik/games-engine/aviation/design/suggest";
+import { drawnIn, futureOf, mostThrust, settle } from "@isputnik/games-engine/aviation/design/future";
 import { evaluate, type Performance } from "@isputnik/games-engine/aviation/design/performance";
 import { tipOf, type Design, type Livery, type Look, type Material, type Nose, type Tech, type TipShape } from "@isputnik/games-engine/aviation/design/types";
 import { Viewer, type FlatView, type View } from "./scene/viewer";
@@ -32,17 +35,39 @@ const PARTS: { id: Part; icon: LucideIcon }[] = [
   { id: "livery", icon: Paintbrush }
 ];
 const SCREENS: Screen[] = ["perspective", "top", "side", "front", "cabin"];
-const MATERIALS: Material[] = ["aluminium", "lithium", "composite"];
 const tonnes = (kg: number): string => upTo(kg / 1000, kg < 1e5 ? 1 : 0);
 
+/** The design with the parts of a year, and fuel for as far as it can fly with them. */
+function inYear(design: Design, year: number): Design {
+  const next = fuelled(drawnIn(design, year));
+  const { range } = next.result;
+  return range === null || range >= design.distance * 0.99 ? next.design : fuelled({ ...next.design, distance: Math.max(LIMITS.distance[0], Math.floor(range / 100) * 100) }).design;
+}
+/** In place of all there was, the year too: today's design has none. */
+const afresh = (design: Design): Partial<Design> => ({ year: undefined, look: undefined, ...design });
+type Beginning = keyof typeof EARLY_STARTS;
+/** A new aircraft of a size. Those of earlier years are worked out from what was needed then. */
+function startIn(id: Beginning, year: number): Design {
+  if (year >= TODAY) return TEMPLATES[id];
+  const { passengers, distance } = EARLY_STARTS[id];
+  const { design } = suggest({ kind: "any", passengers, distance, airport: id === "regional" ? "most" : "large", comfort: "standard", year }, "thrifty");
+  return { ...design, livery: TEMPLATES[id].livery };
+}
+
 /** The design with its undo history. Moves of one slider count as one step. */
-function useDesign(member: string): { design: Design; change: (patch: Partial<Design>, step: string) => void; undo: (() => void) | null; redo: (() => void) | null } {
-  const [history, setHistory] = useState(() => ({ list: [loadDraft(member) ?? TEMPLATES.narrow], at: 0, step: "", when: 0 }));
+function useDesign(member: string, year: number): { design: Design; change: (patch: Partial<Design>, step: string) => void; undo: (() => void) | null; redo: (() => void) | null } {
+  const [history, setHistory] = useState(() => {
+    const draft = loadDraft(member) ?? startIn("narrow", year);
+    // For an airline of an earlier year the drawing starts with what it can build. Undo brings back the old one.
+    const list = year < TODAY && draft.year !== year && !loadActive(member) ? [draft, inYear(draft, year)] : [draft];
+    return { list, at: list.length - 1, step: "", when: 0 };
+  });
   const design = history.list[history.at]!;
   const change = useCallback((patch: Partial<Design>, step: string) => {
     const when = Date.now();
     setHistory((now) => {
       const settled = settle(now.list[now.at]!, patch);
+      if (settled.year === undefined) delete settled.year;
       // Paint and names change no figure; anything else may change the fuel.
       const next = "name" in patch && !("distance" in patch) || ("livery" in patch && !("distance" in patch)) ? settled : fuelled(settled).design;
       const same = step !== "" && step === now.step && when - now.when < 900 && now.at > 0;
@@ -54,16 +79,19 @@ function useDesign(member: string): { design: Design; change: (patch: Partial<De
   return { design, change, undo: history.at > 0 ? move(-1) : null, redo: history.at < history.list.length - 1 ? move(1) : null };
 }
 
-export function Designer({ member, designs: saved, answers, onKept, onFamily }: {
-  member: string; designs: Saved[]; answers: Answers; onKept: (patch: { designs?: Saved[]; answers?: Answers }) => void; onFamily: () => void;
+export function Designer({ year, member, designs: saved, answers, onKept, onFamily }: {
+  /** The year it is for the member's airline; today without one. */
+  year: number; member: string; designs: Saved[]; answers: Answers; onKept: (patch: { designs?: Saved[]; answers?: Answers }) => void; onFamily: () => void;
 }) {
-  const { design: drawn, change, undo, redo } = useDesign(member);
+  const { design: drawn, change, undo, redo } = useDesign(member, year);
   const [active, setActive] = useState(() => loadActive(member));
   const brief = BRIEFS.find(({ id }) => id === active) ?? null;
   // While a brief is open the airline sets the distance and the order.
   const design = useMemo(() => (brief ? forBrief(brief, drawn) : drawn), [brief, drawn]);
   const result = useMemo(() => evaluate(design), [design]);
   const marked = useMemo(() => (brief ? mark(brief, design, result) : null), [brief, design, result]);
+  const built = design.year ?? TODAY;
+  const years = [...new Set([built, year, TODAY])].sort();
   const [listing, setListing] = useState(false);
   const [handed, setHanded] = useState<{ score: number; before: number | null } | null>(null);
   const [part, setPart] = useState<Part>("airframe");
@@ -124,11 +152,17 @@ export function Designer({ member, designs: saved, answers, onKept, onFamily }: 
   }, [undo, redo]);
 
   const open = (next: Design): void => {
-    change(next, "");
+    change(afresh(next), "");
     setLibrary(false);
     setWizard(false);
     if (screen === "cabin") setScreen("perspective");
     requestAnimationFrame(() => requestAnimationFrame(() => viewer.current?.reset()));
+  };
+  /** One of the member's own: with the parts of the year being drawn in, where that is the airline's. */
+  const openOwn = (next: Design): void => {
+    const other = built === year && year < TODAY && next.year !== year;
+    open(other ? inYear(next, year) : next);
+    if (other) setNotice({ text: t("designer.redrawn", { year }) });
   };
   const save = async (): Promise<void> => {
     try {
@@ -180,6 +214,12 @@ export function Designer({ member, designs: saved, answers, onKept, onFamily }: 
 
       <aside className="left">
         <input className="name" type="text" value={design.name} maxLength={40} aria-label={t("designer.name")} onChange={(event) => change({ name: event.target.value }, "name")} />
+        {years.length > 1 && !brief && (
+          <div className="when">
+            <Pick name={t("designer.builtIn")} value={String(built)} options={years.map((each) => [String(each), each === TODAY ? t("designer.now") : String(each)])} onChange={(value) => change(afresh(inYear(design, Number(value))), "")} />
+            <p className="hint">{built > year ? t("designer.tooNew", { year }) : t("designer.ofYear", { year: built })}</p>
+          </div>
+        )}
         <nav className="parts" aria-label={t("designer.parts")}>
           {PARTS.map(({ id, icon: Icon }) => (
             <button key={id} type="button" aria-current={part === id} onClick={() => setPart(id)}><Icon aria-hidden />{t(`part.${id}`)}</button>
@@ -223,28 +263,28 @@ export function Designer({ member, designs: saved, answers, onKept, onFamily }: 
         {brief && marked && <BriefPanel brief={brief} marked={marked} range={result.range} best={best} onHandIn={() => void hand()} onLeave={() => work(null)} />}
       </Figures>
 
-      {listing && <BriefList answers={answers} active={active} onClose={() => setListing(false)} onTake={(next, from) => { work(next.id); setListing(false); setPart("airframe"); open(from); }} />}
+      {listing && <BriefList answers={answers} active={active} onClose={() => setListing(false)} onTake={(next, from) => { work(next.id); setListing(false); setPart("airframe"); open(drawnIn(from, TODAY)); }} />}
       {handed && brief && <HandedIn brief={brief} {...handed} onStay={() => setHanded(null)} onList={() => { setHanded(null); setListing(true); }} />}
-      {wizard && <Wizard onClose={() => setWizard(false)} onPick={(next) => { setPart("airframe"); open(next); }} />}
+      {wizard && <Wizard year={built} onClose={() => setWizard(false)} onPick={(next) => { setPart("airframe"); open(next); }} />}
       {library && (
         <div className="veil" onClick={(event) => { if (event.target === event.currentTarget) setLibrary(false); }}>
           <div className="library" role="dialog" aria-modal="true" aria-labelledby="library-title">
             <header><h2 id="library-title">{t("designer.designs")}</h2><button type="button" className="plain square" autoFocus aria-label={t("close")} onClick={() => setLibrary(false)}><X aria-hidden /></button></header>
             <h3>{t("designer.new")}</h3>
             <div className="starts">
-              {(["regional", "narrow", "wide", "jumbo"] as const).map((id) => (
-                <button key={id} type="button" onClick={() => open(TEMPLATES[id])}><Plus aria-hidden /><b>{t(`start.${id}`)}</b><small>{t("seatsCount", { count: evaluate(TEMPLATES[id]).cabin.seats })}</small></button>
+              {(["regional", "narrow", "wide", "jumbo"] as const).filter((id) => EARLY_STARTS[id].from <= built).map((id) => (
+                <button key={id} type="button" onClick={() => open(startIn(id, built))}><Plus aria-hidden /><b>{t(`start.${id}`)}</b><small>{t("seatsCount", { count: built < TODAY ? EARLY_STARTS[id].passengers : evaluate(TEMPLATES[id]).cabin.seats })}</small></button>
               ))}
             </div>
-            <h3>{t("designer.newFuture")}</h3>
+            {futureThere(built) && <><h3>{t("designer.newFuture")}</h3>
             <div className="starts">
               {(["strut", "blended", "tail"] as const).map((id) => (
                 <button key={id} type="button" onClick={() => open(TEMPLATES[id])}><Rocket aria-hidden /><b>{t(`start.${id}`)}</b><small>{t("seatsCount", { count: evaluate(TEMPLATES[id]).cabin.seats })}</small></button>
               ))}
-            </div>
+            </div></>}
             <h3>{t("designer.saved")}</h3>
             {saved.length === 0 ? <p className="empty">{t("designer.nothing")}</p> : (
-              <ul>{saved.map((item) => <SavedRow key={item.id} item={item} onOpen={() => open(item.design)} onDelete={() => void remove(item.id)} />)}</ul>
+              <ul>{saved.map((item) => <SavedRow key={item.id} item={item} onOpen={() => openOwn(item.design)} onDelete={() => void remove(item.id)} />)}</ul>
             )}
           </div>
         </div>
@@ -260,7 +300,7 @@ function SavedRow({ item, onOpen, onDelete }: { item: Saved; onOpen: () => void;
     <li>
       <button type="button" className="open" onClick={onOpen}>
         <b>{item.design.name}</b>
-        <small>{t("seatsCount", { count: cabin.seats })}{range === null ? "" : `, ${unit("km", tens(range))}`}</small>
+        <small>{item.design.year && `${item.design.year}, `}{t("seatsCount", { count: cabin.seats })}{range === null ? "" : `, ${unit("km", tens(range))}`}</small>
       </button>
       {asking ? (
         <><button type="button" className="danger" onClick={onDelete}>{t("designer.delete")}</button><button type="button" className="plain" onClick={() => setAsking(false)}>{t("keepIt")}</button></>
@@ -304,18 +344,20 @@ type Change = (patch: Partial<Design>, step: string) => void;
 
 function Controls({ brief, part, design, result, change }: { brief: Brief | null; part: Part; design: Design; result: Performance; change: Change }) {
   const slider = (key: keyof typeof LIMITS, name: string, unit: Sign | "", step: number, show: { factor?: number; digits?: number } = {}): ReactNode => (
-    <Slider key={key} name={name} unit={unit} step={step} limits={LIMITS[key]} value={design[key]} factor={show.factor} digits={show.digits} onChange={(value) => change({ [key]: value }, key)} />
+    <Slider key={key} name={name} unit={unit} step={step} limits={key === "ownThrust" ? [LIMITS.ownThrust[0], mostThrust(design)] : LIMITS[key]} value={design[key]} factor={show.factor} digits={show.digits} onChange={(value) => change({ [key]: value }, key)} />
   );
   const engine = engineOf(design);
+  const { year = TODAY } = design;
+  const offered = enginesIn(year);
   if (part === "airframe") return (
     <>
-      <Pick name={t("shape.name")} value={design.body} options={[["tube", t("shape.tube")], ["blended", t("shape.blended")]]} onChange={(value) => change(reshaped(design, value as Design["body"]), "")} />
+      {futureThere(year) && <Pick name={t("shape.name")} value={design.body} options={[["tube", t("shape.tube")], ["blended", t("shape.blended")]]} onChange={(value) => change(reshaped(design, value as Design["body"]), "")} />}
       {design.body === "blended" && <Tomorrow>{t("future.blended.about")}</Tomorrow>}
       {brief ? <p className="hint">{t("designer.flies", { airline: airlineOf(brief), distance: unit("km", whole(brief.distance)) })}</p> : slider("distance", t("size.distance"), "km", 100)}
       {slider("length", t("size.length"), "m", 0.5, { digits: 1 })}
       {design.body === "blended" ? slider("diameter", t("size.bodyWidth"), "m", 0.05, { factor: 3, digits: 1 }) : slider("diameter", t("size.diameter"), "m", 0.05, { digits: 2 })}
       {design.body === "tube" && <Choice name={t("nose.name")} value={design.look?.nose ?? ""} options={[["", t("nose.classic")], ...NOSES.map((id) => [id, t(`nose.${id}`)])]} onChange={(value) => change({ look: lookWith(design, { nose: (value || undefined) as Nose | undefined }) }, "")} />}
-      <Choice name={t("material.name")} value={design.material} options={MATERIALS.map((id) => [id, t(`material.${id}`)])} onChange={(value) => change({ material: value as Material }, "")} />
+      <Choice name={t("material.name")} value={design.material} options={materialsIn(year).map((id) => [id, t(`material.${id}`)])} onChange={(value) => change({ material: value as Material }, "")} />
     </>
   );
   if (part === "wings") return (
@@ -323,9 +365,9 @@ function Controls({ brief, part, design, result, change }: { brief: Brief | null
       {slider("span", t("size.span"), "m", 0.5, { digits: 1 })}
       {slider("area", t("size.area"), "m2", 1)}
       {slider("sweep", t("size.sweep"), "degree", 1)}
-      <Choice name={t("tip.name")} value={tipOf(design)} options={(Object.keys(TIPS) as TipShape[]).map((id) => [id, t(`tip.${id}`)])} onChange={(value) => change({ tip: TIPS[value as TipShape].counts, look: lookWith(design, { tip: TIPS[value as TipShape].drawn }) }, "")} />
-      <p className="hint">{t("tip.hint")}</p>
-      {design.body === "tube" && <Pick name={t("held.name")} value={design.strut ? "strut" : "itself"} options={[["itself", t("held.itself")], ["strut", t("held.strut")]]} onChange={(value) => change({ strut: value === "strut" }, "")} />}
+      {tipThere("winglet", year) && <Choice name={t("tip.name")} value={tipOf(design)} options={(Object.keys(TIPS) as TipShape[]).filter((id) => tipThere(TIPS[id].counts, year)).map((id) => [id, t(`tip.${id}`)])} onChange={(value) => change({ tip: TIPS[value as TipShape].counts, look: lookWith(design, { tip: TIPS[value as TipShape].drawn }) }, "")} />}
+      {tipThere("winglet", year) && <p className="hint">{t("tip.hint")}</p>}
+      {design.body === "tube" && futureThere(year) && <Pick name={t("held.name")} value={design.strut ? "strut" : "itself"} options={[["itself", t("held.itself")], ["strut", t("held.strut")]]} onChange={(value) => change({ strut: value === "strut" }, "")} />}
       {design.strut && <Tomorrow>{t("future.strut.about")}</Tomorrow>}
       <p className="hint">{t("designer.aspect", { value: fixed(result.layout.aspect, 1) })}</p>
     </>
@@ -333,10 +375,10 @@ function Controls({ brief, part, design, result, change }: { brief: Brief | null
   if (part === "propulsion") return (
     <>
       <label className="field"><span>{t("engine.name")}</span>
-        <select value={design.engine} onChange={(event) => change({ engine: event.target.value, ...(event.target.value === OWN && design.engine !== OWN ? { ownThrust: Math.min(LIMITS.ownThrust[1], Math.max(LIMITS.ownThrust[0], engine.thrust)) } : {}) }, "")}>
+        <select value={design.engine} onChange={(event) => change({ engine: event.target.value, ...(event.target.value === OWN && design.engine !== OWN ? { ownThrust: Math.min(mostThrust(design), Math.max(LIMITS.ownThrust[0], engine.thrust)) } : {}) }, "")}>
           <option value={OWN}>{t("engine.develop")}</option>
-          {MAKERS.map((maker) => (
-            <optgroup key={maker} label={maker}>{ENGINES.filter((item) => item.maker === maker).map((item) => <option key={item.id} value={item.id}>{engineName(item)}, {unit("kN", item.thrust)}</option>)}</optgroup>
+          {MAKERS.filter((maker) => offered.some((item) => item.maker === maker)).map((maker) => (
+            <optgroup key={maker} label={maker}>{offered.filter((item) => item.maker === maker).map((item) => <option key={item.id} value={item.id}>{engineName(item)}, {unit("kN", item.thrust)}</option>)}</optgroup>
           ))}
         </select>
       </label>
@@ -348,12 +390,12 @@ function Controls({ brief, part, design, result, change }: { brief: Brief | null
         </>
       )}
       {engine.open ? <Tomorrow>{t("future.open.about")}</Tomorrow>
-        : <Pick name={t("edge.name")} value={design.look?.chevrons ? "teeth" : "smooth"} options={[["smooth", t("edge.smooth")], ["teeth", t("edge.teeth")]]} onChange={(value) => change({ look: lookWith(design, { chevrons: value === "teeth" || undefined }) }, "")} />}
+        : teethThere(year) && <Pick name={t("edge.name")} value={design.look?.chevrons ? "teeth" : "smooth"} options={[["smooth", t("edge.smooth")], ["teeth", t("edge.teeth")]]} onChange={(value) => change({ look: lookWith(design, { chevrons: value === "teeth" || undefined }) }, "")} />}
       <p className="hint">{t("engine.about", { fan: fixed(engine.fan, 2), weight: tonnes(engine.weight), price: money(engine.price) })}</p>
       <Pick name={t("engine.many")} value={String(design.engines)} options={[["2", t("engine.two")], ["4", t("engine.four")]]} onChange={(value) => change({ engines: value === "4" ? 4 : 2 }, "")} />
       {design.body === "blended"
         ? <p className="hint">{t("engine.onBack")}</p>
-        : <Choice name={t("place.name")} value={design.place} options={[["wing", t("place.wing")], ["tail", t("place.tail")], ["buried", t("place.buried")]]} onChange={(value) => change({ place: value as Design["place"] }, "")} />}
+        : <Choice name={t("place.name")} value={design.place} options={[["wing", t("place.wing")], ["tail", t("place.tail")], ...(futureThere(year) ? [["buried", t("place.buried")]] : [])]} onChange={(value) => change({ place: value as Design["place"] }, "")} />}
       {design.place === "buried" && <Tomorrow>{t("future.buried.about")}</Tomorrow>}
       {slider("cruiseMach", t("size.cruise"), "mach", 0.01, { digits: 2 })}
       <p className="hint">{t("designer.tanked", { fuel: tonnes(result.fuel), tank: tonnes(result.tank), distance: tens(design.distance) })}</p>

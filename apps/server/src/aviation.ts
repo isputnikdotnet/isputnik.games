@@ -216,11 +216,12 @@ export function designFrom(given: unknown): Design {
   return design;
 }
 
-/** Saves a drawing; one of the same name takes the old one's place. */
+/** Saves a drawing; one of the same name takes the old one's place. One drawn for an earlier
+ *  year never takes the place of today's. */
 export function saveDesign(db: Db, member: string, given: unknown) {
   const design = designFrom(given);
   const all = db.prepare("SELECT id, design FROM aviation_designs WHERE owner_id = ?").all(member) as { id: string; design: string }[];
-  const same = all.find((each) => (JSON.parse(each.design) as Design).name === design.name);
+  const same = all.find((each) => { const had = JSON.parse(each.design) as Design; return had.name === design.name && !had.year === !design.year; });
   if (!same && all.length >= DESIGNS_MAX) throw new MatchError(409, "Too many designs: delete one first");
   const id = same?.id ?? nanoid(12);
   db.prepare("INSERT OR REPLACE INTO aviation_designs (id, owner_id, design) VALUES (?, ?, ?)").run(id, member, JSON.stringify(design));

@@ -64,7 +64,7 @@ test("fewer people fly in earlier years, for more money, and today is as it was"
 test("an airline of an earlier year can't have an aircraft built that nobody could build then", () => {
   const { design } = suggest({ kind: "any", passengers: 150, distance: 3000, airport: "most", comfort: "standard" }, "thrifty");
   const rich = (year?: number) => { const { founding, home, state } = start(year); return decide(founding, home, { ...state, cash: 90_000 }, { do: "develop", design, part: 10 }); };
-  assert.equal(rich(1960).refused, "noMakers");
+  assert.equal(rich(1960).refused, "unfit");
   assert.ok(rich().state);
 });
 

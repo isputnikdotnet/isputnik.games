@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, Pencil, Rocket } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import type { State } from "@isputnik/games-engine/aviation/airline/game";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
+import { makingIn } from "@isputnik/games-engine/aviation/airline/world";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
-import { MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, marginOf, mayDevelop, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, isKnown, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
 import { BRIEFS } from "@isputnik/games-engine/aviation/design/briefs";
 import { dateOf, sum } from "./airline-money";
 import { airlineOf } from "./Briefs";
@@ -38,7 +39,7 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
           </section>
         );
       })}
-      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} /> : mayDevelop(state, home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{state.began < TODAY ? t("makers.notYears") : t("makers.notHere", { country: countryName(home.country) })}</p>}
+      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} /> : makingIn(home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{t("makers.notHere", { country: countryName(home.country) })}</p>}
 
       <h2>{t("makers.part")}</h2>
       <p className="hint">{t("makers.partHint")}</p>
@@ -92,21 +93,24 @@ function Building({ state, project, paint, onStop }: { state: State; project: Pr
   );
 }
 
-function Choose({ desk: { home, state, designs: saved, act }, paint }: { desk: Desk; paint: Airline["paint"] }) {
+function Choose({ desk: { home, state, designs: all, act }, paint }: { desk: Desk; paint: Airline["paint"] }) {
   const year = yearNow(state);
+  // One with the parts of a later year has to wait.
+  const saved = all.filter(({ design }) => isKnown(design, year));
   const [id, setId] = useState<string | null>(null);
   const [part, setPart] = useState<number>(PARTS[0]);
   const chosen = saved.find((item) => item.id === id) ?? null;
-  const made = useMemo(() => (chosen ? study(chosen.design, home.country, year) : null), [chosen, home.country, year]);
+  const made = chosen ? study(chosen.design, home.country, year) : null;
   return (
     <>
-      <p className="hint">{t("makers.drawHint")}</p>
+      <p className="hint">{t("makers.drawHint")}{year < TODAY && ` ${t("makers.ofYear", { year })}`}</p>
+      {saved.length < all.length && <p className="hint">{t("makers.tooNew", { count: all.length - saved.length })}</p>}
       <div className="go"><a className="plain bordered" href={aviationHref(true)} onClick={(event) => follow(event, aviationHref(true))}><Pencil aria-hidden />{saved.length ? t("makers.drawAnother") : t("makers.draw")}</a></div>
       {saved.length > 0 && (
         <label className="field"><span>{t("makers.saved")}</span>
           <select value={id ?? ""} onChange={(event) => setId(event.target.value || null)}>
             <option value="">{t("makers.choose")}</option>
-            {saved.map((item) => <option key={item.id} value={item.id}>{item.design.name}</option>)}
+            {saved.map((item) => <option key={item.id} value={item.id}>{item.design.name}{item.design.year ? ` (${item.design.year})` : ""}</option>)}
           </select>
         </label>
       )}

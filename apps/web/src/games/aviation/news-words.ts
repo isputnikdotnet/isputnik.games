@@ -60,6 +60,8 @@ export function newsWords(home: string, news: News): Words {
     case "lastSold": return told(t("news.lastSold.title", values), t("news.lastSold.text"), "plain");
     case "aged": return told(t("news.aged.title", values), t("news.aged.text", { ...values, percent: Math.round((wearAt(news.count ?? 0) - 1) * 100) }), "plain");
     case "films": case "screens": case "beds": case "wifi": return told(t(`news.${news.kind}.title`), t(`news.${news.kind}.text`), "good");
+    case "winglets": case "lithium": case "raked": case "composite": return told(t(`news.${news.kind}.title`), t(`news.${news.kind}.text`), "good");
+    case "engines": return told(t("news.engines.title"), t("news.engines.text", { names: news.names ?? "" }), "good");
     case "cheapCome": return told(t("news.cheapCome.title"), t("news.cheapCome.text"), "bad");
     case "fuelUp": return told(t("news.fuelUp.title", { percent: values.count }), t("news.fuelUp.text", { percent: values.count }), "bad");
     case "fuelDown": return told(t("news.fuelDown.title", { percent: values.count }), t("news.fuelDown.text", { percent: values.count }), "good");

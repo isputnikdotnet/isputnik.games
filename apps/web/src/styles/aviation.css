@@ -36,6 +36,7 @@
   .left, .right { padding: 14px; overflow-y: auto; background: var(--panel); display: flex; flex-direction: column; gap: 14px; }
   .left { border-right: 1px solid var(--line); }
   .right { border-left: 1px solid var(--line); gap: 12px; }
+  .when { display: grid; gap: 6px; }
   .name { width: 100%; font-size: 21px; font-weight: 600; background: none; border: 1px solid transparent; border-radius: 6px; padding: 4px 8px; }
   .name:hover { border-color: var(--line); }
   .parts { display: grid; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CircleAlert, CheckCircle2, Rocket, X } from "lucide-react";
-import { LIMITS, MAKERS, engineOf } from "@isputnik/games-engine/aviation/design/catalog";
+import { LIMITS, MAKERS, engineOf, enginesIn } from "@isputnik/games-engine/aviation/design/catalog";
+import { futureThere } from "@isputnik/games-engine/aviation/design/craft";
 import { costOf, type Cost } from "@isputnik/games-engine/aviation/design/cost";
 import { chordAt, sectionAt } from "@isputnik/games-engine/aviation/design/layout";
 import { AIRPORTS, WISH_LIMITS, suggest, type Airport, type Comfort, type Kind, type Source, type Style, type Suggestion, type Wishes } from "@isputnik/games-engine/aviation/design/suggest";
@@ -29,7 +30,7 @@ const about = (airport: Airport): string => {
 };
 
 /** A few questions, then what each engine maker can offer for the job. */
-export function Wizard({ onClose, onPick }: { onClose: () => void; onPick: (design: Design) => void }) {
+export function Wizard({ year, onClose, onPick }: { year: number; onClose: () => void; onPick: (design: Design) => void }) {
   const [step, setStep] = useState(0);
   const [wishes, setWishes] = useState(START);
   const [style, setStyle] = useState<Style>("thrifty");
@@ -46,14 +47,14 @@ export function Wizard({ onClose, onPick }: { onClose: () => void; onPick: (desi
     let timer = 0;
     const next = (index: number): void => {
       timer = window.setTimeout(() => {
-        const answer = suggest(wishes, style, SOURCES[index]!);
+        const answer = suggest({ ...wishes, year }, style, SOURCES[index]!);
         setAnswers((now) => [...now, answer]);
         if (index + 1 < SOURCES.length) next(index + 1);
       }, 20);
     };
     next(0);
     return () => clearTimeout(timer);
-  }, [step, wishes, style]);
+  }, [step, wishes, style, year]);
   const go = (to: number): void => {
     if (to === 3) setAnswers([]);
     setStep(to);
@@ -71,9 +72,11 @@ export function Wizard({ onClose, onPick }: { onClose: () => void; onPick: (desi
         ["any", t("type.any"), t("type.anyAbout")],
         ["single", t("type.single"), t("type.singleAbout")],
         ["twin", t("type.twin"), t("type.twinAbout")],
-        ["strut", t("future.strut.name"), t("future.strut.about"), true],
-        ["tail", t("future.buried.name"), t("future.buried.about"), true],
-        ["blended", t("shape.blended"), t("future.blended.about"), true]
+        ...(futureThere(year) ? [
+          ["strut", t("future.strut.name"), t("future.strut.about"), true],
+          ["tail", t("future.buried.name"), t("future.buried.about"), true],
+          ["blended", t("shape.blended"), t("future.blended.about"), true]
+        ] as [string, string, string, boolean][] : [])
       ]} />
     },
     {
@@ -107,8 +110,9 @@ export function Wizard({ onClose, onPick }: { onClose: () => void; onPick: (desi
   const airports = t(`wizard.${wishes.airport}`).toLowerCase();
   const comfort = t(`wizard.${wishes.comfort}`).toLowerCase();
   const done = answers.length === SOURCES.length;
-  // The makers' cards, and one for the own engine at the boldness chosen.
-  const shown = SOURCES.flatMap((source, index) => ("own" in source && source.own !== tech ? [] : [{ source, answer: answers[index] }]))
+  // The makers' cards, those with engines that year, and one for the own engine at the boldness chosen.
+  const sells = (maker: string): boolean => enginesIn(year).some((engine) => engine.maker === maker);
+  const shown = SOURCES.flatMap((source, index) => (("own" in source ? source.own !== tech : !sells(source.maker)) ? [] : [{ source, answer: answers[index] }]))
     .map(({ source, answer }) => {
       const design = answer ? { ...answer.design, fleet } : null;
       return { source, answer, design, cost: answer && design ? costOf(design, answer.result) : null };

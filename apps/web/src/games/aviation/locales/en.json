@@ -461,6 +461,26 @@
     "fuelDown": {
       "title": "Fuel costs {{percent}}% less this year",
       "text": "Every flight costs you less. Tickets get a little cheaper too."
+    },
+    "winglets": {
+      "title": "Bent-up wing tips",
+      "text": "Aircraft you design can have them now. They save fuel on long flights."
+    },
+    "lithium": {
+      "title": "A lighter aluminium",
+      "text": "Aircraft you design can be built of it now. They weigh less and use less fuel."
+    },
+    "raked": {
+      "title": "Swept-back wing tips",
+      "text": "Aircraft you design can have them now. They save the most fuel on long flights."
+    },
+    "composite": {
+      "title": "Aircraft of carbon fibre",
+      "text": "Aircraft you design can be built of it now. It is much lighter than metal."
+    },
+    "engines": {
+      "title": "New engines for your own aircraft",
+      "text": "On sale now: {{names}}. You can use them in the designer."
     }
   },
   "ask": {
@@ -884,7 +904,9 @@
     "saved": "Your saved designs",
     "choose": "Choose one",
     "notHere": "Nobody can start an aircraft company in this country: {{country}}. You can still own part of a maker, below.",
-    "notYears": "An aircraft of your own is only for airlines that start today. You can still own part of a maker, below."
+    "ofYear": "It can only have parts that exist in {{year}}.",
+    "tooNew_one": "{{count}} saved aircraft uses newer parts. Open it in the designer to redraw it.",
+    "tooNew_other": "{{count}} saved aircraft use newer parts. Open them in the designer to redraw them."
   },
   "plan": {
     "yourPrice": "Your price",
@@ -1036,7 +1058,12 @@
     "unable": "Unable to save. Check the connection and try again.",
     "full": "You have as many designs as you can keep. Delete one first.",
     "unableDelete": "Unable to delete. Check the connection and try again.",
-    "unableHandIn": "Unable to hand it in. Check the connection and try again."
+    "unableHandIn": "Unable to hand it in. Check the connection and try again.",
+    "builtIn": "Parts from",
+    "now": "Today",
+    "ofYear": "Engines, materials and wings that could be had in {{year}}.",
+    "tooNew": "Your airline can't have this built: it is only {{year}} there.",
+    "redrawn": "Redrawn with the parts of {{year}}. Undo brings the old one back."
   },
   "briefs": {
     "title": "Airline briefs",
@@ -1132,8 +1159,7 @@
     "makerBest": "You can start an aircraft company, and nobody sells more aircraft than one from here.",
     "makerHelped": "You can start an aircraft company. With a big maker next door it costs {{percent}}% less.",
     "makerState": "You can start an aircraft company. The state pays {{percent}}% and orders first, but fewer other airlines buy.",
-    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker.",
-    "noDesign": "An airline that starts in an earlier year can't build an aircraft of its own yet, only own part of a maker."
+    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker."
   },
   "place": {
     "name": "Where",

@@ -7,15 +7,17 @@ import { FLIGHTS, MOST_PLANS, NO_SERVICE, planName, soundMenus, soundService, ty
 import { HURT, LOUNGE_COST, MOST_PARTNERS, NEUTRAL, PARTNER_COST, PARTNER_NAME, PARTNER_ROUTES, PARTNER_SLACK, PLAIN_STYLE, brandCost, isStyle, isZone, nameAhead, nameNext, soundStyle, styleEach, LEVELS, type Style, type StyleKind, type Zone } from "./brand.js";
 import { goalsFor, keepsOf, openGoal, readyForGoal, soundGoal, type Goal } from "./goals.js";
 import { CHOOSES, HOURS, fly, hoursOf, knownAt, marketIn, marketOf, type Market, type RouteResult } from "./economy.js";
-import { FIRST, MOST_ORDERED, costFor, MOST_PART, PARTS, SOLD, START, STEP, fortuneOf, isOwn, leaseOf, lineNow, lineWorth, mayDevelop, makerWorth, makersNow, newStakes, orderPrice, partOf, payout, priceOf, setback, spentOn, stakeWorth, study, waits, type Line, type Order, type Project, type Stake } from "./makers.js";
+import { FIRST, MOST_ORDERED, costFor, MOST_PART, PARTS, SOLD, START, STEP, fortuneOf, isOwn, leaseOf, lineNow, lineWorth, isKnown, makerWorth, makersNow, newStakes, orderPrice, partOf, payout, priceOf, setback, spentOn, stakeWorth, study, waits, type Line, type Order, type Project, type Stake } from "./makers.js";
 import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, followed, isModel, lastIn, modelOf, newIn, soldIn, soldNow } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
 import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, REBORN, SETTLED, SHARED, TEMPTING, flightsOf, heirOf, strengthOf, holdsOf, joined, losing, patienceOf, LOW, MISJUDGES, SAVES, rivalOf, rivalsNow, seeker, strongIn, type Fares, type Foe, type Gone } from "./rivals.js";
-import { mayBase, type Pledge } from "./world.js";
+import { makingIn, mayBase, type Pledge } from "./world.js";
 import { NOVELTIES, SINCE, TALKED, cheapFrom, fuelIn, type Novelty } from "./times.js";
 import { TODAY, isStart, yearNow } from "./years.js";
+import { enginesIn } from "../design/catalog.js";
+import { advancesOf, type Advance } from "../design/craft.js";
 
 // The airline as months pass. Money is in millions of dollars. Every order gives a
 // new state or says why not. Chance comes from the airline's seed, so a test can play it.
@@ -125,7 +127,7 @@ export interface State {
 /** Something worth telling the player. */
 export interface News {
   month: number;
-  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | "cheapCome" | "fuelUp" | "fuelDown";
+  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "fuelUp" | "fuelDown";
   /** The partner that left. */
   zone?: Zone;
   /** Which event is over. */
@@ -134,6 +136,8 @@ export interface News {
   model?: string;
   rival?: string;
   maker?: string;
+  /** Engines that are new this year. */
+  names?: string;
   /** Why a rival left by itself: it earned too little, or needs its aircraft on other routes. */
   why?: "poor" | "elsewhere";
   /** Aircraft, months, or the percent of the airline its backers give back. */
@@ -428,9 +432,10 @@ export function share(state: State, maker: string, how: "buy" | "sell"): Outcome
 /** Starts the development of an aircraft of your own; partners pay for the rest. */
 export function develop(home: Place, state: State, design: Design, part: number): Outcome {
   if (state.closed) return { refused: "closed" };
-  if (!mayDevelop(state, home.country)) return { refused: "noMakers" };
+  if (!makingIn(home.country)) return { refused: "noMakers" };
   if (state.project) return { refused: "busy" };
-  const made = study(design, home.country);
+  if (!isKnown(design, yearNow(state))) return { refused: "unfit" };
+  const made = study(design, home.country, yearNow(state));
   if (typeof made === "string" || !(PARTS as readonly number[]).includes(part)) return { refused: "unfit" };
   if (state.lines.some(({ model }) => model === made.model.id)) return { refused: "already" };
   const all = (costFor(made) * part) / 100;
@@ -627,6 +632,11 @@ export function pass(founding: Founding, home: Place, state: State): State {
     for (const { id } of lastIn(year)) tell({ kind: "lastSold", model: id });
     for (const { id } of newIn(year)) tell({ kind: "nowSold", model: id });
     for (const what of NOVELTIES) if (SINCE[what] === year) tell({ kind: what });
+    if (makingIn(home.country)) {
+      for (const what of advancesOf(year)) tell({ kind: what });
+      const names = enginesIn(year).filter(({ id }) => !enginesIn(year - 1).some((had) => had.id === id)).map(({ name }) => name);
+      if (names.length && year < TODAY) tell({ kind: "engines", names: names.join(", ") });
+    }
     if (cheapFrom(home.country) === year) tell({ kind: "cheapCome" });
     const dearer = fuelIn(year) / fuelIn(year - 1) - 1;
     if (Math.abs(dearer) >= TALKED) tell({ kind: dearer > 0 ? "fuelUp" : "fuelDown", count: Math.round(Math.abs(dearer) * 100) });

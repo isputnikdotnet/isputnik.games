@@ -7,8 +7,9 @@ import { bareOf } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import type { State } from "./game.js";
 import { makingIn } from "./world.js";
-import { TODAY, yearNow } from "./years.js";
-import { LEASE, draw, isDrawn, modelOf, soldIn, soldNow, type Model, type Spec } from "./market.js";
+import { fuelIn } from "./times.js";
+import { TODAY, eraOf, yearNow } from "./years.js";
+import { EARLIER, LEASE, STANDARD, draw, isDrawn, modelOf, soldIn, soldNow, type Model, type Spec } from "./market.js";
 
 // Three ways to do more with a maker than buy what is in the shop: order early, own
 // a part of one, and build an aircraft of your own. An airline can win without any.
@@ -98,9 +99,8 @@ export const leaseOf = (state: State, id: string): number => priceOf(state, id) 
 
 // ---------------------------------------------------------------- Your own aircraft
 
-/** Whether the airline can have an aircraft of its own built. The designer draws only what
- *  can be built today, so an airline of an earlier year can't. */
-export const mayDevelop = ({ began }: Pick<State, "began">, country: string): boolean => began === TODAY && makingIn(country) !== null;
+/** Whether a design could be built by now: one drawn with the parts of a later year can't. */
+export const isKnown = ({ year = TODAY }: Pick<Design, "year">, now: number): boolean => year <= now;
 
 export const PARTS = [2, 5, 10, 20, 40] as const;
 /** Paid at the start; the rest month by month. */
@@ -141,7 +141,7 @@ export type Unfit = "noSeats" | "cannotFly" | "tooFar" | "faults";
 
 const LIFE_FUEL = 0.55;
 /** Dollars to fly a seat 100 km: fuel, and the aircraft wearing out. */
-const seatCost = ({ fuel, price, speed, seats }: Spec): number => fuel * LIFE_FUEL + ((price * 1e6 * 1.6) / (60000 * speed) / seats) * 100;
+const seatCost = ({ fuel, price, speed, seats }: Spec, litre: number): number => fuel * LIFE_FUEL * litre + ((price * 1e6 * 1.6) / (60000 * speed) / seats) * 100;
 
 const studies = new Map<string, Study | Unfit>();
 export const forgetStudies = (): void => studies.clear();
@@ -149,16 +149,16 @@ export const forgetStudies = (): void => studies.clear();
 export function study(given: Design, country: string, year = TODAY): Study | Unfit {
   const sold = soldIn(year);
   const list = sold.map(({ id, fuel, price, seats, range, runway, speed }) => [id, fuel, price, seats, range, runway, speed]);
-  const key = JSON.stringify([given, country, list]);
+  const key = JSON.stringify([given, country, Math.min(year, TODAY), list]);
   const had = studies.get(key);
   if (had) return had;
-  const made = work(given, country, sold);
+  const made = work(given, country, sold, year);
   if (studies.size > 60) studies.clear();
   studies.set(key, made);
   return made;
 }
 
-function work(given: Design, country: string, sold: readonly Model[]): Study | Unfit {
+function work(given: Design, country: string, sold: readonly Model[], year: number): Study | Unfit {
   const making = makingIn(country) ?? { helped: 0, sells: 1, orders: 0 };
   const design = fuelled({ ...given, fleet: SHARED }).design;
   const result = evaluate(design);
@@ -170,7 +170,7 @@ function work(given: Design, country: string, sold: readonly Model[]): Study | U
   const { cabin } = result;
   const blended = design.body === "blended";
   const spec: Spec = {
-    id: "", maker: "", name: sold.some(({ name }) => name === design.name) ? `${design.name} 2` : design.name, country, seats: cabin.seats, business: cabin.business,
+    id: "", maker: "", name: (design.year ? [...EARLIER, ...STANDARD] : sold).some(({ name }) => name === design.name) ? `${design.name} 2` : design.name, country, seats: cabin.seats, business: cabin.business,
     range: Math.floor(result.range / 10) * 10, runway: Math.ceil(result.runway / 10) * 10, speed: Math.round(result.cruiseSpeed), weight: result.takeoffWeight / 1000,
     fuel: result.fuelPerSeat * REAL_FUEL, price: cost.price * PROFIT, length: design.length, width: design.diameter, span: design.span,
     engines: design.engines, power: blended || design.place !== "wing" ? "tail" : "wing"
@@ -178,17 +178,20 @@ function work(given: Design, country: string, sold: readonly Model[]): Study | U
   const model = draw(spec, design, cabin.aisles);
   const like = sold.filter(({ seats, range }) => seats > spec.seats * 0.7 && seats < spec.seats * 1.4 && range > spec.range * 0.7);
   const others = like.length ? like : sold.filter(({ seats }) => seats > spec.seats * 0.5 && seats < spec.seats * 2);
-  const best = others.length ? Math.min(...others.map(seatCost)) : 2.6;
-  const better = best / seatCost(spec);
+  const litre = fuelIn(year);
+  // Fewer people fly in earlier years, so fewer aircraft are bought.
+  const market = eraOf(year).people ** 0.6;
+  const best = others.length ? Math.min(...others.map((each) => seatCost(each, litre))) : 2.6;
+  const better = best / seatCost(spec, litre);
   const fields = others.length ? others.reduce((sum, { runway }) => sum + runway, 0) / others.length : spec.runway;
   const size = Math.min(1.1, Math.max(0.2, (190 / spec.seats) ** 0.8)) * (spec.seats < 90 ? 0.8 : 1);
   const warnings = result.findings.filter(({ severity }) => severity === "warning").length;
-  const rate = making.sells * Math.min(MOST_SOLD, 8 * better ** 5) * size * (spec.runway > fields * 1.15 ? 0.7 : 1) * 0.8 ** warnings;
-  const briefs = BRIEFS.filter((brief) => { const asked = forBrief(brief, design); return (mark(brief, asked, evaluate(asked)).score ?? 0) >= ENOUGH; });
+  const rate = market * making.sells * Math.min(MOST_SOLD, 8 * better ** 5) * size * (spec.runway > fields * 1.15 ? 0.7 : 1) * 0.8 ** warnings;
+  const briefs = year < TODAY ? [] : BRIEFS.filter((brief) => { const asked = forBrief(brief, design); return (mark(brief, asked, evaluate(asked)).score ?? 0) >= ENOUGH; });
   const risky = blended || design.strut || design.place === "buried" || design.engine === "own";
   return {
     model, cost: cost.airframe + cost.engine, months: Math.round(20 + 20 * Math.min(1, cost.airframe / 20000) + (risky ? 8 : 0)),
-    unit: cost.body + cost.power, rate, briefs: briefs.map(({ id }) => id), first: briefs.reduce((sum, { fleet }) => sum + Math.round(fleet / 10), 0), state: Math.round(making.orders * size), helped: making.helped, better, risky
+    unit: cost.body + cost.power, rate, briefs: briefs.map(({ id }) => id), first: briefs.reduce((sum, { fleet }) => sum + Math.round(fleet / 10), 0), state: Math.round(making.orders * size * market), helped: making.helped, better, risky
   };
 }
 

@@ -1,8 +1,10 @@
+import { TODAY } from "../airline/years.js";
+import { EARLIER_ENGINES, ENGINES_FROM, craftOf } from "./craft.js";
 import type { Design, EngineSpec, Material, Tech } from "./types.js";
 
 // Made-up makers and engines, spread over the sizes real ones come in. Halden and
 // Vantor sell the thriftiest, Northgate older and cheaper ones, Corvane a future
-// nobody has flown yet.
+// nobody has flown yet. Those of earlier years are in craft.ts.
 export const ENGINES: readonly EngineSpec[] = [
   { id: "k70", name: "Kestrel K70", maker: "Halden", thrust: 70, fan: 1.4, weight: 1450, sfc: 0.55, price: 6.1 },
   { id: "k105", name: "Kestrel K105", maker: "Halden", thrust: 105, fan: 1.88, weight: 2250, sfc: 0.52, price: 8.4 },
@@ -25,6 +27,12 @@ export const ENGINES: readonly EngineSpec[] = [
 ];
 export const MAKERS = ["Halden", "Vantor", "Northgate", "Corvane"] as const;
 
+/** The engines on sale in a year. */
+export const enginesIn = (year: number): readonly EngineSpec[] => (year >= TODAY ? ENGINES
+  : [...EARLIER_ENGINES.filter(({ from, until }) => from <= year && until >= year), ...ENGINES.filter(({ id }) => (ENGINES_FROM[id] ?? TODAY) <= year)]);
+const ALL: readonly EngineSpec[] = [...ENGINES, ...EARLIER_ENGINES];
+export const isEngine = (id: unknown): id is string => ALL.some((engine) => engine.id === id);
+
 /** The engine a design develops for itself. */
 export const OWN = "own";
 export const TECHS: Record<Tech, { sfc: number; fan: number; price: number; develop: number }> = {
@@ -33,20 +41,21 @@ export const TECHS: Record<Tech, { sfc: number; fan: number; price: number; deve
   bold: { sfc: 0.88, fan: 1.1, price: 1.15, develop: 1.8 }
 };
 
-function ownEngine(thrust: number, tech: Tech): EngineSpec {
+function ownEngine(thrust: number, tech: Tech, year?: number): EngineSpec {
   const { sfc, fan, price } = TECHS[tech];
+  const craft = craftOf({ year });
   return {
     id: OWN, name: "Own engine", maker: "Yours", thrust,
-    fan: 0.165 * Math.sqrt(thrust) * fan, weight: 21 * thrust,
-    sfc: (0.485 + 0.05 * (70 / thrust) ** 1.2) * sfc,
+    fan: 0.165 * Math.sqrt(thrust) * fan * craft.fan, weight: 21 * thrust,
+    sfc: (0.485 + 0.05 * (70 / thrust) ** 1.2) * sfc * craft.sfc,
     // Made at cost, but in far smaller numbers than a maker selling to everyone.
     price: 9.5 * (thrust / 130) ** 0.8 * price
   };
 }
 
-export function engineOf(design: Pick<Design, "engine" | "ownThrust" | "ownTech">): EngineSpec {
-  if (design.engine === OWN) return ownEngine(design.ownThrust, design.ownTech);
-  return ENGINES.find((engine) => engine.id === design.engine) ?? ENGINES[2]!;
+export function engineOf(design: Pick<Design, "engine" | "ownThrust" | "ownTech" | "year">): EngineSpec {
+  if (design.engine === OWN) return ownEngine(design.ownThrust, design.ownTech, design.year);
+  return ALL.find((engine) => engine.id === design.engine) ?? ENGINES[2]!;
 }
 
 /** Weight of a structure against the same one in ordinary aluminium. */

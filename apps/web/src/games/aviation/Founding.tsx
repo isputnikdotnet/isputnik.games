@@ -40,14 +40,13 @@ const NONE: [Pin, Pin][] = [];
 const countryPins = (): Pin[] => COUNTRIES.map(({ id, look }) => ({ id, name: countryName(id), lat: look.lat, lon: look.lon }));
 
 /** What the country gives an airline besides its passengers, and what it doesn't. */
-function edges({ id }: Country, year: Start): { good: boolean; text: string }[] {
+function edges({ id }: Country): { good: boolean; text: string }[] {
   const fuel = cheapFuel(id);
   const making = makingIn(id);
   return [
     ...(fuel ? [{ good: true, text: t("edge.fuel", { percent: Math.round(fuel * 100) }) }] : []),
     ...(mayBase(id, id) ? [{ good: true, text: t(mayBase(id, "Italy") ? "edge.baseUnion" : "edge.baseHome") }] : []),
-    ...(year < TODAY ? [{ good: false, text: t("edge.noDesign") }]
-      : !making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
+    ...(!making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
       : making.orders ? [{ good: true, text: t("edge.makerState", { percent: Math.round(making.helped * 100) }) }]
       : [{ good: true, text: making.helped ? t("edge.makerHelped", { percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest") }])
   ];
@@ -221,9 +220,9 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
             <div className="about">
               <h2>{countryName(country.id)}</h2>
               <p><ThumbsUp aria-label={t("founding.good")} />{say(`about.${country.id}.good`)}</p>
-              {edges(country, year).filter(({ good }) => good).map(({ text }) => <p key={text}><ThumbsUp aria-label={t("founding.good")} />{text}</p>)}
+              {edges(country).filter(({ good }) => good).map(({ text }) => <p key={text}><ThumbsUp aria-label={t("founding.good")} />{text}</p>)}
               <p className="bad"><ThumbsDown aria-label={t("founding.hard")} />{say(`about.${country.id}.hard`)}</p>
-              {edges(country, year).filter(({ good }) => !good).map(({ text }) => <p key={text} className="bad"><ThumbsDown aria-label={t("founding.hard")} />{text}</p>)}
+              {edges(country).filter(({ good }) => !good).map(({ text }) => <p key={text} className="bad"><ThumbsDown aria-label={t("founding.hard")} />{text}</p>)}
               <p><Landmark aria-hidden />{t(`rule.${ruleOf(country)}`)}</p>
               <dl><Rated name={t("founding.passengers")} value={country.travellers} /><Rated name={t("founding.waysAbroad")} value={country.abroad} /><Rated name={t("founding.rivals")} value={country.rivals} bad /><Rated name={t("founding.costs")} value={country.costs} bad /></dl>
             </div>
