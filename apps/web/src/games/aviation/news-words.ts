@@ -3,6 +3,7 @@ import type { News } from "@isputnik/games-engine/aviation/airline/game";
 import { PARTNERS } from "@isputnik/games-engine/aviation/airline/brand";
 import { FAME } from "@isputnik/games-engine/aviation/airline/goals";
 import { HOURS } from "@isputnik/games-engine/aviation/airline/economy";
+import { OFFERED_AGE, wearAt } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { sum, until } from "./airline-money";
@@ -57,6 +58,7 @@ export function newsWords(home: string, news: News): Words {
     case "partnerReady": return told(t("news.partnerReady.title"), t("news.partnerReady.text"), "good");
     case "soonSold": case "nowSold": { const { seats, range } = modelOf(news.model!); return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, { count: seats, range: unit("km", tens(range)) }), "good"); }
     case "lastSold": return told(t("news.lastSold.title", values), t("news.lastSold.text"), "plain");
+    case "aged": return told(t("news.aged.title", values), t("news.aged.text", { ...values, percent: Math.round((wearAt(news.count ?? 0) - 1) * 100) }), "plain");
     case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");
     case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
     case "grew": case "push": case "angry": case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
@@ -71,7 +73,7 @@ export function askWords(ask: Ask): { title: string; text: string; yes: string; 
   const values = {
     sum: sum(ask.sum), model: nameOf(ask.model), city: cityOf(ask.place), rival: ask.rival ?? "", part: fixed(CHARTER_HOURS / HOURS, 1),
     percent: Math.round(Math.abs((ask.kind === "pay" ? 1 + (ask.raise ?? RAISES[1]) : ask.kind === "school" ? SCHOOL : ask.kind === "used" ? USED : CONTRACT) - 1) * 100),
-    months: ask.kind === "fuel" ? CONTRACT_MONTHS : ask.kind === "charter" ? CHARTER_MONTHS : SPONSOR_MONTHS
+    count: OFFERED_AGE, months: ask.kind === "fuel" ? CONTRACT_MONTHS : ask.kind === "charter" ? CHARTER_MONTHS : SPONSOR_MONTHS
   };
   const { kind } = ask;
   return { title: t(`ask.${kind}.title`, values), text: t(`ask.${kind}.text`, values), yes: t(`ask.${kind}.yes`, values), no: kind === "pay" || kind === "goal" ? t(`ask.${kind}.no`) : t("ask.no") };

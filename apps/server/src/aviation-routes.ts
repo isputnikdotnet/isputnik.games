@@ -30,6 +30,7 @@ const asked = z.number().min(0).max(MOST_ASKED).nullable();
 const menu = z.object({ snack: asked, meal: asked, drinks: asked, alcohol: asked, films: asked, wifi: asked, gifts: asked });
 const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.enum(["buy", "rent"]), model: word, count: count.optional() }),
+  z.object({ do: z.literal("used"), key: z.string().regex(/^\d{1,5}\.\d$/) }),
   z.object({ do: z.literal("refit"), model: word, cabin: word.nullable(), count }),
   z.object({ do: z.literal("saveCabin"), name: z.string().trim().min(1).max(24), code: word }),
   z.object({ do: z.literal("dropCabin"), name: z.string().min(1).max(24) }),
@@ -49,7 +50,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("dropPlan"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("usePlan"), flight: z.enum(FLIGHTS), name: z.string().min(1).max(24).nullable() }),
   z.object({ do: z.literal("routePlan"), to: id, from: id.optional(), name: z.string().min(1).max(24).nullable().optional() }),
-  z.object({ do: z.literal("pass"), months: count }),
+  z.object({ do: z.literal("pass"), months: count, through: z.boolean().optional() }),
   z.object({ do: z.literal("answer"), yes: z.boolean(), pick: z.number().int().min(0).max(2).optional() }),
   z.object({ do: z.literal("repay"), sum: z.number() })
 ]);

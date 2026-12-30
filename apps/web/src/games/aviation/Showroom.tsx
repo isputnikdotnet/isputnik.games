@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Maximize2, Minimize2, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Route as RouteIcon, Save, SlidersHorizontal, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarDays, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Maximize2, Minimize2, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
+import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
+import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
 import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
 import { BASE_COST, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
@@ -21,7 +23,7 @@ import { cityName, fixed, money, tens, unit } from "./words";
 const KINDS = ["all", "small", "one", "two", "own"] as const;
 type Kind = (typeof KINDS)[number];
 /** What the menu opens on: the whole catalogue, one aircraft, or a new cabin for some you have. */
-export interface Visit { model?: string; refit?: boolean; reach?: Place; kind?: Kind }
+export interface Visit { model?: string; refit?: boolean; reach?: Place; kind?: Kind; used?: boolean }
 /** The bigger the aircraft, the bigger its picture. */
 const KIND_ICONS: Record<Kind, { icon: LucideIcon; size: number }> = { all: { icon: LayoutGrid, size: 18 }, small: { icon: Plane, size: 13 }, one: { icon: Plane, size: 18 }, two: { icon: Plane, size: 24 }, own: { icon: Pencil, size: 17 } };
 /** Up to 110 seats an aircraft is small. */
@@ -55,20 +57,28 @@ export function Stars({ value, label }: { value: number; label: string }) {
 export function Showroom({ desk, name, paint, first, refused, wide, onWide, onDone, onClose }: { desk: Desk; name: string; paint: Airline["paint"]; first: Visit; refused: string | null; wide: boolean; onWide: (wide: boolean) => void; onDone: () => void; onClose: () => void }) {
   const [model, setModel] = useState(first.model ?? null);
   const [filter, setFilter] = useState<{ kind: Kind; sort: Sort; to: string }>({ kind: first.kind ?? "all", sort: "seats", to: first.reach?.id ?? "" });
+  const [used, setUsed] = useState(first.used === true);
+  const [offer, setOffer] = useState<string | null>(null);
+  const chosen = offer === null ? undefined : usedFor(desk.home, desk.state).find(({ key }) => key === offer);
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => { top.current?.closest("aside")?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, [model]);
+  useEffect(() => { top.current?.closest("aside")?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, [model, offer]);
   return (
     <div className="shop" ref={top}>
       <div className="shop-head">
         {first.refit ? <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("tab.fleet")}</button>
-          : model ? <button type="button" className="plain back" onClick={() => setModel(null)}><ArrowLeft aria-hidden />{t("shop.all")}</button>
+          : model || chosen ? <button type="button" className="plain back" onClick={() => { setModel(null); setOffer(null); }}><ArrowLeft aria-hidden />{t("shop.all")}</button>
             : <h2>{t("shop.title")}</h2>}
         {wide && <p>{t("hq.inBank")} <b className={desk.state.cash < 0 ? "down" : undefined}>{sum(desk.state.cash)}</b></p>}
         <button type="button" className="plain bordered" onClick={() => onWide(!wide)}>{wide ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{t(wide ? "shop.smaller" : "shop.wider")}</button>
       </div>
       {model
         ? <Fitting key={model} desk={desk} name={name} paint={paint} start={model} refit={first.refit === true} reach={placeOf(filter.to)} refused={refused} onDone={onDone} />
+        : chosen ? <UsedDesk key={chosen.key} desk={desk} name={name} paint={paint} offer={chosen} reach={placeOf(filter.to)} refused={refused} onDone={onDone} />
+        : <>
+          <Pick name={t("used.which")} value={used ? "used" : "new"} items={[{ id: "new", label: t("used.new"), icon: Sparkles }, { id: "used", label: t("used.used"), icon: Recycle }]} onPick={(id) => setUsed(id === "used")} />
+          {used ? <UsedList desk={desk} paint={paint} onPick={setOffer} />
         : <Catalogue desk={desk} paint={paint} filter={filter} onFilter={setFilter} onPick={setModel} />}
+        </>}
     </div>
   );
 }
@@ -138,6 +148,77 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
         })}
       </div>
     </>
+  );
+}
+
+/** Used aircraft of other airlines: a few, and others every three months. */
+function UsedList({ desk: { home, state }, paint, onPick }: { desk: Desk; paint: Airline["paint"]; onPick: (key: string) => void }) {
+  const offers = usedFor(home, state);
+  return (
+    <>
+      <p className="hint">{t("used.about")} {t("used.next", { count: usedUntil(state) })}</p>
+      {offers.length === 0 && <p className="hint">{t("used.none")}</p>}
+      <div className="catalogue">
+        {offers.map(({ key, model: id, age, price, count }) => {
+          const model = modelOf(id);
+          return (
+            <button key={key} type="button" className="card plane" onClick={() => onPick(key)}>
+              <span className="plane-name"><b>{model.name}</b><em>{t("used.left", { count })}</em></span>
+              <SideView model={model} paint={paint} />
+              <span className="figures-row">
+                <span><Users aria-hidden /><span>{model.seats}<small>{t("seats")}</small></span></span>
+                <span><RouteIcon aria-hidden /><span>{unit("km", tens(model.range))}<small>{t("fact.flies")}</small></span></span>
+                <span><CalendarDays aria-hidden /><span>{t("used.years", { count: age })}<small>{t("used.age")}</small></span></span>
+              </span>
+              <span className="prices"><span><Banknote aria-hidden />{t("fleet.buy", { sum: sum(price) })}</span><span className="hint">{t("used.wasNew", { sum: money(model.price) })}</span></span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** One used aircraft: what it could earn, and buying it. */
+function UsedDesk({ desk, name, paint, offer: { key, model: id, age, price, count }, reach, refused, onDone }: { desk: Desk; name: string; paint: Airline["paint"]; offer: Used; reach?: Place; refused: string | null; onDone: () => void }) {
+  const { state, act } = desk;
+  const model = modelOf(id);
+  const trying = useRoads(desk, id, reach);
+  const more = Math.round((wearAt(age) - 1) * 100);
+  const sold = soldNow(state).some((each) => each.id === id);
+  // Aircraft of one model share their age, so those it has seem older with this one.
+  const had = state.fleet.find((each) => each.model === id)?.owned;
+  return (
+    <div className="fitting">
+      <section className="look">
+        <h1>{model.name}</h1>
+        <div className="look-view"><PaintedAircraft name={name} paint={paint} design={model.design} /></div>
+        <dl className="facts">
+          <div><dt><CalendarDays aria-hidden />{t("used.age")}</dt><dd>{t("used.years", { count: age })}</dd></div>
+          <div><dt><Users aria-hidden />{t("seats")}</dt><dd>{model.seats}</dd></div>
+          <div><dt><RouteIcon aria-hidden />{t("fact.flies")}</dt><dd>{unit("km", tens(model.range))}</dd></div>
+          <div><dt><PlaneTakeoff aria-hidden />{t("fact.runway")}</dt><dd>{unit("m", tens(model.runway))}</dd></div>
+          <div><dt><Fuel aria-hidden />{t("fact.fuel")}</dt><dd>{unit("L", fixed(model.fuel, 2))}</dd></div>
+          <div><dt><Gauge aria-hidden />{t("fact.speed")}</dt><dd>{unit("kmh", tens(model.speed))}</dd></div>
+        </dl>
+        <Try desk={desk} id={id} from={id} fromLabel="" trying={trying} age={age} />
+      </section>
+      <section className="fit">
+        <h2>{t("used.title")}</h2>
+        <dl className="figures">
+          <div className="sum"><dt>{t("used.price")}</dt><dd>{sum(price)}</dd></div>
+          {sold && <div><dt>{t("used.newPrice")}</dt><dd>{sum(priceOf(state, id))}</dd></div>}
+          {sold && <div><dt>{t("used.newRent")}</dt><dd>{sum(leaseOf(state, id))}</dd></div>}
+        </dl>
+        <p className="hint">{t(more > 0 ? "used.repairs" : "used.likeNew", { percent: more })} {t("used.later")}</p>
+        {!sold && <p className="hint">{t("used.gone")}</p>}
+        {!!had && <p className="hint">{t("used.mixed", { count: Math.round((ageOf(state, id) * had + age) / (had + 1)) })}</p>}
+        {state.cash < price && <p className="hint down">{t("why.noMoney")}</p>}
+        {refused && <p className="check warning" role="alert">{refused}</p>}
+        <button type="button" className="save wide" disabled={state.cash < price} onClick={() => { if (act({ do: "used", key })) onDone(); }}>{t("used.buy", { sum: sum(price) })}</button>
+        <p className="hint">{t("used.left", { count })}</p>
+      </section>
+    </div>
   );
 }
 
@@ -339,8 +420,8 @@ function useRoads({ home, state }: Desk, bare: string, reach?: Place): Trying {
 }
 
 /** What one of them could earn on a route, beside the cabin it had before. */
-function Try({ desk: { home, state }, id, from, fromLabel, trying: { roads, road, onRoad } }: { desk: Desk; id: string; from: string; fromLabel: string; trying: Trying }) {
-  const now = road && tryOut(home, state, road.to, id, road.start);
+function Try({ desk: { home, state }, id, from, fromLabel, trying: { roads, road, onRoad }, age }: { desk: Desk; id: string; from: string; fromLabel: string; trying: Trying; age?: number }) {
+  const now = road && tryOut(home, state, road.to, id, road.start, age);
   const before = road && id !== from ? tryOut(home, state, road.to, from, road.start) : null;
   if (!road || !now) return null;
   return (
@@ -355,7 +436,7 @@ function Try({ desk: { home, state }, id, from, fromLabel, trying: { roads, road
         {before && <div><dt>{fromLabel}</dt><dd className={tone(before.profit)}>{gain(before.profit)}</dd></div>}
         <div><dt>{t("route.filled")}</dt><dd>{Math.round(now.load * 100)}%</dd></div>
       </dl>
-      <p className="hint">{t("try.hint")}</p>
+      <p className="hint">{t(age === undefined ? "try.hint" : "used.tryHint")}</p>
     </div>
   );
 }

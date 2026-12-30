@@ -150,7 +150,9 @@ const OFTEN = 0.4;
 const EVERY_DAY = 1.08;
 const oftenAt = (flights: number, far: number): number => EVERY_DAY * Math.min(1, flights / DAILY) ** (OFTEN * (1 - 0.7 * Math.min(1, Math.max(0, (far - 1500) / 4500))));
 
-export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now: { fuel: number; crew: number; rich?: number; service?: Service; menu?: string | null } = { fuel: 1, crew: 1 }): RouteResult {
+export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now: { fuel: number; crew: number; rich?: number; service?: Service; menu?: string | null;
+  /** Times the repairs of new aircraft. */
+  wear?: number } = { fuel: 1, crew: 1 }): RouteResult {
   const { distance: far, people, rivals, detours, fare, thrift } = market;
   // Flights and a low price draw people from the rivals; a few never leave home.
   // One aisle is a long time to sit in after six hours.
@@ -184,7 +186,7 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   // Half of the fuel is bought at home.
   const fuel = trips * ((model.fuel * model.seats * (far + CLIMB)) / 100) * FUEL * now.fuel * (1 - cheapFuel(home.country) / 2) * (0.72 + 0.28 * (passengers / Math.max(1, seats)));
   const crew = trips * airborne * (600 + 6 * model.seats) * wages * now.crew;
-  const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250);
+  const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250) * (now.wear ?? 1);
   const fees = trips * model.weight * 7 * landing + passengers * 11 * landing;
   const service = passengers * (7 + far * 0.005 + liked.meal) + trips * airborne * liked.hour + tickets * 0.05 + total("cost") + (behind?.sells || front?.sells ? trips * TROLLEY : 0);
   return { passengers, seats, load: seats ? passengers / seats : 0, income, sales, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };

@@ -325,6 +325,10 @@
   .go .plain:first-child { margin-right: auto; }
   .go .plain:first-child:not(.bordered) { padding-left: 0; }
   .go > span { flex: 1 1 100%; }
+  .go.passing { justify-content: stretch; }
+  .go.passing .bordered { flex: 1 1 auto; justify-content: center; margin: 0; padding: 0 10px; white-space: nowrap; }
+  .go.passing .save { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+  .year .figures, .year .past { margin-top: 8px; }
   .total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
   .total b { font-size: 21px; }
   .paints { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }

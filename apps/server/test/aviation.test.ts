@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { STANDARD } from "@isputnik/games-engine/aviation/airline/market";
+import { usedNow } from "@isputnik/games-engine/aviation/airline/ageing";
+import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { writeAircraft } from "@isputnik/games-engine/aviation/airline/lists";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { BRIEFS, forBrief } from "@isputnik/games-engine/aviation/design/briefs";
@@ -70,6 +72,20 @@ describe("aviation on the server", () => {
     expect((await call("GET", "")).body.airline.state).toMatchObject({ began: 1960, month: 12 });
     await start(dad);
     expect((await call("GET", "/family")).body.airlines.map(({ began }: { began: number }) => began).sort()).toEqual([1960, 2026]);
+  });
+
+  it("sells used aircraft once each, and plays a whole year", async () => {
+    await open();
+    const { id, revision, state } = (await call("POST", "/airline", mum, WARSAW)).body;
+    const offer = usedNow(state, placeOf("waw")!.runway).sort((one, two) => one.price - two.price)[0]!;
+    const bought = await play(id, revision, Array.from({ length: offer.count }, () => ({ do: "used", key: offer.key })));
+    expect(bought.status).toBe(200);
+    expect((await play(id, bought.body.revision, [{ do: "used", key: offer.key }])).status).toBe(409);
+    expect((await play(id, bought.body.revision, [{ do: "used", key: "nonsense" }])).status).toBe(400);
+    expect((await play(id, bought.body.revision, [{ do: "pass", months: 12 }])).status).toBe(409);
+    expect((await play(id, bought.body.revision, [{ do: "pass", months: 12, through: true }])).body.month).toBeGreaterThan(3);
+    const { airline } = (await call("GET", "")).body;
+    expect(airline.state.fleet).toMatchObject([{ model: offer.model, owned: offer.count }]);
   });
 
   it("rents aircraft with a cabin, changes it and keeps cabins by name", async () => {

@@ -427,7 +427,12 @@
     },
     "lastSold": {
       "title": "Last year on sale: {{model}}",
-      "text": "After December nobody can buy or rent a new one. Those you have go on flying."
+      "text": "After December nobody can buy or rent a new one. Those you have go on flying, but the rented ones will get old too."
+    },
+    "aged": {
+      "title": "Your {{model}} aircraft are getting old",
+      "text_one": "They are {{count}} year old now, and repairs cost {{percent}}% more than for new ones. It may be time for others.",
+      "text_other": "They are {{count}} years old now, and repairs cost {{percent}}% more than for new ones. It may be time for others."
     }
   },
   "ask": {
@@ -467,7 +472,7 @@
     },
     "used": {
       "title": "A used {{model}} for sale",
-      "text": "Another airline has closed. You can buy its aircraft for {{sum}}, {{percent}}% less than a new one, and pay no rent for it. But then the money is gone.",
+      "text": "Another airline has closed. You can buy its aircraft, {{count}} years old, for {{sum}}: {{percent}}% less than a new one, and no rent to pay. But then the money is gone.",
       "yes": "Buy it for {{sum}}"
     },
     "share": {
@@ -608,7 +613,9 @@
     "lasted_one": "It lasted {{count}} month, and once had {{sum}} in the bank.",
     "lasted_other": "It lasted {{count}} months, and once had {{sum}} in the bank.",
     "advice": "Rent fewer aircraft at first, and keep some months of rent in the bank: a new route needs about half a year to become known.",
-    "another": "Start another airline"
+    "another": "Start another airline",
+    "year": "A year",
+    "yearStops": "Stops only when you are needed"
   },
   "office": {
     "red": "You are in debt. The bank closes the airline after {{of}} months of it: this was month {{month}}.",
@@ -713,7 +720,13 @@
     "own": "your own",
     "hired": "rented",
     "rentMonth": "rent a month",
-    "notSold": "It is no longer sold."
+    "notSold": "It is no longer sold.",
+    "see": "See your fleet",
+    "ownAge_one": "Your own: about {{count}} year old.",
+    "ownAge_other": "Your own: about {{count}} years old.",
+    "hiredAge_one": "The rented ones get old too, as nobody builds new ones: {{count}} year now.",
+    "hiredAge_other": "The rented ones get old too, as nobody builds new ones: {{count}} years now.",
+    "dearer": "Repairs cost {{sum}} a month more than for new ones."
   },
   "seats": "Seats",
   "fact": {
@@ -1421,10 +1434,10 @@
     "tooFast_one": "Careful: unless your airline earns more, your money runs out in about {{count}} month. Have a good route ready for each aircraft.",
     "tooFast_other": "Careful: unless your airline earns more, your money runs out in about {{count}} months. Have a good route ready for each aircraft.",
     "rent": "Rent",
-    "rentText_one": "{{sum}} a month. The first {{count}} month is paid now and doesn't come back.",
-    "rentText_other": "{{sum}} a month. The first {{count}} months are paid now and don't come back.",
+    "rentText_one": "{{sum}} a month. The first {{count}} month is paid now and doesn't come back. It stays young.",
+    "rentText_other": "{{sum}} a month. The first {{count}} months are paid now and don't come back. It stays young.",
     "buy": "Buy",
-    "buyText": "Far more now, less in the end. You can sell it again.",
+    "buyText": "Far more now, less in the end. It gets old with the years, and you can sell it again.",
     "order": "Order early: {{percent}}% off",
     "orderText": "Then {{rest}} when they come, in about {{months}} months. If you can't pay it then, this money is lost.",
     "do": {
@@ -1614,5 +1627,43 @@
       "first": "Everything should be free here: that is why they fly first class."
     },
     "back": "Back to the airline"
+  },
+  "yearGone": {
+    "title": "The year that went by",
+    "dates": "{{from}} to {{to}}",
+    "early_one": "Stopped after {{count}} month.",
+    "early_other": "Stopped after {{count}} months.",
+    "ask": "There is a question for you.",
+    "look": "Something needs you: look at the news and at your money.",
+    "people": "Passengers",
+    "news_one": "{{count}} thing happened",
+    "news_other": "{{count}} things happened"
+  },
+  "used": {
+    "which": "New or used",
+    "title": "What it costs",
+    "new": "New",
+    "used": "Used",
+    "about": "Other airlines sell these. They cost far less, but repairs get dearer with age.",
+    "next_one": "Others come in {{count}} month.",
+    "next_other": "Others come in {{count}} months.",
+    "none": "There are none for sale now that can use your runway.",
+    "left_one": "{{count}} for sale",
+    "left_other": "{{count}} for sale",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years",
+    "age": "Age",
+    "wasNew": "New: {{sum}}",
+    "price": "Price",
+    "newPrice": "A new one costs",
+    "newRent": "Renting a new one, a month",
+    "repairs": "Repairs cost {{percent}}% more than for a new one, and more every year.",
+    "likeNew": "Repairs cost as much as for a new one until it is five years old.",
+    "later": "You can change its cabin, and sell it again.",
+    "gone": "Nobody builds it any more.",
+    "mixed_one": "With this one, yours will be about {{count}} year old on average.",
+    "mixed_other": "With this one, yours will be about {{count}} years old on average.",
+    "buy": "Buy one for {{sum}}",
+    "tryHint": "At its best price and number of flights, once people know the route. Its repairs are counted, and there is no rent."
   }
 }

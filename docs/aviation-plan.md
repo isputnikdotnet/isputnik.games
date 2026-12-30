@@ -451,9 +451,29 @@ Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu 
 - **A player's own list** may have `first_year` and `last_year`. Without them one of the
   game's aircraft keeps the game's years, and any other is always sold.
 - **Older aircraft have no pictures yet:** the game draws them from their figures.
-- **Next:** 2. aircraft that age, used ones for sale, and a button for a whole year.
-  3. Cabins, fuel prices and rivals of their time, and starts in 1970, 1985 and 2000.
+- **Next:** 3. Cabins, fuel prices and rivals of their time, and starts in 1970, 1985 and 2000.
   4. Designing with what could be built then.
+
+#### Old and used aircraft, and a whole year (step 2 built 2026-12-30)
+
+- **Aircraft the airline owns get old** (`airline/ageing.ts`). For five years nothing
+  changes; then repairs get dearer, twice the usual at 25 years. What an aircraft sells
+  for falls to about half in ten years. All of one model share their average age.
+- **Rented ones stay young,** as their owner changes them for newer ones, until nobody
+  builds them any more: then they get old too.
+- **The news tells** when aircraft reach 15 and 25 years, and the Fleet page says how old
+  they are and what that costs a month.
+- **Used aircraft** are under Buy: up to six kinds, 4 to 20 years old, one to three of
+  each, others every three months. The same airline always finds the same ones. Those
+  nobody builds any more can be bought this way. An airline of today with a list of its
+  player's own finds only aircraft from that list.
+- **A year** plays up to twelve months (`through`). It stops only for a question, when
+  ordered or own aircraft are ready, a promise is broken, a partner can be had, or before
+  the money is gone. The office then shows what the time brought and what happened.
+- **Balance:** the first three years of an airline of today are the same as before in
+  every country. Over 25 years from 1960 an airline that never replaces anything loses up
+  to a quarter of its later profit. Buying used in place of renting comes out better in
+  some countries and worse in others.
 
 #### What sets countries apart (built 2026-12-28)
 

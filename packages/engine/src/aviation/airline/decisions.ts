@@ -2,7 +2,7 @@ import { bareOf } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { answer, buy, develop, drop, giveUp, leaveBase, lounge, openBase, partner, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type Outcome, type State } from "./game.js";
+import { answer, buy, buyUsed, develop, forecast, drop, giveUp, leaveBase, lounge, openBase, partner, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
 import { makersNow, partOf } from "./makers.js";
 import { isModel, soldNow } from "./market.js";
 import type { Flight, Menus } from "./service.js";
@@ -14,6 +14,7 @@ import type { Place } from "./places.js";
 
 export type Decision =
   | { do: "buy" | "rent"; model: string; count?: number }
+  | { do: "used"; key: string }
   | { do: "refit"; model: string; cabin: string | null; count: number }
   | { do: "saveCabin"; name: string; code: string }
   | { do: "dropCabin"; name: string }
@@ -33,13 +34,18 @@ export type Decision =
   | { do: "dropPlan"; name: string }
   | { do: "usePlan"; flight: Flight; name: string | null }
   | { do: "routePlan"; to: string; from?: string; name?: string | null }
-  | { do: "pass"; months: number }
+  | { do: "pass"; months: number;
+    /** Goes on through news that asks for nothing: for a whole year. */
+    through?: boolean }
   | { do: "answer"; yes: boolean; pick?: number }
   | { do: "repay"; sum: number };
 
 /** The ticket, against the usual one. */
 export const PRICES = [0.6, 1.6] as const;
 export const MOST_MONTHS = 3;
+export const YEAR = 12;
+/** News that stops even a whole year: something waits to be done. */
+const STOPS: readonly News["kind"][] = ["delivered", "unpaid", "finished", "broken", "partnerReady"];
 /** Aircraft bought or rented in one go. */
 export const MOST_AT_ONCE = 10;
 
@@ -55,6 +61,7 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
       if (!onSale(state, model) || !whole(count, 1, MOST_AT_ONCE)) return { refused: "nothing" };
       return decision.do === "buy" ? buy(state, model, count) : rent(state, model, count);
     }
+    case "used": return buyUsed(home, state, decision.key);
     case "refit": return whole(decision.count, 1, 1000) ? refit(home, state, decision.model, decision.cabin, decision.count) : { refused: "nothing" };
     case "saveCabin": return saveCabin(state, decision.name, decision.code);
     case "dropCabin": return state.cabins.some(({ name }) => name === decision.name) ? { state: { ...state, cabins: state.cabins.filter(({ name }) => name !== decision.name) } } : { refused: "nothing" };
@@ -81,10 +88,13 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "routePlan": return routePlan(state, decision.to, decision.from, decision.name);
     case "pass": {
       if (state.closed) return { refused: "closed" };
-      if (state.ask || !whole(decision.months, 1, MOST_MONTHS)) return { refused: "nothing" };
+      if (state.ask || !whole(decision.months, 1, decision.through ? YEAR : MOST_MONTHS)) return { refused: "nothing" };
       let next = state;
-      // Several months stop at the first news.
-      for (let at = 0; at < decision.months && !next.closed && !next.ask && (at === 0 || next.news.at(-1)?.month !== next.month); at += 1) {
+      // Several months stop at the first news; a year only when the player is needed, or before the money is gone.
+      const stops = (): boolean => (decision.through
+        ? next.news.some(({ month, kind }) => month === next.month && STOPS.includes(kind)) || forecast(founding, home, next).cash < 0
+        : next.news.at(-1)?.month === next.month);
+      for (let at = 0; at < decision.months && !next.closed && !next.ask && (at === 0 || !stops()); at += 1) {
         next = pass(founding, home, next);
         each?.(next);
       }

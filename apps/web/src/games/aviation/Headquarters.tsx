@@ -1,16 +1,17 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, Star, FastForward, Armchair, Banknote, KeyRound, Pencil, Plane, Plus, Route as RouteIcon, Search, ShoppingCart, Undo2, Swords, Table2, Trophy } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, Star, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Pencil, Plane, Plus, Route as RouteIcon, Search, ShoppingCart, Undo2, Swords, Table2, Trophy } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { ageOf, agedCost, BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { leaseOf } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, distance, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
-import { PRICES, onSale, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
+import { PRICES, YEAR, onSale, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import { cheapFuel, mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import type { Look, Pin } from "./scene/globe";
 import { dateFirst, dateOf, gain, sum, tone, until, dateGen, yearName } from "./airline-money";
@@ -78,7 +79,17 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
   };
   const desk: Desk = { founding, home, state, designs, act, onBoard: () => { setRefused(null); setServing(true); } };
 
-  const passMonths = (months: number): void => { act({ do: "pass", months }); };
+  // The month a whole year was played from, until the next one is played.
+  const [before, setBefore] = useState<number | null>(null);
+  const side = useRef<HTMLElement>(null);
+  const passMonths = (months: number): void => { setBefore(null); act({ do: "pass", months }); };
+  const passYear = (): void => {
+    if (!act({ do: "pass", months: YEAR, through: true })) return;
+    go("office");
+    setBefore(state.month);
+    side.current?.scrollTo(0, 0);
+    if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0);
+  };
   const fresh = state.news.filter(({ month }) => month === state.month && month > 0);
 
   const flown = useMemo(() => state.routes.map(({ to }) => placeOf(to)!), [state.routes]);
@@ -119,7 +130,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
           : <World pins={pins} lines={lines} look={look} onPick={(id) => { if (id !== home.id) visit(placeOf(id)!); }} />}
         {model && <div className="views"><button type="button" onClick={() => setShown(null)}><ArrowLeft aria-hidden />{t("hq.map")}</button></div>}
       </main>
-      <aside className={full ? "right founding is-wide" : "right founding"} hidden={boarding}>
+      <aside ref={side} className={full ? "right founding is-wide" : "right founding"} hidden={boarding}>
         <div className="flagship"><i style={{ background: airline.paint.tail, borderColor: airline.paint.accent }} aria-hidden /><div><h1>{airline.name}</h1><p className="hint">{cityName(home.id)}. {dateFirst(state.month)}.</p></div></div>
         {notice && <p className="check warning" role="status">{notice}</p>}
         {state.closed ? <Closed state={state} onClose={onClose} /> : (
@@ -128,7 +139,8 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
               {TABS.map(({ id, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => go(id)}><Icon aria-hidden />{t(`tab.${id}`)}</button>)}
             </nav>
             {state.ask && <Question desk={desk} ask={state.ask} onAnswer={(yes, pick) => act({ do: "answer", yes, ...(pick === undefined ? {} : { pick }) })} />}
-            {fresh.length > 0 && <section className="news" aria-label={t("hq.news")} aria-live="polite">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.place ? () => visit(placeOf(each.place!)!) : each.kind === "partnerReady" ? () => go("name") : each.kind === "nowSold" ? () => shop({ model: each.model }) : undefined} see={each.kind === "partnerReady" ? t("name.see") : each.kind === "nowSold" ? t("seeAircraft") : undefined} />)}</section>}
+            {before !== null && tab === "office" && <YearGone home={home} state={state} from={before} />}
+            {fresh.length > 0 && <section className="news" aria-label={t("hq.news")} aria-live="polite">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.place ? () => visit(placeOf(each.place!)!) : each.kind === "partnerReady" ? () => go("name") : each.kind === "nowSold" ? () => shop({ model: each.model }) : each.kind === "aged" ? () => go("fleet") : undefined} see={each.kind === "partnerReady" ? t("name.see") : each.kind === "nowSold" ? t("seeAircraft") : each.kind === "aged" ? t("fleet.see") : undefined} />)}</section>}
             {left !== null && <p className="check warning" role="status">{state.cash < 0 ? t("warn.debt", { count: PATIENCE }) : t("warn.lasts", { count: left })} {t("warn.help")}</p>}
             {refused && !buying && <p className="check warning" role="alert">{refused}</p>}
             {tab === "office" && <Office desk={desk} name={airline.name} onClose={onClose} onTab={go} onVisit={visit} />}
@@ -139,8 +151,9 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
             {tab === "routes" && (place ? <RouteDesk key={`${start.id} ${place.id}`} desk={desk} from={start} to={place} onBack={() => visit(null)} onFleet={() => shop({ reach: place })} /> : <Routes desk={desk} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} />)}
             <footer>
               <p className="total"><span>{t("hq.inBank")}</span><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
-              <div className="go">
-                <button type="button" className="plain" disabled={state.ask !== null} title={t("hq.stops")} onClick={() => passMonths(3)}><FastForward aria-hidden />{t("hq.months3")}</button>
+              <div className="go passing">
+                <button type="button" className="plain bordered" disabled={state.ask !== null} title={t("hq.yearStops")} onClick={passYear}><ChevronsRight aria-hidden />{t("hq.year")}</button>
+                <button type="button" className="plain bordered" disabled={state.ask !== null} title={t("hq.stops")} onClick={() => passMonths(3)}><FastForward aria-hidden />{t("hq.months3")}</button>
                 <button type="button" className="save" disabled={state.ask !== null} onClick={() => passMonths(1)}><CalendarDays aria-hidden />{t("hq.nextMonth")}</button>
               </div>
             </footer>
@@ -153,6 +166,27 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
 
 function Item({ words: { title, text, mood }, note, onSee, see }: { words: Words; note?: string; onSee?: () => void; see?: string }) {
   return <div className={`item is-${mood}`}><b>{title}</b>{text && <p>{text}</p>}{note && <small>{note}</small>}{onSee && <button type="button" className="link" onClick={onSee}>{see ?? t("hq.seeRoute")}</button>}</div>;
+}
+
+/** What a whole year brought, or the part of it that was played before something needed the player. */
+function YearGone({ home, state, from }: { home: Place; state: State; from: number }) {
+  const months = state.history.filter(({ month }) => month > from);
+  const profit = months.reduce((all, each) => all + each.profit, 0);
+  const news = state.news.filter(({ month }) => month > from && month < state.month);
+  const early = months.length < YEAR;
+  return (
+    <section className="check year" aria-label={t("yearGone.title")} aria-live="polite">
+      <p><b>{t("yearGone.dates", { from: dateFirst(from), to: dateOf(state.month) })}</b></p>
+      {early && <p className="hint">{t("yearGone.early", { count: months.length })} {t(state.ask ? "yearGone.ask" : "yearGone.look")}</p>}
+      <dl className="figures">
+        <div className="sum"><dt>{t(profit < 0 ? "office.loss" : "office.profit")}</dt><dd className={tone(profit)}>{gain(profit)}</dd></div>
+        <div><dt>{t("yearGone.people")}</dt><dd>{whole(months.reduce((all, { passengers }) => all + passengers, 0))}</dd></div>
+      </dl>
+      {news.length > 0 && <details className="past" open={news.length <= 8}><summary>{t("yearGone.news", { count: news.length })}</summary>
+        <ul>{news.map((each, at) => <li key={at}><small>{dateFirst(each.month)}</small>{newsWords(home.country, each).title}</li>)}</ul>
+      </details>}
+    </section>
+  );
 }
 
 function Question({ desk: { founding, home, state }, ask, onAnswer }: { desk: Desk; ask: NonNullable<State["ask"]>; onAnswer: (yes: boolean, pick?: number) => void }) {
@@ -315,6 +349,9 @@ function Fleet({ desk: { home, state, act }, paint, shown, onShow, onShop }: { d
         const count = owned + rented;
         const used = busy(home, state, id) / (HOURS * count);
         const model = modelOf(id);
+        const [own, hired] = [Math.floor(ageOf(state, id)), rented ? Math.floor(rentedAge(state, id)) : 0];
+        const dearer = Math.max(own, hired) >= YOUNG ? agedCost(home, state, id) : 0;
+        const ages = [owned && own > 0 && t("fleet.ownAge", { count: own }), hired > 0 && t("fleet.hiredAge", { count: hired }), dearer > 0.0005 && t("fleet.dearer", { sum: sum(dearer) })].filter(Boolean).join(" ");
         return (
           <section key={id} className={shown === id ? "card chosen" : "card"}>
             <button type="button" className="title" onClick={() => onShow(id)} title={t("fleet.seeColours")}><b>{count} × {model.name}</b><small>{t("fleet.seeIt")}</small><SideView model={model} paint={paint} /></button>
@@ -322,6 +359,7 @@ function Fleet({ desk: { home, state, act }, paint, shown, onShow, onShop }: { d
             <p className="hint">{[rented && t("fleet.rented", { count: rented, sum: sum(rented * leaseOf(state, id)) }), owned && t("fleet.owned", { count: owned })].filter(Boolean).join("; ")}</p>
             <div className="use"><i style={{ width: `${Math.min(100, used * 100)}%` }} /></div>
             <p className="hint">{t("fleet.busy", { percent: Math.round(used * 100) })}</p>
+            {ages && <p className="hint">{ages}</p>}
             {!onSale(state, id) && <p className="hint">{t("fleet.notSold")}</p>}
             <div className="deeds">
               {onSale(state, id) && <button type="button" onClick={() => onShop({ model: id })}><Plus aria-hidden />{t("shop.same")}</button>}
