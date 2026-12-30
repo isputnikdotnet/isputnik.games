@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Db } from "./db.js";
 import * as aviation from "./aviation.js";
 import { STYLES, ZONES } from "@isputnik/games-engine/aviation/airline/brand";
+import { isStart } from "@isputnik/games-engine/aviation/airline/years";
 import { FLIGHTS, MOST_ASKED } from "@isputnik/games-engine/aviation/airline/service";
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
@@ -17,7 +18,7 @@ const colour = z.string().regex(/^#[0-9a-f]{6}$/i);
 const params = (request: FastifyRequest) => z.object({ id }).parse(request.params);
 
 const airlineSchema = z.object({
-  choice: z.object({ country: id, city: id, backer: z.enum(["own", "investors", "fund", "state"]), extras: z.array(word).max(10) }),
+  choice: z.object({ country: id, city: id, backer: z.enum(["own", "investors", "fund", "state"]), extras: z.array(word).max(10), year: z.number().refine(isStart).optional() }),
   name: z.string().trim().min(1).max(24),
   paint: z.object({ base: colour, accent: colour, tail: colour, belly: colour })
 });

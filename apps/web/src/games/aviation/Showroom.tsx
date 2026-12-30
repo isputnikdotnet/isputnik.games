@@ -4,11 +4,12 @@ import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
 import { BASE_COST, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
-import { DEPOSIT, MODELS, modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
+import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, waits } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import { gain, sum, tone } from "./airline-money";
+import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { cabinName, cabinNameOf } from "./cabin-words";
 import { PaintedAircraft } from "./Hangar";
 import type { Desk } from "./Headquarters";
@@ -78,7 +79,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
   const { kind, sort, to } = filter;
   const cities = useMemo(() => PLACES.filter((each) => each.id !== home.id && mayFly(home.country, each.country)).sort((one, two) => cityName(one.id).localeCompare(cityName(two.id))), [home]);
   const place = placeOf(to);
-  const all = [...MODELS, ...state.lines.map((line) => modelOf(line.model))];
+  const all = [...soldNow(state), ...state.lines.map((line) => modelOf(line.model))];
   const shown = all.filter((model) => (kind === "all" || kindOf(model) === kind) && (!place || !barred(home, place, model.id))).sort(SORTS[sort]);
   const good = useMemo(() => hints(home, state), [home, state]);
   // Home gives little more: a second city would.
@@ -129,6 +130,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
                 <span><RouteIcon aria-hidden /><span>{unit("km", tens(model.range))}<small>{t("fact.flies")}</small></span></span>
                 <span><Fuel aria-hidden /><span>{unit("L", fixed(model.fuel, 1))}<small>{t("fact.fuel")}</small></span></span>
               </span>
+              {saleWords(state, model)}
               {short ? <span className="down">{t("fleet.short", { city: cityName(home.id) })}</span>
                 : <span className="prices"><span><KeyRound aria-hidden />{t("fleet.rent", { sum: sum(leaseOf(state, model.id)) })}</span><span><Banknote aria-hidden />{t("fleet.buy", { sum: money(priceOf(state, model.id)) })}</span></span>}
             </button>
@@ -137,6 +139,14 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
       </div>
     </>
   );
+}
+
+/** That it is new, or leaves the shop when the year is over. */
+function saleWords(state: Desk["state"], model: Model): ReactNode {
+  const { from, until } = saleOf(model);
+  const year = yearNow(state);
+  if (until === year) return <span className="hint down">{t("shop.lastYear")}</span>;
+  return from === year && from > state.began ? <span className="hint up">{t("shop.newYear")}</span> : null;
 }
 
 type Pay = "rent" | "buy" | "order";
@@ -184,6 +194,7 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
     <div className="fitting">
       <section className="look">
         <h1>{model.name}</h1>
+        {saleWords(state, modelOf(bare))}
         <div className="look-view">
           {view === "inside" ? <SeatMap model={model} /> : <PaintedAircraft name={name} paint={paint} design={model.design} />}
           <div className="views">

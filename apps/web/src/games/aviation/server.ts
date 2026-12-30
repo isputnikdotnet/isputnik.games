@@ -68,7 +68,7 @@ export const handIn = (brief: string, design: Design): Promise<{ score: number; 
 export interface Owner { id: string; name: string }
 export interface FamilyAirline {
   id: string; owner: Owner; name: string; country: string; city: string; tail: string; accent: string;
-  month: number; worth: number; fleet: number; places: number; ownLists: boolean; ended: boolean; years: Record<string, number>;
+  began: number; month: number; worth: number; fleet: number; places: number; ownLists: boolean; ended: boolean; years: Record<string, number>;
 }
 export interface Family { airlines: FamilyAirline[]; briefs: { brief: string; score: number; owner: Owner }[] }
 export async function loadFamily(): Promise<Family> {

@@ -57,7 +57,7 @@ export function FamilyDialog({ member, onClose }: { member: string; onClose: () 
                   <div>
                     <b>{airline.name}</b>
                     <small>{named(airline.owner)}. {cityName(airline.city)}, {countryName(airline.country)}</small>
-                    {years === 0 && <small>{dateFirst(airline.month)}. {t("family.fleet", { number: airline.fleet })}. {t("family.places", { number: airline.places })}</small>}
+                    {years === 0 && <small>{dateFirst(airline.month, airline.began)}. {t("family.fleet", { number: airline.fleet })}. {t("family.places", { number: airline.places })}</small>}
                     {(airline.ownLists || airline.ended) && <span>{airline.ownLists && <em>{t("family.ownLists")}</em>}{airline.ended && <em>{t("family.ended")}</em>}</span>}
                   </div>
                   <strong className={worth < 0 ? "down" : undefined}>{sum(worth)}</strong>

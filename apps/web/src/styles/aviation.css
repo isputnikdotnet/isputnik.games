@@ -277,6 +277,7 @@
 
   .founding { padding: 18px 18px 0; gap: 14px; }
   .founding > * { flex-shrink: 0; }
+  .founding h1.next { margin-top: 12px; }
   .founding h1 { margin: 0; font-size: 23px; font-weight: 600; line-height: 1.25; outline: none; overflow-wrap: anywhere; }
   .founding section { display: grid; gap: 8px; }
   .founding section h2 { font-size: 14px; color: var(--soft); }

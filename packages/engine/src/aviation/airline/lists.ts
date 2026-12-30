@@ -15,6 +15,9 @@ export type Read<Item> = { items: Item[]; wrong?: undefined } | { items?: undefi
 
 export const MOST = 300;
 const LONGEST = 40;
+/** Columns a list may leave out: without them an aircraft is always on sale. */
+const SALE = { from: "first_year", until: "last_year" } as const;
+const YEARS = { low: 1900, high: 2100 };
 
 /** Rows of a table: commas, semicolons or tabs, whichever the first line uses. */
 export function rowsOf(text: string): string[][] {
@@ -107,18 +110,31 @@ export function readAircraft(text: string): Read<Model> {
     fill("business", Math.round(got.seats * (got.width >= 5 ? 0.1 : got.seats > 100 ? 0.04 : 0)));
     fill("length", got.width >= 5 ? 28 + got.seats * 0.11 : 13 + got.seats * 0.145);
     fill("span", Math.sqrt(got.weight) * (got.width >= 5 ? 3.9 : 4));
+    const sale: Pick<Spec, "from" | "until"> = {};
+    for (const key of ["from", "until"] as const) {
+      const written = at(SALE[key]);
+      if (!written) continue;
+      const year = numberOf(written);
+      const low = key === "until" ? (sale.from ?? YEARS.low) : YEARS.low;
+      if (Number.isInteger(year) && year >= low && year <= YEARS.high) sale[key] = year;
+      else wrong.push({ code: "number", line, column: SALE[key], low, high: YEARS.high });
+    }
     if (got.business > got.seats) wrong.push({ code: "number", line, column: NUMBERS.business.column, low: 0, high: got.seats });
     if (wrong.length > before) continue;
-    const spec: Spec = { id, maker: at("maker").slice(0, LONGEST), name, country: countryOf(at("country")), ...got, seats: Math.round(got.seats), business: Math.round(got.business), engines: engines === "4" ? 4 : 2, power };
+    const spec: Spec = { id, maker: at("maker").slice(0, LONGEST), name, country: countryOf(at("country")), ...got, seats: Math.round(got.seats), business: Math.round(got.business), engines: engines === "4" ? 4 : 2, power, ...sale };
     items.push(modelFrom(spec));
   }
   return wrong.length ? { wrong } : { items };
 }
 
-export const writeAircraft = (models: readonly Model[]): string => table([
-  ["id", "maker", "name", "country", ...Object.values(NUMBERS).map(({ column }) => column), "engines", "engine_place"],
-  ...models.map((model) => [model.id, model.maker, model.name, countryName(model.country), ...(Object.keys(NUMBERS) as Numbers[]).map((key) => Math.round(model[key] * 100) / 100), model.engines, model.power])
-]);
+export function writeAircraft(models: readonly Model[]): string {
+  // A list that says nothing of years is written as it came.
+  const years = models.some(({ from, until }) => from !== undefined || until !== undefined);
+  return table([
+    ["id", "maker", "name", "country", ...Object.values(NUMBERS).map(({ column }) => column), "engines", "engine_place", ...(years ? Object.values(SALE) : [])],
+    ...models.map((model) => [model.id, model.maker, model.name, countryName(model.country), ...(Object.keys(NUMBERS) as Numbers[]).map((key) => Math.round(model[key] * 100) / 100), model.engines, model.power, ...(years ? [model.from ?? "", model.until ?? ""] : [])])
+  ]);
+}
 
 export function readAirlines(text: string): Read<Named> {
   const { rows, wrong } = lines(text, ["name"]);

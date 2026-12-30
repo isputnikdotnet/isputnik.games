@@ -23,17 +23,19 @@ export function dressed(design: Design, result: Performance): Performance {
     layout.nacelleLength = look.fan * 1.85;
   }
   if (look.blades) {
-    // A wing on the roof, and each engine in a long body under it.
-    layout.wingY = r * 0.96;
-    layout.dihedral = 1.5;
+    // A wing on the roof or under the cabin, and each engine in a long body on it.
+    layout.wingY = r * (look.low ? -0.62 : 0.96);
+    layout.dihedral = look.low ? 5 : 1.5;
     layout.leadingSlope = 0.05;
     layout.nacelleRadius = 0.66;
     layout.nacelleLength = look.longNacelle ? 8.2 : 4.9;
-    const z = Math.max(half * 0.3, r + (look.propeller ?? 3.9) / 2 + 0.45);
-    const x = layout.wingX + z * layout.leadingSlope - 2.3;
-    layout.engines = [-1, 1].map((side) => ({ x, y: layout.wingY - 0.12, z: side * z }));
-    layout.mainGearZ = look.longNacelle ? z : r * 1.25;
-    layout.ground = -r - (look.longNacelle ? 1.25 : 0.95);
+    const wide = look.propeller ?? 3.9;
+    const z = Math.max(half * 0.3, r + wide / 2 + 0.45);
+    const rise = Math.tan((layout.dihedral * Math.PI) / 180);
+    const across = design.engines === 4 ? [z, z + wide + 0.5] : [z];
+    layout.engines = across.flatMap((at) => [-1, 1].map((side) => ({ x: layout.wingX + at * layout.leadingSlope - 2.3, y: layout.wingY + (look.low ? at * rise + 0.15 : -0.12), z: side * at })));
+    layout.mainGearZ = look.longNacelle || look.low ? z : r * 1.25;
+    layout.ground = look.low ? Math.min(-r - 0.95, layout.engines[0]!.y - wide / 2 - 0.45) : -r - (look.longNacelle ? 1.25 : 0.95);
   } else if (look.fan && design.place === "wing" && !design.strut) {
     if (look.deck === "double") layout.wingY = -under * 0.62;
     const tan = Math.tan((layout.dihedral * Math.PI) / 180);

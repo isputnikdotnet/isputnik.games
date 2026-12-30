@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, Pencil, Rocket } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import type { State } from "@isputnik/games-engine/aviation/airline/game";
-import { makingIn } from "@isputnik/games-engine/aviation/airline/world";
-import { MODELS, modelOf } from "@isputnik/games-engine/aviation/airline/market";
-import { MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, marginOf, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
+import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
+import { MOST_PART, PARTS, SOLD, START, STEP, costFor, discount, fortuneOf, lineNow, makerWorth, makersNow, marginOf, mayDevelop, partOf, payout, spentOn, stakeWorth, study, type Project, type Study } from "@isputnik/games-engine/aviation/airline/makers";
 import { BRIEFS } from "@isputnik/games-engine/aviation/design/briefs";
 import { dateOf, sum } from "./airline-money";
 import { airlineOf } from "./Briefs";
@@ -18,7 +18,7 @@ import { aviationHref, follow } from "../../router";
 /** Parts of the makers, and an aircraft of the airline's own. */
 export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["paint"]; onFleet: () => void }) {
   const { home, state, act } = desk;
-  const makers = [...new Set([...state.stakes.map(({ maker }) => maker), ...makersNow()])];
+  const makers = [...new Set([...state.stakes.map(({ maker }) => maker), ...makersNow(state)])];
   return (
     <>
       <h2>{t("makers.own")}</h2>
@@ -38,7 +38,7 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
           </section>
         );
       })}
-      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} /> : makingIn(home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{t("makers.notHere", { country: countryName(home.country) })}</p>}
+      {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} /> : mayDevelop(state, home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{state.began < TODAY ? t("makers.notYears") : t("makers.notHere", { country: countryName(home.country) })}</p>}
 
       <h2>{t("makers.part")}</h2>
       <p className="hint">{t("makers.partHint")}</p>
@@ -46,7 +46,7 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
         const part = partOf(state, maker);
         const { worth, lean } = fortuneOf(state.seed, maker, state.month);
         const step = (makerWorth(state, maker) * STEP) / 100;
-        const models = MODELS.filter((model) => model.maker === maker);
+        const models = soldNow(state).filter((model) => model.maker === maker);
         const stake = state.stakes.find((each) => each.maker === maker);
         return (
           <section key={maker} className="card">
@@ -93,10 +93,11 @@ function Building({ state, project, paint, onStop }: { state: State; project: Pr
 }
 
 function Choose({ desk: { home, state, designs: saved, act }, paint }: { desk: Desk; paint: Airline["paint"] }) {
+  const year = yearNow(state);
   const [id, setId] = useState<string | null>(null);
   const [part, setPart] = useState<number>(PARTS[0]);
   const chosen = saved.find((item) => item.id === id) ?? null;
-  const made = useMemo(() => (chosen ? study(chosen.design, home.country) : null), [chosen, home.country]);
+  const made = useMemo(() => (chosen ? study(chosen.design, home.country, year) : null), [chosen, home.country, year]);
   return (
     <>
       <p className="hint">{t("makers.drawHint")}</p>

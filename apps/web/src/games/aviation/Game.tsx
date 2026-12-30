@@ -6,6 +6,7 @@ import type { Refusal } from "@isputnik/games-engine/aviation/airline/game";
 import { writeAircraft, writeAirlines } from "@isputnik/games-engine/aviation/airline/lists";
 import type { Lists } from "@isputnik/games-engine/aviation/airline/own-lists";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
+import { datesFrom } from "./airline-money";
 import { FamilyDialog } from "./FamilyDialog";
 import { Founding } from "./Founding";
 import { Headquarters } from "./Headquarters";
@@ -23,6 +24,7 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
   const [notice, setNotice] = useState<string | null>(null);
   const sender = useRef<Sender | null>(null);
   const { airline } = own;
+  if (airline) datesFrom(airline.state.began);
 
   useEffect(() => {
     if (!waiting) return;

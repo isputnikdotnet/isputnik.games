@@ -52,7 +52,7 @@
     "10": "November",
     "11": "December"
   },
-  "date": "{{month}}, year {{year}}",
+  "date": "{{month}} {{year}}",
   "future": {
     "blended": {
       "name": "Blended wing body",
@@ -227,18 +227,18 @@
     }
   },
   "pledge": {
-    "profit": "Make a profit in year {{year}}",
-    "fleet_one": "Have {{count}} aircraft flying by the end of year {{year}}",
-    "fleet_other": "Have {{count}} aircraft flying by the end of year {{year}}",
-    "homeCities_one": "Fly to {{count}} city at home by the end of year {{year}}",
-    "homeCities_other": "Fly to {{count}} cities at home by the end of year {{year}}",
-    "abroad_one": "Fly to {{count}} foreign country by the end of year {{year}}",
-    "abroad_other": "Fly to {{count}} foreign countries by the end of year {{year}}",
-    "homeBuilt_one": "Fly {{count}} aircraft built in this country by the end of year {{year}}",
-    "homeBuilt_other": "Fly {{count}} aircraft built in this country by the end of year {{year}}",
-    "carried": "Carry {{value}} passengers in one month by the end of year {{year}}",
-    "bought": "Own aircraft that cost {{value}} together by the end of year {{year}}",
-    "earned": "Earn {{value}} in twelve months by the end of year {{year}}"
+    "profit": "Make a profit in {{year}}",
+    "fleet_one": "Have {{count}} aircraft flying by the end of {{year}}",
+    "fleet_other": "Have {{count}} aircraft flying by the end of {{year}}",
+    "homeCities_one": "Fly to {{count}} city at home by the end of {{year}}",
+    "homeCities_other": "Fly to {{count}} cities at home by the end of {{year}}",
+    "abroad_one": "Fly to {{count}} foreign country by the end of {{year}}",
+    "abroad_other": "Fly to {{count}} foreign countries by the end of {{year}}",
+    "homeBuilt_one": "Fly {{count}} aircraft built in this country by the end of {{year}}",
+    "homeBuilt_other": "Fly {{count}} aircraft built in this country by the end of {{year}}",
+    "carried": "Carry {{value}} passengers in one month by the end of {{year}}",
+    "bought": "Own aircraft that cost {{value}} together by the end of {{year}}",
+    "earned": "Earn {{value}} in twelve months by the end of {{year}}"
   },
   "people": {
     "thousand": "{{value}} thousand",
@@ -414,6 +414,20 @@
     "partnerReady": {
       "title": "Airlines want to be your partner",
       "text": "Your reputation is good enough now. Choose one that flies where you fly most."
+    },
+    "soonSold": {
+      "title": "Coming next year: {{model}}",
+      "text_one": "{{count}} seat, flies {{range}}.",
+      "text_other": "{{count}} seats, flies {{range}}."
+    },
+    "nowSold": {
+      "title": "New on sale: {{model}}",
+      "text_one": "{{count}} seat, flies {{range}}.",
+      "text_other": "{{count}} seats, flies {{range}}."
+    },
+    "lastSold": {
+      "title": "Last year on sale: {{model}}",
+      "text": "After December nobody can buy or rent a new one. Those you have go on flying."
     }
   },
   "ask": {
@@ -541,7 +555,11 @@
     "thin": "Only a few routes pay from here.",
     "dayOne": "In the bank on day one",
     "start": "Start the airline",
-    "starting": "Starting…"
+    "starting": "Starting…",
+    "when": "When does your airline start?",
+    "today": "Today ({{year}})",
+    "startToday": "Modern aircraft and plenty of passengers.",
+    "start1960": "The first jets. Few people fly yet, but tickets are dear. New aircraft come year by year."
   },
   "yourLists": "Library",
   "aircraftDesigner": "Aircraft designer",
@@ -622,7 +640,7 @@
     "loan": "Bank loan at {{percent}}%",
     "payBack": "Pay back {{sum}}",
     "promises": "Your promises",
-    "year": "Year {{year}}",
+    "year": "{{year}}",
     "kept": "Kept",
     "broken": "Broken",
     "ifKept": "Kept: {{sum}} more.",
@@ -641,7 +659,7 @@
     "reached": "Reached",
     "missed": "Missed",
     "famous": "The goals you reached bring {{percent}}% more passengers.",
-    "nextGoal": "You choose your next goal when year {{year}} is over.",
+    "nextGoal": "You choose your next goal when {{year}} is over.",
     "settled_one": "A new city counts once you have flown there for {{count}} month.",
     "settled_other": "A new city counts once you have flown there for {{count}} months.",
     "brand": "Reputation, lounges and partners"
@@ -694,7 +712,8 @@
     "all": "aircraft",
     "own": "your own",
     "hired": "rented",
-    "rentMonth": "rent a month"
+    "rentMonth": "rent a month",
+    "notSold": "It is no longer sold."
   },
   "seats": "Seats",
   "fact": {
@@ -817,7 +836,8 @@
     "draw": "Draw an aircraft",
     "saved": "Your saved designs",
     "choose": "Choose one",
-    "notHere": "Nobody can start an aircraft company in this country: {{country}}. You can still own part of a maker, below."
+    "notHere": "Nobody can start an aircraft company in this country: {{country}}. You can still own part of a maker, below.",
+    "notYears": "An aircraft of your own is only for airlines that start today. You can still own part of a maker, below."
   },
   "plan": {
     "yourPrice": "Your price",
@@ -876,7 +896,7 @@
     "withoutMakers": "None is built in these countries, so a promise to fly home-built aircraft can't be kept there: {{countries}}.",
     "use": "Use this list",
     "aircraft": "Aircraft",
-    "aircraftHint": "Name, seats, range, runway, speed, weight, fuel and price must be there. The game guesses the size when you leave it out.",
+    "aircraftHint": "Name, seats, range, runway, speed, weight, fuel and price must be there. The game guesses the size when you leave it out. The columns first_year and last_year say when an aircraft is sold; left empty, it always is.",
     "games": "The game's own",
     "rivals": "Rival airlines",
     "rivalsHint": "A name, a country and a kind: large or cheap. Without a country an airline is a rival everywhere. Countries you leave out keep the game's rivals.",
@@ -1065,7 +1085,8 @@
     "makerBest": "You can start an aircraft company, and nobody sells more aircraft than one from here.",
     "makerHelped": "You can start an aircraft company. With a big maker next door it costs {{percent}}% less.",
     "makerState": "You can start an aircraft company. The state pays {{percent}}% and orders first, but fewer other airlines buy.",
-    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker."
+    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker.",
+    "noDesign": "In an airline from 1960 you can't build an aircraft of your own yet, only own part of a maker."
   },
   "place": {
     "name": "Where",
@@ -1313,7 +1334,9 @@
     },
     "wider": "Full screen",
     "smaller": "Smaller",
-    "seatsFirst": "{{first}} first, {{business}} business, {{economy}} economy"
+    "seatsFirst": "{{first}} first, {{business}} business, {{economy}} economy",
+    "lastYear": "Last year on sale",
+    "newYear": "New this year"
   },
   "fit": {
     "title": "Cabin",

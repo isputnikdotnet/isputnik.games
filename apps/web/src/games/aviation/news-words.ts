@@ -8,7 +8,7 @@ import { rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { sum, until } from "./airline-money";
 import { pledgeWords } from "./airline-words";
 import { t } from "./text";
-import { cityName, fixed } from "./words";
+import { cityName, fixed, tens, unit } from "./words";
 
 export type Mood = "good" | "bad" | "plain";
 export interface Words { title: string; text: string; mood: Mood }
@@ -55,6 +55,8 @@ export function newsWords(home: string, news: News): Words {
     case "quit": return told(t("news.quit.title", values), t(news.why ? `news.quit.${news.why}` : "news.quit.text"), "good");
     case "partnerLeft": return told(t("news.partnerLeft.title", { partner: PARTNERS[news.zone!] }), t("news.partnerLeft.text"), "bad");
     case "partnerReady": return told(t("news.partnerReady.title"), t("news.partnerReady.text"), "good");
+    case "soonSold": case "nowSold": { const { seats, range } = modelOf(news.model!); return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, { count: seats, range: unit("km", tens(range)) }), "good"); }
+    case "lastSold": return told(t("news.lastSold.title", values), t("news.lastSold.text"), "plain");
     case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");
     case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
     case "grew": case "push": case "angry": case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");

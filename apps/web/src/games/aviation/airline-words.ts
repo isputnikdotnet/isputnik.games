@@ -1,11 +1,12 @@
 import type { Pledge, RegionId } from "@isputnik/games-engine/aviation/airline/world";
-import { sum } from "./airline-money";
+import { sum, yearName } from "./airline-money";
 import { t } from "./text";
 import { upTo, whole } from "./words";
 
 export const REGIONS: RegionId[] = ["northAmerica", "europe", "nordic", "middleEast", "russia", "eastAsia", "oceania"];
 
-export function pledgeWords({ kind, count, year }: Pledge): string {
+export function pledgeWords({ kind, count, year: at }: Pledge, began?: number): string {
+  const year = yearName(at, began);
   switch (kind) {
     case "profit": return t("pledge.profit", { year });
     case "carried": case "bought": case "earned": return t(`pledge.${kind}`, { value: amountOf(kind, count), year });

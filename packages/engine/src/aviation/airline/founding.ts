@@ -1,3 +1,4 @@
+import { TODAY, isStart } from "./years.js";
 import { COUNTRIES, type Backer, type BackerKind, type City, type Country, type Extra, type Pledge } from "./world.js";
 
 /** What the player chose. Money and promises are always worked out from it. */
@@ -7,9 +8,12 @@ export interface Choice {
   backer: BackerKind;
   /** Ids of the extra promises taken on. */
   extras: string[];
+  /** The year it starts in; today when it says nothing. */
+  year?: number;
 }
 
 export interface Founding {
+  year: number;
   country: Country;
   city: City;
   backer: Backer;
@@ -35,15 +39,15 @@ const round = (value: number): number => Math.round(value);
 export const moneyFrom = (backer: Backer, city: City): number => round(backer.money * cityFactor(backer.kind, city));
 
 /** Null when the choice names something that isn't there. */
-export function found({ country: countryId, city: cityId, backer: kind, extras: taken }: Choice): Founding | null {
+export function found({ country: countryId, city: cityId, backer: kind, extras: taken, year = TODAY }: Choice): Founding | null {
   const country = COUNTRIES.find(({ id }) => id === countryId);
   const city = country?.cities.find(({ id }) => id === cityId);
   const backer = country?.backers.find((each) => each.kind === kind);
-  if (!country || !city || !backer) return null;
+  if (!country || !city || !backer || !isStart(year)) return null;
   const extras = backer.extras.filter(({ id }) => taken.includes(id));
   const pledges: Pledge[] = [...backer.pledges, ...extras.map(({ pledge }) => pledge)].sort((one, two) => one.year - two.year);
   return {
-    country, city, backer, extras, pledges,
+    year, country, city, backer, extras, pledges,
     cash: moneyFrom(backer, city) + extras.reduce((sum, { money }) => sum + money, 0),
     loan: backer.loan,
     interest: (backer.loan * backer.interest) / 100,
@@ -53,8 +57,13 @@ export function found({ country: countryId, city: cityId, backer: kind, extras: 
 
 export type Difficulty = "easy" | "medium" | "hard";
 
-/** As the computer player found it: what a sensible airline with its own money makes in
+/** As the computer player found it, for an airline that starts today and for one of 1960: what a sensible airline with its own money makes in
  *  three years from the biggest city, over $130 million, over $60 million, or less. */
 const EASY = ["ae", "qa", "sa", "ru", "by", "cn"];
 const HARD = ["au", "nz", "de", "fr", "ch", "dk"];
-export const difficultyOf = ({ id }: Country): Difficulty => (EASY.includes(id) ? "easy" : HARD.includes(id) ? "hard" : "medium");
+const EASY_THEN = ["us", "jp", "cn", "ae", "de", "fr", "sa"];
+const HARD_THEN = ["by", "nz", "pl"];
+export function difficultyOf({ id }: Country, year = TODAY): Difficulty {
+  const [easy, hard] = year < TODAY ? [EASY_THEN, HARD_THEN] : [EASY, HARD];
+  return easy.includes(id) ? "easy" : hard.includes(id) ? "hard" : "medium";
+}

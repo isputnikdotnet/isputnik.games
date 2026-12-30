@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { LOOKS } from "@isputnik/games-engine/aviation/airline/looks";
-import { STANDARD } from "@isputnik/games-engine/aviation/airline/market";
+import { EARLIER, STANDARD as NOW } from "@isputnik/games-engine/aviation/airline/market";
 import { sectionAt } from "@isputnik/games-engine/aviation/design/layout";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
 import { soundDesign } from "@isputnik/games-engine/aviation/design/sound";
 import { dressed } from "../src/games/aviation/scene/dress";
+
+const STANDARD = [...EARLIER, ...NOW];
 
 test("every aircraft in the shop has its own look", () => {
   assert.deepEqual(STANDARD.map(({ id }) => id).filter((id) => !LOOKS[id]), []);

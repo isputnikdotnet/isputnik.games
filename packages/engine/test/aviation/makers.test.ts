@@ -64,7 +64,7 @@ test("makers grow a little on the whole, but any one can lose half", () => {
   const mean = ends.reduce((sum, each) => sum + each, 0) / ends.length;
   assert.ok(mean > 1 && mean < 1.35, `mean ${mean}`);
   assert.ok(ends[50]! < 0.75 && ends[450]! > 1.4);
-  for (const maker of makersNow()) assert.ok(makerWorth(first, maker) > 100);
+  for (const maker of makersNow(first)) assert.ok(makerWorth(first, maker) > 100);
 });
 
 test("an aircraft of your own is developed, sold to others and cheap for you", () => {

@@ -3,7 +3,9 @@ import { settle } from "../design/future.js";
 import type { Design, Livery } from "../design/types.js";
 import { bareOf, cabinIn, fit, readCabin, type Cabin } from "./cabins.js";
 import { seedOf } from "./chance.js";
+import { EARLIER_ROWS, SOLD_FROM } from "./earlier.js";
 import { LOOKS, usualLook } from "./looks.js";
+import { yearNow } from "./years.js";
 
 // What the makers sell. The makers and names are invented; the figures are rounded
 // from airliners that fly today, so that each aircraft is good at what its kind is
@@ -41,6 +43,9 @@ export interface Spec {
   span: number;
   engines: 2 | 4;
   power: Power;
+  /** The first and the last year in which it can be bought; without one there is no end. */
+  from?: number;
+  until?: number;
 }
 
 export interface Model extends Spec {
@@ -81,7 +86,7 @@ function shapeOf({ id, name, length, width, span, weight, speed, range, engines,
 
 export const modelFrom = (spec: Spec): Model => ({ ...spec, economy: spec.seats - spec.business, aisles: spec.width >= 5 ? 2 : 1, lease: spec.price * LEASE, design: shapeOf(spec) });
 
-type Row = [id: string, maker: string, name: string, country: string, seats: number, business: number, range: number, runway: number, speed: number, weight: number, fuel: number, price: number, length: number, width: number, span: number, power?: Power, engines?: 2 | 4];
+export type Row = [id: string, maker: string, name: string, country: string, seats: number, business: number, range: number, runway: number, speed: number, weight: number, fuel: number, price: number, length: number, width: number, span: number, power?: Power, engines?: 2 | 4];
 const ROWS: Row[] = [
   // Propellers: slow, thrifty, and happy with a short runway.
   ["cg42", "Cigogne", "Cigogne C42", "fr", 48, 0, 1300, 1100, 535, 18.6, 2.4, 17, 22.7, 2.8, 24.6, "propeller"],
@@ -121,17 +126,44 @@ const ROWS: Row[] = [
 ];
 
 /** The game's own list. */
-export const STANDARD: readonly Model[] = ROWS.map(([id, maker, name, country, seats, business, range, runway, speed, weight, fuel, price, length, width, span, power = "wing", engines = 2]) =>
-  modelFrom({ id, maker, name, country, seats, business, range, runway, speed, weight, fuel, price, length, width, span, power, engines }));
+const specOf = ([id, maker, name, country, seats, business, range, runway, speed, weight, fuel, price, length, width, span, power = "wing", engines = 2]: Row): Spec =>
+  ({ id, maker, name, country, seats, business, range, runway, speed, weight, fuel, price, length, width, span, power, engines });
+export const STANDARD: readonly Model[] = ROWS.map((row) => modelFrom({ ...specOf(row), from: SOLD_FROM[row[0]]! }));
+/** What was sold in earlier years, and isn't today. */
+export const EARLIER: readonly Model[] = EARLIER_ROWS.map(([from, until, ...row]) => modelFrom({ ...specOf(row), from, until }));
+const GAMES: readonly Model[] = [...EARLIER, ...STANDARD];
 
-/** What is on sale: the game's own list, or the player's. */
+/** What is on sale today: the game's own list, or the player's. For a year: `soldIn`. */
 export let MODELS: readonly Model[] = STANDARD;
-let known = new Map(STANDARD.map((model) => [model.id, model]));
+let known = new Map(GAMES.map((model) => [model.id, model]));
+const byYear = new Map<number, readonly Model[]>();
+
+/** The years in which an aircraft can be bought. One on a player's list that says nothing
+ *  of them, but is one of the game's, keeps the game's; any other is always sold. */
+export function saleOf(model: Spec): { from: number; until: number } {
+  const game = model.from === undefined && model.until === undefined ? GAMES.find(({ id }) => id === model.id) : undefined;
+  return { from: (game ?? model).from ?? -Infinity, until: (game ?? model).until ?? Infinity };
+}
+/** What can be bought in a year. The game's earlier aircraft come before the list of today. */
+export function soldIn(year: number): readonly Model[] {
+  const had = byYear.get(year);
+  if (had) return had;
+  const all = [...EARLIER.filter(({ id }) => !MODELS.some((model) => model.id === id)), ...MODELS];
+  const sold = all.filter((model) => { const { from, until } = saleOf(model); return from <= year && until >= year; });
+  byYear.set(year, sold);
+  return sold;
+}
+/** What an airline can buy this month. */
+export const soldNow = (state: { began: number; month: number }): readonly Model[] => soldIn(yearNow(state));
+/** Aircraft whose first, or last, year on sale this is. */
+export const newIn = (year: number): Model[] => soldIn(year).filter((model) => saleOf(model).from === year);
+export const lastIn = (year: number): Model[] => soldIn(year).filter((model) => saleOf(model).until === year);
 
 /** Puts a list on sale. The old ones are no longer sold, but still fly. */
 export function sell(models: readonly Model[], old: readonly Model[] = []): void {
   MODELS = models;
-  known = new Map([...STANDARD, ...old, ...models].map((model) => [model.id, model]));
+  byYear.clear();
+  known = new Map([...GAMES, ...old, ...models].map((model) => [model.id, model]));
 }
 const isBare = (id: string): boolean => known.has(id) || drawn.has(id);
 export const isModel = (id: unknown): id is string => typeof id === "string" && isBare(bareOf(id)) && (cabinIn(id) === null || readCabin(cabinIn(id)) !== null);

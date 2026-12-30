@@ -30,8 +30,9 @@ export interface Look {
   mask?: boolean;
   /** An upper deck: in front only, or all the way. */
   deck?: "hump" | "double";
-  /** Propeller blades: the wing goes on the roof. And the propeller's width, metres. */
+  /** Propeller blades: the wing goes on the roof, or under the cabin when it is low. And the propeller's width, metres. */
   blades?: number;
+  low?: boolean;
   propeller?: number;
   longNacelle?: boolean;
   /** Pods on the belly for the wheels. */

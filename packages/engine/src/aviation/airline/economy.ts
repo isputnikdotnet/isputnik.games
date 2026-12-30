@@ -3,6 +3,7 @@ import type { Model } from "./market.js";
 import { TROLLEY, aboard, flightOf, planOf, type Service } from "./service.js";
 import { distance, landOf, type Place } from "./places.js";
 import { cheapFuel, type Rating } from "./world.js";
+import { TODAY, eraOf } from "./years.js";
 
 // One route, one month: who wants to fly, who chooses you, what they pay and what
 // it costs. Dollars here; the airline's books are in millions. All of it is the
@@ -70,6 +71,21 @@ export function marketOf(home: Place, to: Place): Market {
   if (!from) markets.set(home, (from = new WeakMap()));
   let market = from.get(to);
   if (!market) from.set(to, (market = Object.freeze(measure(home, to))));
+  return market;
+}
+
+/** The same in another year: fewer people flew, for more money. */
+const inYears = new WeakMap<Market, Map<number, Market>>();
+export function marketIn(home: Place, to: Place, year: number): Market {
+  const today = marketOf(home, to);
+  if (year >= TODAY) return today;
+  let years = inYears.get(today);
+  if (!years) inYears.set(today, (years = new Map()));
+  let market = years.get(year);
+  if (!market) {
+    const { people, fare } = eraOf(year);
+    years.set(year, (market = Object.freeze({ ...today, people: today.people * people, rivals: today.rivals * people, detours: 3 + (today.detours - 3) * people, fare: today.fare * fare })));
+  }
   return market;
 }
 

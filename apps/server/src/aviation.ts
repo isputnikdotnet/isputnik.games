@@ -10,6 +10,7 @@ import type { Choice } from "@isputnik/games-engine/aviation/airline/founding";
 import { begin, sizeOf, soundState, worth, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { readAircraft, readAirlines, writeAircraft, writeAirlines } from "@isputnik/games-engine/aviation/airline/lists";
 import { NO_LISTS, keepLists, putInUse, type KeptLists } from "@isputnik/games-engine/aviation/airline/own-lists";
+import { TODAY } from "@isputnik/games-engine/aviation/airline/years";
 import { BRIEFS, BRIEF_RULES, markOf } from "@isputnik/games-engine/aviation/design/briefs";
 import { soundDesign } from "@isputnik/games-engine/aviation/design/sound";
 import type { Design } from "@isputnik/games-engine/aviation/design/types";
@@ -267,11 +268,11 @@ export function family(db: Db) {
   const names = new Map((db.prepare("SELECT id, name FROM members").all() as { id: string; name: string }[]).map(({ id, name }) => [id, name]));
   const years = db.prepare("SELECT airline_id, year, worth FROM aviation_years ORDER BY year").all() as { airline_id: string; year: number; worth: number }[];
   const airlines = (db.prepare("SELECT * FROM aviation_airlines ORDER BY worth DESC").all() as AirlineRow[]).map((row) => {
-    const { country, city } = JSON.parse(row.choice) as Choice;
+    const { country, city, year = TODAY } = JSON.parse(row.choice) as Choice;
     const { tail, accent } = JSON.parse(row.paint) as Airline["paint"];
     return {
       id: row.id, owner: { id: row.owner_id, name: names.get(row.owner_id) ?? row.owner_id }, name: row.name, country, city, tail, accent,
-      month: row.month, worth: row.worth, fleet: row.fleet, places: row.places, ownLists: row.own_lists === 1, ended: row.ended_at !== null,
+      began: year, month: row.month, worth: row.worth, fleet: row.fleet, places: row.places, ownLists: row.own_lists === 1, ended: row.ended_at !== null,
       years: Object.fromEntries(years.filter(({ airline_id }) => airline_id === row.id).map(({ year, worth: value }) => [year, value]))
     };
   });

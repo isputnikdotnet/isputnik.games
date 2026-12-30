@@ -9,6 +9,8 @@ import { MOST_PART } from "@isputnik/games-engine/aviation/airline/makers";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
+import { soldIn } from "@isputnik/games-engine/aviation/airline/market";
+import { STARTS, TODAY, type Start } from "@isputnik/games-engine/aviation/airline/years";
 import type { Look, Pin } from "./scene/globe";
 import { REGIONS, people, pledgeWords } from "./airline-words";
 import { PaintedAircraft } from "./Hangar";
@@ -19,6 +21,7 @@ import { aviationHref, follow } from "../../router";
 
 const STEPS = ["country", "city", "money", "name"] as const;
 const ICONS = { own: PiggyBank, investors: Handshake, fund: TrendingUp, state: Landmark } as const;
+const firstJet = (year: Start): number => Math.min(...soldIn(year).filter(({ power }) => power !== "propeller").map(({ price }) => price));
 const SMALL_JET = costOf(TEMPLATES.regional, evaluate(TEMPLATES.regional))!.price;
 const PAINTS: Airline["paint"][] = [
   { base: "#f4f6f8", accent: "#1fb5c4", tail: "#1b2a6b", belly: "#d5dae0" },
@@ -37,13 +40,14 @@ const NONE: [Pin, Pin][] = [];
 const countryPins = (): Pin[] => COUNTRIES.map(({ id, look }) => ({ id, name: countryName(id), lat: look.lat, lon: look.lon }));
 
 /** What the country gives an airline besides its passengers, and what it doesn't. */
-function edges({ id }: Country): { good: boolean; text: string }[] {
+function edges({ id }: Country, year: Start): { good: boolean; text: string }[] {
   const fuel = cheapFuel(id);
   const making = makingIn(id);
   return [
     ...(fuel ? [{ good: true, text: t("edge.fuel", { percent: Math.round(fuel * 100) }) }] : []),
     ...(mayBase(id, id) ? [{ good: true, text: t(mayBase(id, "Italy") ? "edge.baseUnion" : "edge.baseHome") }] : []),
-    ...(!making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
+    ...(year < TODAY ? [{ good: false, text: t("edge.noDesign") }]
+      : !making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
       : making.orders ? [{ good: true, text: t("edge.makerState", { percent: Math.round(making.helped * 100) }) }]
       : [{ good: true, text: making.helped ? t("edge.makerHelped", { percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest") }])
   ];
@@ -57,6 +61,7 @@ function Rated({ name, value, bad }: { name: string; value: number; bad?: boolea
 
 export function Founding({ notice, onFound, onLists, onFamily }: { notice: string | null; onFound: (chosen: Pick<Airline, "choice" | "name" | "paint">) => Promise<void>; onLists: () => void; onFamily: () => void }) {
   const [step, setStep] = useState(0);
+  const [year, setYear] = useState<Start>(TODAY);
   const [country, setCountry] = useState<Country | null>(null);
   const [city, setCity] = useState<City | null>(null);
   const [backer, setBacker] = useState<BackerKind | null>(null);
@@ -87,7 +92,7 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
     setExtras([]);
   };
   const pickCity = (id: string): void => setCity(country!.cities.find((each) => each.id === id)!);
-  const founding = country && city && backer ? found({ country: country.id, city: city.id, backer, extras }) : null;
+  const founding = country && city && backer ? found({ country: country.id, city: city.id, backer, extras, year }) : null;
 
   const pins = useMemo<Pin[]>(() => step === 0
     ? countryPins().map((pin) => ({ ...pin, chosen: pin.id === country?.id }))
@@ -95,13 +100,13 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
   const lines = useMemo<[Pin, Pin][]>(() => (step > 0 && city && country ? country.cities.filter((each) => each !== city).map((each) => [city, each]) : NONE), [step, city, country]);
   const look = useMemo<Look>(() => (!country ? WORLD : step === 0 ? { ...country.look, away: Math.max(2.5, country.look.away) } : country.look), [step, country]);
 
-  const hope = useMemo(() => (city ? outlook(placeOf(city.id)!) : null), [city]);
+  const hope = useMemo(() => (city ? outlook(placeOf(city.id)!, year) : null), [city, year]);
   const ready = [country !== null, city !== null, founding !== null, name.trim() !== ""][step]!;
   const next = (): void => {
     if (!ready || busy) return;
     if (step < 3) setStep(step + 1);
     else {
-      const choice = { country: country!.id, city: city!.id, backer: backer!, extras };
+      const choice = { country: country!.id, city: city!.id, backer: backer!, extras, year };
       setBusy(true);
       void onFound({ choice, name: name.trim(), paint }).finally(() => setBusy(false));
     }
@@ -126,14 +131,18 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
 
         {step === 0 && (
           <>
-            <h1 ref={heading} tabIndex={-1}>{t("founding.where")}</h1>
+            <h1 ref={heading} tabIndex={-1}>{t("founding.when")}</h1>
+            <div className="choices two years" role="group" aria-label={t("founding.when")}>
+              {STARTS.map((each) => <button key={each} type="button" aria-pressed={each === year} onClick={() => setYear(each)}><b>{each === TODAY ? t("founding.today", { year: each }) : each}</b><small>{t(`founding.start${each === TODAY ? "Today" : "1960"}`)}</small></button>)}
+            </div>
+            <h1 className="next">{t("founding.where")}</h1>
             {(REGIONS).map((region) => (
               <section key={region}>
                 <h2>{t(`region.${region}`)}</h2>
                 <div className="choices two">
                   {COUNTRIES.filter((each) => each.region === region).map((each) => (
                     <button key={each.id} type="button" aria-pressed={each === country} onClick={() => pickCountry(each.id)}>
-                      <b>{countryName(each.id)}</b><small className={difficultyOf(each)}>{t(`difficulty.${difficultyOf(each)}`)}</small>
+                      <b>{countryName(each.id)}</b><small className={difficultyOf(each, year)}>{t(`difficulty.${difficultyOf(each, year)}`)}</small>
                     </button>
                   ))}
                 </div>
@@ -163,7 +172,7 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
         {step === 2 && country && city && (
           <>
             <h1 ref={heading} tabIndex={-1}>{t("founding.whoPays")}</h1>
-            <p className="hint">{t(`rule.${ruleOf(country)}`)} {t("founding.jetCosts", { sum: money(SMALL_JET) })}</p>
+            <p className="hint">{t(`rule.${ruleOf(country)}`)} {t("founding.jetCosts", { sum: money(year < TODAY ? firstJet(year) : SMALL_JET) })}</p>
             <div className="choices">
               {country.backers.map((each) => {
                 const Icon = ICONS[each.kind];
@@ -177,14 +186,14 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
                       <ul>
                         <li>{t("founding.youOwn", { percent: 100 - each.share })}</li>
                         {each.loan > 0 && <li>{t("founding.loan", { sum: money(each.loan), percent: each.interest })}</li>}
-                        {each.pledges.map((pledge) => <li key={pledge.kind}>{pledgeWords(pledge)}</li>)}
+                        {each.pledges.map((pledge) => <li key={pledge.kind}>{pledgeWords(pledge, year)}</li>)}
                       </ul>
                     </button>
                     {chosen && each.extras.length > 0 && (
                       <fieldset>
                         <legend>{t("founding.promiseMore")}</legend>
                         {each.extras.map((extra) => (
-                          <label key={extra.id}><input type="checkbox" checked={extras.includes(extra.id)} onChange={(event) => setExtras(event.target.checked ? [...extras, extra.id] : extras.filter((id) => id !== extra.id))} /><span>{pledgeWords(extra.pledge)}</span><b>+{money(extra.money)}</b></label>
+                          <label key={extra.id}><input type="checkbox" checked={extras.includes(extra.id)} onChange={(event) => setExtras(event.target.checked ? [...extras, extra.id] : extras.filter((id) => id !== extra.id))} /><span>{pledgeWords(extra.pledge, year)}</span><b>+{money(extra.money)}</b></label>
                         ))}
                       </fieldset>
                     )}
@@ -212,9 +221,9 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
             <div className="about">
               <h2>{countryName(country.id)}</h2>
               <p><ThumbsUp aria-label={t("founding.good")} />{say(`about.${country.id}.good`)}</p>
-              {edges(country).filter(({ good }) => good).map(({ text }) => <p key={text}><ThumbsUp aria-label={t("founding.good")} />{text}</p>)}
+              {edges(country, year).filter(({ good }) => good).map(({ text }) => <p key={text}><ThumbsUp aria-label={t("founding.good")} />{text}</p>)}
               <p className="bad"><ThumbsDown aria-label={t("founding.hard")} />{say(`about.${country.id}.hard`)}</p>
-              {edges(country).filter(({ good }) => !good).map(({ text }) => <p key={text} className="bad"><ThumbsDown aria-label={t("founding.hard")} />{text}</p>)}
+              {edges(country, year).filter(({ good }) => !good).map(({ text }) => <p key={text} className="bad"><ThumbsDown aria-label={t("founding.hard")} />{text}</p>)}
               <p><Landmark aria-hidden />{t(`rule.${ruleOf(country)}`)}</p>
               <dl><Rated name={t("founding.passengers")} value={country.travellers} /><Rated name={t("founding.waysAbroad")} value={country.abroad} /><Rated name={t("founding.rivals")} value={country.rivals} bad /><Rated name={t("founding.costs")} value={country.costs} bad /></dl>
             </div>

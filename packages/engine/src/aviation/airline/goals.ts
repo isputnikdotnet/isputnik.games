@@ -1,7 +1,7 @@
 import { chance } from "./chance.js";
 import type { Founding } from "./founding.js";
 import type { Month, State } from "./game.js";
-import { MODELS } from "./market.js";
+import { soldNow } from "./market.js";
 import { PLACES, distance, mayFly, type Place } from "./places.js";
 import type { Pledge, PromiseKind } from "./world.js";
 
@@ -63,7 +63,8 @@ const tens = (value: number): number => Math.round(value / 10) * 10;
  *  month in ordinary times, so that a boom doesn't ask for too much, or hard times for too little. */
 export function goalsFor(home: Place, state: State, now: (goal: Pledge) => number, usual: Pick<Month, "profit" | "passengers">): Pledge[] {
   const year = state.month / 12 + GOAL_YEARS;
-  const open = PLACES.filter((to) => to.id !== home.id && mayFly(home.country, to.country) && MODELS.some(({ range, runway }) => range >= distance(home, to) && runway <= Math.min(home.runway, to.runway)));
+  const sold = soldNow(state);
+  const open = PLACES.filter((to) => to.id !== home.id && mayFly(home.country, to.country) && sold.some(({ range, runway }) => range >= distance(home, to) && runway <= Math.min(home.runway, to.runway)));
   const abroad = new Set(open.filter(({ country }) => country !== home.country).map(({ country }) => country)).size;
   const cities = open.length - open.filter(({ country }) => country !== home.country).length;
   const year12 = state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0);

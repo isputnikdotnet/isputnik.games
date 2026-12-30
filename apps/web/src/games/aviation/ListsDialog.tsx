@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Download, Trash2, Upload, X } from "lucide-react";
 import { MOST, countryName, readAircraft, readAirlines, standardAirlines, withoutMakers, writeAircraft, writeAirlines, type Wrong } from "@isputnik/games-engine/aviation/airline/lists";
-import { STANDARD, type Model } from "@isputnik/games-engine/aviation/airline/market";
+import { EARLIER, STANDARD, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import type { Named } from "@isputnik/games-engine/aviation/airline/rivals";
 import type { Lists } from "@isputnik/games-engine/aviation/airline/own-lists";
 import { ApiError } from "../../api";
@@ -89,7 +89,7 @@ export function ListsDialog({ member, lists, onUse, onClose }: { member: string;
   const shelf = (of: ListKind, title: string, about: string) => {
     const items = library?.filter(({ kind }) => kind === of) ?? [];
     const mine: Read | null = of === "aircraft" ? lists.aircraft && { of, items: lists.aircraft } : lists.airlines && { of, items: lists.airlines };
-    const games: Read = of === "aircraft" ? { of, items: [...STANDARD] } : { of, items: standardAirlines() };
+    const games: Read = of === "aircraft" ? { of, items: [...EARLIER, ...STANDARD] } : { of, items: standardAirlines() };
     const now = <span className="now">{t("lists.now")}</span>;
     const load = (name: string, act: () => void) => <button type="button" className="plain square" aria-label={t("lists.download", { name })} title={t("lists.download", { name })} disabled={busy} onClick={act}><Download aria-hidden /></button>;
     const take = (act: () => void) => <button type="button" className="plain bordered" disabled={busy} onClick={act}>{t("lists.take")}</button>;

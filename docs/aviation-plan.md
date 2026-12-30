@@ -431,6 +431,30 @@ Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu 
   gives and what it would earn on the chosen route, and the best one is marked. "Make your own"
   opens the rest, each answer a button with a picture; no sliders.
 
+#### Starting in another year (step 1 built 2026-12-30)
+
+- **An airline starts in 1960 or today.** The choice is kept with the airline (`year`);
+  without one it is today, so airlines from before play on unchanged. `airline/years.ts`.
+- **Dates are real:** "March 1961" on the screen, and "by the end of 1962" in a promise.
+- **Aircraft come and go.** Each has a first year on sale, and 37 older ones a last year
+  too (`airline/earlier.ts`, invented names, figures rounded from what flew then). At the
+  turn of the year the news tells what is new, what comes next year and what is sold for
+  the last time. Aircraft the airline has go on flying when nobody sells them any more.
+- **Rivals fly what is sold that year,** as they do today.
+- **Fewer people fly in 1960** (about a fifth of today) and pay about twice as much, in
+  today's money. Both move evenly towards today's (`eraOf`). A sensible airline then earns
+  a little less in its first three years than one that starts today.
+- **How hard a country is** differs by year: the United States and Japan are easier in
+  1960; Belarus, New Zealand and Poland are the hardest.
+- **An aircraft of the airline's own** can only be built when it starts today: the
+  designer knows today's engines and materials only.
+- **A player's own list** may have `first_year` and `last_year`. Without them one of the
+  game's aircraft keeps the game's years, and any other is always sold.
+- **Older aircraft have no pictures yet:** the game draws them from their figures.
+- **Next:** 2. aircraft that age, used ones for sale, and a button for a whole year.
+  3. Cabins, fuel prices and rivals of their time, and starts in 1970, 1985 and 2000.
+  4. Designing with what could be built then.
+
 #### What sets countries apart (built 2026-12-28)
 
 Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,

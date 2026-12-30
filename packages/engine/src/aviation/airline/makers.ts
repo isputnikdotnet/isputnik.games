@@ -7,7 +7,8 @@ import { bareOf } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import type { State } from "./game.js";
 import { makingIn } from "./world.js";
-import { LEASE, MODELS, draw, isDrawn, modelOf, type Model, type Spec } from "./market.js";
+import { TODAY, yearNow } from "./years.js";
+import { LEASE, draw, isDrawn, modelOf, soldIn, soldNow, type Model, type Spec } from "./market.js";
 
 // Three ways to do more with a maker than buy what is in the shop: order early, own
 // a part of one, and build an aircraft of your own. An airline can win without any.
@@ -46,9 +47,9 @@ const ODDS = 1 / 70;
 /** Months without a payout after a failure. */
 const LEAN = 12;
 
-export const makersNow = (): string[] => [...new Set(MODELS.map(({ maker }) => maker))].filter(Boolean).sort();
+export const makersNow = (state: Pick<State, "began" | "month">): string[] => [...new Set(soldNow(state).map(({ maker }) => maker))].filter(Boolean).sort();
 /** A maker with more and larger aircraft is worth more. */
-const baseOf = (maker: string): number => Math.round(16 * MODELS.filter((model) => model.maker === maker).reduce((all, { price }) => all + price, 0) ** 0.8);
+const baseOf = (state: State, maker: string): number => Math.round(16 * soldNow(state).filter((model) => model.maker === maker).reduce((all, { price }) => all + price, 0) ** 0.8);
 export const partOf = (state: State, maker: string): number => (maker && state.stakes.find((stake) => stake.maker === maker)?.part) || 0;
 
 export interface Fortune {
@@ -75,12 +76,12 @@ export function fortuneOf(seed: number, maker: string, month: number): Fortune {
   }
   return { worth: Math.exp(log), turn, lean: month - failed < LEAN };
 }
-export const makerWorth = (state: State, maker: string): number => (state.stakes.find((stake) => stake.maker === maker)?.base ?? baseOf(maker)) * fortuneOf(state.seed, maker, state.month).worth;
+export const makerWorth = (state: State, maker: string): number => (state.stakes.find((stake) => stake.maker === maker)?.base ?? baseOf(state, maker)) * fortuneOf(state.seed, maker, state.month).worth;
 export const stakeWorth = (state: State, { maker, part }: Stake): number => (makerWorth(state, maker) * part) / 100;
 export const payout = (state: State, { maker, part }: Stake): number => (fortuneOf(state.seed, maker, state.month).lean ? 0 : (makerWorth(state, maker) * part * PAYOUT) / 100);
 
 export const newStakes = (state: State, maker: string, by: number): Stake[] => {
-  const now = state.stakes.find((stake) => stake.maker === maker) ?? { maker, part: 0, base: baseOf(maker) };
+  const now = state.stakes.find((stake) => stake.maker === maker) ?? { maker, part: 0, base: baseOf(state, maker) };
   return [...state.stakes.filter((stake) => stake !== now && stake.maker !== maker), { ...now, part: now.part + by }].filter(({ part }) => part > 0);
 };
 
@@ -96,6 +97,10 @@ export function priceOf(state: State, id: string): number {
 export const leaseOf = (state: State, id: string): number => priceOf(state, id) * LEASE;
 
 // ---------------------------------------------------------------- Your own aircraft
+
+/** Whether the airline can have an aircraft of its own built. The designer draws only what
+ *  can be built today, so an airline of an earlier year can't. */
+export const mayDevelop = ({ began }: Pick<State, "began">, country: string): boolean => began === TODAY && makingIn(country) !== null;
 
 export const PARTS = [2, 5, 10, 20, 40] as const;
 /** Paid at the start; the rest month by month. */
@@ -141,18 +146,19 @@ const seatCost = ({ fuel, price, speed, seats }: Spec): number => fuel * LIFE_FU
 const studies = new Map<string, Study | Unfit>();
 export const forgetStudies = (): void => studies.clear();
 /** What a design would be as an aircraft on sale, or why nobody can build it. */
-export function study(given: Design, country: string): Study | Unfit {
-  const list = MODELS.map(({ id, fuel, price, seats, range, runway, speed }) => [id, fuel, price, seats, range, runway, speed]);
+export function study(given: Design, country: string, year = TODAY): Study | Unfit {
+  const sold = soldIn(year);
+  const list = sold.map(({ id, fuel, price, seats, range, runway, speed }) => [id, fuel, price, seats, range, runway, speed]);
   const key = JSON.stringify([given, country, list]);
   const had = studies.get(key);
   if (had) return had;
-  const made = work(given, country);
+  const made = work(given, country, sold);
   if (studies.size > 60) studies.clear();
   studies.set(key, made);
   return made;
 }
 
-function work(given: Design, country: string): Study | Unfit {
+function work(given: Design, country: string, sold: readonly Model[]): Study | Unfit {
   const making = makingIn(country) ?? { helped: 0, sells: 1, orders: 0 };
   const design = fuelled({ ...given, fleet: SHARED }).design;
   const result = evaluate(design);
@@ -164,14 +170,14 @@ function work(given: Design, country: string): Study | Unfit {
   const { cabin } = result;
   const blended = design.body === "blended";
   const spec: Spec = {
-    id: "", maker: "", name: MODELS.some(({ name }) => name === design.name) ? `${design.name} 2` : design.name, country, seats: cabin.seats, business: cabin.business,
+    id: "", maker: "", name: sold.some(({ name }) => name === design.name) ? `${design.name} 2` : design.name, country, seats: cabin.seats, business: cabin.business,
     range: Math.floor(result.range / 10) * 10, runway: Math.ceil(result.runway / 10) * 10, speed: Math.round(result.cruiseSpeed), weight: result.takeoffWeight / 1000,
     fuel: result.fuelPerSeat * REAL_FUEL, price: cost.price * PROFIT, length: design.length, width: design.diameter, span: design.span,
     engines: design.engines, power: blended || design.place !== "wing" ? "tail" : "wing"
   };
   const model = draw(spec, design, cabin.aisles);
-  const like = MODELS.filter(({ seats, range }) => seats > spec.seats * 0.7 && seats < spec.seats * 1.4 && range > spec.range * 0.7);
-  const others = like.length ? like : MODELS.filter(({ seats }) => seats > spec.seats * 0.5 && seats < spec.seats * 2);
+  const like = sold.filter(({ seats, range }) => seats > spec.seats * 0.7 && seats < spec.seats * 1.4 && range > spec.range * 0.7);
+  const others = like.length ? like : sold.filter(({ seats }) => seats > spec.seats * 0.5 && seats < spec.seats * 2);
   const best = others.length ? Math.min(...others.map(seatCost)) : 2.6;
   const better = best / seatCost(spec);
   const fields = others.length ? others.reduce((sum, { runway }) => sum + runway, 0) / others.length : spec.runway;
@@ -198,10 +204,10 @@ export function salesOf({ rate, first, state }: Study, age: number, seed: number
   const aged = age > OLD ? 0.98 ** (age - OLD) : 1;
   return (rate * known * aged + (age < FIRST_YEARS ? (first + state) / FIRST_YEARS : 0)) * (0.75 + 0.5 * chance(seed, month, 31));
 }
-export const lineStudy = (line: Line, country: string): Study | null => { const made = study(line.design, country); return typeof made === "string" ? null : made; };
+export const lineStudy = (line: Line, country: string, year = TODAY): Study | null => { const made = study(line.design, country, year); return typeof made === "string" ? null : made; };
 /** What a line of your own earns the airline this month, and how many are sold. */
 export function lineNow(state: State, line: Line, country: string): { sold: number; income: number } {
-  const made = lineStudy(line, country);
+  const made = lineStudy(line, country, yearNow(state));
   if (!made) return { sold: 0, income: 0 };
   const sold = salesOf(made, state.month - line.since, state.seed, state.month);
   return { sold, income: (sold * marginOf(made) * line.part) / 100 };

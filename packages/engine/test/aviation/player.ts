@@ -1,6 +1,7 @@
 import { DESK, fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
-import { HOURS, fly, hoursOf, marketOf } from "../../src/aviation/airline/economy.ts";
-import { MODELS, modelOf, type Model } from "../../src/aviation/airline/market.ts";
+import { HOURS, fly, hoursOf, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
+import { modelOf, soldIn, soldNow, type Model } from "../../src/aviation/airline/market.ts";
+import { TODAY, yearNow } from "../../src/aviation/airline/years.ts";
 import { PLACES, mayFly, type Place } from "../../src/aviation/airline/places.ts";
 import { LOW, PEACE } from "../../src/aviation/airline/rivals.ts";
 import { leaseOf, orderPrice } from "../../src/aviation/airline/makers.ts";
@@ -20,15 +21,16 @@ const usual = (state: State): State => ({ ...state, strike: 0, contract: 0, spon
 
 /** The aircraft worth looking at from a city: the best on some route in ordinary times. */
 const liked = new Map<string, readonly Model[]>();
-export function keen(home: Place): readonly Model[] {
-  const key = `${home.id} ${MODELS[0]!.id} ${MODELS.length}`;
+export function keen(home: Place, year = TODAY): readonly Model[] {
+  const sold = soldIn(year);
+  const key = `${home.id} ${Math.min(year, TODAY)} ${sold[0]!.id} ${sold.length}`;
   const had = liked.get(key);
   if (had) return had;
   const wins = new Map<Model, number>();
   for (const to of PLACES) {
     if (to.id === home.id || !mayFly(home.country, to.country)) continue;
-    const market = marketOf(home, to);
-    const ranked = MODELS.filter(({ id }) => !barred(home, to, id)).map((model) => {
+    const market = marketIn(home, to, year);
+    const ranked = sold.filter(({ id }) => !barred(home, to, id)).map((model) => {
       const full = Math.floor(HOURS / hoursOf(model, market.distance));
       return { model, gain: Math.max(...[2, 7, full].filter((flights) => flights > 0 && flights <= full).map((flights) => fly(home, to, market, { model, flights, price: 1 }).profit / 1e6 - (model.lease * flights) / full)) };
     }).sort((one, two) => two.gain - one.gain);
@@ -41,7 +43,7 @@ export function keen(home: Place): readonly Model[] {
 
 /** The best use of one more aircraft of each model, or of the free hours of one. */
 function ideas(home: Place, state: State, from: Place = home): Idea[] {
-  const models = [...keen(from), ...state.lines.map(({ model }) => modelOf(model))];
+  const models = [...keen(from, yearNow(state)), ...state.lines.map(({ model }) => modelOf(model))];
   const out: Idea[] = [];
   for (const to of PLACES) {
     if (to.id === home.id || to === from || routeTo(home, state, to, from) || !mayFly(home.country, to.country)) continue;
@@ -162,12 +164,13 @@ function reach(home: Place, state: State): State {
 
 /** The best second base of the ten largest cities it may have. */
 const seconds = new Map<string, Place | null>();
-export function secondFor(home: Place): Place | null {
-  const had = seconds.get(home.id);
+export function secondFor(home: Place, year = TODAY): Place | null {
+  const key = `${home.id} ${Math.min(year, TODAY)}`;
+  const had = seconds.get(key);
   if (had !== undefined) return had;
   const best = PLACES.filter((at) => at.id !== home.id && mayBase(home.country, at.country)).sort((one, two) => two.travellers - one.travellers || two.people - one.people).slice(0, 10)
-    .map((at) => ({ at, gain: prospects(at) })).sort((one, two) => two.gain - one.gain)[0]?.at ?? null;
-  seconds.set(home.id, best);
+    .map((at) => ({ at, gain: prospects(at, year) })).sort((one, two) => two.gain - one.gain)[0]?.at ?? null;
+  seconds.set(key, best);
   return best;
 }
 
@@ -207,7 +210,7 @@ export function sensible(choice: Choice, years: number, seed?: number, way: Way 
       state = made.state;
     }
     if (base && !owed.length && !careful && !state.base && state.routes.length >= BASE_ROUTES + 3 && month >= 12 && state.cash > BASE_COST * 4) {
-      const at = secondFor(home);
+      const at = secondFor(home, yearNow(state));
       if (at) state = openBase(home, state, at.id).state ?? state;
     }
     state = invest(founding, home, state, way);
@@ -225,7 +228,8 @@ export function careless(choice: Choice, years: number, seed: number): Played {
   let roll = seed;
   const random = (): number => { roll = (roll * 1103515245 + 12345) % 2147483648; return roll / 2147483648; };
   for (let month = 0; month < years * 12 && !state.closed; month += 1) {
-    const model = MODELS[Math.floor(random() * MODELS.length)]!;
+    const sold = soldNow(state);
+    const model = sold[Math.floor(random() * sold.length)]!;
     const to = PLACES[Math.floor(random() * PLACES.length)]!;
     if (to.id !== home.id && !barred(home, to, model.id) && !state.routes.some((route) => route.to === to.id)) {
       const got = countOf(state, model.id) ? { state } : rent(state, model.id);

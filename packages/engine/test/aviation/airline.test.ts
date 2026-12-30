@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { OPENING, PATIENCE, barred, begin, busy, buy, drop, forecast, most, outlook, part, pass, plan, progress, rent, repay, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
-import { DEPOSIT, MODELS, modelOf } from "../../src/aviation/airline/market.ts";
+import { DEPOSIT, EARLIER, MODELS, modelOf, soldIn } from "../../src/aviation/airline/market.ts";
 import { PLACES, distance, mayFly, placeOf } from "../../src/aviation/airline/places.ts";
+import { STARTS, TODAY } from "../../src/aviation/airline/years.ts";
 import { COUNTRIES } from "../../src/aviation/airline/world.ts";
 import { evaluate } from "../../src/aviation/design/performance.ts";
 import { HOURS } from "../../src/aviation/airline/economy.ts";
@@ -12,10 +13,14 @@ const at = (id: string) => placeOf(id)!;
 const near = (one: number, two: number): void => assert.ok(Math.abs(one - two) < 1e-6, `${one} is not ${two}`);
 
 test("the makers' aircraft are sound, and none is better than another at everything", () => {
-  assert.equal(new Set(MODELS.map(({ id }) => id)).size, MODELS.length);
-  for (const model of MODELS) {
+  const all = [...EARLIER, ...MODELS];
+  assert.equal(new Set(all.map(({ id }) => id)).size, all.length);
+  assert.equal(new Set(all.map(({ name }) => name)).size, all.length);
+  for (const model of all) {
     assert.deepEqual(evaluate(model.design).findings.filter(({ severity }) => severity === "error"), [], model.name);
-    for (const other of MODELS) if (other !== model) assert.ok(!(other.seats >= model.seats && other.range >= model.range && other.runway <= model.runway && other.fuel <= model.fuel && other.price <= model.price), `${other.name} beats ${model.name}`);
+    // Only against those sold in the same year.
+    const years = Array.from({ length: TODAY - 1959 }, (_, at) => 1960 + at).filter((year) => soldIn(year).includes(model));
+    for (const other of new Set(years.flatMap(soldIn))) if (other !== model) assert.ok(!(other.seats >= model.seats && other.range >= model.range && other.runway <= model.runway && other.fuel <= model.fuel && other.price <= model.price), `${other.name} beats ${model.name}`);
   }
 });
 
@@ -39,12 +44,12 @@ test("a dearer ticket sells less, more flights sell more, and there is a best pr
 });
 
 test("promises can be kept from every country's cities", () => {
-  for (const country of COUNTRIES) for (const { pledges, extras } of country.backers) for (const pledge of [...pledges, ...extras.map((extra) => extra.pledge)]) {
+  for (const year of STARTS) for (const country of COUNTRIES) for (const { pledges, extras } of country.backers) for (const pledge of [...pledges, ...extras.map((extra) => extra.pledge)]) {
     const home = at(country.cities[0]!.id);
-    const open = PLACES.filter((to) => to.id !== home.id && MODELS.some(({ id }) => !barred(home, to, id)));
+    const open = PLACES.filter((to) => to.id !== home.id && soldIn(year + pledge.year - 1).some(({ id }) => !barred(home, to, id)));
     if (pledge.kind === "abroad") assert.ok(new Set(open.filter((to) => to.country !== home.country).map((to) => to.country)).size >= pledge.count * 1.5, `${country.id} abroad ${pledge.count}`);
     if (pledge.kind === "homeCities") assert.ok(open.filter((to) => to.country === home.country).length >= pledge.count, `${country.id} home ${pledge.count}`);
-    if (pledge.kind === "homeBuilt") assert.ok(MODELS.some((model) => model.country === country.id), `${country.id} builds nothing`);
+    if (pledge.kind === "homeBuilt") assert.ok(soldIn(year).some((model) => model.country === country.id), `${country.id} builds nothing`);
   }
 });
 

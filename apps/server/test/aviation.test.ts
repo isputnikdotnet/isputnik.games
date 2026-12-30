@@ -60,6 +60,18 @@ describe("aviation on the server", () => {
     expect((await call("GET", "")).body.airline.state).toMatchObject({ base: null });
   });
 
+  it("starts an airline in 1960 with the aircraft of 1960, and in no other year", async () => {
+    await open();
+    expect((await call("POST", "/airline", mum, { ...WARSAW, choice: { ...WARSAW.choice, year: 1961 } })).status).toBe(400);
+    const { id, revision, state } = (await call("POST", "/airline", mum, { ...WARSAW, choice: { ...WARSAW.choice, year: 1960 } })).body;
+    expect(state.began).toBe(1960);
+    expect((await play(id, revision, [{ do: "rent", model: "ax180" }])).status).toBe(409);
+    expect((await play(id, revision, [{ do: "rent", model: "pr98t" }, ...months(12)])).status).toBe(200);
+    expect((await call("GET", "")).body.airline.state).toMatchObject({ began: 1960, month: 12 });
+    await start(dad);
+    expect((await call("GET", "/family")).body.airlines.map(({ began }: { began: number }) => began).sort()).toEqual([1960, 2026]);
+  });
+
   it("rents aircraft with a cabin, changes it and keeps cabins by name", async () => {
     await open();
     const { id, revision } = await start();

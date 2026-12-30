@@ -27,7 +27,7 @@ export function SideView({ model, paint }: { model: Model; paint: Airline["paint
   );
 }
 
-function Drawing({ model: { length, width: body, span, engines, power, aisles }, paint, width }: { model: Model; paint: Airline["paint"]; width: string }) {
+function Drawing({ model: { length, width: body, span, engines, power, aisles, design }, paint, width }: { model: Model; paint: Airline["paint"]; width: string }) {
   const rise = Math.max(body * 1.15, length * 0.13);
   const top = rise + 0.4;
   const low = top + body;
@@ -36,13 +36,14 @@ function Drawing({ model: { length, width: body, span, engines, power, aisles },
   const hull = `M0 ${top + body * 0.62} C${body * 0.25} ${top + body * 0.25} ${body * 0.8} ${top} ${body * 1.7} ${top} L${length * 0.93} ${top} Q${tail} ${top + body * 0.08} ${tail} ${top + body * 0.3} L${length * 0.7} ${low} L${body * 1.5} ${low} C${body * 0.7} ${low} ${body * 0.1} ${top + body * 0.9} 0 ${top + body * 0.62}Z`;
   const root = length * 0.8;
   const fin = `M${root} ${top + 0.1} L${root + length * 0.1} ${top - rise + 0.4} L${root + length * 0.155} ${top - rise + 0.4} L${length * 0.94} ${top + 0.1}Z`;
-  const pod = aisles > 1 ? body * 0.52 : body * 0.5;
-  const high = power === "propeller";
+  const propeller = power === "propeller";
+  const high = propeller && !design.look?.low;
+  const pod = aisles > 1 ? body * 0.52 : body * (propeller && !high ? 0.36 : 0.5);
   const wing = high ? top + body * 0.04 : top + body * 0.78;
   const reach = Math.min(length * 0.22, span * 0.24);
   const from = length * 0.4;
   const pods = power === "tail" ? [length * 0.76] : engines === 4 ? [from - pod * 0.6, from + pod * 2.3] : [from - pod * 0.6];
-  const podTop = power === "tail" ? top + body * 0.12 : high ? wing - pod * 0.15 : low - pod * 0.32;
+  const podTop = power === "tail" ? top + body * 0.12 : high ? wing - pod * 0.15 : propeller ? wing - pod * 0.6 : low - pod * 0.32;
   const rows = Math.floor((length * 0.62) / 1.1);
   return (
     <svg viewBox={`-0.2 0 ${length + 0.4} ${low + pod * 0.8}`} style={{ width }}>
@@ -54,8 +55,8 @@ function Drawing({ model: { length, width: body, span, engines, power, aisles },
       <path d={`M${length * 0.87} ${top + body * 0.26} L${length} ${top + body * 0.16} L${length * 0.96} ${top + body * 0.32}Z`} fill="#9fb0ba" />
       {pods.map((x) => (
         <g key={x}>
-          <rect x={x} y={podTop} width={pod * 1.7} height={pod} rx={pod * 0.35} fill={high ? "#c4ced4" : "#dfe5e9"} stroke="#8496a1" strokeWidth={0.12} />
-          {high && <rect x={x - 0.3} y={podTop + pod / 2 - 1.9} width={0.3} height={3.8} rx={0.15} fill="#33434d" />}
+          <rect x={x} y={podTop} width={pod * 1.7} height={pod} rx={pod * 0.35} fill={propeller ? "#c4ced4" : "#dfe5e9"} stroke="#8496a1" strokeWidth={0.12} />
+          {propeller && <rect x={x - 0.3} y={podTop + pod / 2 - 1.9} width={0.3} height={3.8} rx={0.15} fill="#33434d" />}
         </g>
       ))}
     </svg>

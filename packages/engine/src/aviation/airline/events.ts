@@ -1,12 +1,13 @@
 import { chance } from "./chance.js";
-import { HOURS, marketOf, type Market } from "./economy.js";
+import { HOURS, marketIn, type Market } from "./economy.js";
 import type { State } from "./game.js";
 import { bareOf } from "./cabins.js";
 import type { Service } from "./service.js";
 import { LOUNGE_RICH, PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./brand.js";
 import { fameOf } from "./goals.js";
 import { isOwn } from "./makers.js";
-import { MODELS, isModel, modelOf } from "./market.js";
+import { isModel, modelOf, soldNow } from "./market.js";
+import { yearNow } from "./years.js";
 import { PLACES, distance, mayFly, placeOf, type Place } from "./places.js";
 import type { Pledge } from "./world.js";
 
@@ -125,7 +126,7 @@ export const LOCAL_MONTHS = 24;
 export const familiar = ({ month, since }: Pick<State, "month" | "since">): number => STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - since) / LOCAL_MONTHS);
 
 export const worldNow = (home: Place, state: State, to: Place, from: Place = home): Market => {
-  const market = marketOf(from, to);
+  const market = marketIn(from, to, yearNow(state));
   const times = wish(home, state, to, from) * (from === home ? 1 : familiar(state));
   // A partner sends its own passengers on, and keeps a part of the tickets.
   return partnerTo(home, state, to) ? { ...market, people: market.people * times * PARTNER_DRAW, fare: market.fare * (1 - PARTNER_CUT) } : { ...market, people: market.people * times };
@@ -173,7 +174,7 @@ export function happen(home: Place, state: State): Happening | null {
     }
     case "support": {
       const to = pick(PLACES.filter((each) => each.id !== home.id && mayFly(home.country, each.country) && !flown.includes(each) && distance(home, each) < 4000 && (each.country === home.country || each.travellers <= 3)
-        && MODELS.some(({ range, runway }) => range >= distance(home, each) && runway <= Math.min(home.runway, each.runway))), at);
+        && soldNow(state).some(({ range, runway }) => range >= distance(home, each) && runway <= Math.min(home.runway, each.runway))), at);
       return to ? { kind, until, place: to.id, sum: 0.15 + 0.05 * Math.round(chance(seed, month, 6) * 4) } : null;
     }
     case "grounded": return { kind, until, model: bareOf(pick(state.fleet, at)!.model) };
