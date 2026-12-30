@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Utensils } from "lucide-react";
 import { LEVELS, LOUNGE_COST, LOUNGE_MONTHLY, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { BOUGHT_DRAW, MOST_BOUGHT, TERMINAL_DRAW, TERMINAL_MONTHS, TERMINAL_SAVES, terminalAt, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
-import { forSale, onceKnown, partnerBar, sizeOf, takeOver, withoutRival, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { forSale, onceKnown, partnerBar, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
 import type { Desk } from "./Headquarters";
 import { dateFirst, gain, sum, tone } from "./airline-money";
 import { t } from "./text";
@@ -20,7 +20,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
       styles: STYLES.map((kind) => { const by = LEVELS.map((level) => (level === state.style[kind] ? now : at({ style: { ...state.style, [kind]: level } }))); return by.map((each) => each - by[0]!); }),
       lounge: (city: string) => at({ lounges: [...state.lounges.filter((each) => each !== city), city] }) - at({ lounges: state.lounges.filter((each) => each !== city) }),
       terminal: (city: string) => { const others = state.terminals.filter((each) => each.city !== city); return at({ terminals: [...others, { city, ready: 0, paid: 0 }] }) - at({ terminals: others }); },
-      airlines: forSale(home, state).map((each) => ({ ...each, bar: takeOver(home, { ...state, cash: Infinity }, each.rival.name).refused, more: at({ bought: [...state.bought, { name: each.rival.name, paid: 0 }], routes: withoutRival(state, each.rival.name) }) - now })),
+      airlines: forSale(founding, home, state).map((each) => ({ ...each, bar: takeOver(founding, home, { ...state, cash: Infinity }, each.rival.name).refused })),
       partners: ZONES.map((zone) => ({ zone, more: at({ partners: [...state.partners.filter((each) => each !== zone), zone] }) - at({ partners: state.partners.filter((each) => each !== zone) }) }))
         .sort((one, two) => Number(state.partners.includes(two.zone)) - Number(state.partners.includes(one.zone)) || two.more - one.more)
     };
@@ -101,7 +101,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
       <h2>{t("takeOver.title")}</h2>
       <p className="hint">{t("takeOver.about", { count: MOST_BOUGHT })}</p>
       {state.bought.length > 0 && <p className="hint up">{t("takeOver.yours", { names: state.bought.map(({ name: each }) => each).join(", ") })}{state.bought.length >= MOST_BOUGHT && ` ${t("takeOver.enough")}`}</p>}
-      {state.bought.length < MOST_BOUGHT && brings.airlines.map(({ rival, strong, cost, bar: no, more: worth }) => (
+      {state.bought.length < MOST_BOUGHT && brings.airlines.map(({ rival, strong, cost, bar: no, brings: worth }) => (
         <section key={rival.name} className="card name">
           <h3>{rival.name}</h3>
           <p className="hint">{t(`takeOver.${strong ? "strong" : rival.kind}`, { percent: Math.round(BOUGHT_DRAW[rival.kind] * 100) })} {t("name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</p>

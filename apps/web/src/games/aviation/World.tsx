@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Globe, type Look, type Pin } from "./scene/globe";
+import { Globe, type Look, type Pin, type Way } from "./scene/globe";
 import { t } from "./text";
 
 /** Keep pins, routes and look the same objects while nothing about them changed. */
-export function World({ pins, lines, look, onPick }: { pins: Pin[]; lines: [Pin, Pin][]; look: Look; onPick: (id: string) => void }) {
+export function World({ pins, lines, look, onPick }: { pins: Pin[]; lines: Way[]; look: Look; onPick: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const globe = useRef<Globe | null>(null);
   const pick = useRef(onPick);

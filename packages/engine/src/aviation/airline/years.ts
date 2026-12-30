@@ -22,6 +22,26 @@ const KNOWN_ERAS: (Era & { year: number })[] = [
   { year: 2000, people: 0.7, fare: 1.05 },
   { year: TODAY, people: 1, fare: 1 }
 ];
+/** Countries that began to fly later than the west: their travellers in 1960, 1985 and 2000,
+ *  against what the same city would have had if all the world had grown alike. */
+const LATER: Record<string, readonly [number, number, number]> = {
+  cn: [0.04, 0.1, 0.3], India: [0.12, 0.2, 0.35], Pakistan: [0.5, 0.6, 0.7], Bangladesh: [0.15, 0.2, 0.35], "Sri Lanka": [0.3, 0.4, 0.55], Nepal: [0.1, 0.3, 0.45], Maldives: [0.05, 0.2, 0.5],
+  ae: [0.05, 0.15, 0.35], qa: [0.05, 0.12, 0.25], sa: [0.15, 0.6, 0.65], Oman: [0.05, 0.3, 0.4], Kuwait: [0.3, 0.7, 0.7], Bahrain: [0.3, 0.7, 0.7], Jordan: [0.3, 0.6, 0.6], Turkey: [0.15, 0.25, 0.5],
+  Vietnam: [0.1, 0.1, 0.3], Indonesia: [0.15, 0.3, 0.45], Thailand: [0.15, 0.35, 0.7], Malaysia: [0.2, 0.4, 0.7], Philippines: [0.3, 0.4, 0.55], "South Korea": [0.05, 0.25, 0.65], Taiwan: [0.1, 0.5, 0.9],
+  "Hong Kong": [0.3, 0.7, 1], Singapore: [0.3, 0.7, 0.9], Mongolia: [0.1, 0.15, 0.3], jp: [0.3, 0.8, 1],
+  pl: [0.3, 0.35, 0.5], by: [0.5, 0.8, 0.4], Romania: [0.3, 0.35, 0.4], Kazakhstan: [0.5, 0.7, 0.5], Uzbekistan: [0.5, 0.7, 0.5], Georgia: [0.6, 0.9, 0.4], Armenia: [0.6, 0.9, 0.4], Azerbaijan: [0.6, 0.9, 0.4], Iceland: [0.3, 0.35, 0.5],
+  Nigeria: [0.3, 0.7, 0.6], Kenya: [0.5, 0.6, 0.65], Ethiopia: [0.2, 0.25, 0.35], Egypt: [0.5, 0.7, 0.8], Brazil: [0.5, 0.7, 0.8], Colombia: [0.5, 0.6, 0.6], Peru: [0.4, 0.5, 0.5], Panama: [0.3, 0.4, 0.5]
+};
+const TURNS = [1960, 1985, 2000, TODAY];
+/** Travellers of a country in a year against the rest of the world: 1 for those that grew with it. */
+export function laterOf(country: string, year: number): number {
+  const known = LATER[country];
+  if (!known || year >= TODAY) return 1;
+  const all = [...known, 1];
+  const at = Math.max(1, TURNS.findIndex((turn) => turn >= year));
+  const part = Math.max(0, year - TURNS[at - 1]!) / (TURNS[at]! - TURNS[at - 1]!);
+  return all[at - 1]! * (all[at]! / all[at - 1]!) ** part;
+}
 export function eraOf(year: number): Era {
   const after = KNOWN_ERAS.findIndex((each) => each.year >= year);
   if (after < 0) return KNOWN_ERAS.at(-1)!;

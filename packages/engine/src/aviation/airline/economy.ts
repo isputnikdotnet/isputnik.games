@@ -4,7 +4,7 @@ import { TROLLEY, aboard, flightOf, planOf, type Service } from "./service.js";
 import { distance, landOf, type Place } from "./places.js";
 import { cheapFuel, type Rating } from "./world.js";
 import { fuelIn } from "./times.js";
-import { TODAY, eraOf } from "./years.js";
+import { TODAY, eraOf, laterOf } from "./years.js";
 
 // One route, one month: who wants to fly, who chooses you, what they pay and what
 // it costs. Dollars here; the airline's books are in millions. All of it is the
@@ -86,7 +86,10 @@ export function marketIn(home: Place, to: Place, year: number): Market {
   if (!years) inYears.set(today, (years = new Map()));
   let market = years.get(year);
   if (!market) {
-    const { people, fare } = eraOf(year);
+    const { people: all, fare } = eraOf(year);
+    // Abroad each country grew at its own pace. An airline's own country is left as it is:
+    // whoever starts there wants to fly from the first year.
+    const people = all * (to.country === home.country ? 1 : laterOf(to.country, year));
     years.set(year, (market = Object.freeze({ ...today, people: today.people * people, rivals: today.rivals * people, detours: 3 + (today.detours - 3) * people, fare: today.fare * fare * (1 + PASSED_ON * (fuelIn(year) - 1)) })));
   }
   return market;

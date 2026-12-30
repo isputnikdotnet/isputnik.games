@@ -29,9 +29,11 @@ const KEEPS = 0.7;
 
 /** Less was flown in earlier years, so terminals and airlines were smaller and cheaper. */
 const sizeThen = (state: Pick<State, "began" | "month">): number => { const { people, fare } = eraOf(yearNow(state)); return people * fare; };
+/** Its owners know what it is worth to a large airline: at least so many months of what it brings. */
+const MONTHS = 42;
 const round = (value: number): number => Math.round(value / 5) * 5;
 export const terminalCost = (state: Pick<State, "began" | "month">): number => round(TERMINAL * sizeThen(state));
-export const rivalCost = (state: Pick<State, "began" | "month">, { kind }: Rival, strong: boolean): number => round(PRICE[kind] * (strong ? STRONGEST : 1) * sizeThen(state));
+export const rivalCost = (state: Pick<State, "began" | "month">, { kind }: Rival, strong: boolean, brings: number): number => round(Math.max(PRICE[kind] * (strong ? STRONGEST : 1) * sizeThen(state), brings * MONTHS));
 
 export const terminalAt = ({ terminals, month }: Pick<State, "terminals" | "month">, city: string): boolean => terminals.some((each) => each.city === city && each.ready <= month);
 export const grandWorth = ({ terminals, bought }: Pick<State, "terminals" | "bought">): number => KEEPS * [...terminals, ...bought].reduce((sum, { paid }) => sum + paid, 0);

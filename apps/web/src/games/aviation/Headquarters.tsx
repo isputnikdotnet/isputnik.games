@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, Star, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Pencil, Plane, Plus, Route as RouteIcon, Search, ShoppingCart, Undo2, Swords, Table2, Trophy } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, Star, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Pencil, Plane, Plus, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Swords, Table2, Trophy } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, forSale, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, forSale, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -13,7 +13,7 @@ import { leaseOf } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, distance, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { PRICES, YEAR, onSale, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import { UNION_FROM, cheapFuel, mayBase } from "@isputnik/games-engine/aviation/airline/world";
-import type { Look, Pin } from "./scene/globe";
+import type { Look, Pin, Way } from "./scene/globe";
 import { dateFirst, dateOf, gain, sum, tone, until, dateGen, yearName } from "./airline-money";
 import { MOST_BOUGHT, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
 import { FAME, GIVEN, fameOf, keepsOf, nextGoalYear, openGoal } from "@isputnik/games-engine/aviation/airline/goals";
@@ -28,6 +28,7 @@ import { Reputation } from "./Reputation";
 import { OnBoard } from "./OnBoard";
 import { SideView } from "./SideView";
 import { World } from "./World";
+import { FIRST_CHOICE, SHOWN, SORTS, choicesOf, rowsOf, sorted, type Choice, type Row } from "./route-list";
 import { Showroom, type Visit } from "./Showroom";
 import { cabinNameOf } from "./cabin-words";
 import { tens, whole, cityName, unit, fixed, countryName, cents, dollars } from "./words";
@@ -64,6 +65,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
   const [visits, setVisits] = useState(0);
   const [wide, setWide] = useState(false);
   const [serving, setServing] = useState(false);
+  const [chosen, setChosen] = useState<Choice>(FIRST_CHOICE);
   const [shown, setShown] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
 
@@ -100,10 +102,17 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
     const others = tab !== "routes" ? [] : PLACES.filter((each) => each.id !== home.id && each !== base && !ids.has(each.id) && each !== place && mayFly(home.country, each.country)).map((each) => ({ ...each, name: cityName(each.id), tone: "faint" as const }));
     return [{ ...home, name: cityName(home.id), chosen: true }, ...(base ? [{ ...base, name: cityName(base.id), chosen: true }] : []), ...flown.filter((each, at) => each !== base && flown.indexOf(each) === at).map((each) => ({ ...each, name: cityName(each.id), tone: fought.has(each.id) ? "fought" as const : "flown" as const })), ...others, ...(place && place !== base && !ids.has(place.id) ? [{ ...place, name: cityName(place.id), tone: "flown" as const }] : [])];
   }, [flown, state.routes, tab, place, home, base]);
-  const lines = useMemo<[Pin, Pin][]>(() => {
-    const all = state.routes.map((route): [Pin, Pin] => [startOf(home, route), placeOf(route.to)!]);
-    return place && !all.some(([from, to]) => from === start && to === place) ? [...all, [start, place]] : all;
-  }, [state.routes, place, home, start]);
+  const rows = useMemo(() => rowsOf(home, state), [home, state]);
+  // A choice that has no routes any more, like "at a loss", is all of them again.
+  const choice = choicesOf(rows).some(({ show }) => show === chosen.show) ? chosen : { ...chosen, show: "all" as const };
+  const list = useMemo(() => sorted(rows, { sort: choice.sort, show: choice.show }), [rows, choice.sort, choice.show]);
+  // With many routes the globe shows the one that is open, or those in the list; the others are faint.
+  const lines = useMemo<Way[]>(() => {
+    const own = place && rows.some(({ from, to }) => from === start && to === place);
+    const bright = new Set(rows.length <= SHOWN ? rows : own ? rows.filter(({ from, to }) => from === start && to === place) : place ? [] : choice.whole && tab === "routes" ? list : list.slice(0, SHOWN));
+    const all = rows.map((row): Way => [row.from, row.to, !bright.has(row)]);
+    return place && !own ? [...all, [start, place]] : all;
+  }, [rows, list, choice.whole, tab, place, start]);
   const look = useMemo<Look>(() => {
     if (!place) return { lat: home.lat, lon: home.lon, away: Math.max(1.7, founding.country.look.away) };
     const turn = (((place.lon - start.lon) % 360) + 540) % 360 - 180;
@@ -149,7 +158,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
             {tab === "fleet" && !buying && <Fleet desk={desk} paint={airline.paint} shown={shown} onShow={setShown} onShop={shop} />}
             {tab === "name" && <Reputation desk={desk} />}
             {tab === "makers" && <Makers desk={desk} paint={airline.paint} onFleet={() => shop({ kind: "own" })} />}
-            {tab === "routes" && (place ? <RouteDesk key={`${start.id} ${place.id}`} desk={desk} from={start} to={place} onBack={() => visit(null)} onFleet={() => shop({ reach: place })} /> : <Routes desk={desk} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} />)}
+            {tab === "routes" && (place ? <RouteDesk key={`${start.id} ${place.id}`} desk={desk} from={start} to={place} onBack={() => visit(null)} onFleet={() => shop({ reach: place })} /> : <Routes desk={desk} rows={rows} list={list} choice={choice} onChoose={setChosen} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} />)}
             <footer>
               <p className="total"><span>{t("hq.inBank")}</span><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
               <div className="go passing">
@@ -265,7 +274,7 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
   const year = state.history.slice(-12).reduce((all, { profit }) => all + profit, 0);
   const value = worth(state, home.country);
   // Money for a terminal or another airline, and still a good deal left.
-  const costs = [...([home.id, ...(state.base ? [state.base] : [])].some((city) => !state.terminals.some((each) => each.city === city)) ? [terminalCost(state)] : []), ...(state.bought.length < MOST_BOUGHT ? forSale(home, state).map(({ cost }) => cost) : [])];
+  const costs = [...([home.id, ...(state.base ? [state.base] : [])].some((city) => !state.terminals.some((each) => each.city === city)) ? [terminalCost(state)] : []), ...(state.bought.length < MOST_BOUGHT ? forSale(founding, home, state).map(({ cost }) => cost) : [])];
   const plenty = state.routes.length >= PLENTY && costs.length > 0 && state.cash > Math.min(...costs) * 1.5;
   return (
     <>
@@ -397,6 +406,9 @@ function Fleet({ desk: { home, state, act }, paint, shown, onShow, onShop }: { d
   );
 }
 
+/** With so many routes a list wants sorting, and a manager is worth the money. */
+const MANY = 8;
+
 /** A second city to fly from, for airlines whose country allows one. */
 function Base({ desk: { home, state, act } }: { desk: Desk }) {
   const [id, setId] = useState("");
@@ -439,11 +451,27 @@ function Base({ desk: { home, state, act } }: { desk: Desk }) {
   );
 }
 
-function Routes({ desk, start, onStart, onPick, onFleet }: { desk: Desk; start: Place; onStart: (start: Place) => void; onPick: (to: Place, from?: Place) => void; onFleet: () => void }) {
+/** Somebody who looks after flights, tickets and rented aircraft. */
+function Manager({ desk: { state, act } }: { desk: Desk }) {
+  const work = state.manager;
+  const did = work ? (["changed", "rented", "returned", "sold"] as const).filter((kind) => work[kind] > 0) : [];
+  return (
+    <section className="card name" aria-labelledby="manager">
+      <h3 id="manager">{t("manager.title")}</h3>
+      <p className="hint">{t(work ? "manager.works" : "manager.about", { sum: sum(managerCost(state)) })}</p>
+      {work && <p className="hint">{t("manager.leaves")}</p>}
+      {work && <p className="hint">{did.length ? `${t("manager.year")} ${did.map((kind) => t(`manager.${kind}`, { number: whole(work[kind]) })).join(", ")}.` : t("manager.idle")}</p>}
+      <div className="go"><button type="button" className={work ? "plain bordered" : "save"} onClick={() => act({ do: "manager", on: !work })}><UserCog aria-hidden />{t(work ? "manager.stop" : "manager.hire")}</button></div>
+    </section>
+  );
+}
+
+function Routes({ desk, rows, list, choice, onChoose, start, onStart, onPick, onFleet }: { desk: Desk; rows: Row[]; list: Row[]; choice: Choice; onChoose: (choice: Choice) => void; start: Place; onStart: (start: Place) => void; onPick: (to: Place, from?: Place) => void; onFleet: () => void }) {
   const { home, state } = desk;
   const [text, setText] = useState("");
   const base = state.base ? placeOf(state.base)! : null;
-  const rows = state.routes.map((route) => ({ route, to: placeOf(route.to)!, now: resultOf(home, state, route) })).map((each) => ({ ...each, left: each.now.profit / 1e6 - rentOf(home, state, each.route) })).sort((one, two) => two.left - one.left);
+  const choices = choicesOf(rows);
+  const shown = choice.whole ? list : list.slice(0, SHOWN);
   const idle = idleRent(home, state);
   const wanted = text.trim().toLowerCase();
   const own = state.fleet.map(({ model }) => model);
@@ -456,14 +484,30 @@ function Routes({ desk, start, onStart, onPick, onFleet }: { desk: Desk; start: 
       {rows.length > 0 && (
         <>
           <h2>{t("routes.yours")}</h2>
+          {(rows.length >= MANY || state.manager) && <Manager desk={desk} />}
+          {rows.length >= MANY && (
+            <>
+              {choices.length > 1 && (
+                <div className="kinds chips" role="group" aria-label={t("routes.show")}>
+                  {choices.map(({ show, count }) => <button key={show} type="button" aria-pressed={show === choice.show} onClick={() => onChoose({ ...choice, show })}>{show === "home" || show === "base" ? t("base.fromCity", { city: cityName(show === "home" ? home.id : base!.id) }) : t(`routes.shows.${show}`)} <small>{count}</small></button>)}
+                </div>
+              )}
+              <label className="field across">{t("routes.sort")}
+                <select value={choice.sort} onChange={({ target }) => onChoose({ ...choice, sort: SORTS.find((each) => each === target.value)! })}>
+                  {SORTS.map((each) => <option key={each} value={each}>{t(`routes.sorts.${each}`)}</option>)}
+                </select>
+              </label>
+            </>
+          )}
           <div className="rows">
-            {rows.map(({ route, to, now, left }) => (
+            {shown.map(({ route, to, load, left }) => (
               <button key={`${route.from ?? ""} ${to.id}`} type="button" onClick={() => onPick(to, startOf(home, route))}>
                 <b>{route.from ? `${cityName(route.from)} – ${cityName(to.id)}` : cityName(to.id)}</b><em className={tone(left)}>{gain(left)}</em>
-                <small>{t("routes.weekly", { flights: route.flights, percent: Math.round(now.load * 100) })}{route.foe && <span className="foe"><Swords aria-hidden />{route.foe.rival}</span>}</small><small>{t("routes.aMonth")}</small>
+                <small>{t("routes.weekly", { flights: route.flights, percent: Math.round(load * 100) })}{state.manager && route.mine && <span className="own">{t("routes.byYou")}</span>}{route.foe && <span className="foe"><Swords aria-hidden />{route.foe.rival}</span>}</small><small>{t("routes.aMonth")}</small>
               </button>
             ))}
           </div>
+          {list.length > SHOWN && <button type="button" className="plain bordered" onClick={() => onChoose({ ...choice, whole: !choice.whole })}>{choice.whole ? t("routes.fewer") : t("routes.every", { number: list.length })}</button>}
           {idle >= 0.05 && <p className="hint down">{t("routes.idle", { sum: sum(idle) })}</p>}
           <p className="hint">{t("routes.after")}</p>
         </>
@@ -549,6 +593,12 @@ function RouteDesk({ desk: { home, state, act, onBoard }, from, to, onBack, onFl
           {fight && !now.foe.deal && <p className="hint">{t("route.fight", { count: fight.months, cost: sum(fight.cost), gain: sum(fight.gain) })}{!now.foe.turned && ` ${t("route.halfWay")}`}</p>}
           {!now.foe.deal && !now.foe.weary && !beaten && <p className="hint">{isStrong(home, state, rival.name) && `${t("route.strong")} `}{t(Math.abs(theirProfit) < NOTHING ? "route.fares.nothing" : `route.fares.${faresOf(home, state, now)}`, { sum: sum(Math.abs(theirProfit)) })}</p>}
           {!now.foe.deal && <p className="hint"><span><b className={beaten ? "up" : "down"}>{beaten ? t("route.beaten") : t("route.notBeaten")}</b> {t("route.soFar", { now: now.foe.weary, of: patience })}</span></p>}
+        </div>
+      )}
+      {now && state.manager && (
+        <div className="check">
+          <p>{t(now.mine ? "manager.yours" : "manager.its")}</p>
+          <button type="button" className="link" onClick={() => act({ do: "keepRoute", to: to.id, ...second, mine: !now.mine })}>{t(now.mine ? "manager.give" : "manager.take")}</button>
         </div>
       )}
       {helper && <p className="hint up">{t("route.partner", { partner: PARTNERS[helper] })}</p>}

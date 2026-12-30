@@ -92,23 +92,23 @@ test("a terminal takes its time, then brings people and cheaper landings", () =>
 });
 
 test("a bought airline leaves the routes, and its passengers stay", () => {
-  const all = forSale(home, flying(0));
+  const all = forSale(founding, home, flying(0));
   const name = all[0]!.rival.name;
   const state = { ...flying(3000), routes: flying(0).routes.map((route, at) => (at ? route : { ...route, foe: { rival: name, since: 20, weary: 0 } })) };
-  assert.equal(takeOver(home, { ...state, cash: 5 }, name).refused, "noMoney");
-  assert.equal(takeOver(home, state, "Nobody").refused, "nothing");
-  const got = takeOver(home, state, name).state!;
+  assert.equal(takeOver(founding, home, { ...state, cash: 5 }, name).refused, "noMoney");
+  assert.equal(takeOver(founding, home, state, "Nobody").refused, "nothing");
+  const got = takeOver(founding, home, state, name).state!;
   assert.ok(got.routes.every(({ foe }) => !foe) && !rivalsNow("pl", got.gone, got.month).some((each) => each.name === name));
   assert.ok(onceKnown(founding, home, got) > onceKnown(founding, home, state));
   let more = got;
-  while (more.bought.length < MOST_BOUGHT) more = takeOver(home, more, forSale(home, more)[0]!.rival.name).state!;
-  assert.equal(takeOver(home, more, forSale(home, more)[0]!.rival.name).refused, "enough");
+  while (more.bought.length < MOST_BOUGHT) more = takeOver(founding, home, more, forSale(founding, home, more)[0]!.rival.name).state!;
+  assert.equal(takeOver(founding, home, more, forSale(founding, home, more)[0]!.rival.name).refused, "enough");
   assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(more)))!.bought, more.bought);
 });
 
 test("the last other airline can't be bought when no new one would come", () => {
   let state: State = { ...flying(9000), bought: [] };
-  for (let turn = 0; forSale(home, state).length > 1 || turn < 1; turn += 1) state = { ...takeOver(home, state, forSale(home, state)[0]!.rival.name).state!, bought: [] };
-  for (let turn = 0; turn < 9; turn += 1) { const got = takeOver(home, state, forSale(home, state)[0]!.rival.name).state; if (!got) break; state = { ...got, bought: [], month: got.month + 30 }; }
-  assert.ok(forSale(home, state).length > 0);
+  for (let turn = 0; forSale(founding, home, state).length > 1 || turn < 1; turn += 1) state = { ...takeOver(founding, home, state, forSale(founding, home, state)[0]!.rival.name).state!, bought: [] };
+  for (let turn = 0; turn < 9; turn += 1) { const got = takeOver(founding, home, state, forSale(founding, home, state)[0]!.rival.name).state; if (!got) break; state = { ...got, bought: [], month: got.month + 30 }; }
+  assert.ok(forSale(founding, home, state).length > 0);
 });

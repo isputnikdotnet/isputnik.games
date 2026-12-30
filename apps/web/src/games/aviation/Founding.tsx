@@ -11,7 +11,7 @@ import { costOf } from "@isputnik/games-engine/aviation/design/cost";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
 import { soldIn } from "@isputnik/games-engine/aviation/airline/market";
 import { STARTS, TODAY, type Start } from "@isputnik/games-engine/aviation/airline/years";
-import type { Look, Pin } from "./scene/globe";
+import type { Look, Pin, Way } from "./scene/globe";
 import { REGIONS, people, pledgeWords } from "./airline-words";
 import { PaintedAircraft } from "./Hangar";
 import { World } from "./World";
@@ -96,7 +96,7 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
   const pins = useMemo<Pin[]>(() => step === 0
     ? countryPins().map((pin) => ({ ...pin, chosen: pin.id === country?.id }))
     : [...(country?.cities ?? [])].sort((one, two) => two.people - one.people).map(({ id, lat, lon }) => ({ id, name: cityName(id), lat, lon, chosen: id === city?.id })), [step, country, city]);
-  const lines = useMemo<[Pin, Pin][]>(() => (step > 0 && city && country ? country.cities.filter((each) => each !== city).map((each) => [city, each]) : NONE), [step, city, country]);
+  const lines = useMemo<Way[]>(() => (step > 0 && city && country ? country.cities.filter((each) => each !== city).map((each) => [city, each]) : NONE), [step, city, country]);
   const look = useMemo<Look>(() => (!country ? WORLD : step === 0 ? { ...country.look, away: Math.max(2.5, country.look.away) } : country.look), [step, country]);
 
   const hope = useMemo(() => (city ? outlook(placeOf(city.id)!, year) : null), [city, year]);

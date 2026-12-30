@@ -6,6 +6,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { GeometryCollection, Topology } from "topojson-specification";
 
 export interface Pin { id: string; name: string; lat: number; lon: number; chosen?: boolean; tone?: "flown" | "fought" | "faint" }
+/** A line from one place to another; a faint one is there, but doesn't ask to be looked at. */
+export type Way = readonly [from: Pin, to: Pin, faint?: boolean];
 export interface Look { lat: number; lon: number; away: number }
 
 const rank = ({ chosen, tone }: Pin): number => (chosen ? 2 : tone === "flown" || tone === "fought" ? 1 : 0);
@@ -187,9 +189,9 @@ export class Globe {
   }
 
   /** Flight lines, each from one place to another. */
-  setLines(lines: [from: Pin, to: Pin][]): void {
+  setLines(lines: readonly Way[]): void {
     for (const line of this.lines) { line.removeFromParent(); line.geometry.dispose(); (line.material as LineBasicMaterial).dispose(); }
-    this.lines = lines.map(([from, end]) => {
+    this.lines = lines.map(([from, end, faint]) => {
       const one = onGlobe(from.lat, from.lon);
       const two = onGlobe(end.lat, end.lon);
       const angle = one.angleTo(two);
@@ -199,7 +201,7 @@ export class Globe {
         const point = one.clone().multiplyScalar(Math.sin((1 - part) * angle)).addScaledVector(two, Math.sin(part * angle)).normalize();
         points.push(...point.multiplyScalar(1.003 + Math.sin(part * Math.PI) * angle * 0.12).toArray());
       }
-      const line = new Line(new BufferGeometry().setAttribute("position", new Float32BufferAttribute(points, 3)), new LineBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.85 }));
+      const line = new Line(new BufferGeometry().setAttribute("position", new Float32BufferAttribute(points, 3)), new LineBasicMaterial({ color: "#ffd27a", transparent: true, opacity: faint ? 0.1 : 0.85 }));
       this.scene.add(line);
       return line;
     });

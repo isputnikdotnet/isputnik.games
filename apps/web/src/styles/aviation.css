@@ -385,6 +385,12 @@
   .rows b { font-weight: 600; }
   .rows small { color: var(--soft); font-size: 13px; }
   .rows small:last-child { text-align: right; }
+  .rows small .own { margin-left: 9px; color: var(--cyan); font-weight: 400; }
+  .kinds.chips { display: flex; flex-wrap: wrap; }
+  .kinds.chips button { padding: 0 10px; }
+  .kinds.chips small { color: var(--soft); }
+  .field.across { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .field.across select { flex: 0 1 60%; }
   .search { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
   .search:focus-within { border-color: var(--cyan); }
   .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; }

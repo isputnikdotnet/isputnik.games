@@ -531,6 +531,26 @@ After a play review from 1960. `grand.ts` holds the big plans, `grand.test.ts` c
   it leaves every route. A new one takes its place if there is one left. Both cost less in earlier
   years, and count for 70% of their price in what the airline is worth.
 
+#### Fair prices for rivals, late starters, and a route manager (built 2026-12-30)
+
+After a play review from 1985. Tests: `manager.test.ts`.
+
+- **Another airline costs what it is worth to the buyer**: its old price, or 42 months of what
+  it would bring, whichever is more (`rivalCost`).
+- **Countries grow at their own pace** (`laterOf` in `years.ts`). India, China, the Gulf and
+  others had far fewer travellers in 1960, 1985 and 2000 than their cities have now. In 2026
+  nothing changes. Flights inside the player's own country are left out of this, so that an
+  airline can still begin there.
+- **A route manager** (`manager.ts`) costs $50,000 a month and $10,000 for each route. Each month
+  it looks at a third of the routes and one kind of aircraft: flights, tickets, renting,
+  giving back, replacing. It opens and closes no routes, buys nothing, leaves fights to the
+  player, and keeps three months of rent in the bank. A route the player changes by hand is
+  the player's until it is handed back.
+- **The list of routes** can be sorted and narrowed, and starts with 12. The globe draws those
+  brightly and the others faintly; with one route open, only that one.
+- **Balance**, Madrid from 1985 to 2000, one run each: worth 0.5 to 1.5 billion dollars, where
+  it was 0.7 to 3.5. The manager does about as well as careful play by hand.
+
 #### What sets countries apart (built 2026-12-28)
 
 Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,

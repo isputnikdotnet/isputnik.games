@@ -2,7 +2,8 @@ import { bareOf, cabinIn, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { answer, buildTerminal, buy, buyUsed, develop, forecast, drop, giveUp, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, buildTerminal, buy, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
+import { manage } from "./manager.js";
 import { makersNow, partOf } from "./makers.js";
 import { isModel, soldNow } from "./market.js";
 import type { Flight, Menus } from "./service.js";
@@ -27,6 +28,8 @@ export type Decision =
   /** Lets the building of an aircraft rest, or goes on with it. */
   | { do: "pause"; on: boolean }
   | { do: "terminal"; city: string }
+  | { do: "manager"; on: boolean }
+  | { do: "keepRoute"; to: string; from?: string; mine: boolean }
   | { do: "takeOver"; rival: string }
   | { do: "plan"; to: string; model: string; flights: number; price: number; from?: string }
   | { do: "drop"; to: string; from?: string }
@@ -76,8 +79,10 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "develop": return develop(home, state, decision.design, decision.part);
     case "giveUp": return state.project && !state.closed ? { state: giveUp(state) } : { refused: "nothing" };
     case "pause": return pause(state, decision.on);
+    case "manager": return state.closed ? { refused: "closed" } : (state.manager !== null) === decision.on ? { refused: "nothing" } : { state: { ...state, manager: decision.on ? NO_WORK : null } };
+    case "keepRoute": return keepRoute(state, decision.to, decision.from, decision.mine);
     case "terminal": return buildTerminal(home, state, decision.city);
-    case "takeOver": return takeOver(home, state, decision.rival);
+    case "takeOver": return takeOver(founding, home, state, decision.rival);
     case "plan": {
       const { to, model, flights, price, from } = decision;
       const owned = state.fleet.some((had) => had.model === model);
@@ -103,7 +108,7 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
         ? next.news.some(({ month, kind }) => month === next.month && STOPS.includes(kind)) || forecast(founding, home, next).cash < 0
         : next.news.at(-1)?.month === next.month);
       for (let at = 0; at < decision.months && !next.closed && !next.ask && (at === 0 || !stops()); at += 1) {
-        next = pass(founding, home, next);
+        next = pass(founding, home, manage(home, next));
         each?.(next);
       }
       return { state: next };

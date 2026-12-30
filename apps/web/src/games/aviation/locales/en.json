@@ -759,7 +759,23 @@
     "pick": "You can also pick a city on the globe.",
     "want": "want to fly each week",
     "noCity": "No such city, or its country is closed to your airline.",
-    "all": "All routes"
+    "all": "All routes",
+    "show": "Which routes to show",
+    "shows": {
+      "all": "All",
+      "losing": "At a loss",
+      "rival": "With a rival",
+      "mine": "Run by you"
+    },
+    "sort": "In order of",
+    "sorts": {
+      "best": "money, best first",
+      "worst": "money, worst first",
+      "name": "name"
+    },
+    "byYou": "run by you",
+    "every": "Show all {{number}}",
+    "fewer": "Show fewer"
   },
   "tickets": "Tickets",
   "keepIt": "Keep it",
@@ -1765,7 +1781,7 @@
   },
   "takeOver": {
     "title": "Buy another airline",
-    "about": "Those who flew with it then fly with you, on every route, and it leaves you alone. After a year or two a new airline may take its place. You can buy {{count}} airlines, no more.",
+    "about": "Those who flew with it then fly with you, on every route, and it leaves you alone. After a year or two a new airline may take its place. You can buy {{count}} airlines, no more. The more it would bring you, the more its owners ask.",
     "large": "A large airline: {{percent}}% more passengers.",
     "strong": "The strongest airline of the country: {{percent}}% more passengers.",
     "cheap": "A cheap airline: {{percent}}% more passengers.",
@@ -1775,5 +1791,23 @@
     "last": "It is the only other airline left, so the law doesn't let you buy it.",
     "ask": "Buy {{rival}} for {{sum}}?",
     "yes": "Buy"
+  },
+  "manager": {
+    "title": "Route manager",
+    "about": "Someone can look after your routes for {{sum}} a month: set flights and tickets, rent and return aircraft, and replace old ones. New routes and fights with rivals stay with you.",
+    "works": "Your manager looks after flights, tickets and rented aircraft, for {{sum}} a month.",
+    "leaves": "A route you change yourself is yours from then on. You can hand it back on its page.",
+    "year": "This year:",
+    "idle": "Nothing needed changing yet this year.",
+    "changed": "{{number}} route changes",
+    "rented": "{{number}} aircraft rented",
+    "returned": "{{number}} given back",
+    "sold": "{{number}} sold",
+    "hire": "Hire a manager",
+    "stop": "Run the routes yourself",
+    "yours": "You run this route yourself.",
+    "its": "The manager looks after this route.",
+    "give": "Hand it to the manager",
+    "take": "Run it yourself"
   }
 }
