@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, forSale, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { ageOf, agedCost, baseCost, baseMonthly, buyOutOf, BASE_MONTHLY, BASE_ROUTES, forSale, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -262,10 +262,29 @@ function Closed({ state, onClose }: { state: State; onClose: () => void }) {
   );
 }
 
+/** Aircraft the airline rents and could well pay for. */
+function Idle({ desk: { state, act }, idle }: { desk: Desk; idle: NonNullable<ReturnType<typeof buyOutOf>> }) {
+  const [asking, setAsking] = useState(false);
+  const { model, count, cost, saves, years } = idle;
+  const what = { count, model: modelOf(model).name, cost: sum(cost) };
+  return (
+    <div className="check">
+      <p>{t("office.buyOut.title", what)}</p>
+      <p className="hint">{t("office.buyOut.text", { saves: sum(saves), years: Math.round(years) })}</p>
+      {asking
+        ? <div className="go"><span>{t("office.buyOut.left", { sum: sum(state.cash - cost) })}</span><button type="button" className="plain" onClick={() => setAsking(false)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "buyOut", model, count }); setAsking(false); }}>{t("office.buyOut.yes")}</button></div>
+        : <button type="button" className="link" onClick={() => setAsking(true)}>{t("office.buyOut.buy", what)}</button>}
+    </div>
+  );
+}
+
 /** An airline with fewer routes does better to open more. */
 const PLENTY = 12;
+/** Millions: a single small aircraft is no news for an airline with money to spare. */
+const IDLE_COST = 60;
 
-function Office({ desk: { founding, home, state, act }, name, onClose, onTab, onVisit }: { desk: Desk; name: string; onClose: () => void; onVisit: (to: Place) => void; onTab: (tab: Tab) => void }) {
+function Office({ desk, name, onClose, onTab, onVisit }: { desk: Desk; name: string; onClose: () => void; onVisit: (to: Place) => void; onTab: (tab: Tab) => void }) {
+  const { founding, home, state, act } = desk;
   const [closing, setClosing] = useState(false);
   const next = forecast(founding, home, state);
   const goalHint = [fameOf(state) > 0 && t("office.famous", { percent: Math.round(fameOf(state) * 100) }), !openGoal(state) && state.ask?.kind !== "goal" && t("office.nextGoal", { year: yearName(nextGoalYear(state)) })].filter(Boolean).join(" ");
@@ -275,12 +294,14 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
   const value = worth(state, home.country);
   // Money for a terminal or another airline, and still a good deal left.
   const costs = [...([home.id, ...(state.base ? [state.base] : [])].some((city) => !state.terminals.some((each) => each.city === city)) ? [terminalCost(state)] : []), ...(state.bought.length < MOST_BOUGHT ? forSale(founding, home, state).map(({ cost }) => cost) : [])];
+  const idle = state.routes.length >= PLENTY ? buyOutOf(state) : null;
   const plenty = state.routes.length >= PLENTY && costs.length > 0 && state.cash > Math.min(...costs) * 1.5;
   return (
     <>
       {state.fleet.length === 0 && <div className="check"><p>{t("office.first")}</p><p className="hint">{t("office.firstHint")}</p><button type="button" className="save" onClick={() => onTab("buy")}><Plane aria-hidden />{t("seeAircraft")}</button></div>}
       {state.fleet.length > 0 && state.routes.length === 0 && <div className="check"><p>{t("office.nowhere")}</p><p className="hint">{t("office.openFrom", { city: cityName(home.id) })}</p><button type="button" className="save" onClick={() => onTab("routes")}><RouteIcon aria-hidden />{t("routes.open")}</button></div>}
       {plenty && <div className="check"><p>{t("office.plenty")}</p><button type="button" className="link" onClick={() => onTab("name")}>{t("office.plentySee")}</button></div>}
+      {idle && idle.cost >= IDLE_COST && <Idle desk={desk} idle={idle} />}
       <h2>{t("office.coming")}</h2>
       <dl className="figures">
         <div><dt>{t("tickets")}</dt><dd>{sum(next.income - next.sales)}</dd></div>
@@ -451,16 +472,24 @@ function Base({ desk: { home, state, act } }: { desk: Desk }) {
   );
 }
 
+const SHARES = ["ask", "yes", "no"] as const;
 /** Somebody who looks after flights, tickets and rented aircraft. */
 function Manager({ desk: { state, act } }: { desk: Desk }) {
   const work = state.manager;
-  const did = work ? (["changed", "rented", "returned", "sold"] as const).filter((kind) => work[kind] > 0) : [];
+  const did = work ? (["changed", "rented", "returned", "sold", "answered"] as const).filter((kind) => (work[kind] ?? 0) > 0) : [];
   return (
     <section className="card name" aria-labelledby="manager">
       <h3 id="manager">{t("manager.title")}</h3>
       <p className="hint">{t(work ? "manager.works" : "manager.about", { sum: sum(managerCost(state)) })}</p>
       {work && <p className="hint">{t("manager.leaves")}</p>}
-      {work && <p className="hint">{did.length ? `${t("manager.year")} ${did.map((kind) => t(`manager.${kind}`, { number: whole(work[kind]) })).join(", ")}.` : t("manager.idle")}</p>}
+      {work && <p className="hint">{did.length ? `${t("manager.year")} ${did.map((kind) => t(`manager.${kind}`, { number: whole(work[kind] ?? 0) })).join(", ")}.` : t("manager.idle")}</p>}
+      {work && (
+        <label className="field across">{t("manager.shares.title")}
+          <select value={work.shares ?? "ask"} onChange={({ target }) => act({ do: "shares", rule: SHARES.find((each) => each === target.value)! })}>
+            {SHARES.map((each) => <option key={each} value={each}>{t(`manager.shares.${each}`)}</option>)}
+          </select>
+        </label>
+      )}
       <div className="go"><button type="button" className={work ? "plain bordered" : "save"} onClick={() => act({ do: "manager", on: !work })}><UserCog aria-hidden />{t(work ? "manager.stop" : "manager.hire")}</button></div>
     </section>
   );

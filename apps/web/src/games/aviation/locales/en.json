@@ -740,7 +740,15 @@
     "brand": "Reputation, lounges and partners",
     "litre": "One litre of fuel",
     "plenty": "You have more money than your flights need. You could build a terminal of your own or buy another airline.",
-    "plentySee": "See what you can buy"
+    "plentySee": "See what you can buy",
+    "buyOut": {
+      "title_one": "You have money to spare. You could buy {{count}} {{model}} that you rent now, for {{cost}}.",
+      "title_other": "You have money to spare. You could buy {{count}} {{model}} that you rent now, for {{cost}}.",
+      "text": "That saves {{saves}} rent a month, and is paid back in about {{years}} years. What you own grows old, but you can sell it.",
+      "buy": "Buy them",
+      "left": "Leaves {{sum}} in the bank.",
+      "yes": "Buy"
+    }
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -1795,19 +1803,26 @@
   "manager": {
     "title": "Route manager",
     "about": "Someone can look after your routes for {{sum}} a month: set flights and tickets, rent and return aircraft, and replace old ones. New routes and fights with rivals stay with you.",
-    "works": "Your manager looks after flights, tickets and rented aircraft, for {{sum}} a month.",
+    "works": "Your manager looks after flights, tickets and rented aircraft, for {{sum}} a month. Fights with rivals stay with you.",
     "leaves": "A route you change yourself is yours from then on. You can hand it back on its page.",
     "year": "This year:",
     "idle": "Nothing needed changing yet this year.",
-    "changed": "{{number}} route changes",
-    "rented": "{{number}} aircraft rented",
-    "returned": "{{number}} given back",
-    "sold": "{{number}} sold",
+    "changed": "route changes: {{number}}",
+    "rented": "aircraft rented: {{number}}",
+    "returned": "given back: {{number}}",
+    "sold": "sold: {{number}}",
     "hire": "Hire a manager",
     "stop": "Run the routes yourself",
     "yours": "You run this route yourself.",
     "its": "The manager looks after this route.",
     "give": "Hand it to the manager",
-    "take": "Run it yourself"
+    "take": "Run it yourself",
+    "shares": {
+      "title": "When a rival offers to share",
+      "ask": "ask me",
+      "yes": "agree",
+      "no": "refuse"
+    },
+    "answered": "sharing offers answered: {{number}}"
   }
 }

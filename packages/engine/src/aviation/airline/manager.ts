@@ -1,7 +1,7 @@
 import { cabinIn, couldHave, withCabin } from "./cabins.js";
 import { HOURS, hoursOf, marketOf } from "./economy.js";
 import { CHARTER_HOURS, FEWEST_FLIGHTS } from "./events.js";
-import { NO_WORK, ageOf, barred, busy, countOf, drop, ordinary, part, rent, resultOf, staffEach, startOf, type Fleet, type Route, type State } from "./game.js";
+import { NO_WORK, ageOf, answer, barred, busy, countOf, drop, ordinary, part, rent, resultOf, staffEach, startOf, type Fleet, type Manager, type Route, type State } from "./game.js";
 import { leaseOf } from "./makers.js";
 import { DEPOSIT, modelOf, soldNow } from "./market.js";
 import { placeOf, type Place } from "./places.js";
@@ -139,11 +139,12 @@ function swap(home: Place, state: State, usual: State, had: Fleet): Step | null 
 export function manage(home: Place, given: State): State {
   if (!given.manager || given.closed || given.ask) return given;
   let state = given;
-  let work = given.month % 12 === 0 ? NO_WORK : given.manager;
+  const { shares } = given.manager;
+  let work: Manager = given.month % 12 === 0 ? { ...NO_WORK, ...(shares ? { shares } : {}) } : given.manager;
   const did = (step: Step | null, routes: number): void => {
     if (!step) return;
     state = step.state;
-    work = { changed: work.changed + routes, rented: work.rented + step.rented, returned: work.returned + step.returned, sold: work.sold + step.sold };
+    work = { ...work, changed: work.changed + routes, rented: work.rented + step.rented, returned: work.returned + step.returned, sold: work.sold + step.sold };
   };
   const kind = state.fleet[state.month % Math.max(1, state.fleet.length)];
   if (kind) did(swap(home, state, ordinary(state), kind), state.routes.filter(({ model }) => model === kind.model).length);
@@ -153,4 +154,15 @@ export function manage(home: Place, given: State): State {
     if (!leaves(state, route)) did(tend(home, state, ordinary(state), route), 1);
   });
   return { ...state, manager: work };
+}
+
+/** Answers a rival that offers to share a route, if the player left that to the manager. A
+ *  fight and a route of the player's own are still the player's. */
+export function reply(state: State): State {
+  const { ask, manager } = state;
+  if (!manager?.shares || ask?.kind !== "share") return state;
+  const route = state.routes.find(({ to, from }) => to === ask.place && from === ask.from);
+  if (!route || route.mine || (route.foe?.weary ?? 0) > 0) return state;
+  const next = answer(state, manager.shares === "yes").state;
+  return next ? { ...next, manager: { ...manager, answered: (manager.answered ?? 0) + 1 } } : state;
 }

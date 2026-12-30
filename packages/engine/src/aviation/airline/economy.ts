@@ -4,7 +4,7 @@ import { TROLLEY, aboard, flightOf, planOf, type Service } from "./service.js";
 import { distance, landOf, type Place } from "./places.js";
 import { cheapFuel, type Rating } from "./world.js";
 import { fuelIn } from "./times.js";
-import { TODAY, eraOf, laterOf } from "./years.js";
+import { TODAY, eraOf, homeLater, laterOf } from "./years.js";
 
 // One route, one month: who wants to fly, who chooses you, what they pay and what
 // it costs. Dollars here; the airline's books are in millions. All of it is the
@@ -56,6 +56,10 @@ const HABITS: Record<string, { habit: number; ground: number }> = {
 /** What a price does: to the choice between airlines, and to going at all. */
 export const CHOOSES = 1.05;
 const STAYS = 0.4;
+/** Over the usual ticket ever more people find it too dear, whoever they are: nobody lives
+ *  from half-empty aircraft at a third above it. */
+const DEAR = 2.5;
+const dearAt = (price: number): number => Math.exp(-DEAR * Math.max(0, price - 1) ** 2);
 /** A city with many travellers for its people lives from visitors, 1 for each doubling. */
 const visited = ({ travellers, people }: Place): number => Math.min(2, Math.max(-2, Math.log2(USUAL[travellers] / people)));
 const thriftOf = (home: Place, to: Place): number => Math.min(1.5, Math.max(0.65, 1 + 0.35 * (0.67 * visited(to) + 0.33 * visited(home))));
@@ -87,9 +91,9 @@ export function marketIn(home: Place, to: Place, year: number): Market {
   let market = years.get(year);
   if (!market) {
     const { people: all, fare } = eraOf(year);
-    // Abroad each country grew at its own pace. An airline's own country is left as it is:
+    // Each country grew at its own pace. The airline's own country is only a little behind:
     // whoever starts there wants to fly from the first year.
-    const people = all * (to.country === home.country ? 1 : laterOf(to.country, year));
+    const people = all * homeLater(home.country, year) * (to.country === home.country ? 1 : laterOf(to.country, year));
     years.set(year, (market = Object.freeze({ ...today, people: today.people * people, rivals: today.rivals * people, detours: 3 + (today.detours - 3) * people, fare: today.fare * fare * (1 + PASSED_ON * (fuelIn(year) - 1)) })));
   }
   return market;
@@ -174,7 +178,7 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   const [dear, dearest] = [2 + each * 2, (2 + each * 2) * 1.8];
   const draws = (what: { liked: number } | undefined, ticket: number, cares: number): number => (what ? Math.exp(Math.min(0.2, Math.max(-0.2, (CHOOSES * cares * what.liked) / (fare * ticket)))) : 1);
   const pull = draws(behind, 1, thrift) * flights * oftenAt(flights, far) * comfort * liked.all * (model.seats / 150) ** 0.9 * Math.exp(-CHOOSES * thrift * (price - 1));
-  const wanting = (people * Math.exp(-STAYS * thrift * (price - 1)) * known * pull) / (pull + rivals + detours);
+  const wanting = (people * Math.exp(-STAYS * thrift * (price - 1)) * dearAt(price) * known * pull) / (pull + rivals + detours);
   const lush = (now.rich ?? 1) / draws(behind, 1, thrift);
   // First class is for long flights to cities where people have to go; half of them would else sit in business.
   const suites = model.first ? Math.min(model.first * flights * 0.7, wanting * 0.014 * each * Math.max(0.4, 1.8 - 0.8 * thrift) * lush * draws(nose, dearest, 1)) : 0;

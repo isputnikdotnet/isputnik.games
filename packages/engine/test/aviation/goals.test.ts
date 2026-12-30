@@ -121,10 +121,10 @@ test("the shop's advice can be flown as it says", () => {
 
 test("the shop's advice counts more flights to cities that are flown", () => {
   const { home, state } = begin({ country: "us", city: "nyc", backer: "fund", extras: [] })!;
-  const flown = plan(home, rent(state, "ax220").state!, { to: "chi", model: "ax220", flights: 3, price: 1 }).state!;
+  const flown = plan(home, rent(state, "ax220").state!, { to: "mia", model: "ax220", flights: 3, price: 1 }).state!;
   const { model, to, flights, now } = hints(home, flown).find((hint) => hint.now.some((each) => each > 0))!;
-  assert.deepEqual([model, now[to.indexOf("chi")]], ["ax220", 3]);
-  const more = plan(home, rent(flown, model).state!, { to: "chi", model, flights: 3 + flights[to.indexOf("chi")]!, price: 1 }).state!;
+  assert.deepEqual([model, now[to.indexOf("mia")]], ["ax220", 3]);
+  const more = plan(home, rent(flown, model).state!, { to: "mia", model, flights: 3 + flights[to.indexOf("mia")]!, price: 1 }).state!;
   assert.ok(resultOf(home, more, more.routes[0]!, 1).profit > resultOf(home, flown, flown.routes[0]!, 1).profit);
 });
 

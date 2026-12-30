@@ -1,5 +1,5 @@
 import { OFFERED_AGE, TOLD, rentedAge, usedNow, valueAt, wearAt, type Used } from "./ageing.js";
-import { MOST_SAVED, bareOf, cabinTitle, readCabin, refitCost, withCabin, type SavedCabin } from "./cabins.js";
+import { cabinIn, couldHave, MOST_SAVED, bareOf, cabinTitle, readCabin, refitCost, withCabin, type SavedCabin } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import { ASKS, LOCAL_MONTHS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISES, SCHOOL, SOUR_MONTHS, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
@@ -10,7 +10,7 @@ import { CHOOSES, HOURS, fly, hoursOf, knownAt, marketIn, marketOf, type Market,
 import { FIRST, MOST_ORDERED, builtOf, costFor, MOST_PART, PARTS, SOLD, START, STEP, fortuneOf, isOwn, leaseOf, lineNow, lineWorth, isKnown, makerWorth, makersNow, newStakes, orderPrice, partOf, payout, priceOf, setback, spentOn, stakeWorth, study, waits, type Line, type Order, type Project, type Stake } from "./makers.js";
 import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
-import { DEPOSIT, followed, isModel, lastIn, modelOf, newIn, soldIn, soldNow } from "./market.js";
+import { DEPOSIT, followed, isModel, lastIn, modelOf, newIn, saleOf, soldIn, soldNow } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
 import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, REBORN, SETTLED, SHARED, TEMPTING, flightsOf, heirOf, strengthOf, holdsOf, joined, losing, patienceOf, LOW, MISJUDGES, SAVES, rivalOf, rivalsNow, seeker, strongIn, type Fares, type Foe, type Gone, type Rival } from "./rivals.js";
 import { UNION, UNION_FROM, makingIn, mayBase, type Pledge } from "./world.js";
@@ -41,7 +41,11 @@ export interface Route { to: string;
   /** The route manager leaves it alone. */
   mine?: boolean }
 /** Somebody who looks after flights, tickets and rented aircraft, and what was done this year. */
-export interface Manager { changed: number; rented: number; returned: number; sold: number }
+export interface Manager { changed: number; rented: number; returned: number; sold: number;
+  /** What it answers when a rival offers to share a route; without it the player is asked. */
+  shares?: "yes" | "no";
+  /** Such offers it answered this year. */
+  answered?: number }
 export const NO_WORK: Manager = { changed: 0, rented: 0, returned: 0, sold: 0 };
 export interface Month {
   month: number;
@@ -258,6 +262,32 @@ export function buy(state: State, id: string, count = 1): Outcome {
   if (state.closed) return { refused: "closed" };
   if (state.cash < price) return { refused: "noMoney" };
   return { state: { ...state, cash: state.cash - price, fleet: change(state, id, count, 0, price) } };
+}
+
+/** Buys new ones in the place of rented ones, which go back: the routes don't notice. */
+export function buyOut(state: State, id: string, count: number): Outcome {
+  if (state.closed) return { refused: "closed" };
+  if (count < 1 || (state.fleet.find(({ model }) => model === id)?.rented ?? 0) < count) return { refused: "nothing" };
+  const price = priceOf(state, id) * count;
+  return state.cash < price ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - price, fleet: change(state, id, count, -count, price) } };
+}
+
+/** What idle money could do: buy rented aircraft of one model, the one that saves the most.
+ *  Only those that will be sold for some years yet, and with half of the money left. */
+export interface BuyOut { model: string; count: number; cost: number; saves: number; years: number }
+const LASTS_YEARS = 3;
+export function buyOutOf(state: State): BuyOut | null {
+  const year = yearNow(state);
+  const sold = new Set([...soldNow(state).filter((model) => saleOf(model).until >= year + LASTS_YEARS).map(({ id }) => id), ...state.lines.map(({ model }) => model)]);
+  let best: BuyOut | null = null;
+  for (const { model, rented } of state.fleet) {
+    if (!sold.has(bareOf(model)) || !couldHave(cabinIn(model), year)) continue;
+    const price = priceOf(state, model);
+    const count = Math.min(rented, Math.floor((state.cash * 0.5) / price));
+    const saves = count * leaseOf(state, model);
+    if (count > 0 && saves > (best?.saves ?? 0)) best = { model, count, cost: count * price, saves, years: price / leaseOf(state, model) / 12 };
+  }
+  return best;
 }
 
 export function rent(state: State, id: string, count = 1): Outcome {
@@ -1121,7 +1151,8 @@ export function soundState(home: Place, value: unknown): State | null {
     routes: flown.map(({ foe, safe, service, mine, ...route }) => ({ ...route, ...(mine === true ? { mine } : {}), ...(service === null || soundService(more.service).plans.some(({ name }) => name === service) ? { service } : {}), ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) && fine(foe.size ?? 1) && fine(foe.push ?? 0) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),
     history: history.map((each) => ({ ...each, aid: each.aid ?? 0, back: each.back ?? 0, makers: each.makers ?? 0, develop: each.develop ?? 0, sales: each.sales ?? 0, brand: each.brand ?? 0 })),
     cabins: Array.isArray(more.cabins) ? more.cabins.filter((each) => each && cabinTitle(each.name) === each.name && each.name && readCabin(each.code)).slice(0, MOST_SAVED).map(({ name, code }) => ({ name, code })) : [],
-    manager: more.manager && fine(more.manager.changed) && fine(more.manager.rented) && fine(more.manager.returned) && fine(more.manager.sold) ? { ...more.manager } : null,
+    manager: more.manager && fine(more.manager.changed) && fine(more.manager.rented) && fine(more.manager.returned) && fine(more.manager.sold)
+      ? { changed: more.manager.changed, rented: more.manager.rented, returned: more.manager.returned, sold: more.manager.sold, ...(more.manager.shares === "yes" || more.manager.shares === "no" ? { shares: more.manager.shares } : {}), ...(fine(more.manager.answered) ? { answered: more.manager.answered } : {}) } : null,
     taken: Array.isArray(more.taken) ? more.taken.filter((each) => typeof each === "string") : [],
     lines: built, project: soundProject(home, project),
     orders: Array.isArray(orders) ? orders.filter((each) => each && fine(each.count) && fine(each.due) && fine(each.price) && fine(each.paid)).map(now).filter(({ model }) => isModel(model)) : [],

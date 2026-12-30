@@ -42,6 +42,11 @@ export function laterOf(country: string, year: number): number {
   const part = Math.max(0, year - TURNS[at - 1]!) / (TURNS[at]! - TURNS[at - 1]!);
   return all[at - 1]! * (all[at]! / all[at - 1]!) ** part;
 }
+/** From China itself it is felt about half as much: with all of its cities as they are now an
+ *  airline there had it far too easy, and with those of the time it could not begin. The other
+ *  late countries fly abroad, to neighbours that were late too, and that is hard enough. */
+const [HOME_PART, HOME_LEAST] = [0.5, 0.42];
+export const homeLater = (country: string, year: number): number => (country === "cn" ? Math.max(HOME_LEAST, laterOf(country, year) ** HOME_PART) : 1);
 export function eraOf(year: number): Era {
   const after = KNOWN_ERAS.findIndex((each) => each.year >= year);
   if (after < 0) return KNOWN_ERAS.at(-1)!;

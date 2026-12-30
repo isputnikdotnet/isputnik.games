@@ -539,7 +539,7 @@ After a play review from 1985. Tests: `manager.test.ts`.
   it would bring, whichever is more (`rivalCost`).
 - **Countries grow at their own pace** (`laterOf` in `years.ts`). India, China, the Gulf and
   others had far fewer travellers in 1960, 1985 and 2000 than their cities have now. In 2026
-  nothing changes. Flights inside the player's own country are left out of this, so that an
+  nothing changes. Flights inside the player's own country are left out of this (but see China below), so that an
   airline can still begin there.
 - **A route manager** (`manager.ts`) costs $50,000 a month and $10,000 for each route. Each month
   it looks at a third of the routes and one kind of aircraft: flights, tickets, renting,
@@ -550,6 +550,24 @@ After a play review from 1985. Tests: `manager.test.ts`.
   brightly and the others faintly; with one route open, only that one.
 - **Balance**, Madrid from 1985 to 2000, one run each: worth 0.5 to 1.5 billion dollars, where
   it was 0.7 to 3.5. The manager does about as well as careful play by hand.
+
+#### A fairer China, dearer tickets, and later years (built 2026-12-30)
+
+After a play review from 2000 (Shanghai and Copenhagen).
+
+- **China is smaller from within too** in the early years (`homeLater`), about half as far
+  behind as it is for foreign airlines. The Gulf, Poland and Belarus are left as they were:
+  a check showed they are hard enough.
+- **Tickets above the usual price** drive away ever more people (`DEAR` in `economy.ts`).
+  Cheaper ones work as before. The best ticket is now near the usual one almost everywhere;
+  before, it was often 45% above it, with aircraft less than half full. This holds in 2026 too.
+- **The manager answers sharing offers** if the player gives it a rule: agree or refuse.
+  Fights and routes the player runs are still asked about.
+- **Idle money.** With 12 routes or more the office says which rented aircraft could be bought,
+  what it costs and saves, and does it in one step (`buyOut`). It spends at most half of the money,
+  and only on aircraft that will be sold for three more years.
+- **Balance**, from 2000 to 2018, one run each: Shanghai is worth 24 million dollars after 28 months and
+  Copenhagen 21; in 2018 both are worth 0.6 to 0.9 billion without a second base.
 
 #### What sets countries apart (built 2026-12-28)
 
