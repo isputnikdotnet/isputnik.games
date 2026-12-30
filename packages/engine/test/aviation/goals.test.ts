@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { drawOf } from "../../src/aviation/airline/brand.ts";
 import { worldNow, SOUR, SOUR_MONTHS } from "../../src/aviation/airline/events.ts";
 import { answer, office, forecast, begin, hints, keyOf, marketNow, ordinary, pass, payWays, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { FAME, GOAL_YEARS, goalsFor, keepsOf, nextGoalYear, openGoal } from "../../src/aviation/airline/goals.ts";
@@ -15,14 +16,14 @@ const played = (backer: "own" | "investors", years: number) => {
   return { ...begin(choice)!, state: { ...sensible(choice, years, 7919).state, ask: null } as State };
 };
 
-test("a goal is offered when the promises are over, and not before", () => {
+test("a goal is offered after two years, beside the promises", () => {
   const { founding, home, state } = played("investors", 2);
-  const last = Math.max(...founding.pledges.map(({ year }) => year));
-  assert.equal(nextGoalYear(founding, state), Math.max(last, 3));
+  assert.equal(nextGoalYear(state), 3);
+  assert.equal(nextGoalYear({ ...state, month: 5 }), 2);
   const at = (month: number): State => pass(founding, home, { ...state, month: month - 1, judged: Object.fromEntries(founding.pledges.map((pledge) => [keyOf(pledge), true])) });
-  assert.notEqual(at(last * 12 + 5).ask?.kind, "goal");
+  assert.notEqual(at(41).ask?.kind, "goal");
   assert.notEqual(at(12).ask?.kind, "goal");
-  const asked = at(last * 12 + 12);
+  const asked = at(24);
   assert.equal(asked.ask?.kind, "goal");
   const goals = asked.ask!.goals!;
   assert.equal(goals.length, 3);
@@ -55,7 +56,7 @@ test("a goal is offered when the promises are over, and not before", () => {
     return undefined;
   };
   assert.equal(wants(100000), 130000);
-  assert.equal(wants(50000), 210000);
+  assert.equal(wants(50000), 160000);
   // A boom or a slump on the day doesn't change what is asked.
   assert.equal(wants(100000, 115000), 130000);
   assert.equal(wants(100000, 60000), 130000);
@@ -100,8 +101,8 @@ test("refused crews strike, and bring fewer passengers for a while", () => {
   near(yes.wages, state.wages * 1.07);
   assert.deepEqual([no.wages, no.strike, no.sour], [state.wages, state.month + 1, state.month + SOUR_MONTHS]);
   const to = placeOf(state.routes[0]!.to)!;
-  near(worldNow(home, no, to).people / worldNow(home, yes, to).people, 1 - SOUR);
-  assert.equal(worldNow(home, { ...no, month: no.sour }, to).people, worldNow(home, { ...yes, month: no.sour }, to).people);
+  near(worldNow(home, no, to).people / worldNow(home, yes, to).people, (1 - SOUR) * (drawOf(no) / drawOf(yes)));
+  assert.equal(worldNow(home, { ...no, month: no.sour, regard: yes.regard }, to).people, worldNow(home, { ...yes, month: no.sour }, to).people);
   const ways = payWays(home, asked);
   assert.ok(ways.pay === 0.4 && ways.strike > ways.sour && ways.sour > 0);
 });

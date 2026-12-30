@@ -91,7 +91,7 @@ test("questions wait for an answer and do what they say", () => {
   const [yes, no] = [answer(asked, true).state!, answer(asked, false).state!];
   assert.ok(forecast(founding, home, yes).flying > forecast(founding, home, flying).flying);
   assert.ok(forecast(founding, home, no).passengers < forecast(founding, home, flying).passengers);
-  near(forecast(founding, home, { ...no, month: no.sour, events: [] }).passengers, forecast(founding, home, { ...flying, month: no.sour }).passengers);
+  near(forecast(founding, home, { ...no, month: no.sour, events: [], regard: flying.regard }).passengers, forecast(founding, home, { ...flying, month: no.sour }).passengers);
   const fixed = answer({ ...flying, ask: { kind: "fuel", sum: 0 } }, true).state!;
   assert.equal(conditionsOf({ ...fixed, events: [{ kind: "dearFuel", until: 9 }] }).fuel, 1.08);
   assert.equal(answer({ ...flying, cash: 1, ask: { kind: "sponsor", sum: 2 } }, true).refused, "noMoney");

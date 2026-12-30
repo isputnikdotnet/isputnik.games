@@ -1,5 +1,6 @@
 import { CHARTER_HOURS, CHARTER_MONTHS, CONTRACT, CONTRACT_MONTHS, FEWEST_FLIGHTS, OIL, RAISES, SCHOOL, SPONSOR_MONTHS, USED, lasts, type Ask, type EventKind, type Happening } from "@isputnik/games-engine/aviation/airline/events";
 import type { News } from "@isputnik/games-engine/aviation/airline/game";
+import { PARTNERS } from "@isputnik/games-engine/aviation/airline/brand";
 import { FAME } from "@isputnik/games-engine/aviation/airline/goals";
 import { HOURS } from "@isputnik/games-engine/aviation/airline/economy";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
@@ -52,6 +53,7 @@ export function newsWords(home: string, news: News): Words {
     case "reached": return told(t("news.reached.title"), [`${values.pledge}.`, t("news.reached.text", { percent: FAME * 100 }), news.count ? t("news.reached.given", { percent: news.count }) : ""].filter(Boolean).join(" "), "good");
     case "missed": return told(t("news.missed.title"), t("news.missed.text", values), "plain");
     case "quit": return told(t("news.quit.title", values), t(news.why ? `news.quit.${news.why}` : "news.quit.text"), "good");
+    case "partnerLeft": return told(t("news.partnerLeft.title", { partner: PARTNERS[news.zone!] }), t("news.partnerLeft.text"), "bad");
     case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");
     case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
     case "grew": case "push": case "angry": case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");

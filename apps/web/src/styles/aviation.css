@@ -345,7 +345,7 @@
   .down { color: #f2a08f; }
   .pin.flown i { background: #7fd6a8; }
   .pin.faint i { width: 8px; height: 8px; margin-left: -4px; border-width: 1px; background: #d8e6ec; }
-  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
   .tabs button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 36px; border: 0; border-radius: 5px; background: none; }
   .tabs button:hover { background: var(--raise); }
   .tabs button[aria-current] { background: var(--deep); font-weight: 600; }
@@ -448,9 +448,21 @@
   .side img { display: block; width: 100%; }
   .side .photo i { position: absolute; inset: 0; mask-size: 100% 100%; mix-blend-mode: multiply; }
   .card > .link { margin-top: 9px; font-size: 14px; }
-  .tabs { grid-template-columns: repeat(4, auto); gap: 2px; padding: 3px; }
+  .tabs { grid-template-columns: repeat(5, auto); gap: 2px; padding: 3px; }
   .tabs button { flex-direction: column; gap: 2px; height: 48px; padding: 0 2px; font-size: 13px; }
   .tabs svg { width: 16px; height: 16px; }
+  .card.name { display: grid; gap: 9px; }
+  .card.name p { margin: 0; }
+  .card.name .kinds button { height: auto; min-height: 36px; padding: 4px 6px; line-height: 1.2; }
+  .levels { display: grid; gap: 4px; margin: 0; font-size: 14px; }
+  .levels div { display: grid; grid-template-columns: 1fr auto minmax(82px, auto); gap: 8px; }
+  .levels dt { font-weight: 600; }
+  .levels dd { margin: 0; text-align: right; white-space: nowrap; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .levels .up { color: #7fd6a8; }
+  .levels .down { color: #f2a08f; }
+  .partners li { grid-template-columns: 1fr auto; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .partners small i { font-style: normal; font-weight: 600; }
+  .partners button { padding: 0 9px; font-size: 14px; }
 
   .answers .pick { flex-wrap: wrap; }
   .answers .pick button { flex: 1 1 auto; }

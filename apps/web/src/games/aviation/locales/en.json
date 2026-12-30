@@ -406,6 +406,10 @@
     "missed": {
       "title": "You missed your goal",
       "text": "{{pledge}}. It costs you nothing: when the year is over you can choose again."
+    },
+    "partnerLeft": {
+      "title": "{{partner}} is no longer your partner",
+      "text": "Your reputation has fallen too far for it."
     }
   },
   "ask": {
@@ -544,6 +548,7 @@
     "office": "Office",
     "fleet": "Aircraft",
     "routes": "Routes",
+    "name": "Reputation",
     "makers": "Makers"
   },
   "why": {
@@ -560,7 +565,9 @@
     "unfit": "Nobody can build that aircraft as it is.",
     "busy": "You are building an aircraft already.",
     "tooSoon": "You need more routes first.",
-    "noMakers": "Nobody can start an aircraft company in your country."
+    "noMakers": "Nobody can start an aircraft company in your country.",
+    "unknown": "They want a better known airline.",
+    "fewRoutes": "You need more routes first."
   },
   "hq": {
     "map": "Map",
@@ -631,7 +638,8 @@
     "famous": "The goals you reached bring {{percent}}% more passengers.",
     "nextGoal": "You choose your next goal when year {{year}} is over.",
     "settled_one": "A new city counts once you have flown there for {{count}} month.",
-    "settled_other": "A new city counts once you have flown there for {{count}} months."
+    "settled_other": "A new city counts once you have flown there for {{count}} months.",
+    "brand": "Reputation, lounges and partners"
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -1245,9 +1253,9 @@
   "base": {
     "title": "A second base",
     "yours": "Your second base: {{city}}",
-    "costs": "It costs {{sum}} a month. Fewer people know you there than at home.",
-    "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month, and fewer people know you there than at home.",
-    "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month, and fewer people know you there than at home.",
+    "costs": "It costs {{sum}} a month. After two years people know you there as well as at home.",
+    "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month. At first fewer people know you there; after two years as many as at home.",
+    "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month. At first fewer people know you there; after two years as many as at home.",
     "first_one": "Open {{count}} more route first.",
     "first_other": "Open {{count}} more routes first.",
     "where": "Where",
@@ -1290,10 +1298,11 @@
       "flying": "Flights a week: {{cities}}.",
       "pays_one": "It earns money on {{count}} route.",
       "pays_other": "It earns money on {{count}} routes.",
-      "about": "What one would earn from {{city}} after its rent and the extra office work, with the best ticket prices, in ordinary times and once people know the routes.",
+      "about": "What one would earn after its rent and the extra office work, with the best ticket prices, in ordinary times and once people know the routes.",
       "city": "{{city}} {{flights}}",
       "more": "{{city}} {{flights}} more",
-      "none": "One more aircraft that you can pay for would not earn more from {{city}} now, once its rent and the office are paid."
+      "none": "One more aircraft that you can pay for would not earn more now, once its rent and the office are paid.",
+      "base": "There is little left to earn from home. A second base would give you room to grow: look under Routes."
     }
   },
   "fit": {
@@ -1395,5 +1404,90 @@
     "some": "The changed ones start without routes. The others must manage the present flights alone.",
     "same": "This is the cabin it has",
     "do": "Change it: {{sum}}"
+  },
+  "name": {
+    "title": "What people think of you",
+    "of": "{{now}} of 100",
+    "is": {
+      "poor": "People avoid you",
+      "plain": "People hardly know you",
+      "good": "People like you",
+      "great": "People choose you first"
+    },
+    "more": "{{percent}}% more people want to fly with you.",
+    "fewer": "{{percent}}% fewer people want to fly with you.",
+    "rising": "It rises a little every month, to {{to}} as things stand.",
+    "falling": "It falls a little every month, to {{to}} as things stand.",
+    "stays": "It stays there as things stand.",
+    "cabins": {
+      "good": "Your cabins help it: legroom, food, films and wifi.",
+      "poor": "Your cabins hurt it: legroom, food, films and wifi.",
+      "plain": "Better cabins help too: legroom, food, films and wifi. Choose them for each aircraft."
+    },
+    "costs": "costs {{sum}}",
+    "brings": "The last number of each choice is what it adds to your profit every month, its cost already taken off. It takes months to get there: until then it mostly costs money.",
+    "wouldBring": "Once people know it:",
+    "uniform": {
+      "0": "Plain",
+      "1": "Smart",
+      "2": "Designer",
+      "title": "Crew uniforms",
+      "about0": "The cheapest shirts there are.",
+      "about1": "One look for everybody, new every two years.",
+      "about2": "Made by a fashion house. People take pictures of them."
+    },
+    "looks": {
+      "0": "No rules",
+      "1": "Tidy",
+      "2": "Strict",
+      "title": "How crews must look",
+      "about0": "Everybody comes as they like.",
+      "about1": "Hair, shoes and badges are checked before each flight.",
+      "about2": "The same hair, gloves and shoes for all, with training. Such crews ask for more when they want higher pay."
+    },
+    "service": {
+      "0": "Basic",
+      "1": "Friendly",
+      "2": "Five-star",
+      "title": "Service on board",
+      "about0": "The safety talk, and little more.",
+      "about1": "Crews learn to welcome people and to help them.",
+      "about2": "More crew, and everybody is greeted by name."
+    },
+    "adverts": {
+      "0": "None",
+      "1": "At home",
+      "2": "Worldwide",
+      "title": "Adverts",
+      "about0": "People find you by themselves.",
+      "about1": "Posters and television in the cities you fly from.",
+      "about2": "Films, sport and famous faces all over the world."
+    }
+  },
+  "lounge": {
+    "title": "Airport lounges",
+    "about": "More business passengers choose flights that start where you have a lounge. Each costs {{sum}} a month.",
+    "at": "A lounge in {{city}}",
+    "open": "Your lounge in {{city}}",
+    "build": "Build it: {{sum}}",
+    "close": "Close it"
+  },
+  "partner": {
+    "title": "Partner airlines",
+    "about": "A partner sends you its passengers: 10% more people on your flights to its part of the world. It keeps 3% of those tickets, and costs {{sum}} a month.",
+    "unknown": "The next partner wants a reputation of {{name}}.",
+    "fewRoutes": "Partners want an airline with {{count}} routes or more.",
+    "enough": "You have {{count}} partners. More is not possible.",
+    "join": "Join: {{sum}}",
+    "end": "End it",
+    "zone": {
+      "europe": "Europe",
+      "northAmerica": "North America",
+      "latinAmerica": "Latin America",
+      "middleEast": "Middle East",
+      "africa": "Africa",
+      "asia": "Asia",
+      "oceania": "Australia and the Pacific"
+    }
   }
 }

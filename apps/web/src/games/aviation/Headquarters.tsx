@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, FastForward, Pencil, Plane, Plus, Route as RouteIcon, Search, Swords, Table2, Trophy } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, Star, FastForward, Pencil, Plane, Plus, Route as RouteIcon, Search, Swords, Table2, Trophy } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
@@ -19,6 +19,7 @@ import { amountOf, pledgeWords } from "./airline-words";
 import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words";
 import { PaintedAircraft } from "./Hangar";
 import { Makers } from "./Makers";
+import { Reputation } from "./Reputation";
 import { SideView } from "./SideView";
 import { World } from "./World";
 import { Showroom, type Visit } from "./Showroom";
@@ -32,6 +33,7 @@ const TABS = [
   { id: "office", icon: Building2 },
   { id: "fleet", icon: Plane },
   { id: "routes", icon: RouteIcon },
+  { id: "name", icon: Star },
   { id: "makers", icon: Factory }
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -120,6 +122,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
             {refused && <p className="check warning" role="alert">{refused}</p>}
             {tab === "office" && <Office desk={desk} name={airline.name} onClose={onClose} onTab={go} onVisit={visit} />}
             {tab === "fleet" && <Aircraft desk={desk} paint={airline.paint} shown={shown} onShow={setShown} onShop={shop} />}
+            {tab === "name" && <Reputation desk={desk} />}
             {tab === "makers" && <Makers desk={desk} paint={airline.paint} onFleet={() => go("fleet")} />}
             {tab === "routes" && (place ? <RouteDesk key={`${start.id} ${place.id}`} desk={desk} from={start} to={place} onBack={() => visit(null)} onFleet={() => shop({ reach: place })} /> : <Routes desk={desk} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} />)}
             <footer>
@@ -192,7 +195,7 @@ function Closed({ state, onClose }: { state: State; onClose: () => void }) {
 function Office({ desk: { founding, home, state, act }, name, onClose, onTab, onVisit }: { desk: Desk; name: string; onClose: () => void; onVisit: (to: Place) => void; onTab: (tab: Tab) => void }) {
   const [closing, setClosing] = useState(false);
   const next = forecast(founding, home, state);
-  const goalHint = [fameOf(state) > 0 && t("office.famous", { percent: Math.round(fameOf(state) * 100) }), !openGoal(state) && state.ask?.kind !== "goal" && t("office.nextGoal", { year: nextGoalYear(founding, state) })].filter(Boolean).join(" ");
+  const goalHint = [fameOf(state) > 0 && t("office.famous", { percent: Math.round(fameOf(state) * 100) }), !openGoal(state) && state.ask?.kind !== "goal" && t("office.nextGoal", { year: nextGoalYear(state) })].filter(Boolean).join(" ");
   const last = state.history.slice(-24);
   const high = Math.max(0.1, ...last.map(({ profit }) => Math.abs(profit)));
   const year = state.history.slice(-12).reduce((all, { profit }) => all + profit, 0);
@@ -208,6 +211,7 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
         <div><dt>{t("office.flying")}</dt><dd>{sum(-next.flying)}</dd></div>
         <div><dt>{t("office.rent")}</dt><dd>{sum(-next.rent)}</dd></div>
         <div><dt>{t("tab.office")}</dt><dd>{sum(-next.office)}</dd></div>
+        {next.brand > 0 && <div><dt>{t("office.brand")}</dt><dd>{sum(-next.brand)}</dd></div>}
         {next.aid > 0 && <div><dt>{t("office.aid")}</dt><dd>{sum(next.aid)}</dd></div>}
         {next.makers > 0 && <div><dt>{t("office.makers")}</dt><dd>{sum(next.makers)}</dd></div>}
         {next.back > 0 && <div><dt>{t("office.back")}</dt><dd>{sum(-next.back)}</dd></div>}

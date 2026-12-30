@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { worldNow } from "../../src/aviation/airline/events.ts";
-import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, begin, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, begin, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { costFor, leaseOf, salesOf, study, type Study } from "../../src/aviation/airline/makers.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
@@ -66,7 +66,11 @@ test("the same city can be flown to from both bases, each a route of its own", (
   assert.notEqual(resultOf(home, both, near!).income, resultOf(home, both, far!).income);
   assert.equal(drop(both, "lhr", "bcn").routes.filter(({ to }) => to === "lhr")[0]!.from, undefined);
   assert.equal(drop(both, "lhr").routes.filter(({ to }) => to === "lhr")[0]!.from, "bcn");
-  // Fewer people know the airline there, and a city counts once for a promise.
+  // Fewer people know the airline there at first, after two years as many as at home.
+  const later = { ...both, month: both.month + 24 };
+  assert.ok(Math.abs(worldNow(home, later, at("lhr"), at("bcn")).people / worldNow(home, both, at("lhr"), at("bcn")).people - 1 / 0.85) < 1e-9);
+  // Its office is its own, and a city counts once for a promise.
+  assert.ok(aircraftAt(both) > 0 && aircraftAt(open) === 0);
   assert.ok(worldNow(home, both, at("lhr"), at("bcn")).people < marketOf(at("bcn"), at("lhr")).people);
   const abroad = { kind: "abroad", count: 9, year: 9 } as const;
   assert.equal(progress(home, both, abroad).now, progress(home, open, abroad).now);

@@ -2,6 +2,7 @@ import { chance } from "./chance.js";
 import { HOURS, marketOf, type Market } from "./economy.js";
 import type { State } from "./game.js";
 import { bareOf } from "./cabins.js";
+import { LOUNGE_RICH, PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./brand.js";
 import { fameOf } from "./goals.js";
 import { isOwn } from "./makers.js";
 import { MODELS, isModel, modelOf } from "./market.js";
@@ -60,11 +61,14 @@ export interface Conditions {
   /** Times the usual price. */
   fuel: number;
   crew: number;
+  /** Business passengers, times the usual: more where the airline has a lounge. */
+  rich: number;
 }
 
-export const conditionsOf = (state: State): Conditions => {
+/** `from` is the city a route starts at. */
+export const conditionsOf = (state: State, from?: string): Conditions => {
   const on = (kind: EventKind): boolean => state.events.some((each) => each.kind === kind);
-  return { fuel: state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1, crew: state.wages };
+  return { fuel: state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1, crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1 };
 };
 /** Times the usual fuel price in a contract, and its months. */
 export const CONTRACT = 1.08;
@@ -80,7 +84,7 @@ export const SPONSOR_MONTHS = 12;
 
 /** How many people want to fly there now, against the usual. */
 export function wish(home: Place, state: State, to: Place, from: Place = home): number {
-  let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state));
+  let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state)) * drawOf(state);
   // Visitors come to the airline's country: a second base elsewhere gets them only from there.
   const abroad = (to.country === home.country) !== (from.country === home.country);
   for (const { kind, place } of state.events) {
@@ -113,11 +117,15 @@ export const supportOf = (state: State): number => state.events
 
 /** At a second base people know the airline less, and more of them choose another. */
 export const STRANGER = 0.85;
+/** After so many months they know it there as well as at home. */
+export const LOCAL_MONTHS = 24;
+export const familiar = ({ month, since }: Pick<State, "month" | "since">): number => STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - since) / LOCAL_MONTHS);
 
 export const worldNow = (home: Place, state: State, to: Place, from: Place = home): Market => {
   const market = marketOf(from, to);
-  const times = wish(home, state, to, from) * (from === home ? 1 : STRANGER);
-  return { ...market, people: market.people * times };
+  const times = wish(home, state, to, from) * (from === home ? 1 : familiar(state));
+  // A partner sends its own passengers on, and keeps a part of the tickets.
+  return partnerTo(home, state, to) ? { ...market, people: market.people * times * PARTNER_DRAW, fare: market.fare * (1 - PARTNER_CUT) } : { ...market, people: market.people * times };
 };
 
 const pick = <Item>(from: Item[], at: number): Item | undefined => from[Math.floor(at * from.length)];
@@ -220,7 +228,11 @@ export function question(state: State, crew: number): Ask | null {
   if (month < 8 || state.routes.length < 3 || chance(seed, month, 7) > 0.06) return null;
   const at = chance(seed, month, 8);
   if (at < 0.4 && asked) return null;
-  if (at < 0.4) { const raise = pick([...RAISES], chance(seed, month, 15))!; return { kind: "pay", sum: crew * raise, raise }; }
+  if (at < 0.4) {
+    // Strict rules on how they look have a price: those crews ask for a step more.
+    const raise = pick([...RAISES], Math.min(0.99, chance(seed, month, 15) + (state.style.looks === 2 ? 1 / RAISES.length : 0)))!; 
+    return { kind: "pay", sum: crew * raise, raise };
+  }
   if (at < 0.7) return state.contract > month || state.events.some(({ kind }) => kind === "dearFuel" || kind === "cheapFuel") ? null : { kind: "fuel", sum: 0 };
   return state.sponsor > month ? null : { kind: "sponsor", sum: Math.round((0.4 + 0.12 * state.routes.length) * 10) / 10 };
 }

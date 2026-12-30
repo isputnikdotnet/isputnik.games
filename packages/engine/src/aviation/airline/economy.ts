@@ -131,7 +131,7 @@ const OFTEN = 0.4;
 const EVERY_DAY = 1.08;
 const oftenAt = (flights: number, far: number): number => EVERY_DAY * Math.min(1, flights / DAILY) ** (OFTEN * (1 - 0.7 * Math.min(1, Math.max(0, (far - 1500) / 4500))));
 
-export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now = { fuel: 1, crew: 1 }): RouteResult {
+export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now: { fuel: number; crew: number; rich?: number } = { fuel: 1, crew: 1 }): RouteResult {
   const { distance: far, people, rivals, detours, fare, thrift } = market;
   // Flights and a low price draw people from the rivals; a few never leave home.
   // One aisle is a long time to sit in after six hours.
@@ -141,7 +141,7 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   const pull = flights * oftenAt(flights, far) * comfort * liked.all * (model.seats / 150) ** 0.9 * Math.exp(-CHOOSES * thrift * (price - 1));
   const wanting = (people * Math.exp(-STAYS * thrift * (price - 1)) * known * pull) / (pull + rivals + detours);
   const each = Math.min(1, far / 6000);
-  const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each) * liked.rich);
+  const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each) * liked.rich * (now.rich ?? 1));
   const rest = Math.min(model.economy * flights * FULL, wanting - rich);
   const months = 2 * WEEKS;
   const passengers = (rich + rest) * months;

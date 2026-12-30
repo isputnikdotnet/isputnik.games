@@ -21,10 +21,11 @@ export const GOAL_YEARS = 3;
 export const FAME = 0.03;
 /** What the backers give back of the airline for each, percent. */
 export const GIVEN = 5;
-/** What is asked of an airline that no longer grows, and how much more of one that doubles in a year. */
+/** What is asked of an airline that no longer grows, and how much more of one that doubles in a year:
+ *  growth slows down once the best routes are flown. */
 const STEP = 1.3;
-const SPEED = 0.8;
-/** With no promises at all, an airline first finds its feet. */
+const SPEED = 0.3;
+/** An airline first finds its feet; then it may choose a goal beside its promises. */
 const FIRST_GOAL = 24;
 
 const reached = ({ goals }: State): number => goals.filter(({ kept }) => kept).length;
@@ -32,12 +33,12 @@ export const fameOf = (state: State): number => FAME * reached(state);
 /** What the player owns, percent. */
 export const keepsOf = ({ keeps }: Founding, state: State): number => Math.min(100, keeps + GIVEN * reached(state));
 /** The year after which the player picks the next goal. */
-export const nextGoalYear = ({ pledges }: Founding, { month }: State): number => Math.max(FIRST_GOAL / 12, Math.floor(month / 12) + 1, ...pledges.map(({ year }) => year));
+export const nextGoalYear = ({ month }: State): number => Math.max(FIRST_GOAL / 12, Math.floor(month / 12) + 1);
 export const openGoal = ({ goals }: State): Goal | undefined => goals.find(({ kept }) => kept === undefined);
 
-/** Whether it is time to ask for a goal: at a turn of the year, with no promise left open. */
-export const readyForGoal = ({ pledges }: Founding, state: State): boolean => state.month >= FIRST_GOAL && state.month % 12 === 0 && !state.ask && !openGoal(state)
-  && state.cash > 0 && state.routes.length >= 3 && pledges.every(({ year }) => state.month >= year * 12);
+/** Whether it is time to ask for a goal: at a turn of the year, with none open. */
+export const readyForGoal = (state: State): boolean => state.month >= FIRST_GOAL && state.month % 12 === 0 && !state.ask && !openGoal(state)
+  && state.cash > 0 && state.routes.length >= 3;
 
 /** A good step up from what a month usually brings: more for an airline that is growing fast,
  *  and always more than the last twelve months or the last one did. */
@@ -49,6 +50,13 @@ function stepUp({ history }: State, usual: number, has: number, of: (month: Mont
   return Math.max(usual * (STEP + SPEED * grown), has * 1.1);
 }
 
+/** Half as many places again, at least `some`; fewer, but no less than `least`, when not that many are left. */
+const more = (has: number, some: number, least: number, all: number): number | null => {
+  const of = Math.min(has + Math.max(some, Math.ceil(has * 0.5)), Math.floor(all * 0.8));
+  return of >= has + least ? of : null;
+};
+/** The part of its profit a good airline can put into aircraft. */
+const SPENT = 0.3;
 const tens = (value: number): number => Math.round(value / 10) * 10;
 
 /** Three goals of different kinds, each a good step up from what there is now. `usual` is a
@@ -61,11 +69,11 @@ export function goalsFor(home: Place, state: State, now: (goal: Pledge) => numbe
   const year12 = state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0);
   const earned = tens(Math.max(20, 12 * stepUp(state, Math.max(0, usual.profit), year12 / 12, ({ profit }) => profit)) + 4);
   const count: Record<(typeof GOAL_KINDS)[number], (has: number) => number | null> = {
-    abroad: (has) => { const of = has + Math.max(4, Math.ceil(has * 0.35)); return of <= abroad * 0.8 ? of : null; },
-    homeCities: (has) => { const of = has + Math.max(3, Math.ceil(has * 0.35)); return of <= cities * 0.8 ? of : null; },
+    abroad: (has) => more(has, 8, 4, abroad),
+    homeCities: (has) => more(has, 4, 3, cities),
     carried: (has) => tens(stepUp(state, usual.passengers, has, ({ passengers }) => passengers) / 1000) * 1000,
-    // Half of the money it will have by then, if it does well.
-    bought: (has) => tens(has + Math.max(60, 0.5 * (state.cash + earned * GOAL_YEARS * 0.7))),
+    // All it has in the bank and a good part of what it will earn: money in hand isn't enough.
+    bought: (has) => tens(has + Math.max(60, state.cash + earned * GOAL_YEARS * SPENT)),
     earned: () => earned
   };
   // Another kind than last time, when there are enough of them.

@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Db } from "./db.js";
 import * as aviation from "./aviation.js";
+import { STYLES, ZONES } from "@isputnik/games-engine/aviation/airline/brand";
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -37,6 +38,9 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("drop"), to: id, from: id.optional() }),
   z.object({ do: z.literal("base"), city: id }),
   z.object({ do: z.literal("leaveBase") }),
+  z.object({ do: z.literal("style"), kind: z.enum(STYLES), level: count.min(0).max(2) }),
+  z.object({ do: z.literal("lounge"), city: id, open: z.boolean() }),
+  z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean() }),
   z.object({ do: z.literal("pass"), months: count }),
   z.object({ do: z.literal("answer"), yes: z.boolean(), pick: z.number().int().min(0).max(2).optional() }),
   z.object({ do: z.literal("repay"), sum: z.number() })

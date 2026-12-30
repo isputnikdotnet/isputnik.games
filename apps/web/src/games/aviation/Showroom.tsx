@@ -3,10 +3,11 @@ import { ArrowLeft, Armchair, Minus, Plus, Save, Star, Trash2 } from "lucide-rea
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, mostSeats, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { BASE_COST, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, MODELS, modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, waits } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
+import { mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import { gain, sum, tone } from "./airline-money";
 import { cabinName, cabinNameOf } from "./cabin-words";
 import { PaintedAircraft } from "./Hangar";
@@ -66,6 +67,8 @@ export function Showroom({ desk, name, paint, first, refused, onDone, onClose }:
   );
 }
 
+/** Millions a month: when the best new aircraft earns less, a second base is worth a word. */
+const LITTLE = 0.3;
 function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: { desk: Desk; paint: Airline["paint"]; filter: { kind: Kind; sort: Sort; to: string }; onFilter: (filter: { kind: Kind; sort: Sort; to: string }) => void; onPick: (id: string) => void }) {
   const { kind, sort, to } = filter;
   const cities = useMemo(() => PLACES.filter((each) => each.id !== home.id && mayFly(home.country, each.country)).sort((one, two) => cityName(one.id).localeCompare(cityName(two.id))), [home]);
@@ -73,24 +76,28 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
   const all = [...MODELS, ...state.lines.map((line) => modelOf(line.model))];
   const shown = all.filter((model) => (kind === "all" || kindOf(model) === kind) && (!place || !barred(home, place, model.id))).sort(SORTS[sort]);
   const good = useMemo(() => hints(home, state), [home, state]);
+  // Home gives little more: a second city would.
+  const roomElsewhere = !state.base && state.routes.length >= BASE_ROUTES && state.cash > BASE_COST * 2 && (good[0]?.profit ?? 0) < LITTLE && PLACES.some(({ id, country }) => id !== home.id && mayBase(home.country, country));
   const have = (id: string): number => state.fleet.filter((each) => bareOf(each.model) === id).reduce((count, { model }) => count + countOf(state, model), 0);
   return (
     <>
       <h1>{t("shop.title")}</h1>
-      {good.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none", { city: cityName(home.id) })}</p>}
+      {good.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none")}</p>}
+      {roomElsewhere && !place && kind === "all" && <p className="hint">{t("shop.good.base")}</p>}
       {good.length > 0 && !place && kind === "all" && (
         <section className="good" aria-labelledby="good-now">
           <h2 id="good-now">{t(state.fleet.length ? "shop.good.next" : "shop.good.first")}</h2>
           <div className="catalogue">
             {good.map((hint) => (
-              <button key={hint.model} type="button" className="card plane" onClick={() => onPick(hint.model)}>
+              <button key={`${hint.from} ${hint.model}`} type="button" className="card plane" onClick={() => onPick(hint.model)}>
                 <span className="plane-name"><b>{modelOf(hint.model).name}</b><em>{gain(hint.profit)} {t("routes.aMonth")}</em></span>
+                {state.base && <span className="hint">{t("base.fromCity", { city: cityName(hint.from) })}</span>}
                 <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map((city, at) => t(hint.now[at] ? "shop.good.more" : "shop.good.city", { city: cityName(city), flights: hint.flights[at] })).join(", ") })}</span>
                 <span className="hint">{t("shop.good.pays", { count: hint.pays })}</span>
               </button>
             ))}
           </div>
-          <p className="hint">{t("shop.good.about", { city: cityName(home.id) })}</p>
+          <p className="hint">{t("shop.good.about")}</p>
           <h2>{t("shop.all")}</h2>
         </section>
       )}

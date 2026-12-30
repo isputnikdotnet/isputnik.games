@@ -314,12 +314,13 @@ routes is fun is for the owner to say.
   year and a half with 2% fewer passengers (`SOUR`); the question shows both sides in money (`payWays`).
   Measured on six airlines over four years: 2% is better paid, 7% better refused, 4% is close.
   They ask at most once a year.
-- **Goals after the first promises** (2026-12-29, `goals.ts`). When the last promise is over, or after
-  two years with own money, the player picks one of three goals for the next three years, or none:
+- **Goals after the first promises** (2026-12-29, `goals.ts`). After two
+  years, beside any promises, the player picks one of three goals for the next three years, or none:
   more countries, more cities at home, more passengers in a month, more money put into aircraft of its own, a higher profit
   in twelve months. Each is a step up from what a month brings in ordinary times, whatever is going on that day, and a longer one for an airline that is growing fast (`stepUp`). A new city counts for a goal once it has been flown for six months. A goal counts as soon as it is reached:
   3% more passengers for good, and the backers give back 5% of the airline. A missed one
-  costs nothing, and the next question comes when a year is over. There is no goal for the
+  costs nothing, and the next question comes when a year is over. More countries means half as many
+  again, at least eight; money put into aircraft is always more than the bank holds. There is no goal for the
   number of aircraft: it could be reached by renting some that stand still.
 - **The first year has offers** (2026-12-28), each once, in months 2, 5, 7, 9 and 11: tell everybody
   about the new routes already flown, hire out free time to a travel company, a school that makes crews cheaper for
@@ -372,6 +373,26 @@ routes is fun is for the owner to say.
 Not in it: helping a maker to design a new aircraft as its launch customer, and other
 airlines competing with your aircraft for sales.
 
+#### Reputation, lounges and partners (built 2026-12-29)
+
+Asked for by the owner: more ways to earn besides routes. The rules are in `airline/brand.ts`.
+
+- **Reputation** goes from 0 to 100 and starts at 50, where nothing changes. Each point more is
+  0.24% more passengers everywhere. It moves at most 1.5 a month towards what the airline does
+  for it, so the money goes first and the passengers come later. A refused crew or a broken
+  promise costs 5 at once.
+- **Four things to spend on**, each in three steps: uniforms, how crews must look, service on
+  board and adverts. The middle step nearly always pays; the best one only where tickets are
+  dear or the airline is large. Crews with strict rules ask for higher raises. Better cabins
+  (legroom, food, screens, wifi) add up to 8 points, worse ones take them away.
+- **A lounge** at home and at the second base: $8 million, then $350,000 a month, for 20% more
+  business passengers on flights that start there. It is best on long routes.
+- **Partner airlines**, one for each part of the world, all invented: 10% more people on flights
+  there, for 3% of those tickets and $200,000 a month. The first wants a reputation of 60, the
+  second 70, the third 80, and the last one leaves when it falls 6 below that.
+- The screen shows what every choice would bring once people know it (`onceKnown`). The computer
+  player of the tests uses none of it, so the countries keep their difficulty without it.
+
 #### What sets countries apart (built 2026-12-28)
 
 Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,
@@ -383,8 +404,10 @@ Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase
   states ask for more in return: more countries or cities, and a profit in year 5.
 - **A second base for western airlines.** Airlines from the European countries may
   open one in any country of the European market, American and Canadian ones in
-  another city at home. It needs 5 routes first, costs $12 million to open and
-  $450,000 a month, and 15% fewer people choose the airline there. A route keeps where
+  another city at home. It needs 5 routes first, costs $30 million to open and
+  $450,000 a month. At first 15% fewer people choose the airline there; after two years it is
+  as well known as at home (`familiar`). It has an office of its own, so growing there is cheaper
+  than at home, and the shop's advice looks at both cities (2026-12-29). A route keeps where
   it starts (`from`), so the same city can be flown to from both. One base at a time;
   closing it ends its routes. With the first numbers ($6 million, no fewer people) it
   doubled or tripled a western airline, so everybody would have had to open one.

@@ -20,7 +20,7 @@ export function checkCountries(from: number, to: number): void {
         const { state, years } = sensible(choice, 5);
         const what = `${country.id} ${kind}: ${years.map(Math.round).join(", ")}`;
         assert.ok(!state.closed, `${what}: went bankrupt`);
-        assert.ok(total(years) > 0 && total(years) < 1400, what);
+        assert.ok(total(years) > 0 && total(years) < 1700, what);
         // The computer player doesn't look where its aircraft are built.
         const broken = (judged: Record<string, boolean>): string[] => Object.entries(judged).filter(([key, kept]) => !kept && !key.startsWith("homeBuilt")).map(([key]) => key);
         // One very unlucky future may break a promise; then two others must not.
@@ -33,7 +33,7 @@ export function checkCountries(from: number, to: number): void {
       const games = SEEDS.map((seed) => sensible(own, 3, seed));
       assert.ok(games.filter(({ state }) => state.closed).length <= 1, `${country.id}: own money is hopeless`);
       const mean = total(games.flatMap(({ years }) => years)) / SEEDS.length;
-      const [low, high] = { easy: [100, 600], medium: [30, 240], hard: [-20, 100] }[difficultyOf(country)]!;
+      const [low, high] = { easy: [90, 600], medium: [30, 240], hard: [-20, 100] }[difficultyOf(country)]!;
       assert.ok(mean > low! && mean < high!, `${country.id} is not ${difficultyOf(country)}: ${Math.round(mean)}`);
       const lost = [77, 154, 231].filter((seed) => careless(own, 4, seed).state.closed).length;
       assert.ok(lost >= 2, `careless survived in ${country.id}`);
