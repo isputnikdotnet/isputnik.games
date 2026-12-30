@@ -1,5 +1,6 @@
 import { appealOf } from "./cabins.js";
 import type { Model } from "./market.js";
+import { TROLLEY, aboard, flightOf, planOf, type Service } from "./service.js";
 import { distance, landOf, type Place } from "./places.js";
 import { cheapFuel, type Rating } from "./world.js";
 
@@ -108,6 +109,8 @@ export interface RouteResult {
   load: number;
   /** Dollars in the month. */
   income: number;
+  /** The part of it that people pay aboard. */
+  sales: number;
   fuel: number;
   crew: number;
   upkeep: number;
@@ -131,31 +134,42 @@ const OFTEN = 0.4;
 const EVERY_DAY = 1.08;
 const oftenAt = (flights: number, far: number): number => EVERY_DAY * Math.min(1, flights / DAILY) ** (OFTEN * (1 - 0.7 * Math.min(1, Math.max(0, (far - 1500) / 4500))));
 
-export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now: { fuel: number; crew: number; rich?: number } = { fuel: 1, crew: 1 }): RouteResult {
+export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now: { fuel: number; crew: number; rich?: number; service?: Service; menu?: string | null } = { fuel: 1, crew: 1 }): RouteResult {
   const { distance: far, people, rivals, detours, fare, thrift } = market;
   // Flights and a low price draw people from the rivals; a few never leave home.
   // One aisle is a long time to sit in after six hours.
   const comfort = model.aisles === 1 ? 1 - 0.55 * Math.min(1, Math.max(0, (far - 4000) / 3000)) : 1;
   const airborne = far / model.speed + 0.5;
   const liked = appealOf(model, airborne, far);
-  const pull = flights * oftenAt(flights, far) * comfort * liked.all * (model.seats / 150) ** 0.9 * Math.exp(-CHOOSES * thrift * (price - 1));
-  const wanting = (people * Math.exp(-STAYS * thrift * (price - 1)) * known * pull) / (pull + rivals + detours);
+  // What is free aboard draws people like a cheaper ticket, only less: few think of it before.
+  const offered = now.service?.plans.length ? planOf(now.service, flightOf(home.country, to.country, airborne), now.menu) : null;
+  const [behind, front, nose] = offered ? [aboard(offered, model, "economy", airborne), aboard(offered, model, "business", airborne), aboard(offered, model, "first", airborne)] : [];
   const each = Math.min(1, far / 6000);
-  const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each) * liked.rich * (now.rich ?? 1));
-  const rest = Math.min(model.economy * flights * FULL, wanting - rich);
+  const [dear, dearest] = [2 + each * 2, (2 + each * 2) * 1.8];
+  const draws = (what: { liked: number } | undefined, ticket: number, cares: number): number => (what ? Math.exp(Math.min(0.2, Math.max(-0.2, (CHOOSES * cares * what.liked) / (fare * ticket)))) : 1);
+  const pull = draws(behind, 1, thrift) * flights * oftenAt(flights, far) * comfort * liked.all * (model.seats / 150) ** 0.9 * Math.exp(-CHOOSES * thrift * (price - 1));
+  const wanting = (people * Math.exp(-STAYS * thrift * (price - 1)) * known * pull) / (pull + rivals + detours);
+  const lush = (now.rich ?? 1) / draws(behind, 1, thrift);
+  // First class is for long flights to cities where people have to go; half of them would else sit in business.
+  const suites = model.first ? Math.min(model.first * flights * 0.7, wanting * 0.014 * each * Math.max(0.4, 1.8 - 0.8 * thrift) * lush * draws(nose, dearest, 1)) : 0;
+  const rich = Math.min(model.business * flights * 0.85, Math.max(0, wanting * (0.05 + 0.07 * each) * liked.rich * lush * draws(front, dear, 1) - suites / 2));
+  const rest = Math.min(model.economy * flights * FULL, wanting - rich - suites);
   const months = 2 * WEEKS;
-  const passengers = (rich + rest) * months;
+  const passengers = (rich + rest + suites) * months;
   const seats = model.seats * flights * months;
   const trips = flights * months;
   const wages = 0.68 + 0.11 * landOf(home.country).costs;
-  const dear = (rating: Rating): number => 0.52 + 0.16 * rating;
-  const landing = (dear(home.fees) + dear(to.fees)) / 2;
-  const income = (rich * (2 + each * 2) + rest) * months * fare * price;
+  const landingAt = (rating: Rating): number => 0.52 + 0.16 * rating;
+  const landing = (landingAt(home.fees) + landingAt(to.fees)) / 2;
+  const tickets = (rich * dear + rest + suites * dearest) * months * fare * price;
+  const total = (of: "sales" | "cost"): number => (behind && front && nose ? (rest * behind[of] + rich * front[of] + suites * nose[of]) * months : 0);
+  const sales = total("sales");
+  const income = tickets + sales;
   // Half of the fuel is bought at home.
   const fuel = trips * ((model.fuel * model.seats * (far + CLIMB)) / 100) * FUEL * now.fuel * (1 - cheapFuel(home.country) / 2) * (0.72 + 0.28 * (passengers / Math.max(1, seats)));
   const crew = trips * airborne * (600 + 6 * model.seats) * wages * now.crew;
   const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250);
   const fees = trips * model.weight * 7 * landing + passengers * 11 * landing;
-  const service = passengers * (7 + far * 0.005 + liked.meal) + trips * airborne * liked.hour + income * 0.05;
-  return { passengers, seats, load: seats ? passengers / seats : 0, income, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };
+  const service = passengers * (7 + far * 0.005 + liked.meal) + trips * airborne * liked.hour + tickets * 0.05 + total("cost") + (behind?.sells || front?.sells ? trips * TROLLEY : 0);
+  return { passengers, seats, load: seats ? passengers / seats : 0, income, sales, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };
 }

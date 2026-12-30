@@ -2,6 +2,7 @@ import { chance } from "./chance.js";
 import { HOURS, marketOf, type Market } from "./economy.js";
 import type { State } from "./game.js";
 import { bareOf } from "./cabins.js";
+import type { Service } from "./service.js";
 import { LOUNGE_RICH, PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./brand.js";
 import { fameOf } from "./goals.js";
 import { isOwn } from "./makers.js";
@@ -63,12 +64,14 @@ export interface Conditions {
   crew: number;
   /** Business passengers, times the usual: more where the airline has a lounge. */
   rich: number;
+  /** What is offered aboard. */
+  service: Service;
 }
 
 /** `from` is the city a route starts at. */
 export const conditionsOf = (state: State, from?: string): Conditions => {
   const on = (kind: EventKind): boolean => state.events.some((each) => each.kind === kind);
-  return { fuel: state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1, crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1 };
+  return { fuel: state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1, crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, service: state.service };
 };
 /** Times the usual fuel price in a contract, and its months. */
 export const CONTRACT = 1.08;
@@ -229,8 +232,8 @@ export function question(state: State, crew: number): Ask | null {
   const at = chance(seed, month, 8);
   if (at < 0.4 && asked) return null;
   if (at < 0.4) {
-    // Strict rules on how they look have a price: those crews ask for a step more.
-    const raise = pick([...RAISES], Math.min(0.99, chance(seed, month, 15) + (state.style.looks === 2 ? 1 / RAISES.length : 0)))!; 
+    // Strict rules on how they look have a price: every second time those crews ask for a step more.
+    const raise = pick([...RAISES], Math.min(0.99, chance(seed, month, 15) + (state.style.looks === 2 ? 0.5 / RAISES.length : 0)))!;
     return { kind: "pay", sum: crew * raise, raise };
   }
   if (at < 0.7) return state.contract > month || state.events.some(({ kind }) => kind === "dearFuel" || kind === "cheapFuel") ? null : { kind: "fuel", sum: 0 };

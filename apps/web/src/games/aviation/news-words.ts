@@ -54,6 +54,7 @@ export function newsWords(home: string, news: News): Words {
     case "missed": return told(t("news.missed.title"), t("news.missed.text", values), "plain");
     case "quit": return told(t("news.quit.title", values), t(news.why ? `news.quit.${news.why}` : "news.quit.text"), "good");
     case "partnerLeft": return told(t("news.partnerLeft.title", { partner: PARTNERS[news.zone!] }), t("news.partnerLeft.text"), "bad");
+    case "partnerReady": return told(t("news.partnerReady.title"), t("news.partnerReady.text"), "good");
     case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");
     case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
     case "grew": case "push": case "angry": case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");

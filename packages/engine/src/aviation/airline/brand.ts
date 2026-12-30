@@ -15,14 +15,15 @@ export type Style = Record<StyleKind, number>;
 export const LEVELS = [0, 1, 2] as const;
 export const PLAIN_STYLE: Style = { uniform: 0, looks: 0, service: 0, adverts: 0 };
 /** What each level adds to the name, and what it costs a month in millions: for every
- *  aircraft, and once for the airline. The best of everything pays only where tickets are dear. */
+ *  aircraft, and once for the airline. The best has a price of its own, the same for a small airline as for
+ *  a large one, so it pays only for a large one. */
 const WORTH: Record<StyleKind, readonly [number, number, number]> = { uniform: [0, 5, 9], looks: [0, 4, 7], service: [0, 7, 13], adverts: [0, 6, 12] };
-const EACH: Record<StyleKind, readonly [number, number, number]> = { uniform: [0, 0.012, 0.037], looks: [0, 0.008, 0.026], service: [0, 0.018, 0.053], adverts: [0, 0.006, 0.02] };
-const ONCE: Record<StyleKind, readonly [number, number, number]> = { uniform: [0, 0, 0], looks: [0, 0, 0], service: [0, 0, 0], adverts: [0, 0.15, 0.6] };
+const EACH: Record<StyleKind, readonly [number, number, number]> = { uniform: [0, 0.012, 0.026], looks: [0, 0.008, 0.018], service: [0, 0.018, 0.039], adverts: [0, 0.006, 0.02] };
+const ONCE: Record<StyleKind, readonly [number, number, number]> = { uniform: [0, 0, 0.25], looks: [0, 0, 0.2], service: [0, 0, 0.35], adverts: [0, 0.15, 0.6] };
 
 export const NEUTRAL = 50;
 /** How much the name moves in a month. */
-const STEP = 1.5;
+export const NAME_STEP = 1.5;
 /** People who want to fly with it more, for each point over the middle. */
 const EVERY_POINT = 0.0024;
 /** What a strike and a broken promise cost the name at once. */
@@ -45,7 +46,7 @@ export const pointsOf = (kind: StyleKind, level: number): number => WORTH[kind][
 const LOUNGE_POINTS = 3;
 /** Where the name is going if nothing changes. */
 export const nameAhead = (state: State): number => clamp(NEUTRAL + STYLES.reduce((sum, kind) => sum + pointsOf(kind, state.style[kind]), 0) + cabinPoints(state) + LOUNGE_POINTS * state.lounges.length, 0, 100);
-export const nameNext = (state: State): number => { const to = nameAhead(state); return state.regard + clamp(to - state.regard, -STEP, STEP); };
+export const nameNext = (state: State): number => { const to = nameAhead(state); return state.regard + clamp(to - state.regard, -NAME_STEP, NAME_STEP); };
 /** How many more people want to fly with it, against an airline nobody minds. */
 export const drawOf = ({ regard }: Pick<State, "regard">): number => 1 + (regard - NEUTRAL) * EVERY_POINT;
 

@@ -410,6 +410,10 @@
     "partnerLeft": {
       "title": "{{partner}} is no longer your partner",
       "text": "Your reputation has fallen too far for it."
+    },
+    "partnerReady": {
+      "title": "Airlines want to be your partner",
+      "text": "Your reputation is good enough now. Choose one that flies where you fly most."
     }
   },
   "ask": {
@@ -546,10 +550,11 @@
   "startFailed": "The airline could not be started. Check the connection and try again.",
   "tab": {
     "office": "Office",
-    "fleet": "Aircraft",
+    "fleet": "Fleet",
     "routes": "Routes",
     "name": "Reputation",
-    "makers": "Makers"
+    "makers": "Makers",
+    "buy": "Buy"
   },
   "why": {
     "noMoney": "There isn't enough money in the bank.",
@@ -670,7 +675,6 @@
     "all": "All"
   },
   "fleet": {
-    "yours": "Your aircraft",
     "rented": "{{count}} rented, {{sum}} a month",
     "owned": "{{count}} your own",
     "busy": "Busy {{percent}}% of the time",
@@ -686,7 +690,11 @@
     "seeIt": "See it",
     "short": "The runway in {{city}} is too short for it.",
     "buy": "Buy: {{sum}}",
-    "rent": "Rent: {{sum}} a month"
+    "rent": "Rent: {{sum}} a month",
+    "all": "aircraft",
+    "own": "your own",
+    "hired": "rented",
+    "rentMonth": "rent a month"
   },
   "seats": "Seats",
   "fact": {
@@ -764,7 +772,9 @@
       "nothing": "It earns next to nothing here. If you leave it alone, it will probably go away by itself within a year or two.",
       "poor": "It loses about {{sum}} a month here. If you leave it alone, it will probably go away by itself within a year or two."
     },
-    "seldom": "With less than one flight a day, some people choose another airline. On long routes they mind less."
+    "seldom": "With less than one flight a day, some people choose another airline. On long routes they mind less.",
+    "partner": "{{partner}} is your partner here: it brings 10% more people and keeps 3% of the tickets.",
+    "lounge": "Your lounge in {{city}} brings more business passengers."
   },
   "seatsCount_one": "{{count}} seat",
   "seatsCount_other": "{{count}} seats",
@@ -1272,9 +1282,8 @@
     }
   },
   "shop": {
-    "open": "Get aircraft",
-    "title": "Get aircraft",
-    "back": "Back to the airline",
+    "open": "Buy or rent aircraft",
+    "title": "Buy or rent",
     "all": "All aircraft",
     "empty": "You have no aircraft yet.",
     "reach": "Must reach",
@@ -1282,9 +1291,9 @@
     "sort": "Sort by",
     "by": {
       "seats": "Fewest seats",
-      "price": "Lowest price",
-      "range": "Longest range",
-      "fuel": "Least fuel a seat"
+      "price": "Cheapest",
+      "range": "Farthest",
+      "fuel": "Least fuel"
     },
     "have": "you have {{count}}",
     "seats": "{{business}} business, {{economy}} economy",
@@ -1296,21 +1305,21 @@
       "first": "Good for a start",
       "next": "Good for you now",
       "flying": "Flights a week: {{cities}}.",
-      "pays_one": "It earns money on {{count}} route.",
-      "pays_other": "It earns money on {{count}} routes.",
       "about": "What one would earn after its rent and the extra office work, with the best ticket prices, in ordinary times and once people know the routes.",
       "city": "{{city}} {{flights}}",
       "more": "{{city}} {{flights}} more",
       "none": "One more aircraft that you can pay for would not earn more now, once its rent and the office are paid.",
       "base": "There is little left to earn from home. A second base would give you room to grow: look under Routes."
-    }
+    },
+    "wider": "Full screen",
+    "smaller": "Smaller",
+    "seatsFirst": "{{first}} first, {{business}} business, {{economy}} economy"
   },
   "fit": {
     "title": "Cabin",
     "ready": "Ready-made cabins",
     "makers": "Maker's cabin",
     "other": "Your own mix",
-    "yours": "Your saved cabins",
     "preset": {
       "holiday": "Holiday",
       "business": "Business trips",
@@ -1321,7 +1330,6 @@
     "outside": "Outside",
     "business": "Business",
     "economy": "Economy",
-    "most": "Most seats allowed",
     "plan": "Seats from above: {{business}} business, {{economy}} economy",
     "legroom": "Legroom",
     "room": {
@@ -1360,7 +1368,17 @@
     "keep": "Save",
     "keepHint": "A saved cabin can be used in any aircraft.",
     "replaces": "This changes your saved cabin {{name}}.",
-    "forget": "Delete the saved cabin {{name}}"
+    "forget": "Delete the saved cabin {{name}}",
+    "first": "First class",
+    "firstOf": "{{seats}} seats",
+    "firstHint": "It pays on long flights to big cities. On short ones it stays empty.",
+    "firstLess": "This aircraft has room for fewer of them.",
+    "seats_one": "{{count}} seat",
+    "seats_other": "{{count}} seats",
+    "best": "Earns most",
+    "mix": "Make your own",
+    "mixHint": "Choose everything",
+    "earns": "What each would earn a month with one aircraft on {{from}} – {{to}}."
   },
   "try": {
     "title": "Try it on a route",
@@ -1443,7 +1461,7 @@
       "title": "How crews must look",
       "about0": "Everybody comes as they like.",
       "about1": "Hair, shoes and badges are checked before each flight.",
-      "about2": "The same hair, gloves and shoes for all, with training. Such crews ask for more when they want higher pay."
+      "about2": "The same hair, gloves and shoes for all, with training. Such crews often ask for bigger raises."
     },
     "service": {
       "0": "Basic",
@@ -1462,6 +1480,12 @@
       "about0": "People find you by themselves.",
       "about1": "Posters and television in the cities you fly from.",
       "about2": "Films, sport and famous faces all over the world."
+    },
+    "see": "See partner airlines",
+    "pace": {
+      "add": "Add one thing at a time.",
+      "wait": "Wait before you add more.",
+      "why": "Your reputation can't rise by more than {{points}} a month, but you pay for everything from the first day."
     }
   },
   "lounge": {
@@ -1488,6 +1512,84 @@
       "africa": "Africa",
       "asia": "Asia",
       "oceania": "Australia and the Pacific"
-    }
+    },
+    "ready": "One of them can join you now."
+  },
+  "board": {
+    "title": "Food, drinks and wifi",
+    "open": "Set what is free and what costs money",
+    "about": "Decide what is free aboard and what people pay for, for each class. What you sell brings money; what is free brings passengers.",
+    "where": "Used on",
+    "whereAbout": "Choose a plan for each sort of flight. A route can have its own: see its page.",
+    "none": "Everything in the cabin is free",
+    "asOthers": "As on such flights: {{plan}}",
+    "flight": {
+      "home": "Flights inside a country",
+      "short": "Short flights abroad",
+      "long": "Long flights, 5 hours or more"
+    },
+    "bring": "What this plan would bring",
+    "bringAbout": "More profit each month if you use it there, against giving everything in the cabin for free. Fewer or more passengers are counted.",
+    "plan": "The plan",
+    "yours": "Your plans",
+    "start": "Start a new plan from:",
+    "ready": {
+      "usual": "Basics free",
+      "free": "Everything free",
+      "paid": "Everything for money"
+    },
+    "nameIt": "Name this plan",
+    "keepHint": "Save it, then choose where it is used.",
+    "saved": "Saved.",
+    "replaces": "This changes your plan {{name}} everywhere it is used.",
+    "forget": "Delete the plan {{name}}",
+    "full": "You can keep {{count}} plans. Delete one first.",
+    "class": "Class",
+    "classes": {
+      "economy": "Economy",
+      "business": "Business",
+      "first": "First"
+    },
+    "noSeats": {
+      "business": "None of your aircraft has business class.",
+      "first": "None of your aircraft has first class yet. Add it in an aircraft's cabin."
+    },
+    "compare": "Show prices and buyers for",
+    "noOthers": "No other airline here has this class on such flights.",
+    "others": "Others:",
+    "not": "Not offered",
+    "free": "Free",
+    "paid": "For money",
+    "price": "Price",
+    "buy": "About {{part}} of 100 passengers buy it.",
+    "take": "About {{part}} of 100 passengers take it.",
+    "leaves": "It leaves you {{sum}} for each passenger.",
+    "costs": "It costs you {{sum}} for each passenger.",
+    "some": {
+      "meal": "Only some of your aircraft can serve hot meals.",
+      "films": "Only some of your aircraft have films.",
+      "wifi": "Only some of your aircraft have wifi."
+    },
+    "lacks": {
+      "meal": "None of your aircraft can serve hot meals. Add them in the cabin.",
+      "films": "None of your aircraft has films. Add them in the cabin.",
+      "wifi": "None of your aircraft has wifi. Add it in the cabin."
+    },
+    "item": {
+      "snack": "Snack",
+      "meal": "Hot meal",
+      "drinks": "Soft drinks",
+      "alcohol": "Wine and beer",
+      "films": "Films and music",
+      "wifi": "Wi-Fi",
+      "gifts": "Gifts and perfume"
+    },
+    "sales": "Sold aboard",
+    "expects": {
+      "economy": "Here people expect a drink and a snack for free, and a meal on a long flight. For wifi and wine they are ready to pay.",
+      "business": "These people paid a lot for the ticket. If you ask money for small things too, many choose another airline.",
+      "first": "Everything should be free here: that is why they fly first class."
+    },
+    "back": "Back to the airline"
   }
 }

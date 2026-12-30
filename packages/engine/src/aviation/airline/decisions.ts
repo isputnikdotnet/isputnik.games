@@ -2,9 +2,10 @@ import { bareOf } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { answer, buy, develop, drop, giveUp, leaveBase, lounge, openBase, partner, setStyle, order, part, pass, plan, refit, rent, repay, saveCabin, share, type Outcome, type State } from "./game.js";
+import { answer, buy, develop, drop, giveUp, leaveBase, lounge, openBase, partner, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type Outcome, type State } from "./game.js";
 import { makersNow, partOf } from "./makers.js";
 import { MODELS, isModel } from "./market.js";
+import type { Flight, Menus } from "./service.js";
 import type { Place } from "./places.js";
 
 // Everything a player can do, as plain data. The screen plays a decision at once
@@ -28,6 +29,10 @@ export type Decision =
   | { do: "style"; kind: StyleKind; level: number }
   | { do: "lounge"; city: string; open: boolean }
   | { do: "partner"; zone: Zone; join: boolean }
+  | { do: "savePlan"; name: string; menus: Menus }
+  | { do: "dropPlan"; name: string }
+  | { do: "usePlan"; flight: Flight; name: string | null }
+  | { do: "routePlan"; to: string; from?: string; name?: string | null }
   | { do: "pass"; months: number }
   | { do: "answer"; yes: boolean; pick?: number }
   | { do: "repay"; sum: number };
@@ -69,6 +74,10 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "style": return setStyle(state, decision.kind, decision.level);
     case "lounge": return lounge(home, state, decision.city, decision.open);
     case "partner": return partner(state, decision.zone, decision.join);
+    case "savePlan": return savePlan(state, decision.name, decision.menus);
+    case "dropPlan": return dropPlan(state, decision.name);
+    case "usePlan": return usePlan(state, decision.flight, decision.name);
+    case "routePlan": return routePlan(state, decision.to, decision.from, decision.name);
     case "pass": {
       if (state.closed) return { refused: "closed" };
       if (state.ask || !whole(decision.months, 1, MOST_MONTHS)) return { refused: "nothing" };

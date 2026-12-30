@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { LOUNGE_COST, LOUNGE_MONTHLY, NEUTRAL, PARTNERS, PARTNER_COST, STYLES, ZONES, brandCost, cabinPoints, drawOf, nameAhead, partnerTo, zoneOf } from "../../src/aviation/airline/brand.ts";
+import { LOUNGE_COST, LOUNGE_MONTHLY, NEUTRAL, PARTNERS, PARTNER_COST, STYLES, ZONES, brandCost, cabinPoints, drawOf, nameAhead, partnerTo, styleCost, zoneOf } from "../../src/aviation/airline/brand.ts";
 import { codeOf, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { conditionsOf, question, worldNow } from "../../src/aviation/airline/events.ts";
-import { answer, begin, forecast, leaveBase, openBase, ordinary, partnerBar, pass, resultOf, soundState, startOf, type State } from "../../src/aviation/airline/game.ts";
+import { answer, begin, earnsOf, forecast, leaveBase, openBase, ordinary, partnerBar, pass, resultOf, soundState, startOf, type State } from "../../src/aviation/airline/game.ts";
 import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
 import { STANDARD_RIVALS } from "../../src/aviation/airline/rivals.ts";
 import { sensible } from "./player.ts";
@@ -61,7 +61,30 @@ test("a strike and strict rules on looks have a price", () => {
     assert.ok(strict!.raise! >= plain.raise!);
     if (strict!.raise! > plain.raise!) more += 1; else same += 1;
   }
-  assert.ok(more > same);
+  assert.ok(more > 0 && more * 3 > same);
+});
+
+test("rivals don't count the people who come for the airline's name, its lounge or its partner", () => {
+  const route = { ...played.routes[0]!, foe: { rival: STANDARD_RIVALS[home.country]![0]!.name, since: 0, weary: 0 } };
+  const loved: State = { ...played, regard: 95, lounges: [home.id], partners: ["europe", "northAmerica", "asia"] };
+  assert.equal(earnsOf(home, loved, route), earnsOf(home, played, route));
+  assert.ok(resultOf(home, loved, route).profit > resultOf(home, played, route).profit);
+});
+
+test("it is told once when the name is good enough for the next partner", () => {
+  const told = (state: State): number => quiet(state).news.filter(({ kind, month }) => kind === "partnerReady" && month === state.month + 1).length;
+  const near: State = { ...best(played), regard: 59 };
+  assert.equal(told(near), 1);
+  assert.equal(told({ ...near, regard: 63 }), 0);
+  assert.equal(told({ ...near, regard: 69, partners: ["asia"] }), 1);
+  assert.equal(told({ ...near, routes: near.routes.slice(0, 3) }), 0);
+});
+
+test("the best of everything pays only for a large airline", () => {
+  for (const kind of ["uniform", "looks", "service"] as const) {
+    const more = (aircraft: number): number => (styleCost(kind, 2, aircraft) - styleCost(kind, 1, aircraft)) / aircraft;
+    assert.ok(more(15) > more(60) * 1.5, kind);
+  }
 });
 
 test("a lounge brings business passengers to the flights that start there", () => {

@@ -8,12 +8,13 @@ const SERVICE = 2.2;
 
 /** The cabin of an aircraft on sale from above, nose to the left. */
 export function SeatMap({ model }: { model: Model }) {
-  const { length, width, economy, business } = model;
+  const { length, width, economy, business, first = 0 } = model;
   const { beds, legroom } = cabinOf(model);
   const half = width / 2;
   const front = width * 1.15;
   const back = length * 0.87;
   const zones = [
+    { kind: "first" as const, seats: first, blocks: acrossOf(model, "first"), pitch: 2.2 },
     { kind: "business" as const, seats: business, blocks: acrossOf(model, "business", beds), pitch: beds ? 1.9 : 0.97 },
     { kind: "economy" as const, seats: economy, blocks: acrossOf(model, "economy"), pitch: legroom * 0.0254 }
   ].filter(({ seats }) => seats > 0).map((zone) => { const across = zone.blocks.reduce((sum, count) => sum + count, 0); return { ...zone, across, rows: Math.ceil(zone.seats / across) }; });

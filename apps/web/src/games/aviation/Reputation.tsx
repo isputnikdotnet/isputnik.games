@@ -1,13 +1,14 @@
 import { useMemo } from "react";
-import { LEVELS, LOUNGE_COST, LOUNGE_MONTHLY, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
+import { Utensils } from "lucide-react";
+import { LEVELS, LOUNGE_COST, LOUNGE_MONTHLY, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { onceKnown, partnerBar, sizeOf, type State } from "@isputnik/games-engine/aviation/airline/game";
 import type { Desk } from "./Headquarters";
 import { gain, sum, tone } from "./airline-money";
 import { t } from "./text";
-import { cityName } from "./words";
+import { cityName, fixed } from "./words";
 
 /** What the airline does for its name, and what a good name opens: lounges and partners. */
-export function Reputation({ desk: { founding, home, state, act } }: { desk: Desk }) {
+export function Reputation({ desk: { founding, home, state, act, onBoard } }: { desk: Desk }) {
   const size = sizeOf(state);
   // What each choice brings a month in the end, against doing nothing there.
   const brings = useMemo(() => {
@@ -24,6 +25,8 @@ export function Reputation({ desk: { founding, home, state, act } }: { desk: Des
   const ahead = Math.round(nameAhead(state));
   const more = Math.round((drawOf(state) - 1) * 100);
   const cabins = Math.round(cabinPoints(state));
+  // It rises no faster for doing more at once, but all of it must be paid from the first month.
+  const pace = nameAhead(state) - state.regard > NAME_STEP ? "wait" : STYLES.some((kind) => !state.style[kind]) && ahead >= name ? "add" : null;
   const bar = partnerBar(state);
   const wants = PARTNER_NAME[Math.min(state.partners.length, MOST_PARTNERS - 1)]!;
   return (
@@ -33,6 +36,7 @@ export function Reputation({ desk: { founding, home, state, act } }: { desk: Des
         <p className="total"><span>{t(`name.is.${name < 40 ? "poor" : name < 58 ? "plain" : name < 75 ? "good" : "great"}`)}</span><b>{t("name.of", { now: name })}</b></p>
         <div className="use" role="img" aria-label={t("name.of", { now: name })}><i style={{ width: `${name}%` }} /></div>
         <p className="hint">{[more !== 0 && t(more > 0 ? "name.more" : "name.fewer", { percent: Math.abs(more) }), t(ahead > name ? "name.rising" : ahead < name ? "name.falling" : "name.stays", { to: ahead })].filter(Boolean).join(" ")}</p>
+        {pace && <p className="hint"><b>{t(`name.pace.${pace}`)}</b> {t("name.pace.why", { points: fixed(NAME_STEP, 1) })}</p>}
         <p className="hint">{t(cabins > 0 ? "name.cabins.good" : cabins < 0 ? "name.cabins.poor" : "name.cabins.plain")}</p>
       </section>
       <p className="hint">{t("name.brings")}</p>
@@ -48,6 +52,11 @@ export function Reputation({ desk: { founding, home, state, act } }: { desk: Des
           </dl>
         </section>
       ))}
+      <h2>{t("board.title")}</h2>
+      <section className="card name">
+        <p className="hint">{t("board.about")}</p>
+        <div className="go"><button type="button" className="save" onClick={onBoard}><Utensils aria-hidden />{t("board.open")}</button></div>
+      </section>
       <h2>{t("lounge.title")}</h2>
       <p className="hint">{t("lounge.about", { sum: sum(LOUNGE_MONTHLY) })}</p>
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
@@ -65,6 +74,7 @@ export function Reputation({ desk: { founding, home, state, act } }: { desk: Des
       })}
       <h2>{t("partner.title")}</h2>
       <p className="hint">{t("partner.about", { sum: sum(PARTNER_MONTHLY) })}</p>
+      {bar === null && <p className="hint up">{t("partner.ready")}</p>}
       {bar && bar !== "enough" && <p className="hint">{bar === "unknown" ? t("partner.unknown", { name: wants }) : bar === "fewRoutes" ? t("partner.fewRoutes", { count: PARTNER_ROUTES }) : t("why.noMoney")}</p>}
       {bar === "enough" && <p className="hint">{t("partner.enough", { count: MOST_PARTNERS })}</p>}
       <ul className="promises partners">

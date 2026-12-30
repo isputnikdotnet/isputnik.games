@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Db } from "./db.js";
 import * as aviation from "./aviation.js";
 import { STYLES, ZONES } from "@isputnik/games-engine/aviation/airline/brand";
+import { FLIGHTS, MOST_ASKED } from "@isputnik/games-engine/aviation/airline/service";
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -24,6 +25,8 @@ const airlineSchema = z.object({
 /** A design is made sound by the engine, which takes only what it knows. */
 const design = z.custom<never>((value) => typeof value === "object" && value !== null);
 const count = z.number().int();
+const asked = z.number().min(0).max(MOST_ASKED).nullable();
+const menu = z.object({ snack: asked, meal: asked, drinks: asked, alcohol: asked, films: asked, wifi: asked, gifts: asked });
 const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.enum(["buy", "rent"]), model: word, count: count.optional() }),
   z.object({ do: z.literal("refit"), model: word, cabin: word.nullable(), count }),
@@ -41,6 +44,10 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("style"), kind: z.enum(STYLES), level: count.min(0).max(2) }),
   z.object({ do: z.literal("lounge"), city: id, open: z.boolean() }),
   z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean() }),
+  z.object({ do: z.literal("savePlan"), name: z.string().trim().min(1).max(24), menus: z.object({ economy: menu, business: menu, first: menu }) }),
+  z.object({ do: z.literal("dropPlan"), name: z.string().min(1).max(24) }),
+  z.object({ do: z.literal("usePlan"), flight: z.enum(FLIGHTS), name: z.string().min(1).max(24).nullable() }),
+  z.object({ do: z.literal("routePlan"), to: id, from: id.optional(), name: z.string().min(1).max(24).nullable().optional() }),
   z.object({ do: z.literal("pass"), months: count }),
   z.object({ do: z.literal("answer"), yes: z.boolean(), pick: z.number().int().min(0).max(2).optional() }),
   z.object({ do: z.literal("repay"), sum: z.number() })

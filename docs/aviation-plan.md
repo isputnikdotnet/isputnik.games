@@ -382,16 +382,54 @@ Asked for by the owner: more ways to earn besides routes. The rules are in `airl
   for it, so the money goes first and the passengers come later. A refused crew or a broken
   promise costs 5 at once.
 - **Four things to spend on**, each in three steps: uniforms, how crews must look, service on
-  board and adverts. The middle step nearly always pays; the best one only where tickets are
-  dear or the airline is large. Crews with strict rules ask for higher raises. Better cabins
+  board and adverts. The middle step nearly always pays; the best one has a
+  price of its own whatever the size, so it pays from about 40 aircraft. Crews with strict rules
+  often ask for higher raises. The page says to add one thing at a time: the name rises no
+  faster for more, and all of it is paid from the first month. Better cabins
   (legroom, food, screens, wifi) add up to 8 points, worse ones take them away.
 - **A lounge** at home and at the second base: $8 million, then $350,000 a month, for 20% more
   business passengers on flights that start there. It is best on long routes.
 - **Partner airlines**, one for each part of the world, all invented: 10% more people on flights
   there, for 3% of those tickets and $200,000 a month. The first wants a reputation of 60, the
   second 70, the third 80, and the last one leaves when it falls 6 below that.
+- **Rivals don't see any of it** (`unnamed`). At first they counted the people who came for the
+  airline's name or partner as their own chance, so a good name brought up to one and a half
+  more fights and took back more than half of what the page promised.
 - The screen shows what every choice would bring once people know it (`onceKnown`). The computer
   player of the tests uses none of it, so the countries keep their difficulty without it.
+
+#### Food, drinks and wifi (built 2026-12-29)
+
+Asked for by the owner: plans for what is free aboard and what costs money. The rules are in
+`airline/service.ts`.
+
+- **A plan** says for each class (economy, business, first) and each of seven things (snack, hot
+  meal, soft drinks, wine and beer, films, wifi, gifts) whether it is not offered, free, or sold
+  for a price the player sets. Up to eight plans, three to start from.
+- **Where it is used**: one plan for flights inside a country, one for short flights abroad, one
+  for flights of five hours or more. A route can have its own.
+- **The cabin still decides what is possible**: hot meals need ovens, wifi its aerials. Without a
+  plan all the cabin has is free, exactly as before, so old airlines and the countries' difficulty
+  stay the same.
+- **The choice**: what is free draws people like a cheaper ticket. In economy a drink and a snack
+  count most, and a meal on a long flight; wifi and wine hardly count, so they are worth selling.
+  In front everything counts. Selling everything loses money. Above about 1.5 times what others
+  ask hardly anybody buys. A good plan adds 3 to 6% to the profit.
+- **What others do** is shown beside every price: each rival has its own, always the same.
+- **First class** is a new part of a cabin: 4, 8 or 12 small rooms. It pays on long flights
+  between great cities, mostly with 4.
+
+#### Fleet and buying (changed 2026-12-29)
+
+Asked for by the owner: the aircraft menu is called Fleet, and buying is a menu of its own.
+
+- **Fleet** is what the airline has: how many, own and rented, the rent; for each kind more like
+  it, a new cabin, giving one back, selling one.
+- **Buy** (`Showroom.tsx`) holds buying, renting and ordering. It opens beside the map and can
+  fill the screen; what was chosen stays when it grows or shrinks.
+- **A cabin is one click**: every ready-made or saved cabin is a tile that says how many seats it
+  gives and what it would earn on the chosen route, and the best one is marked. "Make your own"
+  opens the rest, each answer a button with a picture; no sliders.
 
 #### What sets countries apart (built 2026-12-28)
 

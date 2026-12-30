@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Minus, Plus, Save, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Maximize2, Minimize2, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Route as RouteIcon, Save, SlidersHorizontal, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
-import { LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, mostSeats, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
+import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
 import { BASE_COST, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, MODELS, modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
@@ -17,11 +17,12 @@ import { SideView } from "./SideView";
 import { t } from "./text";
 import { cityName, fixed, money, tens, unit } from "./words";
 
-/** What the showroom opens on: the whole catalogue, one aircraft, or a new cabin for some you have. */
-export interface Visit { model?: string; refit?: boolean; reach?: Place }
-
 const KINDS = ["all", "small", "one", "two", "own"] as const;
 type Kind = (typeof KINDS)[number];
+/** What the menu opens on: the whole catalogue, one aircraft, or a new cabin for some you have. */
+export interface Visit { model?: string; refit?: boolean; reach?: Place; kind?: Kind }
+/** The bigger the aircraft, the bigger its picture. */
+const KIND_ICONS: Record<Kind, { icon: LucideIcon; size: number }> = { all: { icon: LayoutGrid, size: 18 }, small: { icon: Plane, size: 13 }, one: { icon: Plane, size: 18 }, two: { icon: Plane, size: 24 }, own: { icon: Pencil, size: 17 } };
 /** Up to 110 seats an aircraft is small. */
 const kindOf = ({ id, seats, aisles }: Model): Kind => (isOwn(id) ? "own" : aisles > 1 ? "two" : seats <= 110 ? "small" : "one");
 const SORTS = {
@@ -31,13 +32,16 @@ const SORTS = {
   fuel: (one: Model, two: Model) => one.fuel - two.fuel
 };
 type Sort = keyof typeof SORTS;
+const SORT_ICONS: Record<Sort, LucideIcon> = { seats: Users, price: Coins, range: RouteIcon, fuel: Fuel };
+const PRESET_ICONS: Record<(typeof PRESETS)[number]["id"], LucideIcon> = { holiday: Palmtree, business: Briefcase, comfort: Sofa, longHaul: Moon };
 const SHORT = 2;
 const LONG = 8;
 
-function Pick<Item extends string | number>({ name, value, items, onPick }: { name: string; value: Item; items: { id: Item; label: string }[]; onPick: (id: Item) => void }) {
+/** One thing to choose, every answer one click away. */
+function Pick<Item extends string | number>({ name, says, value, items, onPick }: { name: string; says?: string; value: Item; items: { id: Item; label: string; icon?: LucideIcon; size?: number }[]; onPick: (id: Item) => void }) {
   return (
-    <div className="part"><span id={`fit-${name}`}>{name}</span>
-      <div className="kinds" role="group" aria-labelledby={`fit-${name}`}>{items.map(({ id, label }) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)}>{label}</button>)}</div>
+    <div className="part"><span className="part-name"><span id={`fit-${name}`}>{name}</span>{says && <b>{says}</b>}</span>
+      <div className={items.some(({ icon }) => icon) ? "kinds with-icons" : "kinds"} role="group" aria-labelledby={`fit-${name}`}>{items.map(({ id, label, icon: Icon, size }) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)}>{Icon && <i><Icon aria-hidden style={{ width: size ?? 18, height: size ?? 18 }} /></i>}{label}</button>)}</div>
     </div>
   );
 }
@@ -47,23 +51,24 @@ export function Stars({ value, label }: { value: number; label: string }) {
   return <span className="stars" role="img" aria-label={t("fit.stars", { label, value: on })}>{[1, 2, 3, 4, 5].map((each) => <Star key={each} className={each <= on ? "on" : undefined} aria-hidden />)}</span>;
 }
 
-export function Showroom({ desk, name, paint, first, refused, onDone, onClose }: { desk: Desk; name: string; paint: Airline["paint"]; first: Visit; refused: string | null; onDone: () => void; onClose: () => void }) {
+export function Showroom({ desk, name, paint, first, refused, wide, onWide, onDone, onClose }: { desk: Desk; name: string; paint: Airline["paint"]; first: Visit; refused: string | null; wide: boolean; onWide: (wide: boolean) => void; onDone: () => void; onClose: () => void }) {
   const [model, setModel] = useState(first.model ?? null);
-  const [filter, setFilter] = useState<{ kind: Kind; sort: Sort; to: string }>({ kind: "all", sort: "seats", to: first.reach?.id ?? "" });
-  const top = useRef<HTMLElement>(null);
-  useEffect(() => { top.current?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, [model]);
-  const back = (): void => { if (first.model || !model) onClose(); else setModel(null); };
+  const [filter, setFilter] = useState<{ kind: Kind; sort: Sort; to: string }>({ kind: first.kind ?? "all", sort: "seats", to: first.reach?.id ?? "" });
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { top.current?.closest("aside")?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, [model]);
   return (
-    <main className="showroom" ref={top}>
-      <div className="showroom-head">
-        <button type="button" className="plain back" onClick={back}><ArrowLeft aria-hidden />{first.model || !model ? t("shop.back") : t("shop.all")}</button>
-        <p>{t("hq.inBank")} <b className={desk.state.cash < 0 ? "down" : undefined}>{sum(desk.state.cash)}</b></p>
+    <div className="shop" ref={top}>
+      <div className="shop-head">
+        {first.refit ? <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("tab.fleet")}</button>
+          : model ? <button type="button" className="plain back" onClick={() => setModel(null)}><ArrowLeft aria-hidden />{t("shop.all")}</button>
+            : <h2>{t("shop.title")}</h2>}
+        {wide && <p>{t("hq.inBank")} <b className={desk.state.cash < 0 ? "down" : undefined}>{sum(desk.state.cash)}</b></p>}
+        <button type="button" className="plain bordered" onClick={() => onWide(!wide)}>{wide ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{t(wide ? "shop.smaller" : "shop.wider")}</button>
       </div>
-      {refused && <p className="check warning" role="alert">{refused}</p>}
       {model
-        ? <Fitting key={model} desk={desk} name={name} paint={paint} start={model} refit={first.refit === true} reach={placeOf(filter.to)} onDone={onDone} />
+        ? <Fitting key={model} desk={desk} name={name} paint={paint} start={model} refit={first.refit === true} reach={placeOf(filter.to)} refused={refused} onDone={onDone} />
         : <Catalogue desk={desk} paint={paint} filter={filter} onFilter={setFilter} onPick={setModel} />}
-    </main>
+    </div>
   );
 }
 
@@ -81,7 +86,6 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
   const have = (id: string): number => state.fleet.filter((each) => bareOf(each.model) === id).reduce((count, { model }) => count + countOf(state, model), 0);
   return (
     <>
-      <h1>{t("shop.title")}</h1>
       {good.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none")}</p>}
       {roomElsewhere && !place && kind === "all" && <p className="hint">{t("shop.good.base")}</p>}
       {good.length > 0 && !place && kind === "all" && (
@@ -91,9 +95,9 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
             {good.map((hint) => (
               <button key={`${hint.from} ${hint.model}`} type="button" className="card plane" onClick={() => onPick(hint.model)}>
                 <span className="plane-name"><b>{modelOf(hint.model).name}</b><em>{gain(hint.profit)} {t("routes.aMonth")}</em></span>
+                <SideView model={modelOf(hint.model)} paint={paint} />
                 {state.base && <span className="hint">{t("base.fromCity", { city: cityName(hint.from) })}</span>}
                 <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map((city, at) => t(hint.now[at] ? "shop.good.more" : "shop.good.city", { city: cityName(city), flights: hint.flights[at] })).join(", ") })}</span>
-                <span className="hint">{t("shop.good.pays", { count: hint.pays })}</span>
               </button>
             ))}
           </div>
@@ -102,18 +106,12 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
         </section>
       )}
       <div className="filters">
-        <div className="kinds" role="group" aria-label={t("fleet.kind")}>
-          {KINDS.filter((id) => id !== "own" || state.lines.length > 0).map((id) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => onFilter({ ...filter, kind: id })}>{t(`kind.${id}`)}</button>)}
-        </div>
+        <Pick name={t("fleet.kind")} value={kind} items={KINDS.filter((id) => id !== "own" || state.lines.length > 0).map((id) => ({ id, label: t(`kind.${id}`), ...KIND_ICONS[id] }))} onPick={(id) => onFilter({ ...filter, kind: id })} />
+        <Pick name={t("shop.sort")} value={sort} items={(Object.keys(SORTS) as Sort[]).map((id) => ({ id, label: t(`shop.by.${id}`), icon: SORT_ICONS[id] }))} onPick={(id) => onFilter({ ...filter, sort: id })} />
         <label className="field"><span>{t("shop.reach")}</span>
           <select value={to} onChange={(event) => onFilter({ ...filter, to: event.target.value })}>
             <option value="">{t("shop.anywhere")}</option>
             {cities.map(({ id }) => <option key={id} value={id}>{cityName(id)}</option>)}
-          </select>
-        </label>
-        <label className="field"><span>{t("shop.sort")}</span>
-          <select value={sort} onChange={(event) => onFilter({ ...filter, sort: event.target.value as Sort })}>
-            {(Object.keys(SORTS) as Sort[]).map((id) => <option key={id} value={id}>{t(`shop.by.${id}`)}</option>)}
           </select>
         </label>
       </div>
@@ -127,13 +125,12 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
               <span className="plane-name"><b>{model.name}</b>{got > 0 && <em>{t("shop.have", { count: got })}</em>}</span>
               <SideView model={model} paint={paint} />
               <span className="figures-row">
-                <span><small>{t("seats")}</small>{model.seats}</span>
-                <span><small>{t("fact.flies")}</small>{unit("km", tens(model.range))}</span>
-                <span><small>{t("fact.runway")}</small>{unit("m", tens(model.runway))}</span>
-                <span><small>{t("fact.fuel")}</small>{unit("L", fixed(model.fuel, 1))}</span>
+                <span><Users aria-hidden /><span>{model.seats}<small>{t("seats")}</small></span></span>
+                <span><RouteIcon aria-hidden /><span>{unit("km", tens(model.range))}<small>{t("fact.flies")}</small></span></span>
+                <span><Fuel aria-hidden /><span>{unit("L", fixed(model.fuel, 1))}<small>{t("fact.fuel")}</small></span></span>
               </span>
               {short ? <span className="down">{t("fleet.short", { city: cityName(home.id) })}</span>
-                : <span className="prices"><span>{t("fleet.rent", { sum: sum(leaseOf(state, model.id)) })}</span><span>{t("fleet.buy", { sum: money(priceOf(state, model.id)) })}</span></span>}
+                : <span className="prices"><span><KeyRound aria-hidden />{t("fleet.rent", { sum: sum(leaseOf(state, model.id)) })}</span><span><Banknote aria-hidden />{t("fleet.buy", { sum: money(priceOf(state, model.id)) })}</span></span>}
             </button>
           );
         })}
@@ -144,27 +141,45 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
 
 type Pay = "rent" | "buy" | "order";
 
-function Fitting({ desk, name, paint, start, refit, reach, onDone }: { desk: Desk; name: string; paint: Airline["paint"]; start: string; refit: boolean; reach?: Place; onDone: () => void }) {
+function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { refused: string | null; desk: Desk; name: string; paint: Airline["paint"]; start: string; refit: boolean; reach?: Place; onDone: () => void }) {
   const { state, act } = desk;
   const [code, setCode] = useState(cabinIn(start));
   const [view, setView] = useState<"inside" | "outside">("inside");
-  const [count, setCount] = useState(1);
+  // A new cabin for all of them: some alone may be needed for the present flights.
+  const [count, setCount] = useState(refit ? countOf(state, start) : 1);
   const [pay, setPay] = useState<Pay>("rent");
   const [title, setTitle] = useState("");
   const bare = bareOf(start);
   const id = withCabin(start, code);
   const model = modelOf(id);
-  const makers = modelOf(bare);
   const cabin = cabinOf(model);
   const { cabins } = state;
   // The maker's own cabin may give business a part that is not on the scale.
   const share = SHARES.reduce<number>((best, each) => (Math.abs(each - cabin.share) < Math.abs(best - cabin.share) ? each : best), 0);
   const change = (patch: Partial<Cabin>): void => setCode(codeOf({ ...cabin, share, ...patch }));
   const saved = cabins.find((each) => each.code === code);
-  const slide = (label: string, says: string, at: number, most: number, set: (at: number) => void): ReactNode => (
-    <label className="slide"><span>{label}<b>{says}</b></span><input className="range" type="range" min={0} max={most} step={1} value={at} aria-valuetext={says} style={{ "--at": `${(at / most) * 100}%` } as React.CSSProperties} onChange={(event) => set(Number(event.target.value))} /></label>
-  );
-  const chip = (each: string | null, label: string): ReactNode => <button key={label} type="button" aria-pressed={each === code} onClick={() => setCode(each)}>{label}</button>;
+  const known = code === null || PRESETS.some((each) => each.code === code) || saved !== undefined;
+  const [mixing, setMixing] = useState(!known);
+  const trying = useRoads(desk, bare, reach);
+  const { road } = trying;
+  const ready: { code: string | null; label: string; icon: LucideIcon }[] = [
+    { code: null, label: t("fit.makers"), icon: Factory },
+    ...PRESETS.map((each) => ({ code: each.code as string, label: t(`fit.preset.${each.id}`), icon: PRESET_ICONS[each.id] })),
+    ...cabins.map((each) => ({ code: each.code, label: each.name, icon: Save }))
+  ];
+  // What every ready cabin would earn on the chosen route, so that one look is enough.
+  const earns = useMemo(() => new Map([null, ...PRESETS.map((each) => each.code as string), ...cabins.map((each) => each.code)].map((each) => [each, road ? tryOut(desk.home, state, road.to, withCabin(bare, each), road.start)?.profit ?? null : null])), [desk.home, state, cabins, bare, road]);
+  const top = Math.max(...[...earns.values()].map((each) => each ?? -Infinity));
+  const tile = (each: string | null, label: string, Icon: LucideIcon): ReactNode => {
+    const profit = earns.get(each) ?? null;
+    return (
+      <button key={label} type="button" aria-pressed={each === code && !mixing} onClick={() => { setCode(each); setMixing(false); }}>
+        <Icon aria-hidden /><b>{label}</b><small>{t("fit.seats", { count: modelOf(withCabin(bare, each)).seats })}</small>
+        {profit !== null && <em className={tone(profit)}>{gain(profit)}</em>}
+        {profit !== null && profit === top && <strong>{t("fit.best")}</strong>}
+      </button>
+    );
+  };
   return (
     <div className="fitting">
       <section className="look">
@@ -176,36 +191,42 @@ function Fitting({ desk, name, paint, start, refit, reach, onDone }: { desk: Des
           </div>
         </div>
         <dl className="facts">
-          <div><dt>{t("fit.business")}</dt><dd>{model.business}</dd></div>
-          <div><dt>{t("fit.economy")}</dt><dd>{model.economy}</dd></div>
-          <div><dt>{t("fit.most")}</dt><dd>{mostSeats(makers)}</dd></div>
-          <div><dt>{t("fact.flies")}</dt><dd>{unit("km", tens(model.range))}</dd></div>
-          <div><dt>{t("fact.runway")}</dt><dd>{unit("m", tens(model.runway))}</dd></div>
-          <div><dt>{t("fact.fuel")}</dt><dd>{unit("L", fixed(model.fuel, 2))}</dd></div>
-          <div><dt>{t("fact.speed")}</dt><dd>{unit("kmh", tens(model.speed))}</dd></div>
+          {!!model.first && <div><dt><i className="dot first" />{t("fit.first")}</dt><dd>{model.first}</dd></div>}
+          <div><dt><i className="dot business" />{t("fit.business")}</dt><dd>{model.business}</dd></div>
+          <div><dt><i className="dot economy" />{t("fit.economy")}</dt><dd>{model.economy}</dd></div>
+          <div><dt><RouteIcon aria-hidden />{t("fact.flies")}</dt><dd>{unit("km", tens(model.range))}</dd></div>
+          <div><dt><PlaneTakeoff aria-hidden />{t("fact.runway")}</dt><dd>{unit("m", tens(model.runway))}</dd></div>
+          <div><dt><Fuel aria-hidden />{t("fact.fuel")}</dt><dd>{unit("L", fixed(model.fuel, 2))}</dd></div>
+          <div><dt><Gauge aria-hidden />{t("fact.speed")}</dt><dd>{unit("kmh", tens(model.speed))}</dd></div>
         </dl>
-        <Try desk={desk} id={id} from={refit ? start : bare} fromLabel={refit ? t("try.now") : t("try.makers")} reach={reach} />
+        <Try desk={desk} id={id} from={refit ? start : bare} fromLabel={refit ? t("try.now") : t("try.makers")} trying={trying} />
       </section>
 
       <section className="fit">
         <h2><Armchair aria-hidden />{t("fit.title")}</h2>
-        <div className="chips" role="group" aria-label={t("fit.ready")}>
-          {chip(null, t("fit.makers"))}
-          {PRESETS.map((each) => chip(each.code, t(`fit.preset.${each.id}`)))}
+        {road && <p className="hint">{t("fit.earns", { from: cityName(road.start.id), to: cityName(road.to.id) })}</p>}
+        <div className="ready" role="group" aria-label={t("fit.ready")}>
+          {ready.map((each) => tile(each.code, each.label, each.icon))}
+          <button type="button" aria-pressed={mixing} onClick={() => setMixing(true)}><SlidersHorizontal aria-hidden /><b>{t("fit.mix")}</b><small>{t("fit.mixHint")}</small></button>
         </div>
-        {cabins.length > 0 && <><p className="hint">{t("fit.yours")}</p><div className="chips" role="group" aria-label={t("fit.yours")}>{cabins.map((each) => chip(each.code, each.name))}</div></>}
-        {slide(t("fit.legroom"), `${t(`fit.room.${cabin.legroom as 28}`)}, ${unit("in", cabin.legroom)}`, LEGROOM.indexOf(cabin.legroom as 28), LEGROOM.length - 1, (at) => change({ legroom: LEGROOM[at] }))}
-        {slide(t("fit.share"), share || model.business ? t("fit.shareOf", { percent: cabin.share, seats: model.business }) : t("fit.none"), SHARES.indexOf(share as 0), SHARES.length - 1, (at) => change({ share: SHARES[at] }))}
-        {cabin.share > 0 && <Pick name={t("fit.seat")} value={cabin.beds ? 1 : 0} items={[{ id: 0, label: t("fit.recliner") }, { id: 1, label: t("fit.bed") }]} onPick={(beds) => change({ beds: beds === 1 })} />}
-        <Pick name={t("fit.screens")} value={cabin.screens} items={([0, 1, 2] as const).map((each) => ({ id: each, label: t(`fit.screen.${each}`) }))} onPick={(screens) => change({ screens })} />
-        <Pick name={t("fit.food")} value={cabin.food} items={([0, 1, 2] as const).map((each) => ({ id: each, label: t(`fit.meal.${each}`) }))} onPick={(food) => change({ food })} />
-        <Pick name={t("fit.wifi")} value={cabin.wifi ? 1 : 0} items={[{ id: 0, label: t("fit.no") }, { id: 1, label: t("fit.yes") }]} onPick={(wifi) => change({ wifi: wifi === 1 })} />
+        {mixing && (
+          <div className="mix">
+            <Pick name={t("fit.legroom")} says={`${t(`fit.room.${cabin.legroom as 28}`)}, ${unit("in", cabin.legroom)}`} value={cabin.legroom} items={LEGROOM.map((each) => ({ id: each as number, label: String(each) }))} onPick={(legroom) => change({ legroom })} />
+            <Pick name={t("fit.share")} says={share || model.business ? t("fit.shareOf", { percent: cabin.share, seats: model.business }) : t("fit.none")} value={share} items={SHARES.map((each) => ({ id: each as number, label: String(each) }))} onPick={(next) => change({ share: next })} />
+            {cabin.share > 0 && <Pick name={t("fit.seat")} value={cabin.beds ? 1 : 0} items={[{ id: 0, label: t("fit.recliner"), icon: Armchair }, { id: 1, label: t("fit.bed"), icon: BedDouble }]} onPick={(beds) => change({ beds: beds === 1 })} />}
+            <Pick name={t("fit.first")} says={model.first ? t("fit.firstOf", { seats: model.first }) : t("fit.none")} value={cabin.first ?? 0} items={FIRST_SEATS.map((each) => ({ id: each as number, label: each ? String(each) : t("fit.none"), icon: each ? Crown : X }))} onPick={(seats) => change({ first: seats })} />
+            {!!cabin.first && <p className="hint">{t(cabin.first > (model.first ?? 0) ? "fit.firstLess" : "fit.firstHint")}</p>}
+            <Pick name={t("fit.screens")} value={cabin.screens} items={([0, 1, 2] as const).map((each) => ({ id: each, label: t(`fit.screen.${each}`), icon: [X, Smartphone, Tv][each] }))} onPick={(screens) => change({ screens })} />
+            <Pick name={t("fit.food")} value={cabin.food} items={([0, 1, 2] as const).map((each) => ({ id: each, label: t(`fit.meal.${each}`), icon: [X, Cookie, UtensilsCrossed][each] }))} onPick={(food) => change({ food })} />
+            <Pick name={t("fit.wifi")} value={cabin.wifi ? 1 : 0} items={[{ id: 0, label: t("fit.no"), icon: WifiOff }, { id: 1, label: t("fit.yes"), icon: Wifi }]} onPick={(wifi) => change({ wifi: wifi === 1 })} />
+          </div>
+        )}
         <dl className="comfort">
           <div><dt>{t("fit.shortFlights")}</dt><dd><Stars value={comfortOf(model, SHORT)} label={t("fit.shortFlights")} /></dd></div>
           <div><dt>{t("fit.longFlights")}</dt><dd><Stars value={comfortOf(model, LONG)} label={t("fit.longFlights")} /></dd></div>
         </dl>
         {saved ? <button type="button" className="link" onClick={() => act({ do: "dropCabin", name: saved.name })}><Trash2 aria-hidden />{t("fit.forget", { name: saved.name })}</button>
-          : code !== null && !PRESETS.some((each) => each.code === code) && (
+          : mixing && code !== null && !PRESETS.some((each) => each.code === code) && (
             <form className="keep" onSubmit={(event) => { event.preventDefault(); if (act({ do: "saveCabin", name: title.trim(), code })) setTitle(""); }}>
               <input value={title} maxLength={24} aria-label={t("fit.nameIt")} placeholder={t("fit.nameIt")} onChange={(event) => setTitle(event.target.value)} />
               <button type="submit" className="plain bordered" disabled={!title.trim() || (cabins.length >= MOST_SAVED && !cabins.some((each) => each.name === title.trim()))}><Save aria-hidden />{t("fit.keep")}</button>
@@ -214,8 +235,8 @@ function Fitting({ desk, name, paint, start, refit, reach, onDone }: { desk: Des
           )}
       </section>
 
-      {refit ? <Refit desk={desk} from={start} to={id} code={code} count={count} onCount={setCount} onDone={onDone} />
-        : <Checkout desk={desk} id={id} count={count} onCount={setCount} pay={pay} onPay={setPay} onDone={onDone} />}
+      {refit ? <Refit desk={desk} from={start} to={id} code={code} count={count} onCount={setCount} refused={refused} onDone={onDone} />
+        : <Checkout desk={desk} id={id} count={count} onCount={setCount} pay={pay} onPay={setPay} refused={refused} onDone={onDone} />}
     </div>
   );
 }
@@ -230,14 +251,14 @@ function Count({ value, most, onChange }: { value: number; most: number; onChang
   );
 }
 
-function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pay, onPay, onDone }: { desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
+function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pay, onPay, refused, onDone }: { refused: string | null; desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
   const short = modelOf(id).runway > home.runway;
   const coming = state.orders.reduce((all, each) => all + each.count, 0);
   const order = orderPrice(state, id, count) * count;
-  const ways: { id: Pay; now: number; title: string; text: string }[] = [
-    { id: "rent", now: leaseOf(state, id) * DEPOSIT * count, title: t("pay.rent"), text: t("pay.rentText", { sum: sum(leaseOf(state, id) * count), count: DEPOSIT }) },
-    { id: "buy", now: priceOf(state, id) * count, title: t("pay.buy"), text: t("pay.buyText") },
-    ...(isOwn(id) ? [] : [{ id: "order" as const, now: order * FIRST, title: t("pay.order", { percent: Math.round(cheaper(count) * 100) }), text: t("pay.orderText", { rest: sum(order * (1 - FIRST)), months: waits(state, id) }) }])
+  const ways: { id: Pay; now: number; icon: LucideIcon; title: string; text: string }[] = [
+    { id: "rent", now: leaseOf(state, id) * DEPOSIT * count, icon: KeyRound, title: t("pay.rent"), text: t("pay.rentText", { sum: sum(leaseOf(state, id) * count), count: DEPOSIT }) },
+    { id: "buy", now: priceOf(state, id) * count, icon: Banknote, title: t("pay.buy"), text: t("pay.buyText") },
+    ...(isOwn(id) ? [] : [{ id: "order" as const, now: order * FIRST, icon: CalendarClock, title: t("pay.order", { percent: Math.round(cheaper(count) * 100) }), text: t("pay.orderText", { rest: sum(order * (1 - FIRST)), months: waits(state, id) }) }])
   ];
   const way = ways.find((each) => each.id === pay)!;
   // How long the money lasts with them, if that is shorter than without.
@@ -255,7 +276,7 @@ function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pa
       <div className="ways" role="group" aria-label={t("pay.title")}>
         {ways.map((each) => (
           <button key={each.id} type="button" aria-pressed={each.id === pay} onClick={() => onPay(each.id)}>
-            <b>{each.title}</b><strong>{sum(each.now)}</strong><small>{each.text}</small>
+            <each.icon aria-hidden /><b>{each.title}</b><strong>{sum(each.now)}</strong><small>{each.text}</small>
           </button>
         ))}
       </div>
@@ -263,13 +284,14 @@ function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pa
       {short && <p className="hint down">{t("fleet.short", { city: cityName(home.id) })}</p>}
       {state.cash < way.now && <p className="hint down">{t("why.noMoney")}</p>}
       {ends !== null && !short && !tooMany && <p className="check warning" role="status">{t("pay.tooFast", { count: ends })}</p>}
+      {refused && <p className="check warning" role="alert">{refused}</p>}
       <button type="button" className="save wide" disabled={short || tooMany || state.cash < way.now}
         onClick={() => { if (act(pay === "order" ? { do: "order", model: id, count } : { do: pay, model: id, count })) onDone(); }}>{t(`pay.do.${pay}`, { count, sum: sum(way.now) })}</button>
     </section>
   );
 }
 
-function Refit({ desk: { state, act }, from, to, code, count, onCount, onDone }: { desk: Desk; from: string; to: string; code: string | null; count: number; onCount: (count: number) => void; onDone: () => void }) {
+function Refit({ desk: { state, act }, from, to, code, count, onCount, refused, onDone }: { refused: string | null; desk: Desk; from: string; to: string; code: string | null; count: number; onCount: (count: number) => void; onDone: () => void }) {
   const all = countOf(state, from);
   const cost = refitCost(modelOf(to)) * count;
   const same = from === to;
@@ -280,14 +302,16 @@ function Refit({ desk: { state, act }, from, to, code, count, onCount, onDone }:
       {all > 1 && <Count value={count} most={all} onChange={onCount} />}
       <p className="hint">{t(count === all ? "refit.all" : "refit.some")}</p>
       {!same && state.cash < cost && <p className="hint down">{t("why.noMoney")}</p>}
+      {refused && <p className="check warning" role="alert">{refused}</p>}
       <button type="button" className="save wide" disabled={same || state.cash < cost} onClick={() => { if (act({ do: "refit", model: from, cabin: code, count })) onDone(); }}>{same ? t("refit.same") : t("refit.do", { sum: sum(cost) })}</button>
     </section>
   );
 }
 
-/** What one of them could earn on a route, beside the cabin it had before. */
-function Try({ desk: { home, state }, id, from, fromLabel, reach }: { desk: Desk; id: string; from: string; fromLabel: string; reach?: Place }) {
-  const bare = bareOf(id);
+interface Road { start: Place; to: Place }
+interface Trying { roads: Road[]; road: Road | undefined; onRoad: (at: number) => void }
+/** The routes an aircraft can be tried on, and the one chosen. */
+function useRoads({ home, state }: Desk, bare: string, reach?: Place): Trying {
   const roads = useMemo(() => {
     const flown = state.routes.map((route) => ({ start: startOf(home, route), to: placeOf(route.to)! }));
     const others = PLACES.filter((to) => to !== reach && to.id !== home.id && !routeTo(home, state, to)).filter((to) => !barred(home, to, bare))
@@ -300,14 +324,18 @@ function Try({ desk: { home, state }, id, from, fromLabel, reach }: { desk: Desk
     const earns = roads.map(({ start, to }) => tryOut(home, state, to, bare, start)?.profit ?? -Infinity);
     return Math.max(0, earns.indexOf(Math.max(...earns)));
   });
-  const road = roads[at] ?? roads[0];
+  return { roads, road: roads[at] ?? roads[0], onRoad: setAt };
+}
+
+/** What one of them could earn on a route, beside the cabin it had before. */
+function Try({ desk: { home, state }, id, from, fromLabel, trying: { roads, road, onRoad } }: { desk: Desk; id: string; from: string; fromLabel: string; trying: Trying }) {
   const now = road && tryOut(home, state, road.to, id, road.start);
   const before = road && id !== from ? tryOut(home, state, road.to, from, road.start) : null;
   if (!road || !now) return null;
   return (
     <div className="try">
       <label className="field"><span>{t("try.title")}</span>
-        <select value={roads.indexOf(road)} onChange={(event) => setAt(Number(event.target.value))}>
+        <select value={roads.indexOf(road)} onChange={(event) => onRoad(Number(event.target.value))}>
           {roads.map(({ start, to }, index) => <option key={index} value={index}>{cityName(start.id)} – {cityName(to.id)}</option>)}
         </select>
       </label>

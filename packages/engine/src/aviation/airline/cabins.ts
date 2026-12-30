@@ -19,7 +19,10 @@ export interface Cabin {
   wifi: boolean;
   /** Nothing, snacks, or hot meals. */
   food: 0 | 1 | 2;
+  /** Seats in first class: a small room each. */
+  first?: number;
 }
+export const FIRST_SEATS = [0, 4, 8, 12] as const;
 
 export const PRESETS = [
   { id: "holiday", code: "28-0r-000" },
@@ -28,15 +31,16 @@ export const PRESETS = [
   { id: "longHaul", code: "32-30b-211" }
 ] as const;
 
-const SHAPE = /^(\d\d)-(\d\d?)([rb])-([012])([01])([012])$/;
-export const codeOf = ({ legroom, share, beds, screens, wifi, food }: Cabin): string => `${legroom}-${share}${beds ? "b" : "r"}-${screens}${wifi ? 1 : 0}${food}`;
+const SHAPE = /^(\d\d)-(\d\d?)([rb])-([012])([01])([012])(?:-([1-9]\d?)f)?$/;
+export const codeOf = ({ legroom, share, beds, screens, wifi, food, first }: Cabin): string => `${legroom}-${share}${beds ? "b" : "r"}-${screens}${wifi ? 1 : 0}${food}${first ? `-${first}f` : ""}`;
 export function readCabin(code: unknown): Cabin | null {
   const found = typeof code === "string" ? SHAPE.exec(code) : null;
   if (!found) return null;
   const legroom = Number(found[1]);
   const share = Number(found[2]);
   if (!(LEGROOM as readonly number[]).includes(legroom) || !(SHARES as readonly number[]).includes(share)) return null;
-  const cabin: Cabin = { legroom, share, beds: found[3] === "b", screens: Number(found[4]) as Cabin["screens"], wifi: found[5] === "1", food: Number(found[6]) as Cabin["food"] };
+  const cabin: Cabin = { legroom, share, beds: found[3] === "b", screens: Number(found[4]) as Cabin["screens"], wifi: found[5] === "1", food: Number(found[6]) as Cabin["food"], ...(found[7] ? { first: Number(found[7]) } : {}) };
+  if (!(FIRST_SEATS as readonly number[]).includes(cabin.first ?? 0)) return null;
   return codeOf(cabin) === code ? cabin : null;
 }
 
@@ -47,7 +51,9 @@ export const cabinIn = (id: string): string | null => (id.includes(MARK) ? id.sl
 export const withCabin = (id: string, code: string | null): string => (code === null ? bareOf(id) : bareOf(id) + MARK + code);
 
 /** Economy seats that would fit in the place of one business seat. */
-const ROOM = { recliner: 2.4, bed: 3.4 };
+const ROOM = { recliner: 2.4, bed: 3.4, first: 6.5 };
+/** First class gets no more of the floor than this. */
+const MOST_FIRST = 0.2;
 const roomOf = (beds: boolean): number => (beds ? ROOM.bed : ROOM.recliner);
 
 /** As the maker sends it: two aisles are for long flights, one is for short ones. */
@@ -62,8 +68,8 @@ export const cabinOf = (model: Model): Cabin => model.fitted?.cabin ?? makersCab
 export const mostSeats = ({ seats, aisles }: Pick<Model, "seats" | "aisles">): number => Math.round(seats * (aisles > 1 ? 1.3 : 1.15));
 
 /** Millions for the seats and everything else inside. */
-const fitting = ({ economy, business }: Pick<Model, "economy" | "business">, { beds, screens, wifi, food }: Cabin): number =>
-  economy * 0.006 + business * (beds ? 0.12 : 0.05) + (economy + business) * [0, 0.003, 0.018][screens]! + (wifi ? 0.4 : 0) + [0, 0.05, 0.25][food]!;
+const fitting = ({ economy, business, first = 0 }: Pick<Model, "economy" | "business" | "first">, { beds, screens, wifi, food }: Cabin): number =>
+  economy * 0.006 + business * (beds ? 0.12 : 0.05) + first * 0.32 + (economy + business) * [0, 0.003, 0.018][screens]! + (wifi ? 0.4 : 0) + [0, 0.05, 0.25][food]!;
 /** What a new cabin costs in an aircraft that is already flying. */
 export const refitCost = (model: Model): number => 0.2 + fitting(model, cabinOf(model));
 
@@ -75,13 +81,15 @@ export function fit(bare: Model, code: string, cabin: Cabin): Model {
   const own = makersCabin(bare);
   const floor = bare.economy + bare.business * roomOf(own.beds);
   // Seats come in pairs.
-  const business = 2 * Math.floor((floor * cabin.share) / 100 / roomOf(cabin.beds) / 2);
+  const first = Math.min(cabin.first ?? 0, 2 * Math.floor((floor * MOST_FIRST) / ROOM.first / 2));
+  const left = floor - first * ROOM.first;
+  const business = 2 * Math.floor((left * cabin.share) / 100 / roomOf(cabin.beds) / 2);
   const most = mostSeats(bare);
-  const economy = Math.max(0, Math.min(most - business, Math.floor(((floor - business * roomOf(cabin.beds)) * 30) / cabin.legroom)));
-  const seats = economy + business;
-  const price = Math.max(bare.price * 0.6, bare.price + fitting({ economy, business }, cabin) - fitting(bare, own));
+  const economy = Math.max(0, Math.min(most - business - first, Math.floor(((left - business * roomOf(cabin.beds)) * 30) / cabin.legroom)));
+  const seats = economy + business + first;
+  const price = Math.max(bare.price * 0.6, bare.price + fitting({ economy, business, first }, cabin) - fitting(bare, own));
   const burn = 1 - LOADED + (LOADED * seats) / bare.seats + 0.015 * (cabin.screens - own.screens);
-  return { ...bare, id: withCabin(bare.id, code), seats, economy, business, price, lease: (bare.lease * price) / bare.price, fuel: (bare.fuel * bare.seats * burn) / seats, fitted: { cabin, instead: own, were: bare.business } };
+  return { ...bare, id: withCabin(bare.id, code), seats, economy, business, ...(first ? { first } : {}), price, lease: (bare.lease * price) / bare.price, fuel: (bare.fuel * bare.seats * burn) / seats, fitted: { cabin, instead: own, were: bare.business } };
 }
 
 const POINTS: Record<number, number> = { 28: -1.1, 29: -0.5, 30: 0, 31: 0.4, 32: 0.75, 34: 1.2 };
@@ -97,6 +105,7 @@ const rest = (beds: boolean, hours: number): number => (beds ? 1 + 0.25 * betwee
 const SCREEN_CARE = 0.35;
 /** And to look after one more seat in business class. */
 const BUSINESS_CARE = 25;
+const FIRST_CARE = 40;
 
 export interface Appeal {
   /** Times as many choose the flight, and choose business class on it. */
@@ -106,14 +115,14 @@ export interface Appeal {
 }
 const PLAIN: Appeal = { all: 1, rich: 1, meal: 0, hour: 0 };
 /** What another cabin than the maker's changes on a flight. */
-export function appealOf({ fitted, seats, business }: Model, hours: number, far: number): Appeal {
+export function appealOf({ fitted, seats, business, first = 0 }: Model, hours: number, far: number): Appeal {
   if (!fitted) return PLAIN;
   const { cabin, instead, were } = fitted;
   const plate = (food: Cabin["food"]): number => [0, 2 + far * 0.0006, 5 + far * 0.002][food]!;
   return {
     all: Math.exp(0.16 * (pleasure(cabin, hours) - pleasure(instead, hours))),
     rich: (rest(cabin.beds, hours) / rest(instead.beds, hours)) * Math.exp(0.1 * longing(hours) * (treats(cabin) - treats(instead))),
-    meal: plate(cabin.food) - plate(instead.food), hour: (cabin.wifi ? 25 : 0) + BUSINESS_CARE * (business - were) + SCREEN_CARE * seats * (Number(cabin.screens === 2) - Number(instead.screens === 2))
+    meal: plate(cabin.food) - plate(instead.food), hour: (cabin.wifi ? 25 : 0) + BUSINESS_CARE * (business - were) + FIRST_CARE * first + SCREEN_CARE * seats * (Number(cabin.screens === 2) - Number(instead.screens === 2))
   };
 }
 
@@ -124,7 +133,8 @@ export const comfortOf = (model: Model, hours: number): number => {
 };
 
 /** Seats next to each other, block by block, window to window. */
-export function acrossOf({ width, aisles }: Pick<Model, "width" | "aisles">, kind: "economy" | "business", beds = false): number[] {
+export function acrossOf({ width, aisles }: Pick<Model, "width" | "aisles">, kind: "economy" | "business" | "first", beds = false): number[] {
+  if (kind === "first") return aisles > 1 ? [1, 2, 1] : [1, 1];
   if (kind === "business") return aisles > 1 ? (beds ? [1, 2, 1] : [2, 2, 2]) : beds ? [1, 1] : width < 3.2 ? [1, 2] : [2, 2];
   if (aisles > 1) return width < 5.7 ? [2, 4, 2] : width < 6.1 ? [3, 3, 3] : [3, 4, 3];
   return width < 3.2 ? [2, 2] : width < 3.7 ? [2, 3] : [3, 3];

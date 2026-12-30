@@ -21,6 +21,8 @@ export interface Spec {
   seats: number;
   /** How many of the seats are in business class. */
   business: number;
+  /** And in first class, in a cabin that has one. */
+  first?: number;
   /** Kilometres with a full cabin. */
   range: number;
   /** Metres of runway. */
