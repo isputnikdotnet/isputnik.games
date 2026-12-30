@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, worth, type State } from "../../src/aviation/airline/game.ts";
+import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
 import { MOST_BOUGHT, TERMINAL_MONTHS, terminalAt, terminalCost } from "../../src/aviation/airline/grand.ts";
 import { spentOn } from "../../src/aviation/airline/makers.ts";
+import { conditionsOf } from "../../src/aviation/airline/events.ts";
 import { rivalsNow } from "../../src/aviation/airline/rivals.ts";
 import { UNION_FROM, mayBase } from "../../src/aviation/airline/world.ts";
 import { suggest } from "../../src/aviation/design/suggest.ts";
@@ -111,4 +112,31 @@ test("the last other airline can't be bought when no new one would come", () => 
   for (let turn = 0; forSale(founding, home, state).length > 1 || turn < 1; turn += 1) state = { ...takeOver(founding, home, state, forSale(founding, home, state)[0]!.rival.name).state!, bought: [] };
   for (let turn = 0; turn < 9; turn += 1) { const got = takeOver(founding, home, state, forSale(founding, home, state)[0]!.rival.name).state; if (!got) break; state = { ...got, bought: [], month: got.month + 30 }; }
   assert.ok(forSale(founding, home, state).length > 0);
+});
+
+test("spare money goes first to what pays back quickest, and only when enough is left", () => {
+  const large: State = { ...flying(2000), routes: flying(2000).routes.map((route) => ({ ...route, price: 1.1 })) };
+  const uses = usesOf(founding, home, large);
+  assert.ok(uses.length > 0);
+  uses.forEach((use, at) => {
+    assert.ok(use.brings > 0 && Math.abs(use.years - use.cost / use.brings / 12) < 1e-9);
+    assert.ok(at === 0 || uses[at - 1]!.years <= use.years);
+    assert.equal(use.short, 0, use.kind);
+  });
+  // With less money it says how much to save: at least the rest of the price.
+  for (const use of usesOf(founding, home, { ...large, cash: 1 })) assert.ok(use.short >= use.cost - 1 - 1e-9, use.kind);
+  // What is done is not advised again.
+  const done = { ...large, lounges: [home.id], terminals: [{ city: home.id, ready: 0, paid: 1 }] };
+  assert.ok(!usesOf(founding, home, done).some(({ kind }) => kind === "lounge" || kind === "terminal"));
+  assert.deepEqual(usesOf(founding, home, { ...large, closed: true }), []);
+});
+
+test("good and bad times are felt, but don't decide everything", () => {
+  const state = { ...flying(100), events: [] };
+  const during = (kind: "dearFuel" | "cheapFuel" | "slump" | "boom"): State => ({ ...state, events: [{ kind, until: state.month + 6 }] });
+  const fuel = (at: State): number => conditionsOf(at).fuel / conditionsOf(state).fuel;
+  assert.ok(fuel(during("dearFuel")) > 1.1 && fuel(during("dearFuel")) < 1.25);
+  assert.ok(fuel(during("cheapFuel")) < 0.95 && fuel(during("cheapFuel")) > 0.8);
+  const earns = (at: State): number => forecast(founding, home, at).profit;
+  assert.ok(earns(during("slump")) < earns(state) && earns(during("boom")) > earns(state));
 });

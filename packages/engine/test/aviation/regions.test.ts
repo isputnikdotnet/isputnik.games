@@ -6,7 +6,7 @@ import { worldNow } from "../../src/aviation/airline/events.ts";
 import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, begin, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { costFor, leaseOf, salesOf, study, type Study } from "../../src/aviation/airline/makers.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
-import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
+import { PLACES, mayFly, placeOf } from "../../src/aviation/airline/places.ts";
 import { yearNow } from "../../src/aviation/airline/years.ts";
 import { COUNTRIES, cheapFuel, makingIn, mayBase } from "../../src/aviation/airline/world.ts";
 import { suggest } from "../../src/aviation/design/suggest.ts";
@@ -34,10 +34,16 @@ test("fuel is cheaper at home where the country sells it, on half of every retur
   for (const id of ["us", "de", "jp", "au"]) assert.equal(cheapFuel(id), 0, id);
 });
 
-test("only western airlines may have a second base, and only in their own market", () => {
+test("every airline may have a second base at home or in friendly countries, and no further", () => {
   assert.ok(mayBase("pl", "es") && mayBase("fi", "Italy") && mayBase("us", "us") && mayBase("ca", "ca"));
   assert.ok(!mayBase("pl", "United Kingdom") && !mayBase("us", "ca") && !mayBase("pl", "us"));
-  for (const id of ["ae", "qa", "sa", "ru", "by", "cn", "jp", "au", "nz"]) assert.ok(!PLACES.some(({ country }) => mayBase(id, country)), id);
+  for (const { id } of COUNTRIES) {
+    const at = PLACES.filter(({ country }) => mayBase(id, country));
+    assert.ok(at.length > 2, id);
+    // A friendly country can be flown to as well.
+    assert.ok(at.every(({ country }) => mayFly(id, country)), id);
+  }
+  assert.ok(mayBase("au", "nz") && !mayBase("au", "Fiji") && !mayBase("ru", "Turkey"));
 });
 
 test("a second base opens after some routes, costs money, and closes with its routes", () => {

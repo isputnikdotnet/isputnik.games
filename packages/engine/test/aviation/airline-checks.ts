@@ -33,7 +33,7 @@ export function checkCountries(from: number, to: number): void {
       const games = SEEDS.map((seed) => sensible(own, 3, seed));
       assert.ok(games.filter(({ state }) => state.closed).length <= 1, `${country.id}: own money is hopeless`);
       const mean = total(games.flatMap(({ years }) => years)) / SEEDS.length;
-      const [low, high] = { easy: [90, 600], medium: [30, 240], hard: [-20, 100] }[difficultyOf(country)]!;
+      const [low, high] = { easy: [90, 600], medium: [30, 240], hard: [-20, 115] }[difficultyOf(country)]!;
       assert.ok(mean > low! && mean < high!, `${country.id} is not ${difficultyOf(country)}: ${Math.round(mean)}`);
       const lost = [77, 154, 231].filter((seed) => careless(own, 4, seed).state.closed).length;
       assert.ok(lost >= 2, `careless survived in ${country.id}`);

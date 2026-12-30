@@ -4,7 +4,7 @@ import { chance, seedOf } from "./chance.js";
 import { ASKS, LOCAL_MONTHS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISES, SCHOOL, SOUR_MONTHS, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
 import { FLIGHTS, MOST_PLANS, NO_SERVICE, planName, soundMenus, soundService, type Flight, type Service } from "./service.js";
-import { HURT, LOUNGE_COST, MOST_PARTNERS, NEUTRAL, PARTNER_COST, PARTNER_NAME, PARTNER_ROUTES, PARTNER_SLACK, PLAIN_STYLE, brandCost, isStyle, isZone, nameAhead, nameNext, soundStyle, styleEach, LEVELS, type Style, type StyleKind, type Zone } from "./brand.js";
+import { HURT, ZONES, LOUNGE_COST, MOST_PARTNERS, NEUTRAL, PARTNER_COST, PARTNER_NAME, PARTNER_ROUTES, PARTNER_SLACK, PLAIN_STYLE, brandCost, isStyle, isZone, nameAhead, nameNext, soundStyle, styleEach, LEVELS, type Style, type StyleKind, type Zone } from "./brand.js";
 import { goalsFor, keepsOf, openGoal, readyForGoal, soundGoal, type Goal } from "./goals.js";
 import { CHOOSES, HOURS, fly, hoursOf, knownAt, marketIn, marketOf, type Market, type RouteResult } from "./economy.js";
 import { FIRST, MOST_ORDERED, builtOf, costFor, MOST_PART, PARTS, SOLD, START, STEP, fortuneOf, isOwn, leaseOf, lineNow, lineWorth, isKnown, makerWorth, makersNow, newStakes, orderPrice, partOf, payout, priceOf, setback, spentOn, stakeWorth, study, waits, type Line, type Order, type Project, type Stake } from "./makers.js";
@@ -679,10 +679,13 @@ export const HARD_MONTHS = 6;
 /** For an airline that has grown past its savings: what a month of hard times with dear fuel would lose,
  *  how long the money would last then, and what it should have in the bank. Null when it has enough. */
 export interface Thin { loss: number; months: number; keep: number }
-export function thinOf(founding: Founding, home: Place, state: State): Thin | null {
+function hardLoss(founding: Founding, home: Place, state: State): number {
   const kinds = ["slump", "dearFuel"] as const;
   const events = [...state.events.filter(({ kind }) => kind === "train" || kind === "support" || kind === "charter"), ...kinds.map((kind) => ({ kind, until: state.month + HARD_MONTHS }))];
-  const loss = state.cash - forecast(founding, home, { ...state, events }).cash;
+  return Math.max(0, state.cash - forecast(founding, home, { ...state, events }).cash);
+}
+export function thinOf(founding: Founding, home: Place, state: State): Thin | null {
+  const loss = hardLoss(founding, home, state);
   if (loss <= 0 || state.cash >= loss * HARD_MONTHS) return null;
   return { loss, months: Math.max(0, Math.floor(state.cash / loss)), keep: loss * HARD_MONTHS };
 }
@@ -842,6 +845,36 @@ export function forSale(founding: Founding, home: Place, state: State): { rival:
     const brings = onceKnown(founding, home, { ...state, bought: [...state.bought, { name: rival.name, paid: 0 }], routes: withoutRival(state, rival.name) }) - now;
     return { rival, strong, brings, cost: rivalCost(state, rival, strong, brings) };
   });
+}
+/** What spare money could do, and in how many years it comes back. */
+export interface Use { kind: "terminal" | "takeOver" | "lounge" | "partner" | "buyOut";
+  /** The city, the airline, the part of the world or the aircraft. */
+  what: string; count?: number; cost: number;
+  /** Millions a month once people know it. */
+  brings: number; years: number;
+  /** Millions to save first, so that enough is left for hard times; 0 when it can be done now. */
+  short: number }
+/** All of them, the quickest to pay back first. What takes longer than an aircraft lives is left out. */
+const LONGEST = 20;
+/** Millions a month: less is no news for anybody. */
+const LEAST = 0.1;
+export function usesOf(founding: Founding, home: Place, state: State): Use[] {
+  if (state.closed) return [];
+  const now = onceKnown(founding, home, state);
+  const more = (change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change }) - now;
+  const keep = hardLoss(founding, home, state) * HARD_MONTHS;
+  const uses: Omit<Use, "years" | "short">[] = [];
+  for (const city of [home.id, ...(state.base ? [state.base] : [])]) {
+    if (!state.terminals.some((each) => each.city === city)) uses.push({ kind: "terminal", what: city, cost: terminalCost(state), brings: more({ terminals: [...state.terminals, { city, ready: 0, paid: 0 }] }) });
+    if (!state.lounges.includes(city)) uses.push({ kind: "lounge", what: city, cost: LOUNGE_COST, brings: more({ lounges: [...state.lounges, city] }) });
+  }
+  const all = state.bought.length < MOST_BOUGHT ? forSale(founding, home, state) : [];
+  for (const { rival, cost, brings } of all) if (all.length > 1 || heirOf(home.country, state.gone, rival, state.began)) uses.push({ kind: "takeOver", what: rival.name, cost, brings });
+  if ([null, "noMoney"].includes(partnerBar(state))) for (const zone of ZONES) if (!state.partners.includes(zone)) uses.push({ kind: "partner", what: zone, cost: PARTNER_COST, brings: more({ partners: [...state.partners, zone] }) });
+  const own = buyOutOf(state);
+  if (own) uses.push({ kind: "buyOut", what: own.model, count: own.count, cost: own.cost, brings: own.saves });
+  return uses.filter(({ cost, brings }) => brings >= LEAST && cost / brings / 12 <= LONGEST)
+    .map((use) => ({ ...use, years: use.cost / use.brings / 12, short: Math.max(0, use.cost + keep - state.cash) })).sort((one, two) => one.years - two.years);
 }
 /** Buys another airline of the country: its passengers fly with this one, and it leaves every
  *  route. After a year or two a new airline takes its place. */

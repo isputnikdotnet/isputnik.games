@@ -587,6 +587,22 @@ After a play review from 2026 (Helsinki and Riyadh, played to 2039).
 - **Not done:** the aircraft designer still draws with today's parts, so a player's own aircraft
   slowly falls behind the new ones unless it uses the future shapes.
 
+#### Room to grow, calmer times, better advice (built 2026-12-30)
+
+After a play review of Sydney and Moscow, played from 2026 to 2040.
+
+- **Every country may have a second base**: at home, or in a friendly country nearby (`FRIENDS`
+  in `world.ts`), such as New Zealand for Australia or Uzbekistan for Russia. Until then only
+  European and North American airlines could, and the others stopped growing after eight years.
+- **Good and bad times are weaker** (`events.ts`): fuel 20% dearer or 12% cheaper (was 35% and
+  20%), 7% fewer or more travellers (was 11% and 12%). They move the profit about 40% less. A
+  fuel contract costs 5% over the usual price (was 8%).
+- **What your spare money could do** (`usesOf`, the Office page, from 12 routes): lounges, terminals,
+  other airlines, partners and rented aircraft side by side, the quickest to pay back first. It says
+  how much to save when the money, less what hard times would cost, isn't enough.
+- A computer player that follows this advice had 9.1 billion in Sydney in 2041 and 4.5 in Moscow,
+  against 3.0 and 2.0 when it only let the money pile up; with a second base 12 to 13 and 8.8.
+
 #### What sets countries apart (built 2026-12-28)
 
 Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,
@@ -596,7 +612,7 @@ Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase
   Russia and Belarus 20%, China 10% (it buys most of its oil abroad). Half of a
   return flight's fuel is bought at home, so a route saves half of that. The Gulf
   states ask for more in return: more countries or cities, and a profit in year 5.
-- **A second base for western airlines.** Airlines from the European countries may
+- **A second base for western airlines** (since 2026-12-30 for all, see above). Airlines from the European countries may
   open one in any country of the European market, American and Canadian ones in
   another city at home. It needs 5 routes first, costs $30 million to open and
   $450,000 a month. At first 15% fewer people choose the airline there; after two years it is

@@ -81,12 +81,17 @@ export const ruleOf = (country: Country): Rule => (NATIONAL.has(country.id) ? "n
 const CHEAP_FUEL: Record<string, number> = { ae: 0.25, qa: 0.25, sa: 0.25, ru: 0.2, by: 0.2, cn: 0.1 };
 export const cheapFuel = (country: string): number => CHEAP_FUEL[country] ?? 0;
 
-/** Where an airline may fly from a second city: anywhere in the European Union and the
- *  countries that share its market, or anywhere at home in America. */
+/** Where an airline may fly from a second city: anywhere at home, and for Europeans anywhere in
+ *  the European Union and the countries that share its market. */
 export const UNION = ["de", "fr", "es", "pl", "ch", "se", "no", "dk", "fi", "Ireland", "Netherlands", "Belgium", "Austria", "Italy", "Portugal", "Greece", "Czechia", "Hungary", "Romania", "Iceland"];
 /** The first year European airlines may fly from each other's countries; until then only from their own. */
 export const UNION_FROM = 1993;
-export const mayBase = (country: string, at: string, year = UNION_FROM): boolean => (UNION.includes(country) ? at === country || (year >= UNION_FROM && UNION.includes(at)) : ["us", "ca"].includes(country) && at === country);
+/** Friendly countries nearby that let an airline fly from them as if it were at home. */
+export const FRIENDS: Readonly<Record<string, readonly string[]>> = {
+  au: ["nz"], nz: ["au"], jp: ["South Korea", "Taiwan"], cn: ["Hong Kong", "Thailand"], ru: ["by", "Kazakhstan", "Uzbekistan"], by: ["ru", "Kazakhstan"],
+  ae: ["Oman", "Bahrain", "Egypt"], qa: ["Oman", "Kuwait", "Turkey"], sa: ["Bahrain", "Egypt", "Jordan"]
+};
+export const mayBase = (country: string, at: string, year = UNION_FROM): boolean => at === country || (year >= UNION_FROM && UNION.includes(country) && UNION.includes(at)) || (FRIENDS[country]?.includes(at) ?? false);
 
 /** How an aircraft company does in the country. In the west the airline pays, and the
  *  world buys; elsewhere the state pays a part and orders first, and fewer others buy.

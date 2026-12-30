@@ -259,16 +259,16 @@
   "event": {
     "dearFuel": {
       "title": "Fuel has become dear",
-      "text": "Fuel costs a third more. Old and long routes suffer most.",
-      "oil": "Fuel costs a third more. But your country sells oil and gas, so more people here can fly."
+      "text": "Fuel costs a fifth more. Old aircraft and long routes suffer most.",
+      "oil": "Fuel costs a fifth more. But your country sells oil and gas, so more people here can fly."
     },
     "cheapFuel": {
       "title": "Fuel is cheap",
-      "text": "Fuel costs a fifth less than usual."
+      "text": "Fuel costs an eighth less than usual."
     },
     "slump": {
       "title": "Hard times",
-      "text": "People save their money. One in ten stays at home."
+      "text": "People save their money. One in fourteen stays at home."
     },
     "boom": {
       "title": "Good times",
@@ -742,15 +742,26 @@
     "settled_other": "A new city counts once you have flown there for {{count}} months.",
     "brand": "Reputation, lounges and partners",
     "litre": "One litre of fuel",
-    "plenty": "You have more money than your flights need. You could build a terminal of your own or buy another airline.",
-    "plentySee": "See what you can buy",
-    "buyOut": {
-      "title_one": "You have money to spare. You could buy {{count}} {{model}} that you rent now, for {{cost}}.",
-      "title_other": "You have money to spare. You could buy {{count}} {{model}} that you rent now, for {{cost}}.",
-      "text": "That saves {{saves}} rent a month, and is paid back in about {{years}} years. What you own grows old, but you can sell it.",
-      "buy": "Buy them",
-      "left": "Leaves {{sum}} in the bank.",
-      "yes": "Buy"
+    "uses": {
+      "title": "What your spare money could do",
+      "text": "The quickest to pay back comes first. Enough stays in the bank for hard times.",
+      "terminal": "A terminal of your own in {{what}}",
+      "lounge": "A lounge in {{what}}",
+      "takeOver": "Buy {{what}}",
+      "partner": "{{what}} as a partner",
+      "buyOut_one": "Buy {{count}} {{what}} you rent now",
+      "buyOut_other": "Buy {{count}} {{what}} you rent now",
+      "brings": "{{cost}}, brings {{sum}} a month",
+      "saves": "{{cost}}, saves {{sum}} rent a month",
+      "years_one": "Paid back in about {{count}} year.",
+      "years_other": "Paid back in about {{count}} years.",
+      "soon": "Paid back within a year.",
+      "short": "Save {{sum}} more first.",
+      "see": "Have a look",
+      "left": "Leaves {{sum}} in the bank. What you own grows old, but you can sell it.",
+      "yes": "Buy",
+      "base": "A second base would give you more room to grow.",
+      "baseSee": "Choose a city"
     }
   },
   "seeAircraft": "See the aircraft",
@@ -1202,6 +1213,7 @@
     "fuel": "Fuel is {{percent}}% cheaper when you fill up at home.",
     "baseUnion": "Later you can open a second base in any country of the European market.",
     "baseHome": "Later you can open a second base in another city of the country.",
+    "baseNear": "Later you can open a second base at home or in a friendly country: {{countries}}.",
     "makerWest": "You can start an aircraft company and sell to the whole world.",
     "makerBest": "You can start an aircraft company, and nobody sells more aircraft than one from here.",
     "makerHelped": "You can start an aircraft company. With a big maker next door it costs {{percent}}% less.",
@@ -1408,6 +1420,7 @@
     "costs": "It costs {{sum}} a month. After two years people know you there as well as at home.",
     "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
     "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
+    "aboutNear": "Fly from a second city, at home or in a friendly country nearby: {{countries}}. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
     "first_one": "Open {{count}} more route first.",
     "first_other": "Open {{count}} more routes first.",
     "where": "Where",

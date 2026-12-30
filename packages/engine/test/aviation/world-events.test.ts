@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { conditionsOf, happen, type EventKind } from "../../src/aviation/airline/events.ts";
+import { CONTRACT, conditionsOf, happen, type EventKind } from "../../src/aviation/airline/events.ts";
 import { answer, begin, brokenOf, forecast, keyOf, marketNow, pass, penaltyOf, plan, rent, resultOf, rewardOf, soundState, stateAid, type State } from "../../src/aviation/airline/game.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
@@ -93,7 +93,7 @@ test("questions wait for an answer and do what they say", () => {
   assert.ok(forecast(founding, home, no).passengers < forecast(founding, home, flying).passengers);
   near(forecast(founding, home, { ...no, month: no.sour, events: [], regard: flying.regard }).passengers, forecast(founding, home, { ...flying, month: no.sour }).passengers);
   const fixed = answer({ ...flying, ask: { kind: "fuel", sum: 0 } }, true).state!;
-  assert.equal(conditionsOf({ ...fixed, events: [{ kind: "dearFuel", until: 9 }] }).fuel, 1.08);
+  assert.equal(conditionsOf({ ...fixed, events: [{ kind: "dearFuel", until: 9 }] }).fuel, CONTRACT);
   assert.equal(answer({ ...flying, cash: 1, ask: { kind: "sponsor", sum: 2 } }, true).refused, "noMoney");
   assert.equal(answer(flying, true).refused, "nothing");
 });

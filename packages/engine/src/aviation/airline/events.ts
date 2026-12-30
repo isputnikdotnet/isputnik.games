@@ -79,10 +79,12 @@ export const conditionsOf = (state: State, from?: string): Conditions => {
   const on = (kind: EventKind): boolean => state.events.some((each) => each.kind === kind);
   // A contract keeps the price of the year it was signed in.
   const price = fuelIn(yearNow(state.contract > state.month ? { began: state.began, month: state.contract - CONTRACT_MONTHS } : state));
-  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? 1.35 : on("cheapFuel") ? 0.8 : 1), crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, fees: from && terminalAt(state, from) ? 1 - TERMINAL_SAVES : 1, service: state.service };
+  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? DEAR_FUEL : on("cheapFuel") ? CHEAP_FUEL : 1), crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, fees: from && terminalAt(state, from) ? 1 - TERMINAL_SAVES : 1, service: state.service };
 };
+/** What the world does to every airline: enough to feel, not so much that luck decides more than the player. */
+const [DEAR_FUEL, CHEAP_FUEL, SLUMP, BOOM] = [1.2, 0.88, 0.93, 1.07];
 /** Times the usual fuel price in a contract, and its months. */
-export const CONTRACT = 1.08;
+export const CONTRACT = 1.05;
 export const CONTRACT_MONTHS = 18;
 /** What crews ask for: a little is best paid, a lot is worth a strike. */
 export const RAISES = [0.02, 0.04, 0.07] as const;
@@ -100,9 +102,9 @@ export function wish(home: Place, state: State, to: Place, from: Place = home): 
   // Visitors come to the airline's country: a second base elsewhere gets them only from there.
   const abroad = (to.country === home.country) !== (from.country === home.country);
   for (const { kind, place } of state.events) {
-    if (kind === "slump") times *= 0.89;
-    else if (kind === "boom") times *= 1.12;
-    else if (kind === "dearFuel" && OIL.includes(home.country)) times *= 1.12;
+    if (kind === "slump") times *= SLUMP;
+    else if (kind === "boom") times *= BOOM;
+    else if (kind === "dearFuel" && OIL.includes(home.country)) times *= BOOM;
     else if (kind === "visitors" && abroad) times *= 1.2;
     else if (kind === "pilgrims" && abroad) times *= 1.45;
     else if (kind === "festival" && place === to.id) times *= 1.6;

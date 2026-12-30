@@ -4,7 +4,7 @@ import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { outlook } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { difficultyOf, found, moneyFrom } from "@isputnik/games-engine/aviation/airline/founding";
-import { COUNTRIES, UNION_FROM, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
+import { COUNTRIES, FRIENDS, UNION_FROM, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
 import { MOST_PART } from "@isputnik/games-engine/aviation/airline/makers";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
@@ -45,7 +45,7 @@ function edges({ id }: Country, year: number): { good: boolean; text: string }[]
   const making = makingIn(id);
   return [
     ...(fuel ? [{ good: true, text: t("edge.fuel", { percent: Math.round(fuel * 100) }) }] : []),
-    ...(mayBase(id, id) ? [{ good: true, text: t(!mayBase(id, "Italy") ? "edge.baseHome" : year < UNION_FROM ? "edge.baseUnionLater" : "edge.baseUnion", { year: UNION_FROM }) }] : []),
+    { good: true, text: FRIENDS[id] ? t("edge.baseNear", { countries: FRIENDS[id].map(countryName).join(", ") }) : t(!mayBase(id, "Italy") ? "edge.baseHome" : year < UNION_FROM ? "edge.baseUnionLater" : "edge.baseUnion", { year: UNION_FROM }) },
     ...(!making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
       : making.orders ? [{ good: true, text: t("edge.makerState", { percent: Math.round(making.helped * 100) }) }]
       : [{ good: true, text: making.helped ? t("edge.makerHelped", { percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest") }])
