@@ -2,7 +2,7 @@ import { bareOf, cabinIn, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, answer, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
 import { manage, reply } from "./manager.js";
 import { makersNow, partOf } from "./makers.js";
 import { isModel, soldNow } from "./market.js";
@@ -48,7 +48,8 @@ export type Decision =
     /** Goes on through news that asks for nothing: for a whole year. */
     through?: boolean }
   | { do: "answer"; yes: boolean; pick?: number }
-  | { do: "repay"; sum: number };
+  | { do: "repay"; sum: number }
+  | { do: "borrow"; sum: number };
 
 /** The ticket, against the usual one. */
 export const PRICES = [0.6, 1.6] as const;
@@ -122,6 +123,7 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
       return { state: next };
     }
     case "answer": return state.closed ? { refused: "closed" } : answer(state, decision.yes, decision.pick);
+    case "borrow": return whole(decision.sum, 1, 1_000_000) ? borrow(founding, state, decision.sum) : { refused: "nothing" };
     case "repay": return !state.closed && decision.sum > 0 ? repay(state, decision.sum) : { refused: "nothing" };
   }
 }

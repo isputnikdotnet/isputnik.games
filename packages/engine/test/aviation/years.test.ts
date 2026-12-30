@@ -26,7 +26,6 @@ test("an airline that says no year starts today, and one kept from before years 
 
 test("only aircraft of the year can be had, and others keep flying", () => {
   assert.deepEqual(soldIn(TODAY), MODELS);
-  assert.deepEqual(soldIn(TODAY + 30), MODELS);
   assert.ok(ids(1960).includes("pr140j") && !ids(1960).includes("ax180") && !ids(TODAY).includes("pr140j"));
   for (let year = 1960; year <= TODAY; year += 1) {
     assert.ok(soldIn(year).length >= 8, `${year}`);
@@ -48,13 +47,12 @@ test("the turn of the year tells what comes and goes", () => {
   assert.deepEqual(told(12), []);
   assert.ok(told(23).includes("nowSold pr150j"));
   const now = start();
-  assert.deepEqual(pass(now.founding, now.home, { ...now.state, month: 11 }).news.filter(({ kind }) => kind.endsWith("Sold")), []);
+  assert.deepEqual(pass(now.founding, now.home, { ...now.state, month: 11 }).news.filter(({ kind }) => kind.endsWith("Sold")).map(({ kind, model }) => `${kind} ${model}`), ["soonSold tg95"]);
 });
 
 test("fewer people fly in earlier years, for more money, and today is as it was", () => {
   const [from, to] = [placeOf("fra")!, placeOf("lhr")!];
   assert.equal(marketIn(from, to, TODAY), marketOf(from, to));
-  assert.equal(marketIn(from, to, TODAY + 9), marketOf(from, to));
   for (let year = 1961; year <= TODAY; year += 1) {
     assert.ok(eraOf(year).people > eraOf(year - 1).people && eraOf(year).fare < eraOf(year - 1).fare, `${year}`);
     assert.ok(marketIn(from, to, year).people > marketIn(from, to, year - 1).people);

@@ -714,6 +714,9 @@
     "yourPart": "Your part, {{percent}}%",
     "loan": "Bank loan at {{percent}}%",
     "payBack": "Pay back {{sum}}",
+    "payAll": "Pay back all",
+    "lends": "The bank lends you up to {{sum}} more, at {{percent}}% a year.",
+    "borrow": "Borrow {{sum}}",
     "promises": "Your promises",
     "year": "{{year}}",
     "kept": "Kept",
@@ -1539,7 +1542,10 @@
     "debtNew": "You are in debt. After {{count}} months of it the bank closes your airline.",
     "waits": "You are in debt, but you earn enough to pay it back within a year. The bank waits for you.",
     "building": "Building your aircraft takes more than you earn. If the money runs out, the work stops until you have some again.",
-    "rest": "See your aircraft"
+    "rest": "See your aircraft",
+    "thin": "You have little money for an airline this big. If hard times and dear fuel came together, you would lose {{loss}} a month.",
+    "thinKeep_one": "Your money would last about {{count}} month. Try to keep {{keep}} in the bank before you grow more.",
+    "thinKeep_other": "Your money would last about {{count}} months. Try to keep {{keep}} in the bank before you grow more."
   },
   "pay": {
     "title": "How to pay",

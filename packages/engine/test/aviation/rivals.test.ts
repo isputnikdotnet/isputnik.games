@@ -224,7 +224,7 @@ test("rivals mostly come where they earn, and one that failed scares the others 
   let came = 0;
   let wrong = 0;
   let failed = 0;
-  for (let seed = 1; seed <= 60; seed += 1) {
+  for (let seed = 1; seed <= 120; seed += 1) {
     const { founding: { founding, home }, now: first } = met({}, 1, seed);
     let now: State = { ...first, routes: ["chc", "wlg", "syd", "mel", "bne", "nan", "adl"].map((to) => ({ ...first.routes[0]!, to, foe: undefined })) };
     for (let month = 0; month < 60; month += 1) {

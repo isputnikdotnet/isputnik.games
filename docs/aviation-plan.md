@@ -569,6 +569,24 @@ After a play review from 2000 (Shanghai and Copenhagen).
 - **Balance**, from 2000 to 2018, one run each: Shanghai is worth 24 million dollars after 28 months and
   Copenhagen 21; in 2018 both are worth 0.6 to 0.9 billion without a second base.
 
+#### After today: new aircraft, bank loans, fair money goals (built 2026-12-30)
+
+After a play review from 2026 (Helsinki and Riyadh, played to 2039).
+
+- **Travel goes on growing** to 2050, by about a third in all: faster in young countries
+  (India, Nigeria, Vietnam), slower in old ones (Japan, Germany). After 2050 nothing changes. A guess, not a forecast.
+- **Sixteen invented aircraft** come out between 2028 and 2050 (`coming.ts`), each thriftier and
+  dearer than what it follows, and today's leave the shop in turn (`LAST_YEARS`). They join a
+  player's own list too, whose own aircraft never leave unless they are the game's.
+  They have no pictures of their own yet, only the drawn side view and the 3D model.
+- **Little money for its size.** From 12 routes on the office says what hard times and dear fuel
+  together would lose a month, and how much to keep (`thinOf`: six such months).
+- **New loans** (`borrow`): after the first year the bank lends half of a month's tickets and a quarter of
+  what the airline's own aircraft are worth, less what is owed, at 3 points above the first loan.
+- **Money goals** ask for no more than twice the best twelve months of the last three years.
+- **Not done:** the aircraft designer still draws with today's parts, so a player's own aircraft
+  slowly falls behind the new ones unless it uses the future shapes.
+
 #### What sets countries apart (built 2026-12-28)
 
 Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,

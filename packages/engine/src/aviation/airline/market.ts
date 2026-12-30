@@ -3,6 +3,7 @@ import { settle } from "../design/future.js";
 import type { Design, Livery } from "../design/types.js";
 import { bareOf, cabinIn, fit, readCabin, type Cabin } from "./cabins.js";
 import { seedOf } from "./chance.js";
+import { COMING_ROWS, LAST_YEARS } from "./coming.js";
 import { EARLIER_ROWS, SOLD_FROM } from "./earlier.js";
 import { LOOKS, usualLook } from "./looks.js";
 import { yearNow } from "./years.js";
@@ -131,7 +132,11 @@ const specOf = ([id, maker, name, country, seats, business, range, runway, speed
 export const STANDARD: readonly Model[] = ROWS.map((row) => modelFrom({ ...specOf(row), from: SOLD_FROM[row[0]]! }));
 /** What was sold in earlier years, and isn't today. */
 export const EARLIER: readonly Model[] = EARLIER_ROWS.map(([from, until, ...row]) => modelFrom({ ...specOf(row), from, until }));
-const GAMES: readonly Model[] = [...EARLIER, ...STANDARD];
+/** What will be sold in later years. */
+export const COMING: readonly Model[] = COMING_ROWS.map(([from, ...row]) => modelFrom({ ...specOf(row), from }));
+/** Those that join any list, the player's own too, when their year comes. */
+const OTHERS: readonly Model[] = [...EARLIER, ...COMING];
+const GAMES: readonly Model[] = [...OTHERS, ...STANDARD];
 
 /** What is on sale today: the game's own list, or the player's. For a year: `soldIn`. */
 export let MODELS: readonly Model[] = STANDARD;
@@ -142,13 +147,14 @@ const byYear = new Map<number, readonly Model[]>();
  *  of them, but is one of the game's, keeps the game's; any other is always sold. */
 export function saleOf(model: Spec): { from: number; until: number } {
   const game = model.from === undefined && model.until === undefined ? GAMES.find(({ id }) => id === model.id) : undefined;
-  return { from: (game ?? model).from ?? -Infinity, until: (game ?? model).until ?? Infinity };
+  return { from: (game ?? model).from ?? -Infinity, until: (game ?? model).until ?? LAST_YEARS[model.id] ?? Infinity };
 }
-/** What can be bought in a year. The game's earlier aircraft come before the list of today. */
+/** What can be bought in a year. The game's earlier and later aircraft stand beside the list of today. */
 export function soldIn(year: number): readonly Model[] {
   const had = byYear.get(year);
   if (had) return had;
-  const all = [...EARLIER.filter(({ id }) => !MODELS.some((model) => model.id === id)), ...MODELS];
+  const beside = (models: readonly Model[]): Model[] => models.filter(({ id }) => !MODELS.some((model) => model.id === id));
+  const all = [...beside(EARLIER), ...MODELS, ...beside(COMING)];
   const sold = all.filter((model) => { const { from, until } = saleOf(model); return from <= year && until >= year; });
   byYear.set(year, sold);
   return sold;

@@ -32,9 +32,10 @@ test("an old aircraft of its own earns less, a rented one stays young", () => {
   const [now, then] = [flying, later].map((each) => resultOf(home, each, each.routes[0]!, 1));
   assert.ok(then!.upkeep > now!.upkeep * 1.6);
   assert.ok(Math.abs((then!.upkeep - now!.upkeep) / 1e6 - agedCost(home, later, "ax180")) < 0.05);
-  const rented = { ...plan(home, rent(state, "ax180").state!, { ...london, model: "ax180" }).state!, month: 240 };
-  assert.equal(wearOf(rented, "ax180"), 1);
-  assert.equal(agedCost(home, rented, "ax180"), 0);
+  // One that is still sold in twenty years.
+  const rented = { ...plan(home, rent(state, "ax145").state!, { ...london, model: "ax145" }).state!, month: 240 };
+  assert.equal(wearOf(rented, "ax145"), 1);
+  assert.equal(agedCost(home, rented, "ax145"), 0);
   assert.ok(resale(later, "ax180") < resale(flying, "ax180") / 3);
 });
 

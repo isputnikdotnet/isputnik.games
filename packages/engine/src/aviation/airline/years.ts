@@ -20,8 +20,16 @@ const KNOWN_ERAS: (Era & { year: number })[] = [
   { year: 1970, people: 0.35, fare: 1.42 },
   { year: 1985, people: 0.52, fare: 1.18 },
   { year: 2000, people: 0.7, fare: 1.05 },
-  { year: TODAY, people: 1, fare: 1 }
+  { year: TODAY, people: 1, fare: 1 },
+  // Nobody knows: it goes on as before, but slower. After the last year nothing changes.
+  { year: 2050, people: 1.3, fare: 0.96 }
 ];
+/** Travellers of a country in the last of these years, against what they would be if all the
+ *  world went on growing alike: young countries grow faster, old ones slower. */
+const AHEAD: Record<string, number> = {
+  India: 1.5, Pakistan: 1.35, Bangladesh: 1.45, Nepal: 1.4, "Sri Lanka": 1.2, Vietnam: 1.35, Indonesia: 1.35, Philippines: 1.35, Uzbekistan: 1.3, Nigeria: 1.6, Kenya: 1.5, Ethiopia: 1.6, Egypt: 1.3, sa: 1.2,
+  jp: 0.8, "South Korea": 0.85, Taiwan: 0.88, de: 0.9, Italy: 0.88, Greece: 0.9, by: 0.9
+};
 /** Countries that began to fly later than the west: their travellers in 1960, 1985 and 2000,
  *  against what the same city would have had if all the world had grown alike. */
 const LATER: Record<string, readonly [number, number, number]> = {
@@ -36,7 +44,8 @@ const TURNS = [1960, 1985, 2000, TODAY];
 /** Travellers of a country in a year against the rest of the world: 1 for those that grew with it. */
 export function laterOf(country: string, year: number): number {
   const known = LATER[country];
-  if (!known || year >= TODAY) return 1;
+  if (year > TODAY) return (AHEAD[country] ?? 1) ** Math.min(1, (year - TODAY) / (KNOWN_ERAS.at(-1)!.year - TODAY));
+  if (!known || year === TODAY) return 1;
   const all = [...known, 1];
   const at = Math.max(1, TURNS.findIndex((turn) => turn >= year));
   const part = Math.max(0, year - TURNS[at - 1]!) / (TURNS[at]! - TURNS[at - 1]!);

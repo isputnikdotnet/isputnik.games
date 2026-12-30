@@ -57,6 +57,8 @@ const more = (has: number, some: number, least: number, all: number): number | n
 };
 /** The part of its profit a good airline can put into aircraft. */
 const SPENT = 0.3;
+/** No goal asks for more than so many times the best year of the last three. */
+const MOST_STEP = 2;
 const tens = (value: number): number => Math.round(value / 10) * 10;
 
 /** Three goals of different kinds, each a good step up from what there is now. `usual` is a
@@ -68,7 +70,9 @@ export function goalsFor(home: Place, state: State, now: (goal: Pledge) => numbe
   const abroad = new Set(open.filter(({ country }) => country !== home.country).map(({ country }) => country)).size;
   const cities = open.length - open.filter(({ country }) => country !== home.country).length;
   const year12 = state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0);
-  const earned = tens(Math.max(20, 12 * stepUp(state, Math.max(0, usual.profit), year12 / 12, ({ profit }) => profit)) + 4);
+  // What it could earn if all went well is one thing; what it did in its best year of late another.
+  const best = Math.max(0, ...state.history.slice(-36).map((_, at, late) => (at >= 11 ? late.slice(at - 11, at + 1).reduce((sum, { profit }) => sum + profit, 0) : 0)));
+  const earned = tens(Math.max(20, Math.min(best * MOST_STEP, 12 * stepUp(state, Math.max(0, usual.profit), year12 / 12, ({ profit }) => profit))) + 4);
   const count: Record<(typeof GOAL_KINDS)[number], (has: number) => number | null> = {
     abroad: (has) => more(has, 8, 4, abroad),
     homeCities: (has) => more(has, 4, 3, cities),

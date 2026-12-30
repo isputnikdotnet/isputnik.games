@@ -81,11 +81,11 @@ export function marketOf(home: Place, to: Place): Market {
 
 /** The part of dearer or cheaper fuel that goes into the ticket: every airline pays it. */
 const PASSED_ON = 0.25;
-/** The same in another year: fewer people flew, for more money. */
+/** The same in another year: fewer people flew before, for more money, and more will. */
 const inYears = new WeakMap<Market, Map<number, Market>>();
 export function marketIn(home: Place, to: Place, year: number): Market {
   const today = marketOf(home, to);
-  if (year >= TODAY) return today;
+  if (year === TODAY) return today;
   let years = inYears.get(today);
   if (!years) inYears.set(today, (years = new Map()));
   let market = years.get(year);

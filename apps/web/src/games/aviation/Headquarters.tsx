@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { ageOf, agedCost, baseCost, baseMonthly, buyOutOf, BASE_MONTHLY, BASE_ROUTES, forSale, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, buyOutOf, BASE_MONTHLY, BASE_ROUTES, forSale, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -175,7 +175,22 @@ export function Headquarters({ airline, designs, notice, onAct, onLists, onFamil
 }
 
 /** The money is gone or will be soon: how the bank sees it, and what helps. */
-function Warning({ desk: { founding, home, state }, left, onMakers }: { desk: Desk; left: number | null; onMakers?: () => void }) {
+/** Two sums to choose from: a part of what the bank would lend, and all of it. */
+function Lend({ desk: { founding, state, act } }: { desk: Desk }) {
+  const most = lendable(state);
+  if (most < 1) return null;
+  const step = most >= 200 ? 50 : most >= 50 ? 20 : most >= 20 ? 10 : 5;
+  return (
+    <>
+      <p className="hint">{t("office.lends", { sum: sum(most), percent: rounded(newRate(founding)) })}</p>
+      <div className="go lend">{[...new Set([Math.min(step, most), most])].map((each) => <button key={each} type="button" className="plain bordered" onClick={() => act({ do: "borrow", sum: each })}>{t("office.borrow", { sum: sum(each) })}</button>)}</div>
+    </>
+  );
+}
+const rounded = (percent: number): number => Math.round(percent * 10) / 10;
+
+function Warning({ desk, left, onMakers }: { desk: Desk; left: number | null; onMakers?: () => void }) {
+  const { founding, home, state } = desk;
   const next = forecast(founding, home, state);
   const building = next.develop > 0 && next.profit > 0;
   const waits = state.cash < 0 && recovers({ profit: next.profit, cash: state.cash });
@@ -184,6 +199,7 @@ function Warning({ desk: { founding, home, state }, left, onMakers }: { desk: De
     <div className={state.cash < 0 && !waits ? "check error" : "check warning"} role="status">
       <p>{says} {building ? t("warn.building") : !waits && t("warn.help")}</p>
       {building && onMakers && <button type="button" className="link" onClick={onMakers}>{t("warn.rest")}</button>}
+      {!waits && <Lend desk={desk} />}
     </div>
   );
 }
@@ -295,11 +311,15 @@ function Office({ desk, name, onClose, onTab, onVisit }: { desk: Desk; name: str
   // Money for a terminal or another airline, and still a good deal left.
   const costs = [...([home.id, ...(state.base ? [state.base] : [])].some((city) => !state.terminals.some((each) => each.city === city)) ? [terminalCost(state)] : []), ...(state.bought.length < MOST_BOUGHT ? forSale(founding, home, state).map(({ cost }) => cost) : [])];
   const idle = state.routes.length >= PLENTY ? buyOutOf(state) : null;
+  // When the money runs out anyway, another warning says so.
+  const warned = state.cash < 0 || lasts(founding, home, state) !== null;
+  const thin = state.routes.length >= PLENTY && !warned ? thinOf(founding, home, state) : null;
   const plenty = state.routes.length >= PLENTY && costs.length > 0 && state.cash > Math.min(...costs) * 1.5;
   return (
     <>
       {state.fleet.length === 0 && <div className="check"><p>{t("office.first")}</p><p className="hint">{t("office.firstHint")}</p><button type="button" className="save" onClick={() => onTab("buy")}><Plane aria-hidden />{t("seeAircraft")}</button></div>}
       {state.fleet.length > 0 && state.routes.length === 0 && <div className="check"><p>{t("office.nowhere")}</p><p className="hint">{t("office.openFrom", { city: cityName(home.id) })}</p><button type="button" className="save" onClick={() => onTab("routes")}><RouteIcon aria-hidden />{t("routes.open")}</button></div>}
+      {thin && <div className="check warning"><p>{t("warn.thin", { loss: sum(thin.loss) })}</p><p className="hint">{t("warn.thinKeep", { count: thin.months, keep: sum(thin.keep) })}</p></div>}
       {plenty && <div className="check"><p>{t("office.plenty")}</p><button type="button" className="link" onClick={() => onTab("name")}>{t("office.plentySee")}</button></div>}
       {idle && idle.cost >= IDLE_COST && <Idle desk={desk} idle={idle} />}
       <h2>{t("office.coming")}</h2>
@@ -342,9 +362,11 @@ function Office({ desk, name, onClose, onTab, onVisit }: { desk: Desk; name: str
         <div><dt>{t("office.worth")}</dt><dd>{sum(value)}</dd></div>
         <div><dt>{t("office.yourPart", { percent: keepsOf(founding, state) })}</dt><dd>{sum((value * keepsOf(founding, state)) / 100)}</dd></div>
         {yearNow(state) < TODAY && <div><dt>{t("office.litre")}</dt><dd>{cents(FUEL * conditionsOf(state).fuel)}</dd></div>}
-        {state.loan > 0 && <div><dt>{t("office.loan", { percent: founding.backer.interest })}</dt><dd>{sum(state.loan)}</dd></div>}
+        {state.loan > 0 && <div><dt>{t("office.loan", { percent: rounded(rateOf(founding, state)) })}</dt><dd>{sum(state.loan)}</dd></div>}
       </dl>
       {state.loan > 0 && <button type="button" className="plain bordered" disabled={state.cash < Math.min(5, state.loan)} onClick={() => act({ do: "repay", sum: 5 })}>{t("office.payBack", { sum: sum(Math.min(5, state.loan)) })}</button>}
+      {state.loan > 5 && state.cash >= state.loan && <button type="button" className="plain bordered" onClick={() => act({ do: "repay", sum: state.loan })}>{t("office.payAll")}</button>}
+      {!warned && <Lend desk={desk} />}
       {founding.pledges.length > 0 && (
         <>
           <h2>{t("office.promises")}</h2>

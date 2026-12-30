@@ -326,6 +326,8 @@
   .go .plain:first-child { margin-right: auto; }
   .go .plain:first-child:not(.bordered) { padding-left: 0; }
   .go > span { flex: 1 1 100%; }
+  .go.lend { justify-content: flex-start; }
+  .go.lend .plain:first-child { margin-right: 0; }
   .go.passing { justify-content: stretch; }
   .go.passing .bordered { flex: 1 1 auto; justify-content: center; margin: 0; padding: 0 10px; white-space: nowrap; }
   .go.passing .save { flex: 1 1 auto; justify-content: center; white-space: nowrap; }

@@ -9,7 +9,7 @@ import type { State } from "./game.js";
 import { makingIn } from "./world.js";
 import { fuelIn } from "./times.js";
 import { TODAY, eraOf, yearNow } from "./years.js";
-import { EARLIER, LEASE, STANDARD, draw, isDrawn, modelOf, soldIn, soldNow, type Model, type Spec } from "./market.js";
+import { COMING, EARLIER, LEASE, STANDARD, draw, isDrawn, modelOf, soldIn, soldNow, type Model, type Spec } from "./market.js";
 
 // Three ways to do more with a maker than buy what is in the shop: order early, own
 // a part of one, and build an aircraft of your own. An airline can win without any.
@@ -153,7 +153,7 @@ export const forgetStudies = (): void => studies.clear();
 export function study(given: Design, country: string, year = TODAY): Study | Unfit {
   const sold = soldIn(year);
   const list = sold.map(({ id, fuel, price, seats, range, runway, speed }) => [id, fuel, price, seats, range, runway, speed]);
-  const key = JSON.stringify([given, country, Math.min(year, TODAY), list]);
+  const key = JSON.stringify([given, country, year, list]);
   const had = studies.get(key);
   if (had) return had;
   const made = work(given, country, sold, year);
@@ -174,7 +174,7 @@ function work(given: Design, country: string, sold: readonly Model[], year: numb
   const { cabin } = result;
   const blended = design.body === "blended";
   const spec: Spec = {
-    id: "", maker: "", name: (design.year ? [...EARLIER, ...STANDARD] : sold).some(({ name }) => name === design.name) ? `${design.name} 2` : design.name, country, seats: cabin.seats, business: cabin.business,
+    id: "", maker: "", name: (design.year ? [...EARLIER, ...STANDARD, ...COMING] : [...sold, ...COMING]).some(({ name }) => name === design.name) ? `${design.name} 2` : design.name, country, seats: cabin.seats, business: cabin.business,
     range: Math.floor(result.range / 10) * 10, runway: Math.ceil(result.runway / 10) * 10, speed: Math.round(result.cruiseSpeed), weight: result.takeoffWeight / 1000,
     fuel: result.fuelPerSeat * REAL_FUEL, price: cost.price * PROFIT, length: design.length, width: design.diameter, span: design.span,
     engines: design.engines, power: blended || design.place !== "wing" ? "tail" : "wing"

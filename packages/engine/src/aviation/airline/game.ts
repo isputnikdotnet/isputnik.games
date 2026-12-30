@@ -78,6 +78,8 @@ export interface State {
   began: number;
   cash: number;
   loan: number;
+  /** Percent a year on it, once the airline borrowed more than it began with. */
+  rate?: number;
   fleet: Fleet[];
   routes: Route[];
   /** A second city to fly from. */
@@ -672,13 +674,26 @@ export function lasts(founding: Founding, home: Place, state: State): number | n
   return null;
 }
 
+/** What an airline must be able to live through: hard times and dear fuel at once, for so many months. */
+export const HARD_MONTHS = 6;
+/** For an airline that has grown past its savings: what a month of hard times with dear fuel would lose,
+ *  how long the money would last then, and what it should have in the bank. Null when it has enough. */
+export interface Thin { loss: number; months: number; keep: number }
+export function thinOf(founding: Founding, home: Place, state: State): Thin | null {
+  const kinds = ["slump", "dearFuel"] as const;
+  const events = [...state.events.filter(({ kind }) => kind === "train" || kind === "support" || kind === "charter"), ...kinds.map((kind) => ({ kind, until: state.month + HARD_MONTHS }))];
+  const loss = state.cash - forecast(founding, home, { ...state, events }).cash;
+  if (loss <= 0 || state.cash >= loss * HARD_MONTHS) return null;
+  return { loss, months: Math.max(0, Math.floor(state.cash / loss)), keep: loss * HARD_MONTHS };
+}
+
 /** What the coming month will bring as things stand. */
 export function forecast(founding: Founding, home: Place, state: State): Month {
   const results = state.routes.map((route) => resultOf(home, state, route));
   const income = results.reduce((sum, each) => sum + each.income, 0) / 1e6;
   const flying = results.reduce((sum, each) => sum + each.income - each.profit, 0) / 1e6;
   const rented = state.fleet.reduce((sum, each) => sum + each.rented * leaseOf(state, each.model), 0);
-  const interest = (state.loan * founding.backer.interest) / 1200;
+  const interest = (state.loan * rateOf(founding, state)) / 1200;
   const desk = office(state);
   const aid = stateAid(founding, state) + supportOf(state);
   const back = Math.min(state.claim, state.claim > 0 ? Math.max(0.2, claimed(founding, state) / BACK_MONTHS) : 0);
@@ -1059,6 +1074,30 @@ export function repay(state: State, sum: number): Outcome {
   return state.cash < paid ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - paid, loan: state.loan - paid } };
 }
 
+/** The bank asks for more from an airline that comes back for money. */
+const DEARER = 3;
+/** It lends half of what a month's tickets bring, and a part of what the airline's own aircraft are worth. */
+const LENDS = { tickets: 0.5, aircraft: 0.25 };
+/** It wants to see a year first. */
+const LENDS_FROM = 12;
+export const rateOf = (founding: Founding, { rate }: State): number => rate ?? founding.backer.interest;
+export const newRate = ({ backer }: Founding): number => (backer.interest || USUAL_RATE) + DEARER;
+const USUAL_RATE = 5;
+/** Millions the bank would lend now, on top of what is owed. */
+export function lendable(state: State): number {
+  if (state.closed || state.month < LENDS_FROM) return 0;
+  const tickets = state.history.slice(-12).reduce((sum, { income }) => sum + income, 0) / 12;
+  const aircraft = state.fleet.reduce((sum, { owned, model }) => sum + (owned ? owned * modelOf(model).price * valueAt(ageOf(state, model)) : 0), 0);
+  return Math.max(0, Math.floor(tickets * LENDS.tickets + aircraft * LENDS.aircraft - state.loan));
+}
+/** All of the loan then costs what its parts do together. */
+export function borrow(founding: Founding, state: State, sum: number): Outcome {
+  if (state.closed) return { refused: "closed" };
+  if (!(sum > 0) || sum > lendable(state)) return { refused: "nothing" };
+  const loan = state.loan + sum;
+  return { state: { ...state, cash: state.cash + sum, loan, rate: (state.loan * rateOf(founding, state) + sum * newRate(founding)) / loan } };
+}
+
 /** Cash, aircraft and parts of makers, less what is owed. */
 export const worth = (state: State, country = ""): number => state.cash - state.loan - state.claim + grandWorth(state) + state.orders.reduce((sum, { paid }) => sum + paid, 0)
   + state.stakes.reduce((sum, stake) => sum + stakeWorth(state, stake) * SOLD, 0) + state.lines.reduce((sum, line) => sum + lineWorth(state, line, country), 0) + (state.project ? spentOn(state, state.project) : 0) + state.fleet.reduce((sum, { model, owned }) => sum + owned * resale(state, model), 0);
@@ -1141,7 +1180,7 @@ export function soundState(home: Place, value: unknown): State | null {
   const number = (each: unknown, or: number): number => (fine(each) ? each : or);
   const ask = more.ask && ASKS.includes(more.ask.kind) && fine(more.ask.sum) && (!["charter", "used"].includes(more.ask.kind) || isModel(followed(more.ask.model ?? ""))) && (more.ask.kind !== "share" || flown.some((route) => sharedIn(more.ask!, route))) && (more.ask.kind !== "goal" || (Array.isArray(more.ask.goals) && more.ask.goals.length > 0 && more.ask.goals.every(soundGoal))) ? { ...more.ask, ...(more.ask.model ? { model: followed(more.ask.model) } : {}) } : null;
   return {
-    month: month!, began: isStart(more.began) ? more.began : TODAY, cash: cash!, loan: loan!, fleet, base, since: number(more.since, base ? Math.min(month!, ...flown.filter(({ from }) => from).map(({ opened }) => opened)) : 0), red: red!, closed: closed === true,
+    ...(fine(more.rate) && more.rate! >= 0 && more.rate! <= 40 ? { rate: more.rate } : {}), month: month!, began: isStart(more.began) ? more.began : TODAY, cash: cash!, loan: loan!, fleet, base, since: number(more.since, base ? Math.min(month!, ...flown.filter(({ from }) => from).map(({ opened }) => opened)) : 0), red: red!, closed: closed === true,
     regard: Math.min(100, Math.max(0, number(more.regard, NEUTRAL))), style: soundStyle(more.style),
     service: soundService(more.service),
     lounges: Array.isArray(more.lounges) ? [...new Set(more.lounges)].filter((city) => city === home.id || (base !== null && city === base)) : [],
