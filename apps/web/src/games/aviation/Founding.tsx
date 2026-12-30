@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, Pencil, Pigg
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { outlook } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
-import { difficultyOf, found, moneyFrom } from "@isputnik/games-engine/aviation/airline/founding";
+import { askedIn, difficultyOf, found, moneyFrom } from "@isputnik/games-engine/aviation/airline/founding";
 import { COUNTRIES, FRIENDS, UNION_FROM, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
 import { MOST_PART } from "@isputnik/games-engine/aviation/airline/makers";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
@@ -185,14 +185,14 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
                       <ul>
                         <li>{t("founding.youOwn", { percent: 100 - each.share })}</li>
                         {each.loan > 0 && <li>{t("founding.loan", { sum: money(each.loan), percent: each.interest })}</li>}
-                        {each.pledges.map((pledge) => <li key={pledge.kind}>{pledgeWords(pledge, year)}</li>)}
+                        {each.pledges.map((pledge) => <li key={pledge.kind}>{pledgeWords(askedIn(pledge, year), year)}</li>)}
                       </ul>
                     </button>
                     {chosen && each.extras.length > 0 && (
                       <fieldset>
                         <legend>{t("founding.promiseMore")}</legend>
                         {each.extras.map((extra) => (
-                          <label key={extra.id}><input type="checkbox" checked={extras.includes(extra.id)} onChange={(event) => setExtras(event.target.checked ? [...extras, extra.id] : extras.filter((id) => id !== extra.id))} /><span>{pledgeWords(extra.pledge, year)}</span><b>+{money(extra.money)}</b></label>
+                          <label key={extra.id}><input type="checkbox" checked={extras.includes(extra.id)} onChange={(event) => setExtras(event.target.checked ? [...extras, extra.id] : extras.filter((id) => id !== extra.id))} /><span>{pledgeWords(askedIn(extra.pledge, year), year)}</span><b>+{money(extra.money)}</b></label>
                         ))}
                       </fieldset>
                     )}

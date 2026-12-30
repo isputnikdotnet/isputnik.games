@@ -277,14 +277,14 @@ function Closed({ state, onClose }: { state: State; onClose: () => void }) {
   );
 }
 
-const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "lounge" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : what);
+const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : what);
 /** What spare money could do, the quickest to pay back first. */
-function Uses({ desk: { state, act }, uses, room, onTab }: { desk: Desk; uses: Use[]; room: boolean; onTab: (tab: Tab) => void }) {
+function Uses({ desk: { state, act }, uses, onTab }: { desk: Desk; uses: Use[]; onTab: (tab: Tab) => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <section className="check uses" aria-labelledby="uses">
       <h3 id="uses">{t("office.uses.title")}</h3>
-      {uses.length > 0 && <p className="hint">{t("office.uses.text")}</p>}
+      <p className="hint">{t("office.uses.text")}</p>
       <ol>
         {uses.map((use) => {
           const { kind, what, count = 1, cost, brings, years, short } = use;
@@ -292,15 +292,14 @@ function Uses({ desk: { state, act }, uses, room, onTab }: { desk: Desk; uses: U
           return (
             <li key={`${kind}${what}`}>
               <b>{own ? t("office.uses.buyOut", { count, what: nameOf(use) }) : t(`office.uses.${kind}`, { what: nameOf(use) })}</b>
-              <small>{t(own ? "office.uses.saves" : "office.uses.brings", { cost: sum(cost), sum: sum(brings) })}. {years < 0.95 ? t("office.uses.soon") : t("office.uses.years", { count: Math.round(years) })}</small>
+              <small>{t(own ? "office.uses.saves" : kind === "base" ? "office.uses.baseBrings" : "office.uses.brings", { cost: sum(cost), sum: sum(brings) })}. {years < 0.95 ? t("office.uses.soon") : t("office.uses.years", { count: Math.round(years) })}</small>
               {short > 0 ? <small className="down">{t("office.uses.short", { sum: sum(short) })}</small>
                 : own && asking ? <div className="go"><span>{t("office.uses.left", { sum: sum(state.cash - cost) })}</span><button type="button" className="plain" onClick={() => setAsking(false)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "buyOut", model: what, count }); setAsking(false); }}>{t("office.uses.yes")}</button></div>
-                : <button type="button" className="link" onClick={() => (own ? setAsking(true) : onTab("name"))}>{t("office.uses.see")}</button>}
+                : <button type="button" className="link" onClick={() => (own ? setAsking(true) : onTab(kind === "base" ? "routes" : "name"))}>{t("office.uses.see")}</button>}
             </li>
           );
         })}
       </ol>
-      {room && <p>{t("office.uses.base")} <button type="button" className="link" onClick={() => onTab("routes")}>{t("office.uses.baseSee")}</button></p>}
     </section>
   );
 }
@@ -325,13 +324,12 @@ function Office({ desk, name, onClose, onTab, onVisit }: { desk: Desk; name: str
   const warned = state.cash < 0 || lasts(founding, home, state) !== null;
   const thin = large && !warned ? thinOf(founding, home, state) : null;
   const uses = useMemo(() => (large && state.cash > 0 ? usesOf(founding, home, state).filter(({ kind, cost, short }) => short < cost && (kind !== "buyOut" || cost >= IDLE_COST)).slice(0, MOST_USES) : []), [founding, home, state, large]);
-  const room = large && !state.base && state.cash > baseCost(state) * 2;
   return (
     <>
       {state.fleet.length === 0 && <div className="check"><p>{t("office.first")}</p><p className="hint">{t("office.firstHint")}</p><button type="button" className="save" onClick={() => onTab("buy")}><Plane aria-hidden />{t("seeAircraft")}</button></div>}
       {state.fleet.length > 0 && state.routes.length === 0 && <div className="check"><p>{t("office.nowhere")}</p><p className="hint">{t("office.openFrom", { city: cityName(home.id) })}</p><button type="button" className="save" onClick={() => onTab("routes")}><RouteIcon aria-hidden />{t("routes.open")}</button></div>}
       {thin && <div className="check warning"><p>{t("warn.thin", { loss: sum(thin.loss) })}</p><p className="hint">{t("warn.thinKeep", { count: thin.months, keep: sum(thin.keep) })}</p></div>}
-      {!warned && !thin && (uses.some(({ short }) => short === 0) || room) && <Uses desk={desk} uses={uses} room={room} onTab={onTab} />}
+      {!warned && !thin && uses.some(({ short }) => short === 0) && <Uses desk={desk} uses={uses} onTab={onTab} />}
       <h2>{t("office.coming")}</h2>
       <dl className="figures">
         <div><dt>{t("tickets")}</dt><dd>{sum(next.income - next.sales)}</dd></div>

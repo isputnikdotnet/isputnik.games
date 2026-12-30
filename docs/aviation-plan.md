@@ -616,6 +616,22 @@ A large airline kept 27% of its ticket money, a small one 6%, and nothing got ha
 - Following the advice now ends 2040 with 4.8 billion in Sydney and 2.5 in Moscow (was 9.1 and 4.5),
   with a second base 6.7 and 4.3 (was 13.3 and 8.8), against 2.5 and 1.8 for letting money pile up.
 
+#### Owning pays again, the second base is advised, harder Gulf deals (built 2026-12-30)
+
+After a play review of Doha, played from 2026 to 2041.
+
+- **What the airline's own aircraft cost is not taxed**: a tenth a year for ten years (`untaxedOf`).
+  With the tax alone, rent was spared and buying was not, so buying lost a third of the airline's worth.
+- **Buying rented aircraft waits** in the advice while a terminal, an airline or a base can be saved
+  for within two years (`WORTH_WAITING`): those pay back in 2 to 5 years, aircraft in 9 to 13.
+- **The second base is in the advice** (`bestBase`): the best of the ten largest cities it may have, with
+  what its five best routes would bring. It grows far beyond those five.
+- **Government money in the Gulf** is about a third less (Qatar 250, the Emirates 230, Saudi Arabia 210
+  million, before the city's part) and asks for 36, 32 and 24 countries in four years. Before 2026
+  few far routes pay, so earlier starts keep the old counts (`early` on a promise, `askedIn`).
+- Following the advice from 2028 ends 2040 with 11.3 billion in Doha (own money), 8.7 in Sydney, 5.7 in
+  Moscow; with the Qatari government 11.7, against 3.0 when the money only piles up.
+
 #### What sets countries apart (built 2026-12-28)
 
 Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase`,

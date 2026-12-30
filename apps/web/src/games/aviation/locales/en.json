@@ -761,8 +761,8 @@
       "see": "Have a look",
       "left": "Leaves {{sum}} in the bank. What you own grows old, but you can sell it.",
       "yes": "Buy",
-      "base": "A second base would give you more room to grow.",
-      "baseSee": "Choose a city"
+      "base": "A second base in {{what}}",
+      "baseBrings": "{{cost}}, its first five routes bring about {{sum}} a month, and there is room for more"
     }
   },
   "seeAircraft": "See the aircraft",

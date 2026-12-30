@@ -648,6 +648,9 @@ export const loungeMonthly = (state: State, city: string): number => LOUNGE_MONT
 /** What the state takes of the profit over so many millions a month: a small airline pays nothing. */
 export const TAX = 0.3;
 const TAX_FREE = 8;
+/** Aircraft of its own wear out: for so many years an even part of what they cost is not taxed, as rent isn't. */
+export const WRITTEN_OFF = 10;
+export const untaxedOf = (state: Pick<State, "fleet" | "month">): number => state.fleet.reduce((sum, { model, owned, paid, since }) => sum + (owned && state.month - (since ?? 0) < WRITTEN_OFF * 12 ? (paid ?? owned * modelOf(model).price) / (WRITTEN_OFF * 12) : 0), 0);
 export const taxFree = (state: Pick<State, "began" | "month">): number => TAX_FREE * sizeThen(state);
 /** Desks, managers and computers, millions a month: they grow with the airline. A second
  *  base has an office of its own, and two small ones cost less than a large one. */
@@ -718,7 +721,7 @@ export function forecast(founding: Founding, home: Place, state: State): Month {
   const brand = brandCost(state) + state.lounges.reduce((sum, city) => sum + loungeMonthly(state, city), 0);
   const before = income + aid + makers - flying - rented - desk - brand - interest - back;
   // What goes into an aircraft of its own is not taxed.
-  const tax = TAX * Math.max(0, before - develop - taxFree(state));
+  const tax = TAX * Math.max(0, before - develop - untaxedOf(state) - taxFree(state));
   const profit = before - tax;
   return { month: state.month + 1, income, sales: results.reduce((sum, each) => sum + each.sales, 0) / 1e6, flying, rent: rented, office: desk, interest, aid, back, makers, develop, brand, tax, profit, cash: state.cash + profit - develop, passengers: results.reduce((sum, each) => sum + each.passengers, 0) };
 }
@@ -864,15 +867,31 @@ export function forSale(founding: Founding, home: Place, state: State): { rival:
   });
 }
 /** What spare money could do, and in how many years it comes back. */
-export interface Use { kind: "terminal" | "takeOver" | "lounge" | "partner" | "buyOut";
+export interface Use { kind: "base" | "terminal" | "takeOver" | "lounge" | "partner" | "buyOut";
   /** The city, the airline, the part of the world or the aircraft. */
   what: string; count?: number; cost: number;
   /** Millions a month once people know it. */
   brings: number; years: number;
   /** Millions to save first, so that enough is left for hard times; 0 when it can be done now. */
   short: number }
+/** The best of the largest cities where a second base may be, and what its five best routes would bring. */
+const LOOKED_AT = 10;
+const bases = new Map<string, { at: Place; gain: number } | null>();
+export function bestBase(home: Place, state: Pick<State, "began" | "month">): { at: Place; gain: number } | null {
+  const year = Math.min(yearNow(state), TODAY);
+  const key = `${home.id} ${year}`;
+  let best = bases.get(key);
+  if (best === undefined) {
+    best = PLACES.filter((at) => at.id !== home.id && mayBase(home.country, at.country, year)).sort((one, two) => two.travellers - one.travellers || two.people - one.people).slice(0, LOOKED_AT)
+      .map((at) => ({ at, gain: prospects(at, year) })).sort((one, two) => two.gain - one.gain)[0] ?? null;
+    bases.set(key, best);
+  }
+  return best;
+}
 /** All of them, the quickest to pay back first. What takes longer than an aircraft lives is left out. */
 const LONGEST = 20;
+/** Buying aircraft pays back slowly: it waits while something quicker can be saved for in so many months. */
+const WORTH_WAITING = 24;
 /** Millions a month: less is no news for anybody. */
 const LEAST = 0.1;
 export function usesOf(founding: Founding, home: Place, state: State): Use[] {
@@ -881,17 +900,25 @@ export function usesOf(founding: Founding, home: Place, state: State): Use[] {
   const more = (change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change }) - now;
   const keep = hardLoss(founding, home, state) * HARD_MONTHS;
   const uses: Omit<Use, "years" | "short">[] = [];
+  const second = state.base || state.routes.length < BASE_ROUTES ? null : bestBase(home, state);
+  if (second) {
+    // Five routes need about as many aircraft, and an office.
+    const gain = second.gain - BASE_MONTHLY - 5 * BASE_EACH - staff(5);
+    uses.push({ kind: "base", what: second.at.id, cost: baseCost(state), brings: gain * (now > taxFree(state) ? 1 - TAX : 1) });
+  }
   for (const city of [home.id, ...(state.base ? [state.base] : [])]) {
     if (!state.terminals.some((each) => each.city === city)) uses.push({ kind: "terminal", what: city, cost: terminalCost(state), brings: more({ terminals: [...state.terminals, { city, ready: 0, paid: 0 }] }) });
     if (!state.lounges.includes(city)) uses.push({ kind: "lounge", what: city, cost: loungeCost(state, city), brings: more({ lounges: [...state.lounges, city] }) });
   }
-  const all = state.bought.length < MOST_BOUGHT ? forSale(founding, home, state) : [];
-  for (const { rival, cost, brings } of all) if (all.length > 1 || heirOf(home.country, state.gone, rival, state.began)) uses.push({ kind: "takeOver", what: rival.name, cost, brings });
+  const rivals = state.bought.length < MOST_BOUGHT ? forSale(founding, home, state) : [];
+  for (const { rival, cost, brings } of rivals) if (rivals.length > 1 || heirOf(home.country, state.gone, rival, state.began)) uses.push({ kind: "takeOver", what: rival.name, cost, brings });
   if ([null, "noMoney"].includes(partnerBar(state))) for (const zone of ZONES) if (!state.partners.includes(zone)) uses.push({ kind: "partner", what: zone, cost: PARTNER_COST, brings: more({ partners: [...state.partners, zone] }) });
   const own = buyOutOf(state);
-  if (own) uses.push({ kind: "buyOut", what: own.model, count: own.count, cost: own.cost, brings: more({ fleet: state.fleet.map((each) => (each.model === own.model ? { ...each, rented: each.rented - own.count, owned: each.owned + own.count } : each)) }) });
-  return uses.filter(({ cost, brings }) => brings >= LEAST && cost / brings / 12 <= LONGEST)
+  if (own) uses.push({ kind: "buyOut", what: own.model, count: own.count, cost: own.cost, brings: more({ fleet: change(state, own.model, own.count, -own.count, own.cost) }) });
+  const all = uses.filter(({ cost, brings }) => brings >= LEAST && cost / brings / 12 <= LONGEST)
     .map((use) => ({ ...use, years: use.cost / use.brings / 12, short: Math.max(0, use.cost + keep - state.cash) })).sort((one, two) => one.years - two.years);
+  const saving = all.some(({ kind, short }) => kind !== "buyOut" && short > 0 && short <= Math.max(0, now) * WORTH_WAITING);
+  return saving ? all.filter(({ kind }) => kind !== "buyOut") : all;
 }
 /** Buys another airline of the country: its passengers fly with this one, and it leaves every
  *  route. After a year or two a new airline takes its place. */

@@ -36,6 +36,8 @@ export function cityFactor(kind: BackerKind, { travellers }: City): number {
 
 const round = (value: number): number => Math.round(value);
 
+/** The promise as it is asked for in the year the airline starts. */
+export const askedIn = ({ early, ...pledge }: Pledge, year: Start = TODAY): Pledge => (early && year < TODAY ? { ...pledge, count: early } : pledge);
 export const moneyFrom = (backer: Backer, city: City): number => round(backer.money * cityFactor(backer.kind, city));
 
 /** Null when the choice names something that isn't there. */
@@ -44,8 +46,8 @@ export function found({ country: countryId, city: cityId, backer: kind, extras: 
   const city = country?.cities.find(({ id }) => id === cityId);
   const backer = country?.backers.find((each) => each.kind === kind);
   if (!country || !city || !backer || !isStart(year)) return null;
-  const extras = backer.extras.filter(({ id }) => taken.includes(id));
-  const pledges: Pledge[] = [...backer.pledges, ...extras.map(({ pledge }) => pledge)].sort((one, two) => one.year - two.year);
+  const extras = backer.extras.filter(({ id }) => taken.includes(id)).map((each) => ({ ...each, pledge: askedIn(each.pledge, year) }));
+  const pledges: Pledge[] = [...backer.pledges.map((pledge) => askedIn(pledge, year)), ...extras.map(({ pledge }) => pledge)].sort((one, two) => one.year - two.year);
   return {
     year, country, city, backer, extras, pledges,
     cash: moneyFrom(backer, city) + extras.reduce((sum, { money }) => sum + money, 0),

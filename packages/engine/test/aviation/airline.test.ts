@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { askedIn } from "../../src/aviation/airline/founding.ts";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { OPENING, PATIENCE, barred, begin, busy, buy, drop, forecast, most, outlook, part, pass, plan, progress, rent, repay, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
 import { DEPOSIT, EARLIER, MODELS, modelOf, soldIn } from "../../src/aviation/airline/market.ts";
@@ -44,7 +45,7 @@ test("a dearer ticket sells less, more flights sell more, and there is a best pr
 });
 
 test("promises can be kept from every country's cities", () => {
-  for (const year of STARTS) for (const country of COUNTRIES) for (const { pledges, extras } of country.backers) for (const pledge of [...pledges, ...extras.map((extra) => extra.pledge)]) {
+  for (const year of STARTS) for (const country of COUNTRIES) for (const { pledges, extras } of country.backers) for (const pledge of [...pledges, ...extras.map((extra) => extra.pledge)].map((each) => askedIn(each, year))) {
     const home = at(country.cities[0]!.id);
     const open = PLACES.filter((to) => to.id !== home.id && soldIn(year + pledge.year - 1).some(({ id }) => !barred(home, to, id)));
     if (pledge.kind === "abroad") assert.ok(new Set(open.filter((to) => to.country !== home.country).map((to) => to.country)).size >= pledge.count * 1.5, `${country.id} abroad ${pledge.count}`);

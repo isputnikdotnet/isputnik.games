@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, TAX, loungeCost, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
+import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, TAX, WRITTEN_OFF, bestBase, loungeCost, untaxedOf, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
 import { MOST_BOUGHT, TERMINAL_MONTHS, terminalAt, terminalCost } from "../../src/aviation/airline/grand.ts";
-import { soldNow } from "../../src/aviation/airline/market.ts";
+import { modelOf, soldNow } from "../../src/aviation/airline/market.ts";
 import { spentOn } from "../../src/aviation/airline/makers.ts";
 import { conditionsOf } from "../../src/aviation/airline/events.ts";
 import { rivalsNow } from "../../src/aviation/airline/rivals.ts";
@@ -155,4 +155,39 @@ test("a large airline pays more for its lounge and its offices, and tax on a lar
   const { profit, tax } = forecast(founding, home, { ...small, stakes: soldNow(small).map(({ maker }) => ({ maker, part: 3000, base: 1 })) });
   assert.ok(tax > 0 && Math.abs(tax - TAX * (profit + tax - taxFree(small))) < 1e-9, `${profit} ${tax}`);
   assert.ok(TAX < 0.5 && taxFree(small) > 5 && taxFree({ ...small, began: 1960 }) < taxFree(small));
+});
+
+test("what aircraft of its own cost is not taxed, a part each month for ten years", () => {
+  const state = flying(500);
+  const owning = (since: number): State => ({ ...state, fleet: [{ model: "ax180", owned: 6, rented: 0, paid: 600, since }] });
+  assert.equal(untaxedOf(state), 0);
+  assert.ok(Math.abs(untaxedOf(owning(state.month)) * WRITTEN_OFF * 12 - 600) < 1e-9);
+  assert.equal(untaxedOf(owning(state.month - WRITTEN_OFF * 12)), 0);
+  const makers = soldNow(state).map(({ maker }) => ({ maker, part: 30000, base: 1 }));
+  const { profit, tax } = forecast(founding, home, { ...owning(state.month), stakes: makers });
+  assert.ok(tax > 0 && Math.abs(tax - TAX * (profit + tax - 5 - taxFree(state))) < 1e-9, `${profit} ${tax}`);
+});
+
+test("the second base is advised with what it costs and brings, until there is one", () => {
+  const state = flying(2000);
+  const best = bestBase(home, state)!;
+  assert.ok(best.at.id !== home.id && mayBase(home.country, best.at.country) && best.gain > 0);
+  const use = usesOf(founding, home, state).find(({ kind }) => kind === "base")!;
+  assert.equal(use.what, best.at.id);
+  assert.equal(use.cost, baseCost(state));
+  assert.ok(use.brings < best.gain);
+  assert.ok(!usesOf(founding, home, openBase(home, state, best.at.id).state!).some(({ kind }) => kind === "base"));
+  assert.ok(!usesOf(founding, home, { ...state, routes: state.routes.slice(0, 2) }).some(({ kind }) => kind === "base"));
+});
+
+test("buying rented aircraft is not advised while something quicker is saved for", () => {
+  // A great profit, an aircraft it rents, and so many others that a base is dear.
+  // Part of the maker itself would make the aircraft cheaper.
+  const makers = soldNow(first).filter(({ maker }) => maker !== modelOf("ax220").maker).map(({ maker }) => ({ maker, part: 30000, base: 1 }));
+  const large: State = { ...flying(0), stakes: makers, fleet: [...flying(0).fleet, { model: "cg42", owned: 60, rented: 0 }, { model: "ax220", owned: 0, rented: 1 }] };
+  const uses = (cash: number): ReturnType<typeof usesOf> => usesOf(founding, home, { ...large, cash });
+  const base = uses(5000).find(({ kind }) => kind === "base")!;
+  assert.ok(uses(5000).some(({ kind }) => kind === "buyOut") && base.cost > 100);
+  assert.ok(uses(100).some(({ kind, short }) => kind === "base" && short > 0));
+  assert.ok(!uses(100).some(({ kind }) => kind === "buyOut"));
 });

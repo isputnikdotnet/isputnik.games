@@ -35,7 +35,9 @@ export type PromiseKind =
   | "bought"     // paid for aircraft the airline owns, millions
   | "earned";    // profit in twelve months, millions
 
-export interface Pledge { kind: PromiseKind; count: number; year: number }
+export interface Pledge { kind: PromiseKind; count: number; year: number;
+  /** The count for an airline that starts in earlier years, when fewer routes paid. */
+  early?: number }
 
 /** More money for one more promise: the player may say no. */
 export interface Extra { id: string; money: number; pledge: Pledge }
@@ -121,7 +123,7 @@ const fund = (money: number, share: number, fleet: number, year: number, extras:
   ({ kind: "fund", money, loan: 0, interest: 0, share, pledges: [{ kind: "fleet", count: fleet, year }, { kind: "profit", count: 1, year: year + 1 }], extras });
 const state = (money: number, share: number, pledges: Pledge[], extras: Extra[]): Backer =>
   ({ kind: "state", money, loan: 0, interest: 0, share, pledges, extras });
-const extra = (kind: PromiseKind, count: number, year: number, money: number): Extra => ({ id: `${kind}-${count}`, money, pledge: { kind, count, year } });
+const extra = (kind: PromiseKind, count: number, year: number, money: number, early?: number): Extra => ({ id: `${kind}-${count}`, money, pledge: { kind, count, year, ...(early ? { early } : {}) } });
 
 export const COUNTRIES: Country[] = [
   {
@@ -267,13 +269,13 @@ export const COUNTRIES: Country[] = [
       city("aan", "Al Ain", "AAN", 24.26, 55.61, 0.8, 4000, 1, 1, 1),
       city("fjr", "Fujairah", "FJR", 25.11, 56.32, 0.25, 3750, 1, 1, 1)
     ],
-    backers: [own(40, 20, 5), investors(120, 40, 3), state(330, 70, [{ kind: "abroad", count: 14, year: 4 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 18, 6, 140), extra("fleet", 15, 5, 80)])]
+    backers: [own(40, 20, 5), investors(120, 40, 3), state(230, 70, [{ kind: "abroad", count: 32, year: 4, early: 14 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 40, 6, 90, 18), extra("fleet", 30, 5, 60, 15)])]
   },
   {
     id: "qa", name: "Qatar", region: "middleEast", look: { lat: 25.3, lon: 51.3, away: 1.4 },
     travellers: 2, rivals: 4, costs: 2, abroad: 5,
     cities: [city("doh", "Doha", "DOH", 25.27, 51.61, 2.4, 4850, 4, 4, 3)],
-    backers: [own(40, 20, 5), investors(100, 40, 3), state(380, 80, [{ kind: "abroad", count: 16, year: 4 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 20, 6, 150)])]
+    backers: [own(40, 20, 5), investors(100, 40, 3), state(250, 80, [{ kind: "abroad", count: 36, year: 4, early: 16 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 44, 6, 100, 20)])]
   },
   {
     id: "sa", name: "Saudi Arabia", region: "middleEast", look: { lat: 24, lon: 44.5, away: 1.6 },
@@ -290,7 +292,7 @@ export const COUNTRIES: Country[] = [
       city("tif", "Taif", "TIF", 21.48, 40.54, 0.7, 3740, 2, 2, 2),
       city("giz", "Jazan", "GIZ", 16.9, 42.59, 0.4, 3050, 1, 1, 1)
     ],
-    backers: [own(35, 18, 6), investors(110, 40, 3), state(300, 75, [{ kind: "homeCities", count: 7, year: 3 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 12, 5, 130), extra("fleet", 15, 5, 80)])]
+    backers: [own(35, 18, 6), investors(110, 40, 3), state(210, 75, [{ kind: "homeCities", count: 7, year: 3 }, { kind: "abroad", count: 24, year: 4, early: 8 }, { kind: "profit", count: 1, year: 5 }], [extra("abroad", 32, 5, 80, 12), extra("fleet", 30, 5, 60, 15)])]
   },
   {
     id: "ru", name: "Russia", region: "russia", look: { lat: 58, lon: 84, away: 2.3 },
