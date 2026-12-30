@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { worldNow, SOUR, SOUR_MONTHS } from "../../src/aviation/airline/events.ts";
-import { answer, begin, hints, keyOf, marketNow, ordinary, pass, payWays, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { answer, office, forecast, begin, hints, keyOf, marketNow, ordinary, pass, payWays, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { FAME, GOAL_YEARS, goalsFor, keepsOf, nextGoalYear, openGoal } from "../../src/aviation/airline/goals.ts";
-import { HOURS, hoursOf } from "../../src/aviation/airline/economy.ts";
+import { HOURS, fly, hoursOf, marketOf } from "../../src/aviation/airline/economy.ts";
 import { leaseOf } from "../../src/aviation/airline/makers.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
@@ -40,15 +40,43 @@ test("a goal is offered when the promises are over, and not before", () => {
   const read = soundState(home, JSON.parse(JSON.stringify({ ...asked, goals: [{ ...goals[0], kept: false }, goals[1]] })))!;
   assert.deepEqual([read.ask, read.goals], [asked.ask, [{ ...goals[0], kept: false }, goals[1]]]);
   assert.equal(soundState(home, JSON.parse(JSON.stringify({ ...asked, ask: { kind: "goal", sum: 0, goals: [] } })))!.ask, null);
+  const usual = forecast(founding, home, ordinary(asked));
   // The last kind isn't asked for again at once.
-  const again = goalsFor(home, { ...asked, goals: [{ ...goals[0]!, kept: true }] }, (goal) => progress(home, asked, goal).now);
-  assert.ok(again.every(({ kind }) => kind !== goals[0]!.kind));
+  const again = goalsFor(home, { ...asked, goals: [{ ...goals[0]!, kept: true }] }, (goal) => progress(home, asked, goal).now, usual);
+  assert.ok(again.length === 3 && (again.every(({ kind }) => kind !== goals[0]!.kind) || again.at(-1)!.kind === goals[0]!.kind));
+  // An airline that doubled in a year is asked for more than one that stood still.
+  const months = (before: number, now: number) => state.history.slice(-1).flatMap((month) => Array.from({ length: 24 }, (_, at) => ({ ...month, month: at + 1, passengers: at < 12 ? before : now })));
+  const wants = (before: number, now = 100000): number | undefined => {
+    // Which three are offered is chance; look at futures until this kind is one of them.
+    for (let seed = 1; seed < 40; seed++) {
+      const goal = goalsFor(home, { ...asked, seed, goals: [], history: months(before, now) }, ({ kind }) => (kind === "carried" ? now : 5), { ...usual, passengers: 100000 }).find(({ kind }) => kind === "carried");
+      if (goal) return goal.count;
+    }
+    return undefined;
+  };
+  assert.equal(wants(100000), 130000);
+  assert.equal(wants(50000), 210000);
+  // A boom or a slump on the day doesn't change what is asked.
+  assert.equal(wants(100000, 115000), 130000);
+  assert.equal(wants(100000, 60000), 130000);
+});
+
+test("a new city counts for a goal after six months", () => {
+  const { founding, home, state } = played("investors", 2);
+  const goal = { kind: "abroad" as const, count: 90, year: 9 };
+  const settled = { ...state, goals: [goal], routes: state.routes.map((route) => ({ ...route, opened: state.month - 6 })) };
+  const fresh = { ...settled, routes: settled.routes.map((route) => ({ ...route, opened: state.month - 1 })) };
+  assert.equal(progress(home, settled, goal, true).now, progress(home, state, goal).now);
+  assert.equal(progress(home, fresh, goal, true).now, 0);
+  const now = progress(home, state, goal).now;
+  assert.ok(openGoal(pass(founding, home, { ...fresh, goals: [{ ...goal, count: now }] })));
+  assert.equal(openGoal(pass(founding, home, { ...settled, goals: [{ ...goal, count: now }] })), undefined);
 });
 
 test("a reached goal brings passengers and a part of the airline, a missed one costs nothing", () => {
   const { founding, home, state } = played("investors", 2);
   const goal = { kind: "abroad" as const, count: 1, year: 6 };
-  const flies = progress(home, state, goal).now;
+  const flies = progress(home, state, goal, true).now;
   const reached = pass(founding, home, { ...state, goals: [{ ...goal, count: flies }] });
   assert.equal(reached.goals[0]!.kept, true);
   assert.equal(keepsOf(founding, reached), Math.min(100, founding.keeps + 5));
@@ -85,6 +113,24 @@ test("the shop's advice can be flown as it says", () => {
     assert.ok(to.reduce((sum, city, at) => sum + flights[at]! * hoursOf(modelOf(model), marketNow(home, state, placeOf(city)!).distance), 0) <= HOURS);
     to.forEach((city, at) => { next = plan(home, next, { to: city, model, flights: flights[at]!, price: 1 }).state!; });
     const earns = next.routes.reduce((sum, route) => sum + Math.max(...[0.8, 0.9, 1, 1.15, 1.3].map((price) => resultOf(home, next, { ...route, price }, 1).profit)), 0) / 1e6;
-    near(earns - leaseOf(state, model), profit, 0.01);
+    // The office is counted too: what it costs more with one more aircraft and these routes.
+    near(earns - leaseOf(state, model) - (office(next) - office(state)), profit, 0.01);
   }
+});
+
+test("the shop's advice counts more flights to cities that are flown", () => {
+  const { home, state } = begin({ country: "us", city: "nyc", backer: "fund", extras: [] })!;
+  const flown = plan(home, rent(state, "ax220").state!, { to: "chi", model: "ax220", flights: 3, price: 1 }).state!;
+  const { model, to, flights, now } = hints(home, flown).find((hint) => hint.now.some((each) => each > 0))!;
+  assert.deepEqual([model, now[to.indexOf("chi")]], ["ax220", 3]);
+  const more = plan(home, rent(flown, model).state!, { to: "chi", model, flights: 3 + flights[to.indexOf("chi")]!, price: 1 }).state!;
+  assert.ok(resultOf(home, more, more.routes[0]!, 1).profit > resultOf(home, flown, flown.routes[0]!, 1).profit);
+});
+
+test("a flight a day suits more people, most of all nearby", () => {
+  const { home } = begin({ country: "us", city: "nyc", backer: "own", extras: [] })!;
+  const each = (id: string, model: string, flights: number): number => fly(home, placeOf(id)!, { ...marketOf(home, placeOf(id)!), rivals: 1e6 }, { model: modelOf(model), flights, price: 1 }).passengers / flights;
+  near(each("chi", "ax220", 7), each("chi", "ax220", 14), 1);
+  const [close, far] = [each("chi", "pr336", 3) / each("chi", "pr336", 7), each("hnd", "pr336", 3) / each("hnd", "pr336", 7)];
+  assert.ok(close < 0.75 && far > close && far < 1);
 });

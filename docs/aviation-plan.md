@@ -267,6 +267,10 @@ designer's; 2 and 3 wait, and 4 and 5 are replaced by A4 and A2.
 - **Months pass** one or three at a time. Costs are fuel, crew, upkeep, airport fees,
   passengers, rent, office and loan interest. The office costs more as the airline grows.
 - **Three months in debt** and the bank closes the airline.
+- **A flight a day matters** (2026-12-29, `oftenAt`). With fewer than seven flights a week a route
+  draws fewer people for each flight; on long routes they mind much less. A new route costs $350,000
+  and its desk $20,000 a month. Before this, three flights a week to nearly every city was the
+  best plan (88 cities from Oslo by year 3); now a good player flies daily to about 60.
 - **Hopeless cities say so** on the founding screen: a few towns have hardly any route that pays.
 - **The computer player** starts from each country's biggest city with every offer. Playing
   sensibly it never goes into debt and earns $15–250 million in year 3; playing carelessly
@@ -309,10 +313,11 @@ routes is fun is for the owner to say.
 - **Crews ask for 2, 4 or 7% more** (2026-12-29, `RAISES`). Refusing costs a month's strike and then a
   year and a half with 2% fewer passengers (`SOUR`); the question shows both sides in money (`payWays`).
   Measured on six airlines over four years: 2% is better paid, 7% better refused, 4% is close.
+  They ask at most once a year.
 - **Goals after the first promises** (2026-12-29, `goals.ts`). When the last promise is over, or after
   two years with own money, the player picks one of three goals for the next three years, or none:
   more countries, more cities at home, more passengers in a month, more money put into aircraft of its own, a higher profit
-  in twelve months. Each is a step up from what there is that day. A goal counts as soon as it is reached:
+  in twelve months. Each is a step up from what a month brings in ordinary times, whatever is going on that day, and a longer one for an airline that is growing fast (`stepUp`). A new city counts for a goal once it has been flown for six months. A goal counts as soon as it is reached:
   3% more passengers for good, and the backers give back 5% of the airline. A missed one
   costs nothing, and the next question comes when a year is over. There is no goal for the
   number of aircraft: it could be reached by renting some that stand still.
@@ -320,7 +325,7 @@ routes is fun is for the owner to say.
   about the new routes already flown, hire out free time to a travel company, a school that makes crews cheaper for
   good, a used aircraft. In month 3 a city the fleet can reach pays for a year to be flown to.
 - **The showroom suggests three aircraft** (`hints`): what one would earn in a week filled with the
-  best routes not flown yet, with as many flights to each city as it is worth, after its rent, among those the airline can afford. Always in
+  best routes not flown yet, and with more flights on routes its model flies already, as many to each city as it is worth, after its rent and what one more aircraft costs in the office, among those the airline can afford. Always in
   ordinary times, so a boom or a film doesn't promise too much.
 - **The forecast is always true.** Things happen between two months, never inside one, and the
   same airline always meets the same future, so reloading the page changes nothing.
@@ -373,7 +378,7 @@ Decided by the owner. The rules are in `airline/world.ts` (`cheapFuel`, `mayBase
 `makingIn`), and the first screen lists them for each country.
 
 - **Cheaper fuel at home.** The United Arab Emirates, Qatar and Saudi Arabia 25%,
-  Russia 20%, Belarus 15%, China 10% (it buys most of its oil abroad). Half of a
+  Russia and Belarus 20%, China 10% (it buys most of its oil abroad). Half of a
   return flight's fuel is bought at home, so a route saves half of that. The Gulf
   states ask for more in return: more countries or cities, and a profit in year 5.
 - **A second base for western airlines.** Airlines from the European countries may

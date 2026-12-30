@@ -78,7 +78,7 @@ export const ruleOf = (country: Country): Rule => (NATIONAL.has(country.id) ? "n
 
 /** Part of the fuel price an airline of the country is spared when it fills up at
  *  home. China buys most of its oil abroad, so it can give little. */
-const CHEAP_FUEL: Record<string, number> = { ae: 0.25, qa: 0.25, sa: 0.25, ru: 0.2, by: 0.15, cn: 0.1 };
+const CHEAP_FUEL: Record<string, number> = { ae: 0.25, qa: 0.25, sa: 0.25, ru: 0.2, by: 0.2, cn: 0.1 };
 export const cheapFuel = (country: string): number => CHEAP_FUEL[country] ?? 0;
 
 /** Where an airline may fly from a second city: anywhere in the European Union and the
@@ -474,6 +474,6 @@ export const COUNTRIES: Country[] = [
       city("vtb", "Vitebsk", "VTB", 55.13, 30.35, 0.36, 2620, 1, 1, 1),
       city("mvq", "Mogilev", "MVQ", 53.95, 30.1, 0.35, 2570, 1, 1, 1)
     ],
-    backers: [own(12, 6, 12), investors(35, 45, 3), state(110, 75, [{ kind: "abroad", count: 5, year: 3 }], [extra("abroad", 10, 5, 45), extra("homeCities", 4, 3, 20)])]
+    backers: [own(16, 8, 12), investors(35, 45, 3), state(110, 75, [{ kind: "abroad", count: 5, year: 3 }], [extra("abroad", 10, 5, 45), extra("homeCities", 4, 3, 20)])]
   }
 ];

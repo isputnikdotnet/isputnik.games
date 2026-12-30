@@ -77,6 +77,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
   return (
     <>
       <h1>{t("shop.title")}</h1>
+      {good.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none", { city: cityName(home.id) })}</p>}
       {good.length > 0 && !place && kind === "all" && (
         <section className="good" aria-labelledby="good-now">
           <h2 id="good-now">{t(state.fleet.length ? "shop.good.next" : "shop.good.first")}</h2>
@@ -84,7 +85,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
             {good.map((hint) => (
               <button key={hint.model} type="button" className="card plane" onClick={() => onPick(hint.model)}>
                 <span className="plane-name"><b>{modelOf(hint.model).name}</b><em>{gain(hint.profit)} {t("routes.aMonth")}</em></span>
-                <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map((city, at) => t("shop.good.city", { city: cityName(city), flights: hint.flights[at] })).join(", ") })}</span>
+                <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map((city, at) => t(hint.now[at] ? "shop.good.more" : "shop.good.city", { city: cityName(city), flights: hint.flights[at] })).join(", ") })}</span>
                 <span className="hint">{t("shop.good.pays", { count: hint.pays })}</span>
               </button>
             ))}

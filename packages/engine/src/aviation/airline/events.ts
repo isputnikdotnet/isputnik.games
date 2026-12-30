@@ -71,6 +71,8 @@ export const CONTRACT = 1.08;
 export const CONTRACT_MONTHS = 18;
 /** What crews ask for: a little is best paid, a lot is worth a strike. */
 export const RAISES = [0.02, 0.04, 0.07] as const;
+/** Months before they ask again. */
+const CREWS_WAIT = 12;
 /** Crews that were refused look after passengers badly: fewer come, for so many months. */
 export const SOUR = 0.02;
 export const SOUR_MONTHS = 18;
@@ -213,9 +215,11 @@ export function offer(state: State, free: (model: string) => number): Ask | null
 
 /** A question for the player, about twice in three years. */
 export function question(state: State, crew: number): Ask | null {
+  const asked = state.crews + CREWS_WAIT > state.month;
   const { seed, month } = state;
   if (month < 8 || state.routes.length < 3 || chance(seed, month, 7) > 0.06) return null;
   const at = chance(seed, month, 8);
+  if (at < 0.4 && asked) return null;
   if (at < 0.4) { const raise = pick([...RAISES], chance(seed, month, 15))!; return { kind: "pay", sum: crew * raise, raise }; }
   if (at < 0.7) return state.contract > month || state.events.some(({ kind }) => kind === "dearFuel" || kind === "cheapFuel") ? null : { kind: "fuel", sum: 0 };
   return state.sponsor > month ? null : { kind: "sponsor", sum: Math.round((0.4 + 0.12 * state.routes.length) * 10) / 10 };

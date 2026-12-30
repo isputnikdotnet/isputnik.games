@@ -124,6 +124,13 @@ export function hoursOf({ speed, seats }: Model, far: number): number {
 /** A new route is not known yet: half fly it at first, all who would after half a year. */
 export const knownAt = (age: number): number => Math.min(1, 0.6 + age / 15);
 
+/** With less than a flight a day a route suits fewer people: the hour or the day is wrong.
+ *  Far away they mind much less. */
+export const DAILY = 7;
+const OFTEN = 0.4;
+const EVERY_DAY = 1.08;
+const oftenAt = (flights: number, far: number): number => EVERY_DAY * Math.min(1, flights / DAILY) ** (OFTEN * (1 - 0.7 * Math.min(1, Math.max(0, (far - 1500) / 4500))));
+
 export function fly(home: Place, to: Place, market: Market, { model, flights, price }: Plan, known = 1, now = { fuel: 1, crew: 1 }): RouteResult {
   const { distance: far, people, rivals, detours, fare, thrift } = market;
   // Flights and a low price draw people from the rivals; a few never leave home.
@@ -131,7 +138,7 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   const comfort = model.aisles === 1 ? 1 - 0.55 * Math.min(1, Math.max(0, (far - 4000) / 3000)) : 1;
   const airborne = far / model.speed + 0.5;
   const liked = appealOf(model, airborne, far);
-  const pull = flights * comfort * liked.all * (model.seats / 150) ** 0.9 * Math.exp(-CHOOSES * thrift * (price - 1));
+  const pull = flights * oftenAt(flights, far) * comfort * liked.all * (model.seats / 150) ** 0.9 * Math.exp(-CHOOSES * thrift * (price - 1));
   const wanting = (people * Math.exp(-STAYS * thrift * (price - 1)) * known * pull) / (pull + rivals + detours);
   const each = Math.min(1, far / 6000);
   const rich = Math.min(model.business * flights * 0.85, wanting * (0.05 + 0.07 * each) * liked.rich);

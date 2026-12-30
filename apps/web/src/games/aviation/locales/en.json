@@ -629,7 +629,9 @@
     "reached": "Reached",
     "missed": "Missed",
     "famous": "The goals you reached bring {{percent}}% more passengers.",
-    "nextGoal": "You choose your next goal when year {{year}} is over."
+    "nextGoal": "You choose your next goal when year {{year}} is over.",
+    "settled_one": "A new city counts once you have flown there for {{count}} month.",
+    "settled_other": "A new city counts once you have flown there for {{count}} months."
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -753,7 +755,8 @@
       "fair": "It earns about {{sum}} a month here. If you leave it alone, it will probably stay as it is: more flights wouldn't pay.",
       "nothing": "It earns next to nothing here. If you leave it alone, it will probably go away by itself within a year or two.",
       "poor": "It loses about {{sum}} a month here. If you leave it alone, it will probably go away by itself within a year or two."
-    }
+    },
+    "seldom": "With less than one flight a day, some people choose another airline. On long routes they mind less."
   },
   "seatsCount_one": "{{count}} seat",
   "seatsCount_other": "{{count}} seats",
@@ -1287,8 +1290,10 @@
       "flying": "Flights a week: {{cities}}.",
       "pays_one": "It earns money on {{count}} route.",
       "pays_other": "It earns money on {{count}} routes.",
-      "about": "What one would earn from {{city}} after its rent, with the best ticket prices, in ordinary times and once people know the routes. The office is not counted.",
-      "city": "{{city}} {{flights}}"
+      "about": "What one would earn from {{city}} after its rent and the extra office work, with the best ticket prices, in ordinary times and once people know the routes.",
+      "city": "{{city}} {{flights}}",
+      "more": "{{city}} {{flights}} more",
+      "none": "One more aircraft that you can pay for would not earn more from {{city}} now, once its rent and the office are paid."
     }
   },
   "fit": {

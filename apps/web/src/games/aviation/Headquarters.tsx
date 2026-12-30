@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Building2, CalendarDays, Factory, FastForward
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
-import { HOURS, hoursOf, knownAt, marketOf, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
+import { DAILY, HOURS, hoursOf, knownAt, marketOf, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
 import { BASE_COST, BASE_MONTHLY, BASE_ROUTES, OPENING, PATIENCE, outlook, routeTo, startOf, barred, brokenOf, fightOf, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { MODELS, modelOf } from "@isputnik/games-engine/aviation/airline/market";
@@ -14,7 +14,7 @@ import { cheapFuel, mayBase } from "@isputnik/games-engine/aviation/airline/worl
 import type { Look, Pin } from "./scene/globe";
 import { dateFirst, dateOf, gain, sum, tone, until, dateGen } from "./airline-money";
 import { FAME, GIVEN, fameOf, keepsOf, nextGoalYear, openGoal } from "@isputnik/games-engine/aviation/airline/goals";
-import { SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
+import { KNOWN, SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
 import { amountOf, pledgeWords } from "./airline-words";
 import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words";
 import { PaintedAircraft } from "./Hangar";
@@ -149,7 +149,7 @@ function Question({ desk: { founding, home, state }, ask, onAnswer }: { desk: De
       <div className="goals">
         {ask.goals!.map((goal, at) => (
           <button key={goal.kind} type="button" className="plain bordered" onClick={() => onAnswer(true, at)}>
-            <b>{pledgeWords(goal)}</b><small>{t("ask.goal.now", { value: amountOf(goal.kind, progress(home, state, goal).now) })}</small>
+            <b>{pledgeWords(goal)}</b><small>{t("ask.goal.now", { value: amountOf(goal.kind, progress(home, state, goal, true).now) })}</small>
           </button>
         ))}
       </div>
@@ -262,8 +262,8 @@ function Office({ desk: { founding, home, state, act }, name, onClose, onTab, on
       {state.goals.length > 0 && (
         <ul className="promises">
           {state.goals.map((goal, at) => (
-            <li key={at}><b>{t("office.year", { year: goal.year })}</b><span>{pledgeWords(goal)}</span>
-              {goal.kept === undefined ? <em>{t("office.of", { now: amountOf(goal.kind, Math.max(0, progress(home, state, goal).now)), of: amountOf(goal.kind, goal.count) })}</em>
+            <li key={at}><b>{t("office.year", { year: goal.year })}</b><span>{pledgeWords(goal)}{goal.kept === undefined && (goal.kind === "abroad" || goal.kind === "homeCities") && <small>{t("office.settled", { count: KNOWN })}</small>}</span>
+              {goal.kept === undefined ? <em>{t("office.of", { now: amountOf(goal.kind, Math.max(0, progress(home, state, goal, true).now)), of: amountOf(goal.kind, goal.count) })}</em>
                 : <em className={goal.kept ? "up" : undefined}>{t(goal.kept ? "office.reached" : "office.missed")}</em>}</li>
           ))}
         </ul>
@@ -485,6 +485,7 @@ function RouteDesk({ desk: { home, state, act }, from, to, onBack, onFleet }: { 
                 </dl>
               )}
               {slide(t("route.flights"), weekly, 1, limit, 1, weekly, setFlights)}
+              {weekly < DAILY && <p className="hint">{t("route.seldom")}</p>}
               {slide(t("route.ticket"), price, PRICES[0], PRICES[1], 0.05, dollars(market.fare * price), setPrice)}
               <p className="hint">{t(`route.who.${whoFlies(market)}`)}</p>
               <p className="hint">{t("route.keeps", { value: fixed(hours, 1) })} {weekly === limit ? t("route.allTime") : t("route.timeFor", { flights: limit })}</p>

@@ -1,4 +1,4 @@
-import { fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
+import { DESK, fightOf, BASE_COST, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
 import { HOURS, fly, hoursOf, marketOf } from "../../src/aviation/airline/economy.ts";
 import { MODELS, modelOf, type Model } from "../../src/aviation/airline/market.ts";
 import { PLACES, mayFly, type Place } from "../../src/aviation/airline/places.ts";
@@ -57,7 +57,7 @@ function ideas(home: Place, state: State, from: Place = home): Idea[] {
           const made = fly(from, to, market, { model, flights, price }, 1, { fuel: 1, crew: state.wages }).profit / 1e6;
           // Free hours cost nothing more; new ones their share of the rent and office.
           const share = flights <= spare ? 0 : (leaseOf(state, model.id) + 0.045) * Math.max(0.5, (flights * hours) / HOURS);
-          out.push({ from, to, model: model.id, flights, price, gain: made - 0.012 - share });
+          out.push({ from, to, model: model.id, flights, price, gain: made - DESK - share });
         }
       }
     }
