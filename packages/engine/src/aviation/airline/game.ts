@@ -10,8 +10,8 @@ import { CONTRACT_LASTS, CONTRACT_NAME, BEGIN_MONTHS, MISSED_MOST, MOST_CONTRACT
 import { FIRST_STEPS, TAX_EASE, grown, has, newMarks, soundProgress, type StepId } from "./progress.js";
 import { goalsFor, keepsOf, openGoal, readyForGoal, soundGoal, type Goal } from "./goals.js";
 import { CHOOSES, HOURS, fly, hoursOf, knownAt, marketIn, marketOf, type Market, type RouteResult } from "./economy.js";
-import { FIRST, MOST_ORDERED, WAITS, builtOf, costFor, PARTS, START, isOwn, leaseOf, lineNow, lineWorth, isKnown, orderPrice, priceOf, setback, spentOn, study, type Line, type Order, type Project, type Study } from "./makers.js";
-import { VERSION, factoryNow, factoryWorth, isVersion, learned, newWork, powerEarly, soundFactory, tooEarly, type Factory } from "./factory.js";
+import { BUILDS, FIRST, MOST_ORDERED, WAITS, builtOf, costFor, PARTS, START, isOwn, mayTake, taken, leaseOf, lineNow, lineWorth, isKnown, orderPrice, priceOf, setback, spentOn, study, type Line, type Order, type Project, type Study } from "./makers.js";
+import { VERSION, factoryNow, nextFactory, factoryWorth, isVersion, learned, newWork, powerEarly, soundFactory, tooEarly, type Factory } from "./factory.js";
 import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, followed, isModel, lastIn, modelOf, newIn, saleOf, soldIn, soldNow } from "./market.js";
@@ -157,7 +157,7 @@ export interface State {
 /** Something worth telling the player. */
 export interface News {
   month: number;
-  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "marketOpen" | "halted" | "soldOff" | "terminal" | "fuelUp" | "fuelDown" | "mark" | "opened" | "tender" | "contractLate" | "contractLost" | "contractDone" | "factoryReady" | "paidOff";
+  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "marketOpen" | "halted" | "soldOff" | "terminal" | "fuelUp" | "fuelDown" | "mark" | "opened" | "tender" | "contractLate" | "contractLost" | "contractDone" | "factoryReady" | "factoryBigger" | "paidOff";
   /** What was reached, and what opened. */
   mark?: string;
   step?: StepId;
@@ -215,7 +215,7 @@ export const baseCost = (state: State): number => BASE_COST + BASE_LARGE * Math.
 export const baseMonthly = (state: State): number => BASE_MONTHLY + BASE_EACH * aircraftAt(state);
 export const BASE_ROUTES = 5;
 
-export type Refusal = "tooSoon" | "noMoney" | "noHours" | "tooFar" | "runway" | "shut" | "already" | "nothing" | "inUse" | "closed" | "enough" | "unfit" | "busy" | "unknown" | "fewRoutes" | "locked" | "noFactory" | "notYet";
+export type Refusal = "tooSoon" | "noMoney" | "noHours" | "tooFar" | "runway" | "shut" | "already" | "nothing" | "inUse" | "closed" | "enough" | "unfit" | "busy" | "unknown" | "fewRoutes" | "locked" | "noFactory" | "notYet" | "noneLeft";
 export type Outcome = { state: State; refused?: undefined } | { state?: undefined; refused: Refusal };
 
 export const start = ({ year, cash, loan }: Founding, seed: number): State => ({
@@ -280,8 +280,9 @@ const change = (state: State, id: string, owned: number, rented: number, paid = 
 export function buy(state: State, id: string, count = 1): Outcome {
   const price = priceOf(state, id) * count;
   if (state.closed) return { refused: "closed" };
+  if (isOwn(id) && count > mayTake(state, id)) return { refused: "noneLeft" };
   if (state.cash < price) return { refused: "noMoney" };
-  return { state: { ...state, cash: state.cash - price, fleet: change(state, id, count, 0, price) } };
+  return { state: { ...state, ...taken(state, id, count), cash: state.cash - price, fleet: change(state, id, count, 0, price) } };
 }
 
 /** Buys new ones in the place of rented ones, which go back: the routes don't notice. */
@@ -313,8 +314,9 @@ export function buyOutOf(state: State): BuyOut | null {
 export function rent(state: State, id: string, count = 1): Outcome {
   const deposit = leaseOf(state, id) * DEPOSIT * count;
   if (state.closed) return { refused: "closed" };
+  if (isOwn(id) && count > mayTake(state, id)) return { refused: "noneLeft" };
   if (state.cash < deposit) return { refused: "noMoney" };
-  return { state: { ...state, cash: state.cash - deposit, fleet: change(state, id, 0, count) } };
+  return { state: { ...state, ...taken(state, id, count), cash: state.cash - deposit, fleet: change(state, id, 0, count) } };
 }
 
 /** Buys one of the used aircraft for sale. */
@@ -770,6 +772,11 @@ export function pass(founding: Founding, home: Place, state: State): State {
   if (next.closed) return next;
   const news: News[] = [];
   const tell = (item: Omit<News, "month">): void => { news.push({ month: next.month, ...item }); };
+  if (next.factory) {
+    const size = next.factory.size;
+    next = { ...next, factory: nextFactory(next.factory, next.month) };
+    if (next.factory!.size > size) tell({ kind: "factoryBigger", count: BUILDS[next.factory!.size - 1] });
+  }
 
   if (paid > 0 && next.factory!.owed < 0.0005) {
     tell({ kind: "paidOff" });
@@ -1387,7 +1394,7 @@ export function soundState(home: Place, value: unknown): State | null {
     events: Array.isArray(more.events) ? more.events.map((each) => (each?.model ? { ...each, model: followed(each.model) } : each)).filter(soundEvent) : [],
     news: Array.isArray(more.news) ? more.news.filter((each) => each && !GONE_NEWS.includes(each.kind) && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || isModel(each.model))) : [],
     judged: typeof more.judged === "object" && more.judged ? Object.fromEntries(Object.entries(more.judged).filter(([, kept]) => typeof kept === "boolean")) : {},
-    tenders: Array.isArray(more.tenders) ? more.tenders.filter(soundOffer) : [], contracts: Array.isArray(more.contracts) ? more.contracts.filter(soundSigned).slice(0, MOST_CONTRACTS) : [], finished: number(more.finished, 0), factory: soundFactory(more, built.length > 0 || Boolean(project))
+    tenders: Array.isArray(more.tenders) ? more.tenders.filter(soundOffer) : [], contracts: Array.isArray(more.contracts) ? more.contracts.filter(soundSigned).slice(0, MOST_CONTRACTS) : [], finished: number(more.finished, 0), factory: soundFactory(more, built.length > 0 || Boolean(project), built.length > 0)
   };
   return { ...sound, ...soundProgress(home, sound, more) };
 }

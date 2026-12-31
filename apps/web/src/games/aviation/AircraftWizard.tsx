@@ -3,7 +3,8 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, Lock, Pencil, Rocket } fro
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { VERSION, extraCost, freeName, isVersion, levelOf, newWork, pieceCost, powerCost, type Factory } from "@isputnik/games-engine/aviation/airline/factory";
 import { workOf, type State } from "@isputnik/games-engine/aviation/airline/game";
-import { PARTS, START, getsOf, isKnown, marginOf, study, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { PARTS, START, besideOwn, buildsNow, getsOf, isKnown, marginOf, study, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { PLANS, SIZES, drawPlane, isBold, reachable, type Plane } from "@isputnik/games-engine/aviation/airline/planner";
 import { buildLock, has } from "@isputnik/games-engine/aviation/airline/progress";
 import { PLACES, distance as apart, mayFly, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -72,7 +73,7 @@ export function AircraftWizard({ desk, factory, airline, paint, version, onLeave
     <div className="split even aircraft-wizard">
       <div className="hall">
         {shown && <div className="look-view"><PaintedAircraft name={airline} paint={paint} design={shown} focus={step === "parts" ? piece : step === "cabin" ? "cabin" : null} /></div>}
-        {made && typeof made !== "string" && <Facts state={state} design={design} made={made} />}
+        {made && typeof made !== "string" && <Facts state={state} country={home.country} design={design} made={made} />}
       </div>
       <div>
         <ol className="steps" style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}>
@@ -105,8 +106,8 @@ function soldEngine(design: Design): string | null {
 }
 
 /** The aircraft in figures, and what it costs so far. */
-function Facts({ state, design, made }: { state: State; design: Design; made: Study }) {
-  const { model, unit: each, better } = made;
+function Facts({ state, country, design, made }: { state: State; country: string; design: Design; made: Study }) {
+  const { model, unit: each, better, more } = made;
   const engine = design.parts?.engines === "own" ? null : soldEngine(design);
   const { months, extra } = workOf(state, design, made);
   const seat = Math.round((1 - 1 / better) * 100);
@@ -116,7 +117,9 @@ function Facts({ state, design, made }: { state: State; design: Design; made: St
       <div><dt>{t("fact.flies")}</dt><dd>{unit("km", tens(model.range))}</dd></div>
       <div><dt>{t("fact.runway")}</dt><dd>{unit("m", tens(model.runway))}</dd></div>
       <div><dt>{t("newAircraft.seat")}</dt><dd className={seat > 0 ? "up" : seat < 0 ? "down" : undefined}>{seat === 0 ? t("newAircraft.equal") : t(seat > 0 ? "newAircraft.cheaper" : "newAircraft.dearer", { percent: Math.abs(seat) })}</dd></div>
+      <div><dt>{t("newAircraft.sells")}</dt><dd>{t("plan.about", { sum: whole(Math.round(made.rate * besideOwn(state, made, country).keeps)) })}</dd></div>
       <div><dt>{t("newAircraft.one")}</dt><dd>{sum(each)}</dd></div>
+      <div><dt>{t("newAircraft.price")}</dt><dd>{sum(model.price)}{more >= 0.005 && <small className="up"> +{Math.round(more * 100)}%</small>}</dd></div>
       <div><dt>{t("newAircraft.time")}</dt><dd>{t("newAircraft.months", { count: months })}</dd></div>
       {engine && <div><dt>{t("factory.piece.engines")}</dt><dd>{engine}</dd></div>}
       <div><dt>{t("newAircraft.newWork")}</dt><dd>{extra ? sum(extra) : t("newAircraft.none")}</dd></div>
@@ -285,7 +288,14 @@ function CabinStep({ state, factory, extras, onExtras, comfort, onComfort }: { s
 
 function BuildStep({ desk, design, made, title, onTitle, part, onPart, same, onStart }: { desk: Desk; design: Design; made: Study; title: string; onTitle: (title: string) => void; part: number | null; onPart: (part: number) => void; /** Nothing differs from the aircraft it should better. */ same: boolean; onStart: (part: number) => void }) {
   const { state } = desk;
-  const { model, rate, briefs, risky } = made;
+  const { model, briefs, risky } = made;
+  // It shares its buyers with the aircraft that the company builds already.
+  const beside = besideOwn(state, made, desk.home.country);
+  const wants = made.rate * beside.keeps;
+  // The factory builds only so many of them.
+  const rate = beside.builds;
+  const waits = rate < wants * 0.95;
+  const loses = beside.takes.map((each) => ({ name: modelOf(each.model).name, percent: Math.round(each.part * 100) })).filter(({ percent }) => percent > 0);
   const { cost, extra, months } = workOf(state, design, made);
   const last = state.history.slice(-12);
   const earns = last.length ? last.reduce((total, { profit }) => total + profit, 0) / last.length : 0;
@@ -299,7 +309,7 @@ function BuildStep({ desk, design, made, title, onTitle, part, onPart, same, onS
   const share = part ?? safe;
   const { first, monthly, short } = of(share);
   const each = marginOf(made) * getsOf(share) / 100;
-  const back = Math.round(Math.max(0, (cost * share) / 100 + extra - (made.state + made.first) * each) / (rate * each) / 12 + 0.5);
+  const back = Math.round(Math.max(0, (cost * share) / 100 + extra - (waits ? 0 : (made.state + made.first) * beside.keeps * each)) / (rate * each) / 12 + 0.5);
   const lock = buildLock(state, made);
   const already = state.lines.some((line) => line.model === model.id || line.design.name === design.name);
   const { extras } = newWork(state, design);
@@ -313,6 +323,8 @@ function BuildStep({ desk, design, made, title, onTitle, part, onPart, same, onS
       {isVersion(state, design) && <p className="hint up">{t("factory.again", { percent: Math.round((1 - VERSION.cost) * 100) })}</p>}
       {made.helped > 0 && <p className="hint up">{t(made.state ? "plan.state" : "plan.helped", { percent: Math.round(made.helped * 100), number: made.state })}</p>}
       {briefs.length > 0 && <p className="hint up">{t("plan.briefs", { names: BRIEFS.filter((brief) => briefs.includes(brief.id)).map(airlineOf).join(", "), number: made.first })}</p>}
+      {loses.length > 0 && <p className="hint">{t("newAircraft.build.beside", { list: loses.map((each) => t("newAircraft.build.loses", each)).join(", ") })}</p>}
+      {waits && <p className="hint">{t("newAircraft.build.waits", { wants: whole(Math.round(wants)), count: buildsNow(state) })}</p>}
       <h3>{t("plan.part")}</h3>
       <p className="hint">{t("newAircraft.build.share")}</p>
       <div className="kinds parts-of" role="group" aria-label={t("plan.part")}>{PARTS.map((one) => <button key={one} type="button" aria-pressed={share === one} onClick={() => onPart(one)}>{one}%</button>)}</div>

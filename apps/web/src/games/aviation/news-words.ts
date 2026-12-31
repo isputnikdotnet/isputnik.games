@@ -74,6 +74,7 @@ export function newsWords(home: string, news: News): Words {
     case "mark": return told(t("news.mark.title"), `${markWords(news.mark ?? "")}.`, "good");
     case "opened": return told(t("news.opened.title", { step: stepTitle(news.step!) }), stepText(news.step!), "good");
     case "factoryReady": return told(t("news.factoryReady.title"), t("news.factoryReady.text"), "good");
+    case "factoryBigger": return told(t("news.factoryBigger.title"), t("news.factoryBigger.text", values), "good");
     case "paidOff": return told(t("news.paidOff.title"), t("news.paidOff.text"), "good");
     case "tender": return told(t("news.tender.title", values), t(`news.tender.${news.contract!}`), "good");
     case "contractDone": return told(t("news.contractDone.title", values), t("news.contractDone.text"), "good");

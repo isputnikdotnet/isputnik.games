@@ -51,7 +51,7 @@ describe("aviation on the server", () => {
     await open();
     const { id, revision } = await start();
     const routes = ["lhr", "par", "ber", "fco", "mad"].map((to) => ({ do: "plan", to, model: "ax180", flights: 2, price: 1 }));
-    const done = await play(id, revision, [{ do: "rent", model: "ax180" }, ...routes, { do: "base", city: "bcn" }, { do: "plan", to: "lhr", from: "bcn", model: "ax180", flights: 2, price: 1 }]);
+    const done = await play(id, revision, [...months(12), { do: "rent", model: "ax180" }, ...routes, { do: "base", city: "bcn" }, { do: "plan", to: "lhr", from: "bcn", model: "ax180", flights: 2, price: 1 }]);
     expect(done.status).toBe(200);
     const { airline } = (await call("GET", "")).body;
     expect(airline.state.base).toBe("bcn");

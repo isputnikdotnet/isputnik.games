@@ -209,6 +209,8 @@ export function finBase(design: Design, layout: Layout): { x: number; y: number;
 export class Aircraft {
   readonly group = new Group();
   private readonly shapes = new Group();
+  /** Everything that folds away after take-off; it folds towards the belly. */
+  readonly wheels = new Group();
   private readonly paint: { draft: ReturnType<typeof newPaint>; body: ReturnType<typeof newPaint>; fin: ReturnType<typeof newPaint>; wing: ReturnType<typeof newPaint>; stab: ReturnType<typeof newPaint> };
   private readonly body: MeshPhysicalMaterial;
   private readonly fin: MeshPhysicalMaterial;
@@ -319,6 +321,12 @@ export class Aircraft {
 
     if (design.look?.blades) for (const at of layout.engines) this.propeller(layout, design.look, at);
     else for (const at of layout.engines) this.engine(design, layout, at, stations);
+    // From the belly down, so that made shorter it goes up into it.
+    this.wheels.clear();
+    this.wheels.scale.y = 1;
+    this.wheels.visible = true;
+    this.wheels.position.y = -r * 0.7;
+    this.shapes.add(this.wheels);
     this.gear(design, result);
 
     // Repaint only when something that shows has changed.
@@ -609,32 +617,35 @@ export class Aircraft {
   }
 
   private gear(design: Design, { layout, takeoffWeight }: Performance): void {
+    const legs = new Group();
+    legs.position.y = -this.wheels.position.y;
+    this.wheels.add(legs);
     const heavy = takeoffWeight ?? 80000;
     const wheel = Math.min(0.72, 0.4 + heavy / 700000);
     const leg = (x: number, z: number, axles: number, size: number, top: number): void => {
       const foot = layout.ground + size;
-      const strut = this.add(new CylinderGeometry(size * 0.27, size * 0.2, top - foot, 14), this.strut);
+      const strut = this.add(new CylinderGeometry(size * 0.27, size * 0.2, top - foot, 14), this.strut, legs);
       strut.position.set(x, (top + foot) / 2, z);
-      const brace = this.add(new CylinderGeometry(size * 0.12, size * 0.12, (top - foot) * 0.95, 10), this.strut);
+      const brace = this.add(new CylinderGeometry(size * 0.12, size * 0.12, (top - foot) * 0.95, 10), this.strut, legs);
       brace.position.set(x + (top - foot) * 0.24, (top + foot) / 2 + (top - foot) * 0.1, z);
       brace.rotation.z = -0.5;
       const spread = axles > 1 ? size * 2.25 : 0;
       if (axles > 1) {
-        const beam = this.add(new BoxGeometry(spread * (axles - 1), size * 0.22, size * 0.26), this.strut);
+        const beam = this.add(new BoxGeometry(spread * (axles - 1), size * 0.22, size * 0.26), this.strut, legs);
         beam.position.set(x, foot, z);
       }
       for (let axle = 0; axle < axles; axle += 1) {
         const wx = x + (axle - (axles - 1) / 2) * spread;
-        const bar = this.add(new CylinderGeometry(size * 0.12, size * 0.12, size * 1.5, 10), this.strut);
+        const bar = this.add(new CylinderGeometry(size * 0.12, size * 0.12, size * 1.5, 10), this.strut, legs);
         bar.rotation.x = Math.PI / 2;
         bar.position.set(wx, foot, z);
         for (const side of [-1, 1]) {
           const w = size * 0.32;
           const tyre = new LatheGeometry([[0.55, -w], [0.86, -w], [0.97, -w * 0.7], [1, 0], [0.97, w * 0.7], [0.86, w], [0.55, w]].map(([a, b]) => new Vector2(a! * size, b!)), 32);
-          const mesh = this.add(tyre, this.tyre);
+          const mesh = this.add(tyre, this.tyre, legs);
           mesh.rotation.x = Math.PI / 2;
           mesh.position.set(wx, foot, z + side * size * 0.62);
-          const hub = this.add(new CylinderGeometry(size * 0.56, size * 0.56, w * 1.5, 24), this.strut);
+          const hub = this.add(new CylinderGeometry(size * 0.56, size * 0.56, w * 1.5, 24), this.strut, legs);
           hub.rotation.x = Math.PI / 2;
           hub.position.copy(mesh.position);
         }
@@ -649,7 +660,7 @@ export class Aircraft {
     for (const side of [-1, 1]) {
       leg(layout.mainGearX, side * layout.mainGearZ, axles, wheel, top);
       if (heavy > 380000) leg(layout.mainGearX + wheel * 3, side * r * 0.45, 2, wheel, -r * 0.8);
-      const door = this.add(new BoxGeometry(wheel * 2, (belly - layout.ground) * 0.55, 0.05), this.fairing);
+      const door = this.add(new BoxGeometry(wheel * 2, (belly - layout.ground) * 0.55, 0.05), this.fairing, legs);
       door.position.set(layout.noseGearX - wheel * 0.4, belly - (belly - layout.ground) * 0.18, side * wheel * 0.75);
     }
   }

@@ -36,7 +36,11 @@ test("what isn't open yet is refused, and opens by itself", () => {
   // Service on board needs nothing.
   for (const decision of [{ do: "style", kind: "looks", level: 1 }, { do: "savePlan", name: "Sun", menus }] as Decision[]) assert.ok(decide(founding, home, state, decision).state, JSON.stringify(decision));
   const flying: State = { ...state, fleet: [{ model: "ax180", owned: 0, rented: 3 }], routes: ["lhr", "par", "ber", "fco"].map((to) => route(to, 3)) };
-  const fifth = decide(founding, home, flying, { do: "plan", to: "vie", model: "ax180", flights: 3, price: 1 }).state!;
+  // However fast it grows, some things take their time.
+  const soon = decide(founding, home, flying, { do: "plan", to: "vie", model: "ax180", flights: 3, price: 1 }).state!;
+  assert.deepEqual(soon.steps, FIRST_STEPS);
+  assert.deepEqual(openMore(home, { ...soon, month: 4 }).steps.filter((id) => !FIRST_STEPS.includes(id)), ["lounge", "manager"]);
+  const fifth = decide(founding, home, { ...flying, month: 12 }, { do: "plan", to: "vie", model: "ax180", flights: 3, price: 1 }).state!;
   assert.deepEqual(fifth.steps.filter((id) => !FIRST_STEPS.includes(id)), ["lounge", "base", "manager", "order"]);
   assert.deepEqual(fifth.news.map(({ kind, step }) => [kind, step]), ["lounge", "base", "manager", "order"].map((step) => ["opened", step]));
   assert.ok(decide(founding, home, fifth, { do: "manager", on: true }).state?.manager);
@@ -117,7 +121,7 @@ test("less tax and an airline from before", () => {
   const { steps: _, marks: __, tenders: ___, contracts: ____, finished: _____, ...before } = state;
   const plain = soundState(home, JSON.parse(JSON.stringify(before)))!;
   assert.deepEqual([plain.steps, plain.marks], [FIRST_STEPS, []]);
-  const large = soundState(home, JSON.parse(JSON.stringify({ ...before, fleet: [{ model: "ax180", owned: 0, rented: 12 }], base: "krk", partners: ["asia"], routes: Array.from({ length: 9 }, (_x, at) => route(["lhr", "par", "ber", "fco", "mad", "bcn", "ams", "vie", "prg"][at]!)) })))!;
+  const large = soundState(home, JSON.parse(JSON.stringify({ ...before, month: 23, fleet: [{ model: "ax180", owned: 0, rented: 12 }], base: "krk", partners: ["asia"], routes: Array.from({ length: 9 }, (_x, at) => route(["lhr", "par", "ber", "fco", "mad", "bcn", "ams", "vie", "prg"][at]!)) })))!;
   assert.deepEqual(large.steps, ["board", "lounge", "partner", "terminal", "base", "manager", "region", "business", "order", "company"]);
   assert.ok(large.marks.includes("routes-3"));
   // Kept and read again it stays the same, and nonsense is thrown out. Points from before are gone.

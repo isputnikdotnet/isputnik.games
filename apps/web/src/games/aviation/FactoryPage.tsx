@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Check, Hammer, PlaneTakeoff, Rocket } from "lucide-react";
+import { Check, Factory as Works, Hammer, PlaneTakeoff, Rocket } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
-import { INVESTORS, stagesOf, type Factory } from "@isputnik/games-engine/aviation/airline/factory";
+import { GROWING, INVESTORS, growCost, stagesOf, type Factory } from "@isputnik/games-engine/aviation/airline/factory";
 import { GOES_ON, type State } from "@isputnik/games-engine/aviation/airline/game";
-import { builtOf, getsOf, lineNow, spentOn, type Project } from "@isputnik/games-engine/aviation/airline/makers";
+import { BUILDS, buildsNow, builtOf, getsOf, lineNow, lineStudy, mayTake, spentOn, type Project } from "@isputnik/games-engine/aviation/airline/makers";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
+import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import type { Design } from "@isputnik/games-engine/aviation/design/types";
 import { AircraftWizard } from "./AircraftWizard";
 import { dateOf, sum } from "./airline-money";
@@ -37,6 +38,7 @@ export function FactoryPage({ desk, factory, name, paint, onFleet }: { desk: Des
   return (
     <>
       {notes}
+      <div className={state.project ? undefined : "works"}>
       {state.project ? <Building desk={desk} project={state.project} name={name} paint={paint} /> : (
         <section className="card deal next-one">
           <h2><Rocket aria-hidden />{t("factory.next")}</h2>
@@ -44,12 +46,15 @@ export function FactoryPage({ desk, factory, name, paint, onFleet }: { desk: Des
           <div className="go"><button type="button" className="save" onClick={() => setPlanning({ version: null })}>{t("factory.plan")}</button></div>
         </section>
       )}
+      {state.lines.length > 0 && <Size desk={desk} factory={factory} />}
+      </div>
       {state.lines.length > 0 && (
         <>
           <h2>{t("factory.built")}</h2>
           <div className="pieces">
             {state.lines.map((line) => {
-              const { sold, income } = lineNow(state, line, home.country);
+              const { sold, wanted, income } = lineNow(state, line, home.country);
+              const more = Math.round((lineStudy(line, home.country, yearNow(state))?.more ?? 0) * 100);
               const model = modelOf(line.model);
               return (
                 <section key={line.model} className="card piece">
@@ -57,10 +62,12 @@ export function FactoryPage({ desk, factory, name, paint, onFleet }: { desk: Des
                   <SideView model={model} paint={paint} />
                   <dl className="facts">
                     <div><dt>{t("makers.sold")}</dt><dd>{whole(Math.floor(line.sold))}</dd></div>
+                    <div><dt>{t("factory.wanted")}</dt><dd>{whole(Math.round(wanted))}</dd></div>
                     <div><dt>{t("makers.thisMonth")}</dt><dd>{whole(Math.round(sold))}</dd></div>
                     <div><dt>{t("makers.earns", { percent: fixed(getsOf(line.part), line.part % 2) })}</dt><dd>{sum(income)}</dd></div>
                   </dl>
-                  <p className="hint">{t("makers.youPay", { sum: sum(line.unit), price: sum(model.price) })}</p>
+                  <p className="hint">{t("makers.youPay", { sum: sum(line.unit), price: sum(model.price) })} {more > 0 && t("factory.more", { percent: more })}</p>
+                  <p className="hint up">{t("factory.yours", { count: mayTake(state, line.model) })}</p>
                   <div className="go">{!state.project && <button type="button" className="plain bordered" onClick={() => setPlanning({ version: line.design })}>{t("factory.better")}</button>}<button type="button" className="plain bordered" onClick={onFleet}>{t("makers.rentBuy")}</button></div>
                 </section>
               );
@@ -69,6 +76,32 @@ export function FactoryPage({ desk, factory, name, paint, onFleet }: { desk: Des
         </>
       )}
     </>
+  );
+}
+
+/** How many the factory builds a month, for whom, and what it takes to build more. */
+function Size({ desk: { home, state, act }, factory }: { desk: Desk; factory: Factory }) {
+  const builds = buildsNow(state);
+  const cost = growCost(state);
+  const wanted = state.lines.reduce((all, line) => all + lineNow(state, line, home.country).wanted, 0);
+  const mine = Math.min(builds, factory.queue);
+  return (
+    <section className="card deal next-one">
+      <h2><Works aria-hidden />{t("factory.builds", { count: builds })}</h2>
+      <p>{t("factory.first")} {state.lines.some(({ model }) => modelOf(model).seats > 250) && t("factory.large")}</p>
+      <dl className="figures">
+        <div><dt>{t("factory.forYou")}</dt><dd>{whole(Math.round(mine))}</dd></div>
+        <div><dt>{t("factory.forOthers")}</dt><dd>{whole(Math.round(builds - mine))}</dd></div>
+        <div><dt>{t("factory.wanted")}</dt><dd>{whole(Math.round(wanted))}</dd></div>
+      </dl>
+      {factory.bigger ? <p className="hint up">{t("factory.growing", { date: dateOf(factory.bigger), number: BUILDS[factory.size] })}</p> : cost === null ? <p className="hint">{t("factory.largest")}</p> : (
+        <>
+          <p className="hint">{t(wanted > builds ? "factory.wait" : "factory.enough")}</p>
+          <div className="go"><button type="button" className={wanted > builds ? "save" : "plain bordered"} disabled={state.cash < cost || state.closed} onClick={() => act({ do: "grow" })}><Hammer aria-hidden />{t("factory.grow", { number: BUILDS[factory.size], sum: sum(cost) })}</button></div>
+          <p className="hint">{state.cash < cost ? t("why.noMoney") : t("factory.takes", { count: GROWING })}</p>
+        </>
+      )}
+    </section>
   );
 }
 

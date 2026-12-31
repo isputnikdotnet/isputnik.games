@@ -1,4 +1,4 @@
-import { buildFactory } from "./factory.js";
+import { buildFactory, growFactory } from "./factory.js";
 import { bareOf, cabinIn, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
@@ -48,6 +48,8 @@ export type Decision =
   | { do: "routePlan"; to: string; from?: string; name?: string | null }
   /** Founds the airline's own aircraft company, and builds its factory. */
   | { do: "factory"; investors: boolean; name: string }
+  /** Makes that factory one size bigger. */
+  | { do: "grow" }
   /** Signs the contract that is offered for a city. */
   | { do: "sign"; place: string }
   | { do: "pass"; months: number;
@@ -101,6 +103,11 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "factory": {
       if (state.closed) return { refused: "closed" };
       const next = buildFactory(state, home.country, decision.investors, decision.name);
+      return typeof next === "string" ? { refused: next } : { state: next };
+    }
+    case "grow": {
+      if (state.closed) return { refused: "closed" };
+      const next = growFactory(state);
       return typeof next === "string" ? { refused: next } : { state: next };
     }
     case "sign": return sign(state, decision.place);

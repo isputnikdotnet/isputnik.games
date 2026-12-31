@@ -444,6 +444,23 @@
   .kinds button:hover { background: var(--raise); }
   .kinds button[aria-pressed="true"] { background: var(--deep); border-color: var(--cyan); font-weight: 600; }
   .lists { width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; margin: auto; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; }
+  .works { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .works .card, .works .card + .card { margin: 0; max-width: none; }
+  .first-flight { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d1a24; color: #fff; overflow: hidden; }
+  .first-flight .film, .first-flight .film canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .first-flight .film .broken { position: absolute; inset: 40% 24px auto; text-align: center; }
+  .flight-words { position: absolute; inset: 0 0 auto; padding: 28px 32px 60px; background: linear-gradient(rgb(10 24 38 / 0.6), transparent); pointer-events: none; }
+  .flight-words p { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 15px; }
+  .flight-words p svg { width: 18px; height: 18px; }
+  .flight-words h2 { margin: 0; font-size: clamp(28px, 5vw, 48px); line-height: 1.1; }
+  .flight-orders { position: absolute; right: 32px; bottom: 32px; display: grid; gap: 12px; width: min(380px, calc(100vw - 32px)); }
+  .flight-orders.is-shown { padding: 18px; border-radius: 10px; background: rgb(10 24 34 / 0.88); }
+  .flight-orders h3, .flight-orders p { margin: 0; }
+  .flight-orders ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .flight-orders li { display: flex; justify-content: space-between; gap: 12px; }
+  .flight-orders .go { display: flex; justify-content: flex-end; gap: 10px; }
+  .flight-orders:not(.is-shown) .go button { background: rgb(10 24 34 / 0.7); color: #fff; }
+  @media (max-width: 740px) { .flight-words { padding: 18px 16px 48px; } .flight-orders { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); } }
   .lists[open] { display: grid; gap: 14px; }
   .lists::backdrop { background: rgb(4 10 14 / 0.7); }
   .lists header { display: flex; align-items: center; justify-content: space-between; }

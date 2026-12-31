@@ -57,7 +57,7 @@ export const POWER: Record<PowerKind, Does & Work & { from: number; since: numbe
   open: { ...effect(0.93, 1), appeal: -0.01, cost: 30, months: 4, from: 2, since: 2020 },
   many: { ...effect(0.96, 1.03, 0.82), appeal: 0.01, cost: 35, months: 5, from: 2, since: 2020 },
   hybrid: { ...effect(0.9, 1.05, 0.95), appeal: 0.02, cost: 40, months: 6, from: 2, since: 2020 },
-  hydrogen: { ...effect(0.84, 1.1), appeal: 0.06, cost: 60, months: 8, from: 2, since: 2020 }
+  hydrogen: { ...effect(0.84, 1.04), appeal: 0.06, cost: 60, months: 8, from: 2, since: 2020 }
 };
 export const FAN: Record<FanSize, Does> = { usual: { ...effect(1, 1), appeal: 0 }, large: { ...effect(0.985, 1.01), appeal: 0 }, huge: { ...effect(0.97, 1.025, 1.03), appeal: 0 } };
 export const AIM: Record<Aim, Does> = { even: { ...effect(1, 1), appeal: 0 }, thrifty: { ...effect(0.98, 1.01), appeal: 0 }, quiet: { ...effect(1, 1.01), appeal: 0.03 }, strong: { ...effect(1.01, 1.01, 0.92), appeal: 0 } };

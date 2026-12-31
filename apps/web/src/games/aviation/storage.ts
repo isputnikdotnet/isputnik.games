@@ -32,3 +32,11 @@ export function loadActive(member: string): string | null {
   return typeof kept === "string" ? kept : null;
 }
 export const storeActive = (member: string, brief: string | null): boolean => write(key(member, "brief"), brief);
+
+/** The aircraft of its own whose first flight a player has seen, for each airline. */
+const flightKey = (airline: string): string => `isputnik-games-aviation-flown-${airline}`;
+export function sawFlight(airline: string, model: string): boolean {
+  const seen = read(flightKey(airline));
+  return Array.isArray(seen) && seen.includes(model);
+}
+export const storeFlight = (airline: string, models: readonly string[]): boolean => write(flightKey(airline), models);

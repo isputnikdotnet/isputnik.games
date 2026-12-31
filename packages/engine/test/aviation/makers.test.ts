@@ -102,7 +102,8 @@ test("a good drawing sells and pays back in some years; a poor one takes far lon
   const best = study(good, "pl") as Study;
   const poor = study({ ...TEMPLATES.narrow, pitch: 36, businessRows: 14, distance: 2000 }, "pl") as Study;
   assert.ok(best.better > 1.2 && poor.better < 0.95, `${best.better} ${poor.better}`);
-  assert.ok(back(best) > 8 && back(best) < 40, `${back(best)}`);
+  // Were its factory large enough for all who want it.
+  assert.ok(back(best) > 5 && back(best) < 40, `${back(best)}`);
   assert.ok(back(poor) > back(best) * 2, `${back(poor)}`);
   assert.equal(typeof study({ ...TEMPLATES.narrow, engines: 2, engine: "own", ownThrust: 50, length: 80 }, "pl"), "string");
   // What the designer says about how many are built changes nothing.

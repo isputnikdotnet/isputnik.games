@@ -3,11 +3,13 @@ import { test } from "vitest";
 import type { Choice } from "../../src/aviation/airline/founding.ts";
 import { sensible, worth, type Way } from "./player.ts";
 
+/** One game can be lucky or not: what counts is how three of them end on average. */
+const SEEDS = [undefined, 81, 82];
 /** Nine years with and without the new company: every way wins, and none is the only one.
  *  One airline a file, so that they run beside each other. */
 export function checkWays(country: string, city: string, backer: string): void {
   const choice = { country, city, backer, extras: [] } as Choice;
-  const value = (how: Way): number => { const { state } = sensible(choice, 9, undefined, how); assert.ok(!state.closed, `${how} went bankrupt`); return worth(state, country); };
+  const value = (how: Way): number => { return SEEDS.reduce<number>((sum, seed) => { const { state } = sensible(choice, 9, seed, how); assert.ok(!state.closed, `${how} went bankrupt`); return sum + worth(state, country); }, 0) / SEEDS.length; };
   let alone: number | undefined;
   for (const way of ["early", "maker"] as Way[]) test(`${country}: ${way} is a way to win, not the only one`, () => {
     const plain = (alone ??= value("none"));

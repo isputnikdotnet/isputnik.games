@@ -5,12 +5,12 @@ import { TODAY, yearNow } from "../../src/aviation/airline/years.ts";
 import { fuelIn } from "../../src/aviation/airline/times.ts";
 import { PLACES, mayFly, type Place } from "../../src/aviation/airline/places.ts";
 import { LOW, PEACE } from "../../src/aviation/airline/rivals.ts";
-import { leaseOf, orderPrice } from "../../src/aviation/airline/makers.ts";
+import { leaseOf, orderPrice, lineNow, buildsNow } from "../../src/aviation/airline/makers.ts";
 import { suggest } from "../../src/aviation/design/suggest.ts";
 import type { Design } from "../../src/aviation/design/types.ts";
 import { has, buildLock } from "../../src/aviation/airline/progress.ts";
 import { study } from "../../src/aviation/airline/makers.ts";
-import { buildFactory, pieceCost } from "../../src/aviation/airline/factory.ts";
+import { growCost, growFactory, buildFactory, pieceCost } from "../../src/aviation/airline/factory.ts";
 import { drawPlane } from "../../src/aviation/airline/planner.ts";
 import { PIECES, type Piece } from "../../src/aviation/design/pieces.ts";
 import { openGoal } from "../../src/aviation/airline/goals.ts";
@@ -159,6 +159,9 @@ function invest(founding: Founding, home: Place, state: State, way: Way): State 
       if (next && forecast(founding, home, next).profit > forecast(founding, home, state).profit + 0.05) return next;
     }
   }
+  // Others wait for its aircraft: a bigger factory.
+  const wide = growCost(state);
+  if (wide !== null && state.lines.length && !state.factory!.bigger && state.cash > keep + wide * 2 && state.lines.reduce((sum, line) => sum + lineNow(state, line, home.country).wanted, 0) > buildsNow(state)) { const next = growFactory(state); if (typeof next !== "string") return next; }
   if (way === "maker" && !state.factory && state.fleet.length) return buildFactoryWith(home, state);
   if (way === "maker" && !state.project && state.lines.length < 2 && state.fleet.length) for (const some of [40, 20, 10, 5, 2]) {
     const design = nextOf(state, keep);

@@ -19,24 +19,26 @@ export interface Step {
   needs: readonly StepId[];
   /** Without one it is open from the first day. */
   want?: Want;
+  /** Not before so many months, so that a fast airline has something to look forward to. */
+  after?: number;
 }
 export const STEPS: readonly Step[] = [
   { id: "board", branch: "name", col: 0, row: 1, needs: [] },
-  { id: "best", branch: "name", col: 1, row: 0, needs: ["board"], want: { kind: "name", count: 55 } },
-  { id: "lounge", branch: "name", col: 1, row: 1, needs: ["board"], want: { kind: "routes", count: 4 } },
-  { id: "partner", branch: "name", col: 2, row: 1, needs: ["lounge"], want: { kind: "routes", count: 8 } },
-  { id: "terminal", branch: "name", col: 2, row: 2, needs: ["lounge"], want: { kind: "fleet", count: 12 } },
-  { id: "alliance", branch: "name", col: 3, row: 1, needs: ["partner"], want: { kind: "routes", count: 20 } },
-  { id: "base", branch: "network", col: 0, row: 0, needs: [], want: { kind: "routes", count: 5 } },
-  { id: "local", branch: "network", col: 1, row: 0, needs: ["base"], want: { kind: "routes", count: 12 } },
-  { id: "takeOver", branch: "network", col: 2, row: 0, needs: ["local"], want: { kind: "routes", count: 30 } },
-  { id: "manager", branch: "network", col: 0, row: 1, needs: [], want: { kind: "routes", count: 5 } },
-  { id: "crews", branch: "network", col: 1, row: 1, needs: ["manager"], want: { kind: "fleet", count: 15 } },
+  { id: "best", branch: "name", col: 1, row: 0, needs: ["board"], want: { kind: "name", count: 55 }, after: 14 },
+  { id: "lounge", branch: "name", col: 1, row: 1, needs: ["board"], want: { kind: "routes", count: 4 }, after: 4 },
+  { id: "partner", branch: "name", col: 2, row: 1, needs: ["lounge"], want: { kind: "routes", count: 8 }, after: 10 },
+  { id: "terminal", branch: "name", col: 2, row: 2, needs: ["lounge"], want: { kind: "fleet", count: 12 }, after: 22 },
+  { id: "alliance", branch: "name", col: 3, row: 1, needs: ["partner"], want: { kind: "routes", count: 20 }, after: 26 },
+  { id: "base", branch: "network", col: 0, row: 0, needs: [], want: { kind: "routes", count: 5 }, after: 12 },
+  { id: "local", branch: "network", col: 1, row: 0, needs: ["base"], want: { kind: "routes", count: 12 }, after: 20 },
+  { id: "takeOver", branch: "network", col: 2, row: 0, needs: ["local"], want: { kind: "routes", count: 30 }, after: 36 },
+  { id: "manager", branch: "network", col: 0, row: 1, needs: [], want: { kind: "routes", count: 5 }, after: 3 },
+  { id: "crews", branch: "network", col: 1, row: 1, needs: ["manager"], want: { kind: "fleet", count: 15 }, after: 18 },
   { id: "region", branch: "state", col: 0, row: 0, needs: [] },
-  { id: "business", branch: "state", col: 1, row: 0, needs: ["region"], want: { kind: "routes", count: 8 } },
+  { id: "business", branch: "state", col: 1, row: 0, needs: ["region"], want: { kind: "routes", count: 8 }, after: 8 },
   { id: "official", branch: "state", col: 1, row: 1, needs: ["region"], want: { kind: "contracts", count: 1 } },
   { id: "taxes", branch: "state", col: 2, row: 0, needs: ["business", "official"], want: { kind: "contracts", count: 3 } },
-  { id: "order", branch: "makers", col: 0, row: 0, needs: [], want: { kind: "fleet", count: 3 } },
+  { id: "order", branch: "makers", col: 0, row: 0, needs: [], want: { kind: "fleet", count: 3 }, after: 6 },
   { id: "company", branch: "makers", col: 0, row: 1, needs: [] },
   { id: "future", branch: "makers", col: 1, row: 1, needs: ["company"], want: { kind: "built", count: 1 } }
 ];
@@ -54,7 +56,7 @@ export const TAX_EASE = 2;
 
 type Opened = Pick<State, "steps">;
 export const has = ({ steps }: Opened, id: StepId): boolean => steps.includes(id);
-export const reached = (home: Place, state: Marked, { needs, want }: Step): boolean => needs.every((id) => has(state, id)) && (!want || markNow(home, state, want.kind) >= want.count);
+export const reached = (home: Place, state: Marked, { needs, want, after = 0 }: Step): boolean => state.month >= after && needs.every((id) => has(state, id)) && (!want || markNow(home, state, want.kind) >= want.count);
 /** Opens everything the airline has come far enough for, in the order in which it opens. */
 function opening(home: Place, state: Marked): StepId[] {
   const steps = [...state.steps];

@@ -7,7 +7,7 @@ import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, presetsIn, SHARES, cabinIn, 
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
 import { baseCost, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
-import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, WAITS } from "@isputnik/games-engine/aviation/airline/makers";
+import { FIRST, MOST_ORDERED, buildsNow, mayTake, cheaper, isOwn, leaseOf, orderPrice, priceOf, WAITS } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import { gain, sum, tone } from "./airline-money";
@@ -367,10 +367,13 @@ function Checkout({ desk, id, count, onCount, pay, onPay, refused, onDone }: { r
   }, [founding, home, state, id, count, pay]);
   const locked = pay === "order" && !has(state, "order");
   const tooMany = pay === "order" && coming + count > MOST_ORDERED;
+  // Its own factory builds only so many: the airline gets the first of them.
+  const free = isOwn(id) ? mayTake(state, id) : MOST_AT_ONCE;
   return (
     <section className="checkout">
       <h2>{t("pay.title")}</h2>
-      <Count value={count} most={MOST_AT_ONCE} onChange={onCount} />
+      <Count value={count} most={Math.min(MOST_AT_ONCE, free)} onChange={onCount} />
+      {isOwn(id) && Number.isFinite(free) && <p className={count > free ? "hint down" : "hint"}>{free ? t("factory.yours", { count: free }) : t("factory.noneLeft")} {t("factory.builds", { count: buildsNow(state) })}</p>}
       <div className="ways" role="group" aria-label={t("pay.title")}>
         {ways.map((each) => (
           <button key={each.id} type="button" aria-pressed={each.id === pay} onClick={() => onPay(each.id)}>
@@ -384,7 +387,7 @@ function Checkout({ desk, id, count, onCount, pay, onPay, refused, onDone }: { r
       {state.cash < way.now && <p className="hint down">{t("why.noMoney")}</p>}
       {ends !== null && !short && !tooMany && <p className="check warning" role="status">{t("pay.tooFast", { count: ends })}</p>}
       {refused && <p className="check warning" role="alert">{refused}</p>}
-      <button type="button" className="save wide" disabled={short || locked || tooMany || state.cash < way.now}
+      <button type="button" className="save wide" disabled={short || locked || tooMany || count > free || state.cash < way.now}
         onClick={() => { if (act(pay === "order" ? { do: "order", model: id, count } : { do: pay, model: id, count })) onDone(); }}>{t(`pay.do.${pay}`, { count, sum: sum(way.now) })}</button>
     </section>
   );

@@ -38,6 +38,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("order"), model: word, count }),
   z.object({ do: z.literal("develop"), design, part: count }),
   z.object({ do: z.literal("giveUp") }),
+  z.object({ do: z.literal("grow") }),
   z.object({ do: z.literal("pause"), on: z.boolean() }),
   z.object({ do: z.literal("terminal"), city: id }),
   z.object({ do: z.literal("manager"), on: z.boolean() }),

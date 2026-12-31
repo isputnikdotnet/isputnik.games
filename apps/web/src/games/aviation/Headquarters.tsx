@@ -29,6 +29,8 @@ import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { contractPay } from "@isputnik/games-engine/aviation/airline/contracts";
 import { has, type StepId } from "@isputnik/games-engine/aviation/airline/progress";
+import { FirstFlight } from "./FirstFlight";
+import { sawFlight, storeFlight } from "./storage";
 import { MapTools } from "./MapTools";
 import { Menu, type Tab } from "./Menu";
 import { OnBoard } from "./OnBoard";
@@ -44,7 +46,7 @@ import { t } from "./text";
 export interface Desk { onBoard?: () => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
 
 export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLists, onFamily, onRestart, onClose }: {
-  airline: Airline; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
+  airline: Airline & { id: string }; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
 }) {
   const { state } = airline;
   const founding = useMemo(() => found(airline.choice)!, [airline.choice]);
@@ -68,6 +70,11 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
   const [chosen, setChosen] = useState<Choice>(FIRST_CHOICE);
   const [shown, setShown] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+
+  // An aircraft of its own that was finished just now flies for the first time.
+  const newest = state.lines.at(-1);
+  const [flew, setFlew] = useState<string | null>(null);
+  const maiden = newest && newest.since === state.month && newest.model !== flew && !sawFlight(airline.id, newest.model) ? newest : null;
 
   const page = useRef<HTMLElement>(null);
   // Another page starts at its top.
@@ -135,7 +142,7 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
       {fresh.length > 0 && (
         <section className="news fresh" aria-label={t("hq.news")} aria-live="polite">
           <header><h2>{t("hq.news")}</h2><button type="button" className="plain square" aria-label={t("hq.newsAway")} title={t("hq.newsAway")} onClick={() => setSeen({ month: state.month, count: latest.length })}><X aria-hidden /></button></header>
-          <div className="items">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.kind === "mark" ? () => go("progress") : each.kind === "factoryReady" ? () => go("factory") : each.kind === "opened" ? () => { const to = PLACES_OF[each.step!]; if (to) go(to); else desk.onStep(each.step!); } : each.kind === "tender" ? () => go("contracts") : each.place ? () => visit(placeOf(each.place!)!) : each.kind === "partnerReady" ? () => go("name") : each.kind === "nowSold" ? () => shop({ model: each.model }) : each.kind === "aged" ? () => go("fleet") : undefined} see={each.kind === "mark" ? t("news.mark.see") : each.kind === "opened" || each.kind === "factoryReady" ? t("progress.go") : each.kind === "tender" ? t("news.tender.see") : each.kind === "partnerReady" ? t("name.see") : each.kind === "nowSold" ? t("seeAircraft") : each.kind === "aged" ? t("fleet.see") : undefined} />)}</div>
+          <div className="items">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.kind === "mark" ? () => go("progress") : each.kind === "factoryReady" || each.kind === "factoryBigger" ? () => go("factory") : each.kind === "opened" ? () => { const to = PLACES_OF[each.step!]; if (to) go(to); else desk.onStep(each.step!); } : each.kind === "tender" ? () => go("contracts") : each.place ? () => visit(placeOf(each.place!)!) : each.kind === "partnerReady" ? () => go("name") : each.kind === "nowSold" ? () => shop({ model: each.model }) : each.kind === "aged" ? () => go("fleet") : undefined} see={each.kind === "mark" ? t("news.mark.see") : each.kind === "opened" || each.kind === "factoryReady" || each.kind === "factoryBigger" ? t("progress.go") : each.kind === "tender" ? t("news.tender.see") : each.kind === "partnerReady" ? t("name.see") : each.kind === "nowSold" ? t("seeAircraft") : each.kind === "aged" ? t("fleet.see") : undefined} />)}</div>
         </section>
       )}
       {(left !== null || state.cash < 0) && <Warning desk={desk} left={left} onMakers={tab === "factory" ? undefined : () => go("factory")} />}
@@ -146,6 +153,7 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
 
   return (
     <div className="hq">
+      {maiden && <FirstFlight key={maiden.model} airline={airline} state={state} line={maiden} country={home.country} onClose={() => { storeFlight(airline.id, state.lines.map(({ model: each }) => each)); setFlew(maiden.model); }} />}
       <Menu name={airline.name} city={cityName(home.id)} paint={airline.paint} tab={state.closed ? null : tab} factory={state.factory !== null} counts={{ contracts: state.tenders.length, fleet: state.fleet.reduce((all, { owned, rented }) => all + owned + rented, 0), routes: state.routes.length }} open={menu}
         onTab={go} onClose={() => setMenu(false)} onAirlines={() => { setMenu(false); onAirlines(); }} onFamily={() => { setMenu(false); onFamily(); }} onLists={() => { setMenu(false); onLists(); }} />
       <header className="bar">

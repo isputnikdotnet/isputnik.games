@@ -621,7 +621,8 @@ A large airline kept 27% of its ticket money, a small one 6%, and nothing got ha
 A new airline can't do everything. It opens the rest step by step.
 
 - **It opens by itself** (`progress.ts`, `STEPS`): each step has a milestone (routes, aircraft, reputation,
-  contracts, an aircraft of its own finished) and opens the moment the airline reaches it, after any
+  contracts, an aircraft of its own finished), many also a first month (`after`: a lounge after 4 months, a
+  second base after a year, buying an airline after 3), and opens the moment the airline reaches it, after any
   decision or month (`openMore`). There is nothing to buy and no points to spend. The news says
   what is new and leads to it. Service on board, contracts with small cities and the airline's own
   company are open from the first day. What is open stays open.
@@ -653,6 +654,20 @@ A new airline can't do everything. It opens the rest step by step.
 - **While it is built**, the page shows each part, the assembly and the test flights with how far they
   are. A better version of a finished aircraft costs less and is ready sooner. Nine years with a company of
   one's own end 1.1 to 2.6 times richer than without, in six countries: it is meant to be the easier way.
+- **Its size** (`BUILDS` in `makers.ts`): a new factory builds 2 aircraft a month, and money makes it
+  bigger (4, 8, 14, 22; six months each). A large aircraft takes the place of two. The airline's own come
+  first: it can take what is built in 3 months at once (`mayTake`), at the price of building them.
+  Others get what is left, and wait. The Factory page shows how many are built for whom.
+- **Others pay more for a better aircraft**: as much more as it is cheaper to fly than the best like it
+  (`Study.more`). A better engine also brings more buyers, so hydrogen is worth its wait.
+- **Aircraft of one company share their buyers** (`keeps`), those of the same size most of all. A second
+  one helps; a fifth brings little unless it is better. The part that pays for the design brings half as
+  much again, but at most 5 points more.
+- After 12 years in Spain: 3.5 billion without a company, 4.7 with one aircraft, 8.2 with two, about 14
+  with five (before these limits up to 54).
+- **The first flight** (`FirstFlight.tsx`, `scene/takeoff.ts`): the month an aircraft is finished it
+  takes off in 3D, and the first orders come in. It is shown once, can be seen again there, and is a still
+  picture for those who asked their device for less motion.
 - **Airlines from before** keep every step they already use and get all they have come far enough for. Money in parts of makers is paid back.
 
 #### Groups on board (built 2026-12-30)

@@ -523,6 +523,11 @@
     "factoryReady": {
       "title": "Your factory is ready",
       "text": "You can now choose bigger windows and more inventions for your aircraft."
+    },
+    "factoryBigger": {
+      "title": "Your factory is bigger now",
+      "text_one": "It builds {{count}} aircraft a month.",
+      "text_other": "It builds {{count}} aircraft a month."
     }
   },
   "ask": {
@@ -697,7 +702,8 @@
     "fewRoutes": "You need more routes first.",
     "locked": "You have to open this on the Progress page first.",
     "noFactory": "Build a factory first, on the Inventor page.",
-    "notYet": "Your company needs more experience for that."
+    "notYet": "Your company needs more experience for that.",
+    "noneLeft": "Your factory can't build that many so soon."
   },
   "hq": {
     "airline": "Airline",
@@ -963,7 +969,7 @@
   },
   "makers": {
     "sold": "Sold so far",
-    "thisMonth": "This month",
+    "thisMonth": "Sold this month",
     "earns": "Your {{percent}}% earns",
     "youPay": "You pay {{sum}} for one, what it costs to build. Others pay {{price}}.",
     "rentBuy": "Rent or buy it",
@@ -1946,7 +1952,8 @@
   "lock": {
     "text": "This opens by itself at: {{want}}. You have {{now}}.",
     "see": "See what opens when",
-    "after": "This opens by itself after “{{step}}”."
+    "after": "This opens by itself after “{{step}}”.",
+    "notBefore": "Not before: {{date}}."
   },
   "progress": {
     "about": "New options open by themselves as your airline grows. You don't have to do anything here.",
@@ -2079,7 +2086,8 @@
     "wantBuilt_other": "{{count}} aircraft of your own finished",
     "marksAbout": "What your airline has reached so far.",
     "wantFleet_one": "{{count}} aircraft",
-    "wantFleet_other": "{{count}} aircraft"
+    "wantFleet_other": "{{count}} aircraft",
+    "notBefore": "{{date}} or later"
   },
   "contracts": {
     "about": "You are paid every month in which you fly as often as the contract says.",
@@ -2191,7 +2199,25 @@
       "together": "Putting it together",
       "flights": "Test flights"
     },
-    "newest": "The newest version of the {{engine}}."
+    "newest": "The newest version of the {{engine}}.",
+    "builds_one": "Your factory builds {{count}} aircraft a month.",
+    "builds_other": "Your factory builds {{count}} aircraft a month.",
+    "first": "Aircraft for your own airline are built first. Other airlines get the rest, and wait.",
+    "large": "A large aircraft takes as long as two others.",
+    "forYou": "For you, this month",
+    "forOthers": "Left for other airlines",
+    "wanted": "Others want this month",
+    "wait": "More airlines want your aircraft than you can build.",
+    "enough": "You can build all that others want for now.",
+    "grow": "Build {{number}} a month: {{sum}}",
+    "takes_one": "The bigger factory is ready in {{count}} month.",
+    "takes_other": "The bigger factory is ready in {{count}} months.",
+    "growing": "Your factory is getting bigger. From {{date}} it builds {{number}} a month.",
+    "largest": "Your factory is as big as it can be.",
+    "more": "That is {{percent}}% more than for a usual aircraft, because yours is better.",
+    "yours_one": "You can take {{count}} now, before all others.",
+    "yours_other": "You can take {{count}} now, before all others.",
+    "noneLeft": "You have taken all that can be built for now. Wait a month."
   },
   "newAircraft": {
     "step": {
@@ -2311,9 +2337,15 @@
       "ready": "Ready in",
       "short": "With what you have and earn now, the money runs out before it is ready. Pay for a smaller part, or develop fewer new things at once.",
       "same": "Change a part or something in the cabin first: now it is the same as before.",
-      "taken": "You already have an aircraft with this name. Choose another name."
+      "taken": "You already have an aircraft with this name. Choose another name.",
+      "beside": "Your aircraft look for the same buyers. This one takes some from: {{list}}.",
+      "loses": "{{name}} ({{percent}}% fewer sold)",
+      "waits_one": "Others want about {{wants}} a month. Your factory builds {{count}} for now, so they wait until you make it bigger.",
+      "waits_other": "Others want about {{wants}} a month. Your factory builds {{count}} for now, so they wait until you make it bigger."
     },
-    "afterFirst": "After your first aircraft"
+    "afterFirst": "After your first aircraft",
+    "sells": "Others buy a month",
+    "price": "Others pay"
   },
   "engineKind": {
     "hint": "Develop your own engines, and you can choose their kind: modern ones, or something nobody has flown yet.",
@@ -2364,5 +2396,17 @@
     },
     "moreFuel": "{{percent}}% more fuel.",
     "longer": "{{percent}}% more runway."
+  },
+  "flight": {
+    "first": "First flight",
+    "orders_one": "{{count}} is ordered for the first year",
+    "orders_other": "{{count}} are ordered for the first year",
+    "again": "Watch again",
+    "goOn": "Go on",
+    "skip": "Skip",
+    "wait_one": "Your factory builds {{count}} a year for now, so the others wait. Make it bigger to sell more.",
+    "wait_other": "Your factory builds {{count}} a year for now, so the others wait. Make it bigger to sell more.",
+    "yours_one": "Your airline comes first: you can take {{count}} now, for what it costs to build.",
+    "yours_other": "Your airline comes first: you can take {{count}} now, for what they cost to build."
   }
 }

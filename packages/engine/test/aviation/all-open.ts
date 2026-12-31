@@ -4,7 +4,7 @@ import { drawPlane } from "../../src/aviation/airline/planner.ts";
 import type { Design } from "../../src/aviation/design/types.ts";
 import { STEP_IDS } from "../../src/aviation/airline/progress.ts";
 
-export const FACTORY: Factory = { since: 0, ready: 0, name: "Testwing", owed: 0, given: 0, own: [], known: [], engines: [] };
+export const FACTORY: Factory = { since: 0, ready: 0, name: "Testwing", owed: 0, given: 0, own: [], known: [], engines: [], size: 1, queue: 0 };
 export const PLANES = {
   small: { size: "small", seats: 100, distance: 2500, shape: "classic", comfort: "standard" },
   medium: { size: "medium", seats: 190, distance: 4500, shape: "classic", comfort: "standard" },

@@ -6,6 +6,7 @@ import type { Place } from "@isputnik/games-engine/aviation/airline/places";
 import { useMediaQuery } from "../../shared/useMediaQuery";
 import type { Desk } from "./Headquarters";
 import type { Tab } from "./Menu";
+import { dateFirst } from "./airline-money";
 import { amountOfMark, stepText, stepTitle } from "./progress-words";
 import { t } from "./text";
 
@@ -105,7 +106,7 @@ function Tree({ state, steps, picked, onPick }: { state: State; steps: readonly 
 }
 
 function Details({ desk: { home, state }, step, onTab, onPick }: { desk: Desk; step: Step; onTab: (tab: Tab) => void; onPick: (id: StepId) => void }) {
-  const { id, needs, want } = step;
+  const { id, needs, want, after = 0 } = step;
   const open = has(state, id);
   const Icon = ICONS[id];
   const to = PLACES_OF[id];
@@ -120,6 +121,7 @@ function Details({ desk: { home, state }, step, onTab, onPick }: { desk: Desk; s
           <h3>{t("progress.needs")}</h3>
           <ul className="needs">
             {needs.map((each) => <Need key={each} met={has(state, each)}>{has(state, each) ? t("progress.needStep", { step: stepTitle(each) }) : <button type="button" className="link" onClick={() => onPick(each)}>{t("progress.needStep", { step: stepTitle(each) })}</button>}</Need>)}
+            {after > 0 && <Need met={state.month >= after}>{t("progress.notBefore", { date: dateFirst(after) })}</Need>}
             {want && <Need met={have >= want.count} note={have < want.count ? t("progress.have", { count: have }) : undefined}>{wantWords(want)}</Need>}
           </ul>
           {want && <div className="use" aria-hidden><i style={{ width: `${Math.min(100, (have / want.count) * 100)}%` }} /></div>}
@@ -160,11 +162,12 @@ function Ladder({ kind, now, reached }: { kind: MarkKind; now: number; reached: 
 
 /** Said where something is still locked: when it opens, and how far that is. */
 export function Locked({ desk: { home, state, onStep }, step: id }: { desk: Desk; step: StepId }) {
-  const { needs, want } = stepOf(id)!;
+  const { needs, want, after = 0 } = stepOf(id)!;
   const first = needs.find((each) => !has(state, each));
+  const early = state.month < after;
   return (
     <div className="locked">
-      <Lock aria-hidden /><span>{want && markNow(home, state, want.kind) < want.count ? t("lock.text", { want: wantWords(want), now: markNow(home, state, want.kind) }) : t("lock.after", { step: stepTitle(first ?? id) })} <button type="button" className="link" onClick={() => onStep(id)}>{t("lock.see")}</button></span>
+      <Lock aria-hidden /><span>{want && markNow(home, state, want.kind) < want.count ? t("lock.text", { want: wantWords(want), now: markNow(home, state, want.kind) }) : first ? t("lock.after", { step: stepTitle(first) }) : null} {early && t("lock.notBefore", { date: dateFirst(after) })} <button type="button" className="link" onClick={() => onStep(id)}>{t("lock.see")}</button></span>
     </div>
   );
 }
