@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { appealOf } from "../../src/aviation/airline/cabins.ts";
-import { BUILDING, GROWING, INVESTORS, growCost, factoryCost, factoryNow, freeName, grantOf, levelOf, newWork, offerOf, stagesOf, tooEarly } from "../../src/aviation/airline/factory.ts";
-import { forecast, soundState, workOf, worth, type State } from "../../src/aviation/airline/game.ts";
+import { BUILDING, GROWING, INVESTORS, growth, factoryCost, factoryNow, freeName, grantOf, levelOf, newWork, offerOf, stagesOf, tooEarly } from "../../src/aviation/airline/factory.ts";
+import { fitsOf } from "../../src/aviation/airline/manager.ts";
+import { placeOf } from "../../src/aviation/airline/places.ts";
+import { sensible } from "./player.ts";
+import { forecast, ordinary, soundState, workOf, worth, type State } from "../../src/aviation/airline/game.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
-import { BUILDS, HELPED, besideOwn, firstOrders, getsOf, helpIn, lineNow, mayTake, study, type Study } from "../../src/aviation/airline/makers.ts";
+import { BUILDS, HELPED, besideOwn, firstOrders, getsOf, helpIn, lineNow, mayTake, priceOf, study, type Study } from "../../src/aviation/airline/makers.ts";
 import { PLANS, SHAPES, SIZES, drawPlane, reachable } from "../../src/aviation/airline/planner.ts";
 import { COUNTRIES } from "../../src/aviation/airline/world.ts";
 import { EXTRA, EXTRA_IDS, PIECE, PIECES, POWER, POWER_KINDS, USUAL_POWER, equipped } from "../../src/aviation/design/pieces.ts";
@@ -132,7 +135,8 @@ test("aircraft of one company share their buyers", () => {
   assert.ok(lineNow({ ...pair, lines: [old, { ...other, since: known.month }] }, old, "us").wanted > beside.wanted * 1.5);
   const said = besideOwn(known, made(small), "us");
   assert.ok(Math.abs(said.keeps - 0.5) < 1e-6 && Math.abs(said.takes[0]!.part - 0.5) < 1e-6);
-  assert.deepEqual(besideOwn({ ...known, lines: [] }, made(small), "us"), { keeps: 1, builds: BUILDS[0], takes: [] });
+  const first = besideOwn({ ...known, lines: [] }, made(small), "us");
+  assert.ok(first.keeps === 1 && Math.abs(first.builds - BUILDS[0]) < 1e-9 && first.takes.length === 0);
   // More of them never sell less together.
   const five = Array.from({ length: 5 }, (_, at) => named(`Plane ${at}`));
   const all = (count: number): number => { const lines = five.slice(0, count); return lines.reduce((sum, line) => sum + lineNow({ ...known, lines }, line, "us").wanted, 0); };
@@ -167,7 +171,12 @@ test("a bigger factory costs money and time, and sells more", () => {
   let state = build(go(rich, found(false)), small);
   assert.equal(decide(founding, home, go(rich, found(false)), { do: "grow" }).refused, "noFactory");
   assert.equal(decide(founding, home, { ...state, cash: 1 }, { do: "grow" }).refused, "noMoney");
-  const cost = growCost(state)!;
+  const { all, part, cost } = growth(state, "us")!;
+  // Partners pay as much of it as they own of what it builds.
+  const line = state.lines[0]!;
+  assert.ok(part === Math.max(5, line.part) && Math.abs(cost - (all * part) / 100) < 1e-9);
+  assert.equal(growth({ ...state, lines: [{ ...line, part: 40 }] }, "us")!.part, 40);
+  assert.equal(growth({ ...state, lines: [{ ...line, part: 2 }] }, "us")!.part, 5);
   const begun = go(state, { do: "grow" });
   assert.ok(Math.abs(state.cash - begun.cash - cost) < 1e-9 && Math.abs(worth(begun, "us") - worth(state, "us")) < 0.01);
   assert.equal(decide(founding, home, begun, { do: "grow" }).refused, "busy");
@@ -183,8 +192,44 @@ test("a bigger factory costs money and time, and sells more", () => {
 
 test("others pay more for an aircraft that is better than theirs", () => {
   const it = made(small);
-  assert.ok(it.better > 1 && Math.abs(it.more - (it.better - 1)) < 1e-9);
+  assert.ok(it.better > 1 && Math.abs(it.more - (it.better - 1) / 2) < 1e-9);
   assert.ok(it.model.price > it.unit * 1.5);
+});
+
+test("a low price brings buyers, a high one more for each", () => {
+  let state = build(go(rich, found(false)), small);
+  state = { ...state, month: state.month + 24 };
+  const { model } = state.lines[0]!;
+  const now = (of: State) => lineNow(of, of.lines[0]!, "us");
+  const [low, high] = [go(state, { do: "ask", model, asks: "low" }), go(state, { do: "ask", model, asks: "high" })];
+  assert.ok(now(low).wanted > now(state).wanted * 1.3 && now(high).wanted < now(state).wanted * 0.7);
+  // A small factory has more buyers than it can serve, so a high price is best; with room for all, a low one.
+  const wide = (of: State): State => ({ ...of, factory: { ...of.factory!, size: BUILDS.length } });
+  assert.ok(now(high).income > now(state).income && now(low).income < now(state).income);
+  assert.ok(now(wide(low)).income > now(wide(state)).income && now(wide(high)).income < now(wide(state)).income);
+  assert.equal(priceOf(high, model), priceOf(state, model));
+  assert.equal(decide(founding, home, high, { do: "ask", model, asks: "high" }).refused, "nothing");
+  assert.deepEqual(go(high, { do: "ask", model, asks: "usual" }).lines, state.lines);
+  assert.equal(soundState(home, JSON.parse(JSON.stringify(high)))!.lines[0]!.asks, "high");
+});
+
+test("its own aircraft goes to the routes where it does better", () => {
+  const { state: flying } = sensible({ country: "us", city: "chi", backer: "investors", extras: [] }, 3, 7919);
+  const city = placeOf("chi")!;
+  const line = build(go(rich, found(false)), small).lines[0]!;
+  const state: State = { ...flying, ask: null, cash: 500, lines: [line], factory: { ...build(go(rich, found(false)), small).factory!, queue: 0 } };
+  const { fits, best } = fitsOf(city, state, line.model);
+  assert.ok(fits.length > 0 && best && best.routes <= fits.length && best.gain > 0);
+  assert.ok(fits.every(({ gain }, at) => gain > 0 && (at === 0 || gain <= fits[at - 1]!.gain)));
+  const after = decide(begin({ country: "us", city: "chi", backer: "investors", extras: [] })!.founding, city, state, { do: "flyOwn", model: line.model }).state!;
+  assert.equal(after.routes.filter(({ model }) => model === line.model).length, best.routes);
+  assert.equal(after.routes.length, state.routes.length);
+  assert.ok(best.rented <= mayTake(state, line.model) && after.factory!.queue === best.rented);
+  // What was said comes true.
+  const profit = (of: State): number => forecast(begin({ country: "us", city: "chi", backer: "investors", extras: [] })!.founding, city, ordinary(of)).profit;
+  const alone = (of: State): State => ({ ...of, lines: of.lines.map((each) => ({ ...each, part: 0 })) });
+  assert.ok(Math.abs(profit(alone(after)) - profit(alone(state)) - best.gain) < Math.max(0.15, best.gain * 0.35), `${profit(alone(after)) - profit(alone(state))} is not ${best.gain}`);
+  assert.equal(decide(founding, home, state, { do: "flyOwn", model: "ax180" }).refused, "nothing");
 });
 
 test("passengers and other airlines like a better cabin", () => {

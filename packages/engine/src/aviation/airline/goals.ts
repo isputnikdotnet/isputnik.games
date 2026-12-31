@@ -1,6 +1,7 @@
 import { chance } from "./chance.js";
 import type { Founding } from "./founding.js";
 import type { Month, State } from "./game.js";
+import { lineNow, nothingTaken } from "./makers.js";
 import { soldNow } from "./market.js";
 import { PLACES, distance, mayFly, type Place } from "./places.js";
 import type { Pledge, PromiseKind } from "./world.js";
@@ -14,7 +15,7 @@ export interface Goal extends Pledge {
   kept?: boolean;
 }
 
-export const GOAL_KINDS = ["abroad", "homeCities", "carried", "bought", "earned"] as const satisfies readonly PromiseKind[];
+export const GOAL_KINDS = ["abroad", "homeCities", "carried", "bought", "earned", "sold", "ownFlown"] as const satisfies readonly PromiseKind[];
 /** The years a goal may take. */
 export const GOAL_YEARS = 3;
 /** More people who want to fly with it, for good, for each goal reached. */
@@ -50,6 +51,11 @@ function stepUp({ history }: State, usual: number, has: number, of: (month: Mont
   return Math.max(usual * (STEP + SPEED * grown), has * 1.1);
 }
 
+/** Aircraft sold: so many more than it would sell anyway, and never fewer than some. */
+const SELLS = 1.5;
+const LEAST_SOLD = 40;
+const OWN_KINDS: readonly PromiseKind[] = ["sold", "ownFlown"];
+
 /** Half as many places again, at least `some`; fewer, but no less than `least`, when not that many are left. */
 const more = (has: number, some: number, least: number, all: number): number | null => {
   const of = Math.min(has + Math.max(some, Math.ceil(has * 0.5)), Math.floor(all * 0.8));
@@ -73,18 +79,21 @@ export function goalsFor(home: Place, state: State, now: (goal: Pledge) => numbe
   // What it could earn if all went well is one thing; what it did in its best year of late another.
   const best = Math.max(0, ...state.history.slice(-36).map((_, at, late) => (at >= 11 ? late.slice(at - 11, at + 1).reduce((sum, { profit }) => sum + profit, 0) : 0)));
   const earned = tens(Math.max(20, Math.min(best * MOST_STEP, 12 * stepUp(state, Math.max(0, usual.profit), year12 / 12, ({ profit }) => profit))) + 4);
+  const sells = state.lines.reduce((sum, line) => sum + lineNow(nothingTaken(state), line, home.country).sold, 0);
   const count: Record<(typeof GOAL_KINDS)[number], (has: number) => number | null> = {
     abroad: (has) => more(has, 8, 4, abroad),
     homeCities: (has) => more(has, 4, 3, cities),
     carried: (has) => tens(stepUp(state, usual.passengers, has, ({ passengers }) => passengers) / 1000) * 1000,
     // All it has in the bank and a good part of what it will earn: money in hand isn't enough.
     bought: (has) => tens(has + Math.max(60, state.cash + earned * GOAL_YEARS * SPENT)),
-    earned: () => earned
+    earned: () => earned,
+    sold: (has) => (state.lines.length ? tens(has + Math.max(LEAST_SOLD, sells * 12 * GOAL_YEARS * SELLS)) : null),
+    ownFlown: (has) => (state.lines.length ? has + Math.max(10, Math.ceil(has * 0.5)) : null)
   };
   // Another kind than last time, when there are enough of them.
   const last = state.goals.at(-1)?.kind;
   return GOAL_KINDS.flatMap((kind) => { const of = count[kind](now({ kind, count: 0, year })); return of === null ? [] : [{ kind, count: of, year }]; })
-    .map((goal, at) => ({ goal, order: chance(state.seed, state.month, 20 + at) + (goal.kind === last ? 1 : 0) })).sort((one, two) => one.order - two.order).slice(0, 3).map(({ goal }) => goal);
+    .map((goal, at) => ({ goal, order: chance(state.seed, state.month, 20 + at) + (goal.kind === last ? 1 : 0) - (OWN_KINDS.includes(goal.kind) && goal.kind !== last ? 0.4 : 0) })).sort((one, two) => one.order - two.order).slice(0, 3).map(({ goal }) => goal);
 }
 
 export const soundGoal = (goal: Partial<Goal> | null): goal is Goal => !!goal && (GOAL_KINDS as readonly unknown[]).includes(goal.kind) && Number.isFinite(goal.count) && Number.isFinite(goal.year)

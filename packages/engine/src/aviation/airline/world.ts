@@ -33,7 +33,9 @@ export type PromiseKind =
   // Later goals only (goals.ts):
   | "carried"    // passengers in one month
   | "bought"     // paid for aircraft the airline owns, millions
-  | "earned";    // profit in twelve months, millions
+  | "earned"     // profit in twelve months, millions
+  | "sold"       // aircraft of its own company sold to others
+  | "ownFlown";  // aircraft of its own company that it flies
 
 export interface Pledge { kind: PromiseKind; count: number; year: number;
   /** The count for an airline that starts in earlier years or in a small city, where fewer routes pay. */

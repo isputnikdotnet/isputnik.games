@@ -655,16 +655,22 @@ A new airline can't do everything. It opens the rest step by step.
   are. A better version of a finished aircraft costs less and is ready sooner. Nine years with a company of
   one's own end 1.1 to 2.6 times richer than without, in six countries: it is meant to be the easier way.
 - **Its size** (`BUILDS` in `makers.ts`): a new factory builds 2 aircraft a month, and money makes it
-  bigger (4, 8, 14, 22; six months each). A large aircraft takes the place of two. The airline's own come
+  bigger (4, 8, 14, 22, 32; six months each). The airline pays as much of it as it owns of the
+  aircraft that are built (5% or more), and its partners pay the rest. A large aircraft takes the place of three. The airline's own come
   first: it can take what is built in 3 months at once (`mayTake`), at the price of building them.
   Others get what is left, and wait. The Factory page shows how many are built for whom.
-- **Others pay more for a better aircraft**: as much more as it is cheaper to fly than the best like it
-  (`Study.more`). A better engine also brings more buyers, so hydrogen is worth its wait.
+- **Others pay more for a better aircraft**: half as much more as it is cheaper to fly than the best like it
+  (`Study.more`). The player asks a low, usual or high price (`ASKED`): low brings more buyers, which is
+  good when the factory has room; high is good when it is full.
+- **On its own routes** (`fitsOf` in `manager.ts`): the Factory page shows where the new aircraft would earn
+  more than what flies there now, and puts it there with one click, on as many routes as pay.
+- **Later goals**: aircraft sold to others, and aircraft of its own that it flies.
+- A better engine also brings more buyers, so hydrogen is worth its wait.
 - **Aircraft of one company share their buyers** (`keeps`), those of the same size most of all. A second
   one helps; a fifth brings little unless it is better. The part that pays for the design brings half as
   much again, but at most 5 points more.
-- After 12 years in Spain: 3.5 billion without a company, 4.7 with one aircraft, 8.2 with two, about 14
-  with five (before these limits up to 54).
+- After 14 years in the USA: 3.5 billion without a company, about 10 with three aircraft and a part of 40%
+  in a large one (20 before large ones sold less), up to about 14 for a player who also flies them everywhere.
 - **The first flight** (`FirstFlight.tsx`, `scene/takeoff.ts`): the month an aircraft is finished it
   takes off in 3D, and the first orders come in. It is shown once, can be seen again there, and is a still
   picture for those who asked their device for less motion.

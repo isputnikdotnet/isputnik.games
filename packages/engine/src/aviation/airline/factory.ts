@@ -1,6 +1,6 @@
 import { EXTRA, EXTRA_IDS, PIECE, PIECES, POWER, POWER_KINDS, extrasOf, ownPieces, type Extra, type Piece, type PowerKind, type Source } from "../design/pieces.js";
 import type { Design } from "../design/types.js";
-import { BUILDS, lineNow, builtOf, nothingTaken, type Project } from "./makers.js";
+import { BUILDS, lineNow, builtOf, nothingTaken, partOf, type Project } from "./makers.js";
 import { sizeThen } from "./grand.js";
 import { COUNTRIES } from "./world.js";
 import type { State } from "./game.js";
@@ -23,6 +23,8 @@ export interface Factory {
   size: number;
   /** The month in which it is one size bigger, while that is being built. */
   bigger?: number;
+  /** What the airline paid of making it bigger. */
+  paid: number;
   /** Places on the line for aircraft that the airline took itself and that are still to be built. */
   queue: number;
 }
@@ -57,20 +59,30 @@ export function buildFactory(state: State, country: string, investors: boolean, 
   if (!companyName(name)) return "nothing";
   const { rest, given, owed } = offerOf(state, country);
   if (!investors && state.cash < rest) return "noMoney";
-  return { ...state, cash: state.cash - rest + (investors ? given : 0), factory: { since: state.month, ready: state.month + BUILDING, name: companyName(name), given: investors ? given : 0, owed: investors ? owed : 0, own: [], known: [], engines: [], size: 1, queue: 0 } };
+  return { ...state, cash: state.cash - rest + (investors ? given : 0), factory: { since: state.month, ready: state.month + BUILDING, name: companyName(name), given: investors ? given : 0, owed: investors ? owed : 0, own: [], known: [], engines: [], size: 1, paid: 0, queue: 0 } };
 }
 
-/** What it costs to make the factory one size bigger, or null when it is as big as can be. */
-const GROWS = [40, 90, 200, 400] as const;
-export const growCost = (state: Pick<State, "began" | "month" | "factory">): number | null => { const sum = GROWS[(state.factory?.size ?? 0) - 1]; return sum === undefined ? null : then(state, sum); };
+/** What it costs to make the factory one size bigger, from each size. */
+const GROWS = [300, 700, 1600, 3200, 6000] as const;
+/** The airline pays at least this part of it, percent. */
+const LEAST_PART = 5;
+/** All of it, the airline's part of it in percent, and what the airline pays; the partners pay the rest.
+ *  Null when the factory is as big as can be. */
+export function growth(state: State, country: string): { all: number; part: number; cost: number } | null {
+  const sum = GROWS[(state.factory?.size ?? 0) - 1];
+  if (sum === undefined) return null;
+  const [all, part] = [then(state, sum), Math.round(Math.max(LEAST_PART, partOf(state, country)))];
+  return { all, part, cost: (all * part) / 100 };
+}
+export const growCost = (state: State, country: string): number | null => growth(state, country)?.cost ?? null;
 export const GROWING = 6;
-export function growFactory(state: State): Answer | "noFactory" | "busy" {
+export function growFactory(state: State, country: string): Answer | "noFactory" | "busy" {
   const { factory } = state;
   if (!factory || state.month < factory.ready) return "noFactory";
   if (factory.bigger) return "busy";
-  const cost = growCost(state);
+  const cost = growCost(state, country);
   if (cost === null) return "already";
-  return state.cash < cost ? "noMoney" : { ...state, cash: state.cash - cost, factory: { ...factory, bigger: state.month + GROWING } };
+  return state.cash < cost ? "noMoney" : { ...state, cash: state.cash - cost, factory: { ...factory, paid: factory.paid + cost, bigger: state.month + GROWING } };
 }
 /** The factory a month later: it has built what the airline took, or a part of it. */
 export function nextFactory(factory: Factory, month: number): Factory {
@@ -135,18 +147,17 @@ export function factoryWorth(state: State, country: string): number {
   const { factory } = state;
   if (!factory) return 0;
   const coming = factoryNow(nothingTaken({ ...state, factory: { ...factory, owed: Infinity } }), country).investors * 24;
-  const bigger = GROWS.slice(0, factory.size - 1 + (factory.bigger ? 1 : 0)).reduce((sum, each) => sum + then(state, each), 0);
-  return factoryCost(state) + bigger + factory.own.reduce((sum, piece) => sum + pieceCost(state, piece), 0) + factory.known.reduce((sum, id) => sum + extraCost(state, id), 0) + factory.engines.reduce((sum, kind) => sum + powerCost(state, kind), 0) - Math.min(factory.owed, Math.max(factory.given, coming));
+  return factoryCost(state) + factory.paid + factory.own.reduce((sum, piece) => sum + pieceCost(state, piece), 0) + factory.known.reduce((sum, id) => sum + extraCost(state, id), 0) + factory.engines.reduce((sum, kind) => sum + powerCost(state, kind), 0) - Math.min(factory.owed, Math.max(factory.given, coming));
 }
 
 /** What is kept, made safe. An airline that built aircraft before there were factories has one,
  *  and one that sold them before they had a size has a factory large enough to go on. */
 export function soundFactory(kept: Partial<State>, builds: boolean, sells = false): Factory | null {
   const given = kept.factory;
-  if (!given || typeof given !== "object") return builds ? { since: 0, ready: 0, name: "", owed: 0, given: 0, own: [], known: [], engines: [], size: sells ? 3 : 1, queue: 0 } : null;
+  if (!given || typeof given !== "object") return builds ? { since: 0, ready: 0, name: "", owed: 0, given: 0, own: [], known: [], engines: [], size: sells ? 3 : 1, paid: 0, queue: 0 } : null;
   const fine = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
   const own = PIECES.filter((piece) => Array.isArray(given.own) && given.own.includes(piece));
   const known = EXTRA_IDS.filter((id) => Array.isArray(given.known) && given.known.includes(id));
   return { since: fine(given.since), ready: fine(given.ready), name: companyName(given.name), owed: fine(given.owed), given: fine(given.given), own, known, engines: POWER_KINDS.filter((kind) => kind !== "fan" && Array.isArray(given.engines) && given.engines.includes(kind)),
-    size: Number.isInteger(given.size) && given.size >= 1 && given.size <= BUILDS.length ? given.size : sells ? 3 : 1, queue: fine(given.queue), ...(fine(given.bigger) ? { bigger: given.bigger! } : {}) };
+    size: Number.isInteger(given.size) && given.size >= 1 && given.size <= BUILDS.length ? given.size : sells ? 3 : 1, paid: fine(given.paid), queue: fine(given.queue), ...(fine(given.bigger) ? { bigger: given.bigger! } : {}) };
 }

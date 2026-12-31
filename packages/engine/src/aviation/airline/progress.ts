@@ -76,7 +76,7 @@ export const buildLock = (state: Opened, { model, risky }: Pick<Study, "model" |
 
 // ---------------------------------------------------------------- Marks
 
-export type MarkKind = "routes" | "fleet" | "carried" | "abroad" | "name" | "profit" | "contracts" | "built" | "kept" | "goals";
+export type MarkKind = "routes" | "fleet" | "carried" | "abroad" | "name" | "profit" | "contracts" | "built" | "sold" | "kept" | "goals";
 export interface Mark { id: string; kind: MarkKind; count: number }
 const LADDERS: Record<MarkKind, readonly number[]> = {
   routes: [3, 10, 25, 45, 80],
@@ -84,9 +84,10 @@ const LADDERS: Record<MarkKind, readonly number[]> = {
   carried: [50_000, 250_000, 700_000, 1_500_000],
   abroad: [8, 20, 35],
   name: [60, 70, 80],
-  profit: [1, 60, 250, 800],
+  profit: [1, 60, 250, 800, 2000],
   contracts: [1, 3, 6],
-  built: [1, 2],
+  built: [1, 2, 4],
+  sold: [50, 250, 1000],
   kept: [1, 3],
   goals: [1, 3]
 };
@@ -105,6 +106,7 @@ export function markNow(home: Place, state: Marked, kind: MarkKind): number {
     case "profit": return state.month < 12 ? 0 : Math.max(0, state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0));
     case "contracts": return state.finished;
     case "built": return state.lines.length;
+    case "sold": return Math.floor(state.lines.reduce((sum, { sold }) => sum + sold, 0));
     case "kept": return Object.values(state.judged).filter(Boolean).length;
     case "goals": return state.goals.filter(({ kept }) => kept).length;
   }

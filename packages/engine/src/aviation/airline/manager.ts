@@ -1,8 +1,9 @@
-import { cabinIn, couldHave, withCabin } from "./cabins.js";
+import { bareOf, cabinIn, couldHave, withCabin } from "./cabins.js";
 import { HOURS, hoursOf, marketOf } from "./economy.js";
 import { CHARTER_HOURS, FEWEST_FLIGHTS } from "./events.js";
 import { NO_WORK, ageOf, answer, barred, busy, countOf, drop, ordinary, part, rent, resultOf, staffEach, startOf, type Fleet, type Manager, type Route, type State } from "./game.js";
-import { leaseOf } from "./makers.js";
+import { nextFactory } from "./factory.js";
+import { leaseOf, lineNow, nothingTaken } from "./makers.js";
 import { DEPOSIT, modelOf, soldNow } from "./market.js";
 import { placeOf, type Place } from "./places.js";
 import { LOW } from "./rivals.js";
@@ -133,6 +134,70 @@ function swap(home: Place, state: State, usual: State, had: Fleet): Step | null 
     if (gain > (best?.gain ?? WORTH_SWAP) && more * lease * DEPOSIT <= gain * PAID_IN) best = { routes: next, model, gain };
   }
   return best && become(home, state, best.routes, [best.model, had.model]);
+}
+
+/** What its company sells less to others until all that the airline took is built, millions. */
+function waitCost(home: Place, state: State): number {
+  const income = (now: State): number => now.lines.reduce((sum, line) => sum + lineNow(now, line, home.country).income, 0);
+  const all = income(nothingTaken(state));
+  let cost = 0;
+  for (let factory = state.factory; factory && factory.queue > 0; factory = nextFactory(factory, 0)) cost += all - income({ ...state, factory });
+  return cost;
+}
+
+/** How far around the seats it flies now the flights with another aircraft are looked for. */
+const AROUND = [0.7, 0.85, 1, 1.2, 1.5];
+export interface Fit { to: string; from?: string; /** Millions a month. */ gain: number }
+/** Where one of the airline's own aircraft would earn more than what flies there now, the best
+ *  first, and what flying it there would do: on as many of these routes as there are aircraft
+ *  and money for. Routes under a fight stay as they are. */
+export function fitsOf(home: Place, state: State, id: string): { fits: Fit[]; best: { state: State; routes: number; rented: number; returned: number; gain: number; /** What selling fewer to others costs while these are built, millions in all. */ lost: number } | null } {
+  const usual = ordinary(state);
+  const each = staffEach(state);
+  const year = yearNow(state);
+  const found = state.routes.flatMap((route) => {
+    const now = cabinIn(route.model);
+    const model = withCabin(id, couldHave(now, year) ? now : null);
+    const from = startOf(home, route);
+    if (bareOf(route.model) === bareOf(id) || (route.foe !== undefined && (route.price <= LOW || route.foe.weary > 0)) || barred(home, placeOf(route.to)!, model, from)) return [];
+    const today = profitOf(home, usual, route);
+    const [mine, other] = [hoursFor(home, { ...route, flights: 1 }, model) / HOURS, hoursFor(home, route, route.model) / HOURS];
+    const had = state.fleet.find((one) => one.model === route.model)!;
+    // Only rented aircraft can be given back.
+    const costs = (other / route.flights) * (each + (had.rented ? leaseOf(state, route.model) : 0));
+    const near = (route.flights * modelOf(route.model).seats) / modelOf(model).seats;
+    const least = state.events.some(({ kind, place }) => kind === "support" && place === route.to) ? Math.min(route.flights, FEWEST_FLIGHTS) : 1;
+    // What flies there now could fly more or less often too: that is no merit of the new one.
+    const most = Math.max(...[...new Set(AROUND.map((some) => Math.max(least, Math.round(route.flights * some))))].map((flights) => profitOf(home, usual, { ...route, flights }) - today - (flights - route.flights) * costs));
+    let best: { route: Route; gain: number; profit: number } | null = null;
+    for (const flights of new Set(AROUND.map((some) => Math.max(least, Math.round(near * some))))) {
+      const next = { ...route, model, flights };
+      const profit = profitOf(home, usual, next) - today;
+      const gain = profit + route.flights * costs - flights * mine * (leaseOf(state, model) + each) - most;
+      if (gain > (best?.gain ?? WORTH)) best = { route: next, gain, profit };
+    }
+    return best ? [{ ...best, was: route.model, per: best.gain / (best.route.flights * mine) }] : [];
+  });
+  // Aircraft are few, so the routes where each of them brings most come first.
+  const sorted = [...found].sort((one, two) => two.per - one.per);
+  const before = keeping(state, each);
+  let best: { state: State; routes: number; rented: number; returned: number; gain: number } | null = null;
+  // An aircraft can be given back only when all its flights are gone: so routes of one kind
+  // of aircraft go together, and each kind is tried as the first.
+  for (const first of new Set(sorted.map(({ was }) => was))) {
+    let step: Step = { state, rented: 0, returned: 0, sold: 0 };
+    let [profit, routes] = [0, 0];
+    for (const one of [...sorted.filter(({ was }) => was === first), ...sorted.filter(({ was }) => was !== first)]) {
+      const next = become(home, step.state, [one.route], [one.route.model, one.was]);
+      if (!next) continue;
+      step = { state: next.state, rented: step.rented + next.rented, returned: step.returned + next.returned, sold: step.sold + next.sold };
+      profit += one.profit;
+      routes += 1;
+      const gain = profit - (keeping(step.state, each) - before);
+      if (gain > (best?.gain ?? WORTH)) best = { state: step.state, routes, rented: step.rented, returned: step.returned, gain };
+    }
+  }
+  return { fits: found.map(({ route: { to, from }, gain }) => ({ to, ...(from ? { from } : {}), gain })).sort((one, two) => two.gain - one.gain), best: best && { ...best, lost: Math.max(0, waitCost(home, best.state) - waitCost(home, state)) } };
 }
 
 /** A month of the manager's work, before the month itself is flown. */

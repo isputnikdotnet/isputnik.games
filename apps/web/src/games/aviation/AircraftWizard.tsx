@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, Lock, Pencil, Rocket } fro
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { VERSION, extraCost, freeName, isVersion, levelOf, newWork, pieceCost, powerCost, type Factory } from "@isputnik/games-engine/aviation/airline/factory";
 import { workOf, type State } from "@isputnik/games-engine/aviation/airline/game";
-import { PARTS, START, besideOwn, buildsNow, getsOf, isKnown, marginOf, study, type Study } from "@isputnik/games-engine/aviation/airline/makers";
+import { BUILDS, PARTS, START, besideOwn, buildsNow, getsOf, isKnown, marginOf, study, type Study } from "@isputnik/games-engine/aviation/airline/makers";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { PLANS, SIZES, drawPlane, isBold, reachable, type Plane } from "@isputnik/games-engine/aviation/airline/planner";
 import { buildLock, has } from "@isputnik/games-engine/aviation/airline/progress";
@@ -28,6 +28,9 @@ const STEPS = ["size", "shape", "parts", "cabin", "build"] as const;
 type Step = (typeof STEPS)[number];
 const ROOMS = ["dense", "standard", "roomy"] as const;
 
+/** Of the engines that the company has developed, the one that burns least. */
+const thriftiest = ({ engines }: Factory): Power["kind"] => engines.reduce<Power["kind"]>((best, kind) => (POWER[kind].fuel < POWER[best].fuel ? kind : best), "fan");
+
 /** Asks for a new aircraft one question at a time: how big, what shape, who makes each part, what the cabin has. */
 export function AircraftWizard({ desk, factory, airline, paint, version, onLeave, onStarted }: {
   desk: Desk; factory: Factory; airline: string; paint: Airline["paint"]; /** An aircraft it builds, for a better one of the same shape. */ version: Design | null; onLeave: (() => void) | null; onStarted: () => void;
@@ -38,9 +41,9 @@ export function AircraftWizard({ desk, factory, airline, paint, version, onLeave
   const [own, setOwn] = useState<string | null>(null);
   const [step, setStep] = useState<Step>(version ? "parts" : "size");
   const [piece, setPiece] = useState<Piece>("body");
-  const [parts, setParts] = useState<Partial<Record<Piece, Source>>>(version?.parts ?? {});
+  const [parts, setParts] = useState<Partial<Record<Piece, Source>>>(version ? version.parts ?? {} : Object.fromEntries(factory.own.map((each) => [each, "own"])));
   const [extras, setExtras] = useState<Extras>(version?.extras ?? {});
-  const [power, setPower] = useState<Power>(version?.power ?? USUAL_POWER);
+  const [power, setPower] = useState<Power>(version?.power ?? { ...USUAL_POWER, kind: thriftiest(factory) });
   const [title, setTitle] = useState<string | null>(null);
   const [part, setPart] = useState<number | null>(null);
 
@@ -324,7 +327,7 @@ function BuildStep({ desk, design, made, title, onTitle, part, onPart, same, onS
       {made.helped > 0 && <p className="hint up">{t(made.state ? "plan.state" : "plan.helped", { percent: Math.round(made.helped * 100), number: made.state })}</p>}
       {briefs.length > 0 && <p className="hint up">{t("plan.briefs", { names: BRIEFS.filter((brief) => briefs.includes(brief.id)).map(airlineOf).join(", "), number: made.first })}</p>}
       {loses.length > 0 && <p className="hint">{t("newAircraft.build.beside", { list: loses.map((each) => t("newAircraft.build.loses", each)).join(", ") })}</p>}
-      {waits && <p className="hint">{t("newAircraft.build.waits", { wants: whole(Math.round(wants)), count: buildsNow(state) })}</p>}
+      {waits && <p className="hint">{t(state.factory && state.factory.size >= BUILDS.length ? "newAircraft.build.waitsLargest" : "newAircraft.build.waits", { wants: whole(Math.round(wants)), count: buildsNow(state) })}</p>}
       <h3>{t("plan.part")}</h3>
       <p className="hint">{t("newAircraft.build.share")}</p>
       <div className="kinds parts-of" role="group" aria-label={t("plan.part")}>{PARTS.map((one) => <button key={one} type="button" aria-pressed={share === one} onClick={() => onPart(one)}>{one}%</button>)}</div>

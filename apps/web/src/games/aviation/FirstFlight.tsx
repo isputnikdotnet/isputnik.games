@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlaneTakeoff, RotateCcw } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { PARTNERS } from "@isputnik/games-engine/aviation/airline/brand";
 import type { State } from "@isputnik/games-engine/aviation/airline/game";
 import { buildsNow, firstOrders, mayTake, placesOf, type Line } from "@isputnik/games-engine/aviation/airline/makers";
+import { fitsOf } from "@isputnik/games-engine/aviation/airline/manager";
+import type { Place } from "@isputnik/games-engine/aviation/airline/places";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
 import { TakeOff } from "./scene/takeoff";
 import { t } from "./text";
 
 /** A new aircraft of the airline's own takes off for the first time, and the first airlines order it. */
-export function FirstFlight({ airline, state, line, country, onClose }: { airline: Airline; state: State; line: Line; country: string; onClose: () => void }) {
+export function FirstFlight({ airline, state, line, home, onClose }: { airline: Airline; state: State; line: Line; home: Place; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const film = useRef<TakeOff | null>(null);
@@ -33,8 +35,9 @@ export function FirstFlight({ airline, state, line, country, onClose }: { airlin
       setFlown(true);
     }
   }, [name, paint, design]);
-  const orders = firstOrders(state, line, country);
+  const orders = firstOrders(state, line, home.country);
   const all = orders.reduce((sum, { count }) => sum + count, 0);
+  const better = useMemo(() => fitsOf(home, state, line.model).fits.length, [home, state, line.model]);
   const built = Math.floor((buildsNow(state) * 12) / placesOf(line.model));
   return (
     <dialog ref={dialog} className="first-flight" aria-labelledby="flight-title" onClose={onClose}>
@@ -50,6 +53,7 @@ export function FirstFlight({ airline, state, line, country, onClose }: { airlin
             {all > 0 && <ul>{orders.map(({ zone, count }) => <li key={zone}><span>{PARTNERS[zone]}</span><b>{count}</b></li>)}</ul>}
             {all > built && <p>{t("flight.wait", { count: built })}</p>}
             <p>{t("flight.yours", { count: mayTake(state, line.model) })}</p>
+            {better > 0 && <p>{t("flight.routes", { count: better })}</p>}
           </>
         )}
         <div className="go">

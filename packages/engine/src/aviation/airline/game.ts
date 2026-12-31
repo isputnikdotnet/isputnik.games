@@ -1303,6 +1303,8 @@ export function progress(home: Place, state: State, { kind, count, year }: Pledg
     case "carried": return { now: state.history.at(-1)?.passengers ?? 0, of: count };
     case "bought": return { now: state.fleet.reduce((sum, { model, owned, paid }) => sum + (paid ?? owned * modelOf(model).price), 0), of: count };
     case "earned": return { now: state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0), of: count };
+    case "sold": return { now: Math.floor(state.lines.reduce((sum, { sold }) => sum + sold, 0)), of: count };
+    case "ownFlown": return { now: state.fleet.filter(({ model }) => isOwn(model)).reduce((sum, { owned, rented }) => sum + owned + rented, 0), of: count };
     case "homeBuilt": return { now: state.fleet.filter(({ model }) => modelOf(model).country === home.country).reduce((sum, { owned, rented }) => sum + owned + rented, 0), of: count };
   }
 }
@@ -1333,7 +1335,7 @@ const real = (...all: unknown[]): boolean => all.every((each) => typeof each ===
 function soundLines(home: Place, value: unknown): Line[] {
   return Array.isArray(value) ? (value as Line[]).flatMap((line) => {
     const design = soundDesign(line?.design);
-    const made = design && real(line.part, line.since, line.unit, line.sold) && study(design, home.country);
+    const made = design && real(line.part, line.since, line.unit, line.sold) && [undefined, "low", "high"].includes(line.asks) && study(design, home.country);
     return design && made && typeof made !== "string" ? [{ ...line, design, model: line.model === made.model.id ? line.model : made.model.id }] : [];
   }) : [];
 }

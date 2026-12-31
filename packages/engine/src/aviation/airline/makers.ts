@@ -49,9 +49,9 @@ export const leaseOf = (state: State, id: string): number => priceOf(state, id) 
 
 /** An airline's own company builds in a new way. Fuel its aircraft burn, and what one costs
  *  to build and to buy, against the same drawing built by anybody else. */
-export const NEW_WAY = { fuel: 0.72, unit: 0.8, price: 0.92, /** It draws and tests for less, and sooner. */ work: 0.7, months: 0.8 } as const;
+export const NEW_WAY = { fuel: 0.78, unit: 0.88, price: 0.94, /** It draws and tests for less, and sooner. */ work: 0.7, months: 0.8 } as const;
 /** The same with shapes and engines of tomorrow. */
-const BOLD = { fuel: 0.62, unit: 0.7, price: 0.8 } as const;
+const BOLD = { fuel: 0.7, unit: 0.82, price: 0.86 } as const;
 /** Every state pays this part of a development, or more. */
 export const HELPED = 0.15;
 export const helpIn = (country: string): number => Math.max(HELPED, makingIn(country)?.helped ?? 0);
@@ -76,11 +76,18 @@ const REAL_FUEL = 1.06;
 /** How many others buy in a month when it is as good as the best like it, and how many more
  *  for each part it is better: an aircraft that saves more sells more, without an end. */
 const SOLD = 7;
-const SOLD_BETTER = 30;
+const SOLD_BETTER = 20;
 const MOST_SOLD = 40;
+/** How fast fewer buy an aircraft that is larger than most routes need. */
+const LARGE_SELLS = 3;
 const soldFor = (better: number): number => Math.min(MOST_SOLD, better <= 1 ? SOLD * better ** 5 : SOLD + SOLD_BETTER * (better - 1));
 /** Airlines pay more for an aircraft that saves them money: this part of how much better it is. */
-const PAID_BETTER = 1;
+const PAID_BETTER = 0.5;
+/** What others are asked for one, against its usual price, and how many more or fewer then want it. */
+export const ASKED = { low: { price: 0.9, buyers: 1.5 }, usual: { price: 1, buyers: 1 }, high: { price: 1.15, buyers: 0.6 } } as const;
+export type Asked = keyof typeof ASKED;
+export const ASKING = Object.keys(ASKED) as Asked[];
+export const askedFor = ({ asks }: Pick<Line, "asks">): (typeof ASKED)[Asked] => ASKED[asks ?? "usual"];
 /** Points a brief needs before its airline orders. */
 const ENOUGH = 60;
 const PROFIT = 1.05;
@@ -95,7 +102,9 @@ export interface Project { design: Design; model: string; part: number;
   /** Months it stood still so far. */
   rested?: number }
 /** An aircraft of your own that is built and sold. */
-export interface Line { design: Design; model: string; part: number; since: number; unit: number; sold: number }
+export interface Line { design: Design; model: string; part: number; since: number; unit: number; sold: number;
+  /** What others pay, when it isn't the usual price. */
+  asks?: "low" | "high" }
 
 export interface Study {
   model: Model;
@@ -166,7 +175,7 @@ function work(given: Design, country: string, sold: readonly Model[], year: numb
   const more = PAID_BETTER * Math.max(0, better - 1);
   const model = draw({ ...spec, price: fair * (1 + more) }, design, cabin.aisles);
   const fields = others.length ? others.reduce((sum, { runway }) => sum + runway, 0) / others.length : spec.runway;
-  const size = Math.min(1.1, Math.max(0.2, (190 / spec.seats) ** (spec.seats > 190 ? 1.4 : 0.8))) * (spec.seats < 90 ? 0.8 : 1);
+  const size = Math.min(1.1, Math.max(0.2, (190 / spec.seats) ** (spec.seats > 190 ? LARGE_SELLS : 0.8))) * (spec.seats < 90 ? 0.8 : 1);
   const warnings = result.findings.filter(({ severity }) => severity === "warning").length;
   const rate = market * making.sells * soldFor(better) * (1 + 2 * appealIn(design)) * size * Math.min(1, Math.max(0.7, 1 - 2 * (spec.runway / fields - 1.15))) * 0.8 ** warnings;
   const briefs = year < TODAY ? [] : BRIEFS.filter((brief) => { const asked = forBrief(brief, design); return (mark(brief, asked, evaluate(asked)).score ?? 0) >= ENOUGH; });
@@ -177,7 +186,7 @@ function work(given: Design, country: string, sold: readonly Model[], year: numb
 }
 
 /** The part of its price that is not needed to build one. */
-export const marginOf = ({ model, unit }: Study): number => model.price - unit;
+export const marginOf = ({ model, unit }: Study, asks: Asked = "usual"): number => model.price * ASKED[asks].price - unit;
 const FIRST_YEARS = 24;
 const OLD = 96;
 /** What the airline and its partners pay between them. */
@@ -200,18 +209,20 @@ function keeps(made: Study, others: readonly { made: Study; age: number }[]): nu
     return sum + alike * Math.min(2, Math.max(0.5, other.better / made.better)) ** 3 * Math.min(1, (age + 2) / 12);
   }, 0));
 }
-const linesBeside = (state: State, country: string, but?: string): { model: string; made: Study; age: number }[] => state.lines.flatMap((line) => {
+const linesBeside = (state: State, country: string, but?: string): { model: string; made: Study; age: number; buyers: number }[] => state.lines.flatMap((line) => {
   const made = line.model === but ? null : lineStudy(line, country, yearNow(state));
-  return made ? [{ model: line.model, made, age: state.month - line.since }] : [];
+  return made ? [{ model: line.model, made, age: state.month - line.since, buyers: askedFor(line).buyers }] : [];
 });
 // The factory builds only so many aircraft a month, whatever they are. The airline's own come
 // off the line first; what is left goes to the others, who wait.
 /** Aircraft a month in a factory of each size. */
-export const BUILDS = [2, 4, 8, 14, 22] as const;
+export const BUILDS = [2, 4, 8, 14, 22, 32] as const;
 /** The airline may take what is built in so many months at once. */
 export const AHEAD_TAKEN = 3;
-/** A large aircraft takes the place of two. */
-export const placesOf = (id: string): number => (modelOf(bareOf(id)).seats > 250 ? 2 : 1);
+/** A large aircraft takes the place of three. */
+export const LARGE_PLACES = 3;
+const placesFor = (seats: number): number => (seats > 250 ? LARGE_PLACES : 1);
+export const placesOf = (id: string): number => placesFor(modelOf(bareOf(id)).seats);
 export const buildsNow = ({ factory }: Pick<State, "factory">): number => (factory ? BUILDS[factory.size - 1]! : Infinity);
 /** How many of an aircraft of its own the airline can have now. */
 export const mayTake = (state: State, id: string): number => (state.factory ? Math.max(0, Math.floor((AHEAD_TAKEN * buildsNow(state) - state.factory.queue) / placesOf(id) + 1e-9)) : Infinity);
@@ -224,8 +235,8 @@ export function besideOwn(state: State, made: Study, country: string): { keeps: 
   const all = linesBeside(state, country).map((each) => ({ ...each, age: OLD }));
   const left = all.map((each) => { const rest = all.filter((other) => other !== each); return { ...each, before: keeps(each.made, rest), after: keeps(each.made, [...rest, { made, age: OLD }]) }; });
   const kept = keeps(made, all);
-  const places = made.model.seats > 250 ? 2 : 1;
-  const asked = made.rate * kept * places + left.reduce((sum, each) => sum + each.made.rate * each.after * placesOf(each.model), 0);
+  const places = placesFor(made.model.seats);
+  const asked = made.rate * kept * places + left.reduce((sum, each) => sum + each.made.rate * each.buyers * each.after * placesOf(each.model), 0);
   return { keeps: kept, builds: made.rate * kept * Math.min(1, buildsNow(state) / asked), takes: left.map(({ model, before, after }) => ({ model, part: 1 - after / before })) };
 }
 /** Who orders a new aircraft first, and how many each: together what others want in its first year. */
@@ -240,7 +251,7 @@ export function firstOrders(state: State, line: Line, country: string): { zone: 
 /** How many of it others want this month. */
 function wantedOf(state: State, line: Line, country: string): number {
   const made = lineStudy(line, country, yearNow(state));
-  return made ? salesOf(made, state.month - line.since, state.seed, state.month) * keeps(made, linesBeside(state, country, line.model)) : 0;
+  return made ? salesOf(made, state.month - line.since, state.seed, state.month) * askedFor(line).buyers * keeps(made, linesBeside(state, country, line.model)) : 0;
 }
 /** What a line of your own earns the airline this month: how many others want, and how many
  *  of them the factory can build after those the airline took itself. */
@@ -251,7 +262,16 @@ export function lineNow(state: State, line: Line, country: string): { wanted: nu
   const asked = state.lines.reduce((sum, each) => sum + wantedOf(state, each, country) * placesOf(each.model), 0);
   const room = state.factory ? Math.max(0, buildsNow(state) - state.factory.queue) : Infinity;
   const sold = wanted * (asked > room ? room / asked : 1);
-  return { wanted, sold, income: (sold * marginOf(made) * getsOf(line.part)) / 100 };
+  return { wanted, sold, income: (sold * marginOf(made, line.asks) * getsOf(line.part)) / 100 };
+}
+/** Asks others for less or more for an aircraft it builds. */
+export const askFor = (state: State, model: string, asks: Asked): State | null => (state.lines.some((line) => line.model === model && (line.asks ?? "usual") !== asks)
+  ? { ...state, lines: state.lines.map((line) => { if (line.model !== model) return line; const { asks: _, ...rest } = line; return asks === "usual" ? rest : { ...rest, asks }; }) } : null);
+/** The part of the company that is the airline's, percent: what it paid for the aircraft that are built, those that sell most first. */
+export function partOf(state: State, country: string): number {
+  const all = state.lines.flatMap((line) => { const made = lineStudy(line, country, yearNow(state)); return made ? [{ part: line.part, places: made.rate * placesOf(line.model) }] : []; });
+  const places = all.reduce((sum, each) => sum + each.places, 0);
+  return places ? all.reduce((sum, each) => sum + each.part * each.places, 0) / places : state.project?.part ?? 100;
 }
 /** The airline with nothing of its own left to build: what its company does in a usual month. */
 export const nothingTaken = (state: State): State => (state.factory?.queue ? { ...state, factory: { ...state.factory, queue: 0 } } : state);

@@ -5,9 +5,10 @@ import { worldNow, SOUR, SOUR_MONTHS } from "../../src/aviation/airline/events.t
 import { answer, office, forecast, begin, hints, keyOf, marketNow, ordinary, pass, payWays, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { FAME, GOAL_YEARS, goalsFor, keepsOf, nextGoalYear, openGoal } from "../../src/aviation/airline/goals.ts";
 import { HOURS, fly, hoursOf, marketOf } from "../../src/aviation/airline/economy.ts";
-import { leaseOf } from "../../src/aviation/airline/makers.ts";
+import { leaseOf, study } from "../../src/aviation/airline/makers.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
+import { planned } from "./all-open.ts";
 import { sensible } from "./player.ts";
 
 const near = (one: number, two: number, by = 1e-6): void => assert.ok(Math.abs(one - two) <= by, `${one} is not ${two}`);
@@ -60,6 +61,20 @@ test("a goal is offered after two years, beside the promises", () => {
   // A boom or a slump on the day doesn't change what is asked.
   assert.equal(wants(100000, 115000), 130000);
   assert.equal(wants(100000, 60000), 130000);
+});
+
+test("an airline with a factory is offered goals for it", () => {
+  const { home, state } = played("investors", 2);
+  const design = planned("small");
+  const made = study(design, home.country);
+  assert.ok(typeof made !== "string");
+  const line = { design, model: made.model.id, part: 5, since: 0, unit: 20, sold: 90 };
+  const usual = { profit: 5, passengers: 100000 };
+  const kinds = (of: State): Set<string> => new Set(Array.from({ length: 30 }, (_, seed) => goalsFor(home, { ...of, seed }, () => 90, usual).map(({ kind }) => kind)).flat());
+  assert.ok(!kinds(state).has("sold") && !kinds(state).has("ownFlown"));
+  const built = { ...state, lines: [line] };
+  assert.ok(kinds(built).has("sold") && kinds(built).has("ownFlown"));
+  assert.equal(progress(home, built, { kind: "sold", count: 200, year: 5 }).now, 90);
 });
 
 test("a new city counts for a goal after six months", () => {

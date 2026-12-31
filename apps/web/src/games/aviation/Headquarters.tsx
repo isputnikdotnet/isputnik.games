@@ -153,7 +153,7 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
 
   return (
     <div className="hq">
-      {maiden && <FirstFlight key={maiden.model} airline={airline} state={state} line={maiden} country={home.country} onClose={() => { storeFlight(airline.id, state.lines.map(({ model: each }) => each)); setFlew(maiden.model); }} />}
+      {maiden && <FirstFlight key={maiden.model} airline={airline} state={state} line={maiden} home={home} onClose={() => { storeFlight(airline.id, state.lines.map(({ model: each }) => each)); setFlew(maiden.model); }} />}
       <Menu name={airline.name} city={cityName(home.id)} paint={airline.paint} tab={state.closed ? null : tab} factory={state.factory !== null} counts={{ contracts: state.tenders.length, fleet: state.fleet.reduce((all, { owned, rented }) => all + owned + rented, 0), routes: state.routes.length }} open={menu}
         onTab={go} onClose={() => setMenu(false)} onAirlines={() => { setMenu(false); onAirlines(); }} onFamily={() => { setMenu(false); onFamily(); }} onLists={() => { setMenu(false); onLists(); }} />
       <header className="bar">

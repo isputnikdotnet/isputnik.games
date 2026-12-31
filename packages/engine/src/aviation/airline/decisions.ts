@@ -4,8 +4,8 @@ import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
 import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
-import { manage, reply } from "./manager.js";
-import { study } from "./makers.js";
+import { fitsOf, manage, reply } from "./manager.js";
+import { askFor, study, type Asked } from "./makers.js";
 import { buildLock, has, type StepId } from "./progress.js";
 import { isModel, soldNow } from "./market.js";
 import { planName, type Flight, type Menus } from "./service.js";
@@ -50,6 +50,10 @@ export type Decision =
   | { do: "factory"; investors: boolean; name: string }
   /** Makes that factory one size bigger. */
   | { do: "grow" }
+  /** What others pay for an aircraft that it builds. */
+  | { do: "ask"; model: string; asks: Asked }
+  /** Flies one of its own aircraft on all routes where it does better. */
+  | { do: "flyOwn"; model: string }
   /** Signs the contract that is offered for a city. */
   | { do: "sign"; place: string }
   | { do: "pass"; months: number;
@@ -107,8 +111,17 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     }
     case "grow": {
       if (state.closed) return { refused: "closed" };
-      const next = growFactory(state);
+      const next = growFactory(state, home.country);
       return typeof next === "string" ? { refused: next } : { state: next };
+    }
+    case "ask": {
+      const next = state.closed ? null : askFor(state, decision.model, decision.asks);
+      return next ? { state: next } : { refused: state.closed ? "closed" : "nothing" };
+    }
+    case "flyOwn": {
+      if (state.closed) return { refused: "closed" };
+      const next = state.lines.some(({ model }) => model === decision.model) ? fitsOf(home, state, decision.model).best?.state : undefined;
+      return next ? { state: next } : { refused: "nothing" };
     }
     case "sign": return sign(state, decision.place);
     case "buy": case "rent": {

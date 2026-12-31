@@ -238,7 +238,11 @@
     "homeBuilt_other": "Fly {{count}} aircraft built in this country by the end of {{year}}",
     "carried": "Carry {{value}} passengers in one month by the end of {{year}}",
     "bought": "Own aircraft that cost {{value}} together by the end of {{year}}",
-    "earned": "Earn {{value}} in twelve months by the end of {{year}}"
+    "earned": "Earn {{value}} in twelve months by the end of {{year}}",
+    "sold_one": "Sell {{count}} of your own aircraft in all by the end of {{year}}",
+    "sold_other": "Sell {{count}} of your own aircraft in all by the end of {{year}}",
+    "ownFlown_one": "Fly {{count}} aircraft of your own company by the end of {{year}}",
+    "ownFlown_other": "Fly {{count}} aircraft of your own company by the end of {{year}}"
   },
   "people": {
     "thousand": "{{value}} thousand",
@@ -1994,7 +1998,8 @@
       "contracts": "Contracts flown to their end: {{value}}",
       "kept": "Promises kept: {{value}}",
       "goals": "Goals reached: {{value}}",
-      "built": "Aircraft of your own finished: {{value}}"
+      "built": "Aircraft of your own finished: {{value}}",
+      "sold": "Aircraft of your own sold: {{value}}"
     },
     "kind": {
       "routes": "Routes",
@@ -2006,7 +2011,8 @@
       "contracts": "Contracts flown to their end",
       "kept": "Promises kept",
       "goals": "Goals reached",
-      "built": "Aircraft of your own finished"
+      "built": "Aircraft of your own finished",
+      "sold": "Aircraft of your own sold"
     },
     "step": {
       "board": {
@@ -2203,7 +2209,6 @@
     "builds_one": "Your factory builds {{count}} aircraft a month.",
     "builds_other": "Your factory builds {{count}} aircraft a month.",
     "first": "Aircraft for your own airline are built first. Other airlines get the rest, and wait.",
-    "large": "A large aircraft takes as long as two others.",
     "forYou": "For you, this month",
     "forOthers": "Left for other airlines",
     "wanted": "Others want this month",
@@ -2217,7 +2222,31 @@
     "more": "That is {{percent}}% more than for a usual aircraft, because yours is better.",
     "yours_one": "You can take {{count}} now, before all others.",
     "yours_other": "You can take {{count}} now, before all others.",
-    "noneLeft": "You have taken all that can be built for now. Wait a month."
+    "noneLeft": "You have taken all that can be built for now. Wait a month.",
+    "large_other": "A large aircraft takes the place of {{count}} others.",
+    "large_one": "A large aircraft takes the place of {{count}} other.",
+    "partners": "All of it costs {{all}}. You pay {{percent}}%, as much as you own of your aircraft, and your partners pay the rest.",
+    "price": {
+      "ask": "What others pay for it",
+      "low": "Low",
+      "usual": "Usual",
+      "high": "High",
+      "now": "Now",
+      "change": "{{sum}} a month",
+      "hint": "A low price brings more buyers: good when your factory has room. A high price is good when more want it than you can build."
+    },
+    "fits": {
+      "title": "On your own routes",
+      "none": "It wouldn't earn more than what you fly now on any of your routes.",
+      "rest": "For the others there aren't enough aircraft or money yet.",
+      "later": "Changing them now would cost as much as it brings.",
+      "brings": "All together about {{sum}} a month. You rent {{rented}} of these, and other aircraft given back: {{returned}}.",
+      "better_one": "It would earn more than what you fly now on {{count}} of your routes. The best, each month:",
+      "better_other": "It would earn more than what you fly now on {{count}} of your routes. The best, each month:",
+      "fly_one": "Fly it on {{count}} route",
+      "fly_other": "Fly it on {{count}} routes",
+      "lost": "While they are built you sell fewer to others, which costs about {{sum}} once."
+    }
   },
   "newAircraft": {
     "step": {
@@ -2341,7 +2370,9 @@
       "beside": "Your aircraft look for the same buyers. This one takes some from: {{list}}.",
       "loses": "{{name}} ({{percent}}% fewer sold)",
       "waits_one": "Others want about {{wants}} a month. Your factory builds {{count}} for now, so they wait until you make it bigger.",
-      "waits_other": "Others want about {{wants}} a month. Your factory builds {{count}} for now, so they wait until you make it bigger."
+      "waits_other": "Others want about {{wants}} a month. Your factory builds {{count}} for now, so they wait until you make it bigger.",
+      "waitsLargest_one": "Others want about {{wants}} a month. Your factory is as big as it can be, so some of them have to wait.",
+      "waitsLargest_other": "Others want about {{wants}} a month. Your factory is as big as it can be, so some of them have to wait."
     },
     "afterFirst": "After your first aircraft",
     "sells": "Others buy a month",
@@ -2407,6 +2438,8 @@
     "wait_one": "Your factory builds {{count}} a year for now, so the others wait. Make it bigger to sell more.",
     "wait_other": "Your factory builds {{count}} a year for now, so the others wait. Make it bigger to sell more.",
     "yours_one": "Your airline comes first: you can take {{count}} now, for what it costs to build.",
-    "yours_other": "Your airline comes first: you can take {{count}} now, for what they cost to build."
+    "yours_other": "Your airline comes first: you can take {{count}} now, for what they cost to build.",
+    "routes_one": "It would earn you more on {{count}} of your routes. The Factory page shows where.",
+    "routes_other": "It would earn you more on {{count}} of your routes. The Factory page shows where."
   }
 }
