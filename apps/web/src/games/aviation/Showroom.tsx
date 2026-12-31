@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarDays, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Maximize2, Minimize2, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Projector, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarDays, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Projector, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
@@ -55,22 +55,20 @@ export function Stars({ value, label }: { value: number; label: string }) {
   return <span className="stars" role="img" aria-label={t("fit.stars", { label, value: on })}>{[1, 2, 3, 4, 5].map((each) => <Star key={each} className={each <= on ? "on" : undefined} aria-hidden />)}</span>;
 }
 
-export function Showroom({ desk, name, paint, first, refused, wide, onWide, onDone, onClose }: { desk: Desk; name: string; paint: Airline["paint"]; first: Visit; refused: string | null; wide: boolean; onWide: (wide: boolean) => void; onDone: () => void; onClose: () => void }) {
+export function Showroom({ desk, name, paint, first, refused, onDone, onClose }: { desk: Desk; name: string; paint: Airline["paint"]; first: Visit; refused: string | null; onDone: () => void; onClose: () => void }) {
   const [model, setModel] = useState(first.model ?? null);
   const [filter, setFilter] = useState<{ kind: Kind; sort: Sort; to: string }>({ kind: first.kind ?? "all", sort: "seats", to: first.reach?.id ?? "" });
   const [used, setUsed] = useState(first.used === true);
   const [offer, setOffer] = useState<string | null>(null);
   const chosen = offer === null ? undefined : usedFor(desk.home, desk.state).find(({ key }) => key === offer);
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => { top.current?.closest("aside")?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, [model, offer]);
+  useEffect(() => { top.current?.closest(".page")?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, [model, offer]);
   return (
     <div className="shop" ref={top}>
       <div className="shop-head">
         {first.refit ? <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("tab.fleet")}</button>
           : model || chosen ? <button type="button" className="plain back" onClick={() => { setModel(null); setOffer(null); }}><ArrowLeft aria-hidden />{t("shop.all")}</button>
-            : <h2>{t("shop.title")}</h2>}
-        {wide && <p>{t("hq.inBank")} <b className={desk.state.cash < 0 ? "down" : undefined}>{sum(desk.state.cash)}</b></p>}
-        <button type="button" className="plain bordered" onClick={() => onWide(!wide)}>{wide ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{t(wide ? "shop.smaller" : "shop.wider")}</button>
+            : <h1>{t("shop.title")}</h1>}
       </div>
       {model
         ? <Fitting key={model} desk={desk} name={name} paint={paint} start={model} refit={first.refit === true} reach={placeOf(filter.to)} refused={refused} onDone={onDone} />

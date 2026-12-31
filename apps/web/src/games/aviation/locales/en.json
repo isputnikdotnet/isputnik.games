@@ -646,7 +646,9 @@
     "routes": "Routes",
     "name": "Reputation",
     "makers": "Makers",
-    "buy": "Buy"
+    "buy": "Buy aircraft",
+    "map": "Map",
+    "board": "On board"
   },
   "why": {
     "noMoney": "There isn't enough money in the bank.",
@@ -667,7 +669,6 @@
     "fewRoutes": "You need more routes first."
   },
   "hq": {
-    "map": "Map",
     "airline": "Airline",
     "news": "News",
     "inBank": "In the bank",
@@ -684,7 +685,9 @@
     "advice": "Rent fewer aircraft at first, and keep some months of rent in the bank: a new route needs about half a year to become known.",
     "another": "Start another airline",
     "year": "A year",
-    "yearStops": "Stops only when you are needed"
+    "yearStops": "Stops only when you are needed",
+    "date": "Date",
+    "newsAway": "Put the news away"
   },
   "office": {
     "first": "First, rent an aircraft",
@@ -729,8 +732,6 @@
     "of": "{{now}} of {{of}}",
     "theyLook": "They look at each promise when its year is over.",
     "past": "What has happened",
-    "closeAsk": "Close {{name}} for good?",
-    "close": "Close the airline",
     "sour": "Your crews are unhappy",
     "sourHint": "You refused them more pay. A few passengers choose another airline.",
     "goals": "Your goals",
@@ -763,7 +764,8 @@
       "yes": "Buy",
       "base": "A second base in {{what}}",
       "baseBrings": "{{cost}}, its first five routes bring about {{sum}} a month, and there is room for more"
-    }
+    },
+    "money": "Your airline's money"
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -777,9 +779,9 @@
     "search": "Search for a city",
     "noAircraft": "You have no aircraft yet.",
     "rentOne": "Rent one",
-    "orSearch": "or search for a city, or pick one on the globe.",
+    "orSearch": "or search for a city, or pick one on the map.",
     "busiest": "The busiest your aircraft can reach.",
-    "pick": "You can also pick a city on the globe.",
+    "pick": "You can also pick a city on the map.",
     "want": "want to fly each week",
     "noCity": "No such city, or its country is closed to your airline.",
     "all": "All routes",
@@ -836,7 +838,8 @@
     "ownAge_other": "Your own: about {{count}} years old.",
     "hiredAge_one": "The rented ones get old too, as nobody builds new ones: {{count}} year now.",
     "hiredAge_other": "The rented ones get old too, as nobody builds new ones: {{count}} years now.",
-    "dearer": "Repairs cost {{sum}} a month more than for new ones."
+    "dearer": "Repairs cost {{sum}} a month more than for new ones.",
+    "hide": "Close {{model}}"
   },
   "seats": "Seats",
   "fact": {
@@ -1392,8 +1395,7 @@
   "sync": {
     "waiting": "No connection. Your last decisions are not saved yet; the game keeps trying.",
     "moved": "The airline has moved on in another window or on another device. This is how it stands now.",
-    "unableLists": "The list could not be saved. Check the connection and try again.",
-    "unableClose": "The airline could not be closed. Check the connection and try again."
+    "unableLists": "The list could not be saved. Check the connection and try again."
   },
   "family": {
     "title": "Family",
@@ -1470,8 +1472,6 @@
       "none": "One more aircraft that you can pay for would not earn more now, once its rent and the office are paid.",
       "base": "There is little left to earn from home. A second base would give you room to grow: look under Routes."
     },
-    "wider": "Full screen",
-    "smaller": "Smaller",
     "seatsFirst": "{{first}} first, {{business}} business, {{economy}} economy",
     "lastYear": "Last year on sale",
     "newYear": "New this year"
@@ -1759,8 +1759,7 @@
       "economy": "Here people expect a drink and a snack for free, and a meal on a long flight. For wine and other extras they are ready to pay.",
       "business": "These people paid a lot for the ticket. If you ask money for small things too, many choose another airline.",
       "first": "Everything should be free here: that is why they fly first class."
-    },
-    "back": "Back to the airline"
+    }
   },
   "yearGone": {
     "title": "The year that went by",
@@ -1846,5 +1845,44 @@
       "no": "refuse"
     },
     "answered": "sharing offers answered: {{number}}"
+  },
+  "menu": {
+    "open": "Open the menu",
+    "close": "Close the menu",
+    "airline": "Airline",
+    "aircraft": "Aircraft",
+    "flights": "Flights",
+    "growth": "Growth",
+    "family": "Games and family"
+  },
+  "map": {
+    "about": "Map of the world",
+    "closer": "Closer",
+    "farther": "Farther",
+    "all": "All routes",
+    "legend": "What the dots mean",
+    "yours": "You fly here",
+    "fought": "A rival fights you here",
+    "others": "Other airports"
+  },
+  "mine": {
+    "title": "Your airlines",
+    "hint": "Keep several and play whichever you like. Each stays where you left it, with its own aircraft and rival lists. A new one starts with the lists you chose last.",
+    "unable": "That didn't work. Check the connection and try again.",
+    "worth": "Worth {{sum}}",
+    "playing": "Playing now",
+    "play": "Play",
+    "playIt": "Play {{name}}",
+    "restart": "Start over",
+    "restartIt": "Start {{name}} over",
+    "delete": "Delete",
+    "deleteIt": "Delete {{name}}",
+    "sureRestart": "Start {{name}} over from its first day? It keeps its name, city and lists. Aircraft, routes and money are lost.",
+    "sureDelete": "Delete {{name}} for good? Your other airlines and the library stay.",
+    "full": "You have {{most}} airlines. Delete one to start another.",
+    "new": "New game",
+    "tooMany": "You already have 6 airlines. Delete one first.",
+    "button": "Your airlines, or a new game",
+    "switch": "Change airline"
   }
 }

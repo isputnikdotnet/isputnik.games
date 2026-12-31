@@ -21,7 +21,8 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
   const { home, state, act } = desk;
   const makers = [...new Set([...state.stakes.map(({ maker }) => maker), ...makersNow(state)])];
   return (
-    <>
+    <div className="split even">
+      <div>
       <h2>{t("makers.own")}</h2>
       {state.lines.map((line) => {
         const { sold, income } = lineNow(state, line, home.country);
@@ -41,6 +42,8 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
       })}
       {state.project ? <Building state={state} project={state.project} paint={paint} onStop={() => act({ do: "giveUp" })} onRest={(on) => act({ do: "pause", on })} /> : makingIn(home.country) ? <Choose desk={desk} paint={paint} /> : <p className="hint">{t("makers.notHere", { country: countryName(home.country) })}</p>}
 
+      </div>
+      <div>
       <h2>{t("makers.part")}</h2>
       <p className="hint">{t("makers.partHint")}</p>
       {makers.map((maker) => {
@@ -69,7 +72,8 @@ export function Makers({ desk, paint, onFleet }: { desk: Desk; paint: Airline["p
           </section>
         );
       })}
-    </>
+      </div>
+    </div>
   );
 }
 

@@ -34,7 +34,8 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
   const bar = partnerBar(state);
   const wants = PARTNER_NAME[Math.min(state.partners.length, MOST_PARTNERS - 1)]!;
   return (
-    <>
+    <div className="columns">
+      <div className="group">
       <h2>{t("name.title")}</h2>
       <section className="card name">
         <p className="total"><span>{t(`name.is.${name < 40 ? "poor" : name < 58 ? "plain" : name < 75 ? "good" : "great"}`)}</span><b>{t("name.of", { now: name })}</b></p>
@@ -44,6 +45,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
         <p className="hint">{t(cabins > 0 ? "name.cabins.good" : cabins < 0 ? "name.cabins.poor" : "name.cabins.plain")}</p>
       </section>
       <p className="hint">{t("name.brings")}</p>
+      </div>
       {STYLES.map((kind, row) => (
         <section key={kind} className="card name" aria-labelledby={`name-${kind}`}>
           <h3 id={`name-${kind}`}>{t(`name.${kind}.title`)}</h3>
@@ -56,11 +58,14 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
           </dl>
         </section>
       ))}
+      <div className="group">
       <h2>{t("board.title")}</h2>
       <section className="card name">
         <p className="hint">{t("board.about")}</p>
         <div className="go"><button type="button" className="save" onClick={onBoard}><Utensils aria-hidden />{t("board.open")}</button></div>
       </section>
+      </div>
+      <div className="group">
       <h2>{t("lounge.title")}</h2>
       <p className="hint">{t("lounge.about")}</p>
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
@@ -76,6 +81,8 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
           </section>
         );
       })}
+      </div>
+      <div className="group">
       <h2>{t("terminal.title")}</h2>
       <p className="hint">{t("terminal.about", { percent: Math.round(TERMINAL_DRAW * 100), saves: Math.round(TERMINAL_SAVES * 100), count: TERMINAL_MONTHS })}</p>
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
@@ -90,6 +97,8 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
           </section>
         );
       })}
+      </div>
+      <div className="group">
       <h2>{t("partner.title")}</h2>
       <p className="hint">{t("partner.about", { sum: sum(PARTNER_MONTHLY) })}</p>
       {bar === null && <p className="hint up">{t("partner.ready")}</p>}
@@ -98,6 +107,8 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
       <ul className="promises partners">
         {brings.partners.map(({ zone, more: worth }) => <PartnerRow key={zone} zone={zone} worth={worth} joined={state.partners.includes(zone)} barred={bar !== null} onChange={(join) => act({ do: "partner", zone, join })} />)}
       </ul>
+      </div>
+      <div className="group">
       <h2>{t("takeOver.title")}</h2>
       <p className="hint">{t("takeOver.about", { count: MOST_BOUGHT })}</p>
       {state.bought.length > 0 && <p className="hint up">{t("takeOver.yours", { names: state.bought.map(({ name: each }) => each).join(", ") })}{state.bought.length >= MOST_BOUGHT && ` ${t("takeOver.enough")}`}</p>}
@@ -111,7 +122,8 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
               : <div className="go"><button type="button" className="save" disabled={state.cash < cost} onClick={() => setBuying(rival.name)}>{t("takeOver.buy", { sum: sum(cost) })}</button></div>}
         </section>
       ))}
-    </>
+      </div>
+    </div>
   );
 }
 

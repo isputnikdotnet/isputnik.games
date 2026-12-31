@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, Pencil, PiggyBank, Plane, ThumbsDown, ThumbsUp, TrendingUp, Table2, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, Pencil, PiggyBank, Plane, PlaneTakeoff, ThumbsDown, ThumbsUp, TrendingUp, Table2, Trophy } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { outlook } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
@@ -11,7 +11,7 @@ import { costOf } from "@isputnik/games-engine/aviation/design/cost";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
 import { soldIn } from "@isputnik/games-engine/aviation/airline/market";
 import { STARTS, TODAY, type Start } from "@isputnik/games-engine/aviation/airline/years";
-import type { Look, Pin, Way } from "./scene/globe";
+import type { Look, Pin, Way } from "./scene/map";
 import { REGIONS, people, pledgeWords } from "./airline-words";
 import { PaintedAircraft } from "./Hangar";
 import { World } from "./World";
@@ -58,7 +58,7 @@ function Rated({ name, value, bad }: { name: string; value: number; bad?: boolea
   );
 }
 
-export function Founding({ notice, onFound, onLists, onFamily }: { notice: string | null; onFound: (chosen: Pick<Airline, "choice" | "name" | "paint">) => Promise<void>; onLists: () => void; onFamily: () => void }) {
+export function Founding({ notice, onFound, onAirlines, onLists, onFamily }: { onAirlines?: () => void; notice: string | null; onFound: (chosen: Pick<Airline, "choice" | "name" | "paint">) => Promise<void>; onLists: () => void; onFamily: () => void }) {
   const [step, setStep] = useState(0);
   const [year, setYear] = useState<Start>(TODAY);
   const [country, setCountry] = useState<Country | null>(null);
@@ -116,6 +116,7 @@ export function Founding({ notice, onFound, onLists, onFamily }: { notice: strin
       <header className="top">
         <span className="brand"><Plane aria-hidden />Aviation Dynasty</span>
         <span className="gap" />
+        {onAirlines && <button type="button" className="plain" aria-label={t("mine.title")} onClick={onAirlines}><PlaneTakeoff aria-hidden /><span className="long">{t("mine.title")}</span></button>}
         <button type="button" className="plain" aria-label={t("family.title")} onClick={onFamily}><Trophy aria-hidden /><span className="long">{t("family.title")}</span></button>
         <button type="button" className="plain" aria-label={t("yourLists")} onClick={onLists}><Table2 aria-hidden /><span className="long">{t("yourLists")}</span></button>
         <a className="plain" href={aviationHref(true)} onClick={(event) => follow(event, aviationHref(true))} aria-label={t("aircraftDesigner")}><Pencil aria-hidden /><span className="long">{t("aircraftDesigner")}</span></a>

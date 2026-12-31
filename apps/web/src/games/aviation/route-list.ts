@@ -9,7 +9,7 @@ export type Sort = (typeof SORTS)[number];
 export type Show = "all" | "losing" | "rival" | "mine" | "home" | "base";
 export interface Choice { sort: Sort; show: Show; whole: boolean }
 export const FIRST_CHOICE: Choice = { sort: "best", show: "all", whole: false };
-/** So many routes are shown at first, and stand out on the globe. */
+/** So many routes are shown at first. */
 export const SHOWN = 12;
 
 export const rowsOf = (home: Place, state: State): Row[] => state.routes.map((route) => {

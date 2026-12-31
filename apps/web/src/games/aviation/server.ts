@@ -15,20 +15,23 @@ export interface Kept extends Airline { id: string; revision: number }
 export interface Saved { id: string; savedAt: string; design: Design }
 /** The best aircraft handed in for each brief. */
 export type Answers = Record<string, Design>;
-interface Answer { airline: Kept | null; lists: KeptLists; designs: Saved[]; answers: Answers }
+/** One of the player's airlines, open or put aside. */
+export interface MyAirline { id: string; name: string; country: string; city: string; tail: string; accent: string; began: number; month: number; worth: number; fleet: number; places: number; playing: boolean; ownLists: boolean }
+interface Answer { airline: Kept | null; airlines: MyAirline[]; lists: KeptLists; designs: Saved[]; answers: Answers }
 /** All a member's own, ready to be shown. */
-export interface Own { airline: Kept | null; lists: Lists; designs: Saved[]; answers: Answers }
+export interface Own { airline: Kept | null; airlines: MyAirline[]; lists: Lists; designs: Saved[]; answers: Answers }
 
 const PATH = "/aviation";
 const send = <T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> =>
   apiFetch<T>(`${PATH}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 /** Puts the member's lists in use, then reads what depends on them. */
-function take({ airline, lists, designs, answers }: Answer): Own {
+function take({ airline, airlines, lists, designs, answers }: Answer): Own {
   const used = putInUse(lists);
   const state = airline && soundState(placeOf(airline.choice.city)!, airline.state);
   return {
     airline: airline && { ...airline, state: state ?? airline.state },
+    airlines,
     lists: used,
     designs: designs.flatMap((item) => { const design = soundDesign(item.design); return design ? [{ ...item, design }] : []; }),
     answers: Object.fromEntries(Object.entries(answers).flatMap(([id, value]) => { const design = soundDesign(value); return design ? [[id, design]] : []; }))
@@ -45,6 +48,15 @@ export async function loadOwn(): Promise<Own> {
   return take(await apiFetch<Answer>(PATH));
 }
 export const startAirline = (airline: Pick<Airline, "choice" | "name" | "paint">): Promise<Kept> => send<Kept>("POST", "/airline", airline);
+/** Opens another airline; none, to start a new one. */
+export async function openAirline(id: string | null): Promise<Own> {
+  await settled();
+  return take(await send<Answer>("PUT", "/open", { id }));
+}
+export async function restartAirline(id: string): Promise<Own> {
+  await settled();
+  return take(await send<Answer>("POST", `/airline/${id}/restart`));
+}
 export async function closeAirline(id: string): Promise<void> {
   await settled();
   await send("DELETE", `/airline/${id}`);

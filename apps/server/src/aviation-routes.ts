@@ -90,6 +90,8 @@ export function registerAviation(app: FastifyInstance, db: Db, api: string, requ
     });
     return aviation.play(db, owner(request), params(request).id, revision, sound);
   });
+  app.put(`${base}/open`, guard, async (request) => aviation.openAirline(db, owner(request), z.object({ id: id.nullable() }).parse(request.body ?? {}).id));
+  app.post(`${base}/airline/:id/restart`, guard, async (request) => aviation.restart(db, owner(request), params(request).id));
   app.delete(`${base}/airline/:id`, guard, async (request) => aviation.end(db, owner(request), params(request).id));
 
   app.put(`${base}/lists`, { ...guard, bodyLimit: LISTS_BODY }, async (request) => aviation.setLists(db, owner(request), listsSchema.parse(request.body ?? {})));

@@ -306,8 +306,8 @@ CREATE TABLE IF NOT EXISTS football_library_worlds (
 );
 CREATE INDEX IF NOT EXISTS football_library_worlds_item ON football_library_worlds (item_id);
 
--- Aviation Dynasty (docs/aviation-plan.md › On the server). One airline a member
--- at a time: `state` is the engine's plain JSON, played on by the server from the
+-- Aviation Dynasty (docs/aviation-plan.md › On the server). A member may keep
+-- several airlines and plays one at a time: `state` is the engine's plain JSON, played on by the server from the
 -- member's decisions. The columns beside it are the server's own figures, for the
 -- family's comparison. A closed airline keeps them and gives up its state.
 CREATE TABLE IF NOT EXISTS aviation_airlines (
@@ -325,10 +325,10 @@ CREATE TABLE IF NOT EXISTS aviation_airlines (
   own_lists   INTEGER NOT NULL DEFAULT 0,      -- ever played with the member's own aircraft or rivals
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  ended_at    TEXT
+  ended_at    TEXT,
+  playing     INTEGER NOT NULL DEFAULT 1,      -- the one the member has open (its index is made in db.ts)
+  lists       TEXT                             -- JSON: the aircraft and rivals this airline is played with
 );
-
-CREATE UNIQUE INDEX IF NOT EXISTS aviation_airlines_one ON aviation_airlines (owner_id) WHERE ended_at IS NULL;
 
 -- What an airline was worth when each year ended: the fair way to compare them.
 CREATE TABLE IF NOT EXISTS aviation_years (
@@ -338,8 +338,9 @@ CREATE TABLE IF NOT EXISTS aviation_years (
   PRIMARY KEY (airline_id, year)
 );
 
--- A member's own aircraft and rival airlines, as the tables they loaded; `old`
--- are aircraft their airline still flies that no list sells any more.
+-- A member's own aircraft and rival airlines, as the tables they loaded last: what
+-- their next airline starts with. Each airline keeps its own in `lists`. `old` was
+-- used while a member had one airline, and is empty now.
 CREATE TABLE IF NOT EXISTS aviation_lists (
   owner_id    TEXT PRIMARY KEY,
   aircraft    TEXT,

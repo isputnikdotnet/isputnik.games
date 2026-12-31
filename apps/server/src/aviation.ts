@@ -19,6 +19,8 @@ import { MatchError } from "./matches.js";
 
 /** Lists one member may keep in the family's library. */
 export const LIBRARY_MAX = 20;
+/** Airlines a member may keep at once. */
+export const AIRLINES_MAX = 6;
 /** Designs a member may keep. */
 export const DESIGNS_MAX = 100;
 
@@ -35,16 +37,33 @@ interface AirlineRow {
   fleet: number;
   places: number;
   own_lists: number;
+  updated_at: string;
   ended_at: string | null;
+  playing: number;
+  lists: string | null;
 }
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
-const listsOf = (db: Db, member: string): KeptLists =>
-  (db.prepare("SELECT aircraft, airlines, old FROM aviation_lists WHERE owner_id = ?").get(member) as KeptLists | undefined) ?? NO_LISTS;
+/** What a member's next airline starts with: the lists they chose last. */
+const nextLists = (db: Db, member: string): KeptLists => {
+  const kept = db.prepare("SELECT aircraft, airlines FROM aviation_lists WHERE owner_id = ?").get(member) as Omit<KeptLists, "old"> | undefined;
+  return kept ? { ...kept, old: null } : NO_LISTS;
+};
+/** The lists an airline is played with. */
+const listsOf = (row: AirlineRow): KeptLists => (row.lists === null ? NO_LISTS : (JSON.parse(row.lists) as KeptLists));
+const listsNow = (db: Db, member: string): KeptLists => { const row = rowOf(db, member); return row ? listsOf(row) : nextLists(db, member); };
 
+/** The airline the member has open. */
 const rowOf = (db: Db, member: string): AirlineRow | undefined =>
-  db.prepare("SELECT * FROM aviation_airlines WHERE owner_id = ? AND ended_at IS NULL").get(member) as AirlineRow | undefined;
+  db.prepare("SELECT * FROM aviation_airlines WHERE owner_id = ? AND ended_at IS NULL AND playing = 1").get(member) as AirlineRow | undefined;
+/** One of the member's airlines, open or put aside. */
+function oneOf(db: Db, member: string, id: string): AirlineRow {
+  const row = db.prepare("SELECT * FROM aviation_airlines WHERE id = ? AND owner_id = ? AND ended_at IS NULL").get(id, member) as AirlineRow | undefined;
+  if (!row) throw new MatchError(404, "No such airline");
+  return row;
+}
+const putAside = (db: Db, member: string): void => { db.prepare("UPDATE aviation_airlines SET playing = 0 WHERE owner_id = ? AND ended_at IS NULL").run(member); };
 
 /** An airline ready to be played on: its owner's lists come first, since what is
  *  on sale is one list for the whole engine. Nothing here waits, so no other
@@ -74,13 +93,23 @@ function save(db: Db, row: AirlineRow, country: string, state: State, ownLists: 
 
 const own = (lists: KeptLists): boolean => lists.aircraft !== null || lists.airlines !== null;
 
-/** All a member's own: the airline, the lists, the drawings and the briefs. */
+/** The member's airlines that are still flying, the last played first. */
+function airlinesOf(db: Db, member: string) {
+  return (db.prepare("SELECT * FROM aviation_airlines WHERE owner_id = ? AND ended_at IS NULL ORDER BY playing DESC, updated_at DESC, id").all(member) as AirlineRow[]).map((row) => {
+    const { country, city, year = TODAY } = JSON.parse(row.choice) as Choice;
+    const { tail, accent } = JSON.parse(row.paint) as Airline["paint"];
+    return { id: row.id, name: row.name, country, city, tail, accent, began: year, month: row.month, worth: row.worth, fleet: row.fleet, places: row.places, playing: row.playing === 1, ownLists: own(listsOf(row)) };
+  });
+}
+
+/** All a member's own: their airlines and the open one, the lists, the drawings and the briefs. */
 export function overview(db: Db, member: string) {
   const row = rowOf(db, member);
-  const lists = listsOf(db, member);
+  const lists = row ? listsOf(row) : nextLists(db, member);
   const opened = row && read(row, lists);
   return {
     airline: row && opened ? view(row, opened.state) : null,
+    airlines: airlinesOf(db, member),
     lists,
     designs: (db.prepare("SELECT id, design, updated_at FROM aviation_designs WHERE owner_id = ? ORDER BY updated_at DESC, id").all(member) as { id: string; design: string; updated_at: string }[])
       .map(({ id, design, updated_at }) => ({ id, savedAt: updated_at, design: JSON.parse(design) as Design })),
@@ -92,27 +121,49 @@ export function overview(db: Db, member: string) {
 export interface Founded { choice: Choice; name: string; paint: Airline["paint"] }
 
 export function found(db: Db, member: string, { choice, name, paint }: Founded) {
-  const lists = listsOf(db, member);
-  const now = rowOf(db, member);
-  if (now && read(now, lists)) throw new MatchError(409, "You already have an airline");
+  if (airlinesOf(db, member).length >= AIRLINES_MAX) throw new MatchError(409, "Too many airlines: delete one first");
+  return db.transaction(() => fresh(db, member, { choice, name, paint }, nextLists(db, member)))();
+}
+
+/** A new airline, opened at once; the one that was open is put aside. */
+function fresh(db: Db, member: string, { choice, name, paint }: Founded, lists: KeptLists) {
   putInUse(lists);
   const first = begin(choice, randomInt(2 ** 32 - 1));
   if (!first) throw new MatchError(400, "No such airline can be started");
-  // One that no longer reads makes room, and is kept as it was.
-  if (now) db.prepare(`UPDATE aviation_airlines SET ended_at = ${NOW} WHERE id = ?`).run(now.id);
+  putAside(db, member);
   const id = nanoid(12);
-  db.prepare("INSERT INTO aviation_airlines (id, owner_id, name, choice, paint) VALUES (?, ?, ?, ?, ?)").run(id, member, name, JSON.stringify(choice), JSON.stringify(paint));
+  db.prepare("INSERT INTO aviation_airlines (id, owner_id, name, choice, paint, lists) VALUES (?, ?, ?, ?, ?, ?)").run(id, member, name, JSON.stringify(choice), JSON.stringify(paint), JSON.stringify(lists));
   const row = rowOf(db, member)!;
   save(db, row, first.home.country, first.state, own(lists));
   return view(row, first.state);
 }
 
+/** Opens another of the member's airlines; none, to start a new one. */
+export function openAirline(db: Db, member: string, id: string | null) {
+  const row = id === null ? null : oneOf(db, member, id);
+  db.transaction(() => {
+    putAside(db, member);
+    if (row) db.prepare("UPDATE aviation_airlines SET playing = 1 WHERE id = ?").run(row.id);
+  })();
+  return overview(db, member);
+}
+
+/** The same airline from its first day: same city, money, name, colours and lists. */
+export function restart(db: Db, member: string, id: string) {
+  const row = oneOf(db, member, id);
+  const again = { choice: JSON.parse(row.choice) as Choice, name: row.name, paint: JSON.parse(row.paint) as Airline["paint"] };
+  db.transaction(() => {
+    end(db, member, id);
+    fresh(db, member, again, { ...listsOf(row), old: null });
+  })();
+  return overview(db, member);
+}
+
 /** Plays decisions in order: all of them, or none when one is refused. */
 export function play(db: Db, member: string, id: string, revision: number, decisions: Decision[]) {
-  const row = rowOf(db, member);
-  if (!row || row.id !== id) throw new MatchError(404, "No such airline");
+  const row = oneOf(db, member, id);
   if (row.revision !== revision) throw new MatchError(409, "The airline has moved on in another window");
-  const lists = listsOf(db, member);
+  const lists = listsOf(row);
   const { founding, home, state: before } = open(row, lists);
   let state = before;
   const years: [number, number][] = [];
@@ -135,26 +186,26 @@ export function play(db: Db, member: string, id: string, revision: number, decis
 
 /** Closes the airline for good. One that never finished a year leaves no trace. */
 export function end(db: Db, member: string, id: string): { ok: true } {
-  const row = rowOf(db, member);
-  if (!row || row.id !== id) throw new MatchError(404, "No such airline");
+  const row = oneOf(db, member, id);
   if (row.month < 12) db.prepare("DELETE FROM aviation_airlines WHERE id = ?").run(id);
-  else db.prepare(`UPDATE aviation_airlines SET state = NULL, ended_at = ${NOW} WHERE id = ?`).run(id);
+  else db.prepare(`UPDATE aviation_airlines SET state = NULL, lists = NULL, playing = 0, ended_at = ${NOW} WHERE id = ?`).run(id);
   return { ok: true };
 }
 
-/** Takes on new lists, null for the game's own. The table is read here again: a
+/** Takes on new lists, null for the game's own: for the open airline, and for the next ones. The table is read here again: a
  *  list with anything wrong in it is refused whole. */
 export function setLists(db: Db, member: string, given: { aircraft: string | null; airlines: string | null }) {
   const row = rowOf(db, member);
-  const before = listsOf(db, member);
+  const before = listsNow(db, member);
   const opened = row ? open(row, before) : (putInUse(before), null);
   const aircraft = given.aircraft === null ? null : readAircraft(given.aircraft).items;
   const airlines = given.airlines === null ? null : readAirlines(given.airlines).items;
   if (aircraft === undefined || airlines === undefined) throw new MatchError(400, "This list can't be used");
   const kept = keepLists({ aircraft, airlines }, opened?.state ?? null);
   db.transaction(() => {
-    db.prepare("INSERT OR REPLACE INTO aviation_lists (owner_id, aircraft, airlines, old) VALUES (?, ?, ?, ?)").run(member, kept.aircraft, kept.airlines, kept.old);
+    db.prepare("INSERT OR REPLACE INTO aviation_lists (owner_id, aircraft, airlines, old) VALUES (?, ?, ?, NULL)").run(member, kept.aircraft, kept.airlines);
     if (!row || !opened) return;
+    db.prepare("UPDATE aviation_airlines SET lists = ? WHERE id = ?").run(JSON.stringify(kept), row.id);
     putInUse(kept);
     // Rivals who are not on the list any more leave their routes.
     const state = soundState(opened.home, opened.state) ?? opened.state;
@@ -170,7 +221,7 @@ interface ListRow { id: string; owner_id: string; kind: ListKind; name: string; 
 
 /** Every list in the family's library, without the tables themselves. */
 export function library(db: Db, asker: Asker) {
-  const kept = listsOf(db, asker.id);
+  const kept = listsNow(db, asker.id);
   const rows = db.prepare(`
     SELECT l.*, m.name AS owner_name FROM aviation_library l LEFT JOIN members m ON m.id = l.owner_id
     ORDER BY l.name COLLATE NOCASE, l.id

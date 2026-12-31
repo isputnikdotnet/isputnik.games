@@ -42,6 +42,16 @@ export function upgradeDatabase(db: Database.Database): void {
   const records = new Set((db.prepare("PRAGMA table_info(game_records)").all() as { name: string }[]).map((c) => c.name));
   if (!records.has("options")) db.exec("ALTER TABLE game_records ADD COLUMN options TEXT");
   if (!records.has("seed")) db.exec("ALTER TABLE game_records ADD COLUMN seed INTEGER");
+  // Several airlines a member: each has its own lists, and one is being played.
+  const airlines = new Set((db.prepare("PRAGMA table_info(aviation_airlines)").all() as { name: string }[]).map((c) => c.name));
+  if (!airlines.has("playing")) db.exec("ALTER TABLE aviation_airlines ADD COLUMN playing INTEGER NOT NULL DEFAULT 1");
+  if (!airlines.has("lists")) {
+    db.exec("ALTER TABLE aviation_airlines ADD COLUMN lists TEXT");
+    db.exec(`UPDATE aviation_airlines SET lists = (SELECT json_object('aircraft', l.aircraft, 'airlines', l.airlines, 'old', l.old) FROM aviation_lists l WHERE l.owner_id = aviation_airlines.owner_id)
+      WHERE ended_at IS NULL`);
+  }
+  db.exec("DROP INDEX IF EXISTS aviation_airlines_one");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS aviation_airlines_playing ON aviation_airlines (owner_id) WHERE ended_at IS NULL AND playing = 1");
 }
 
 export type Db = Database.Database;

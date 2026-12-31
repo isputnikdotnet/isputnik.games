@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, Save, Trash2, Utensils } from "lucide-react";
 import { cabinOf } from "@isputnik/games-engine/aviation/airline/cabins";
 import { onceKnown } from "@isputnik/games-engine/aviation/airline/game";
@@ -7,7 +7,7 @@ import { rivalsNow } from "@isputnik/games-engine/aviation/airline/rivals";
 import { CLASSES, FLIGHTS, MOST_PLANS, READY_PLANS, askedFor, costOf, itemsIn, possible, readyMenus, rivalMenus, takers, type Class, type Flight, type Item, type Menus, type Service } from "@isputnik/games-engine/aviation/airline/service";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import type { Desk } from "./Headquarters";
-import { gain, sum, tone } from "./airline-money";
+import { gain, tone } from "./airline-money";
 import { t } from "./text";
 import { cents, dollars } from "./words";
 
@@ -16,11 +16,9 @@ const USUAL: Record<Flight, number> = { home: 1.2, short: 2.5, long: 8 };
 const NEW = "new";
 
 /** Plans for food, drinks, films and wifi: what is free, what costs money, for whom and on which flights. */
-export function OnBoard({ desk, refused, onClose }: { desk: Desk; refused: string | null; onClose: () => void }) {
+export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) | null }) {
   const { founding, home, state, act } = desk;
   const { plans, use } = state.service;
-  const top = useRef<HTMLElement>(null);
-  useEffect(() => { top.current?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, []);
   const [open, setOpen] = useState<string>(plans[0]?.name ?? NEW);
   const [title, setTitle] = useState(plans[0]?.name ?? "");
   const [menus, setMenus] = useState<Menus>(() => plans[0]?.menus ?? readyMenus("usual"));
@@ -52,12 +50,8 @@ export function OnBoard({ desk, refused, onClose }: { desk: Desk; refused: strin
   const full = plans.length >= MOST_PLANS && !plans.some((each) => each.name === name);
 
   return (
-    <main className="showroom board" ref={top}>
-      <div className="showroom-head">
-        <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("board.back")}</button>
-        <p>{t("hq.inBank")} <b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
-      </div>
-      {refused && <p className="check warning" role="alert">{refused}</p>}
+    <div className="board">
+      {onClose && <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("back")}</button>}
       <h1>{t("board.title")}</h1>
       <div className="board-grid">
         <section className="board-side">
@@ -122,6 +116,6 @@ export function OnBoard({ desk, refused, onClose }: { desk: Desk; refused: strin
           })}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

@@ -33,9 +33,8 @@ const months = (count: number) => Array.from({ length: count }, () => ({ do: "pa
 describe("aviation on the server", () => {
   it("keeps an airline, plays decisions on it and keeps it the owner's", async () => {
     await open();
-    expect((await call("GET", "")).body).toEqual({ airline: null, lists: { aircraft: null, airlines: null, old: null }, designs: [], answers: {} });
+    expect((await call("GET", "")).body).toEqual({ airline: null, airlines: [], lists: { aircraft: null, airlines: null, old: null }, designs: [], answers: {} });
     const { id, revision, state } = await start();
-    expect((await call("POST", "/airline", mum, WARSAW)).status).toBe(409);
     const done = await play(id, revision, [{ do: "rent", model: "sb106" }, { do: "plan", to: "lhr", model: "sb106", flights: 7, price: 1 }, { do: "pass", months: 1 }]);
     expect(done.status).toBe(200);
     expect(done.body.month).toBe(1);
@@ -197,6 +196,48 @@ describe("aviation on the server", () => {
     expect(Object.keys(airlines[0].years)).toEqual(["1"]);
     expect((await call("GET", "")).body.airline).toBeNull();
     expect((await start()).revision).toBe(0);
+  });
+
+  it("keeps several airlines, each where it was left and with its own lists", async () => {
+    await open();
+    const first = await start();
+    expect((await play(first.id, 0, months(2))).status).toBe(200);
+    const mine = writeAircraft([{ ...STANDARD[0]!, id: "mine", name: "Mine", maker: "Me" }]);
+    expect((await call("PUT", "/open", mum, { id: null })).body.airline).toBeNull();
+    expect((await call("PUT", "/lists", mum, { aircraft: mine, airlines: null })).status).toBe(200);
+    const second = await start();
+    expect((await play(second.id, 0, [{ do: "rent", model: "mine" }])).status).toBe(200);
+    const { body } = await call("GET", "");
+    expect(body.airline.id).toBe(second.id);
+    expect(body.airlines.map(({ id, month, playing, ownLists }: Record<string, unknown>) => [id, month, playing, ownLists])).toEqual([[second.id, 0, true, true], [first.id, 2, false, false]]);
+    // The first one is where it was, with the game's own aircraft.
+    const back = (await call("PUT", "/open", mum, { id: first.id })).body;
+    expect([back.airline.id, back.airline.state.month, back.lists.aircraft]).toEqual([first.id, 2, null]);
+    expect((await play(first.id, 1, [{ do: "rent", model: "mine" }])).status).toBe(409);
+    expect((await play(first.id, 1, [{ do: "rent", model: "sb106" }])).status).toBe(200);
+    // A decision that was on its way still reaches the one put aside.
+    expect((await play(second.id, 1, [{ do: "pass", months: 1 }])).status).toBe(200);
+    expect((await call("PUT", "/open", dad, { id: first.id })).status).toBe(404);
+    expect((await call("DELETE", `/airline/${second.id}`, dad)).status).toBe(404);
+    expect((await call("DELETE", `/airline/${second.id}`)).status).toBe(200);
+    expect((await call("GET", "")).body.airline.id).toBe(first.id);
+    for (let at = 1; at < 6; at += 1) await start();
+    expect((await call("POST", "/airline", mum, WARSAW)).status).toBe(409);
+  });
+
+  it("starts an airline over: same name, city and lists, from the first day", async () => {
+    await open();
+    const mine = writeAircraft([{ ...STANDARD[0]!, id: "mine", name: "Mine", maker: "Me" }]);
+    await call("PUT", "/lists", mum, { aircraft: mine, airlines: null });
+    const { id } = await start();
+    expect((await play(id, 0, months(13))).status).toBe(200);
+    expect((await call("POST", `/airline/${id}/restart`, dad)).status).toBe(404);
+    const { airline, airlines, lists } = (await call("POST", `/airline/${id}/restart`)).body;
+    expect(airline).toMatchObject({ name: "Blue Heron", choice: WARSAW.choice, revision: 0, state: { month: 0, fleet: [] } });
+    expect(airlines).toHaveLength(1);
+    expect(lists.aircraft).toBe(mine);
+    // What it reached before stays in the family's comparison.
+    expect((await call("GET", "/family")).body.airlines.map(({ month, ended }: Record<string, unknown>) => [month, ended]).sort()).toEqual([[0, false], [13, true]]);
   });
 
   it("is for members only", async () => {

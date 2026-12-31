@@ -3,16 +3,18 @@ import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { decide, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import { found } from "@isputnik/games-engine/aviation/airline/founding";
-import type { Refusal } from "@isputnik/games-engine/aviation/airline/game";
+import { sizeOf, worth, type Refusal } from "@isputnik/games-engine/aviation/airline/game";
 import { writeAircraft, writeAirlines } from "@isputnik/games-engine/aviation/airline/lists";
 import type { Lists } from "@isputnik/games-engine/aviation/airline/own-lists";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
+import { ApiError } from "../../api";
 import { datesFrom } from "./airline-money";
+import { AirlinesDialog } from "./AirlinesDialog";
 import { FamilyDialog } from "./FamilyDialog";
 import { Founding } from "./Founding";
 import { Headquarters } from "./Headquarters";
 import { ListsDialog } from "./ListsDialog";
-import { Sender, closeAirline, loadOwn, startAirline, useTables as sendTables, type Own } from "./server";
+import { Sender, closeAirline, loadOwn, openAirline, restartAirline, startAirline, useTables as sendTables, type Own } from "./server";
 import { t } from "./text";
 
 const Designer = lazy(() => import("./Designer").then((module) => ({ default: module.Designer })));
@@ -20,7 +22,7 @@ const Designer = lazy(() => import("./Designer").then((module) => ({ default: mo
 /** The airline is the game; the aircraft designer is a place inside it. */
 export function Game({ first, designer, member }: { first: Own; designer: boolean; member: string }) {
   const [own, setOwn] = useState(first);
-  const [open, setOpen] = useState<"lists" | "family" | null>(null);
+  const [open, setOpen] = useState<"lists" | "family" | "airlines" | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const sender = useRef<Sender | null>(null);
@@ -35,12 +37,12 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
   }, [waiting]);
 
   const adopt = (next: Own): void => { sender.current = null; setWaiting(false); setOwn(next); };
-  const moved = async (): Promise<void> => {
+  const moved = async (says: string | null = t("sync.moved")): Promise<void> => {
     try {
       adopt(await loadOwn());
-      setNotice(t("sync.moved"));
+      setNotice(says);
     } catch {
-      setTimeout(() => void moved(), 5000);
+      setTimeout(() => void moved(says), 5000);
     }
   };
   const act = (decision: Decision): Refusal | null => {
@@ -49,27 +51,40 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
     if (!state) return refused;
     setNotice(null);
     setOwn({ ...own, airline: { ...airline, state } });
-    sender.current ??= new Sender(airline.id, airline.revision, () => void moved(), setWaiting);
+    if (!sender.current) {
+      // One that still sends for an airline put aside says nothing about the open one.
+      const mine: Sender = new Sender(airline.id, airline.revision, () => { if (sender.current === mine) void moved(); }, (is) => { if (sender.current === mine) setWaiting(is); });
+      sender.current = mine;
+    }
     sender.current.push(decision, state);
     return null;
   };
   const start = async (chosen: Pick<Airline, "choice" | "name" | "paint">): Promise<void> => {
     setNotice(null);
     try {
-      adopt({ ...own, airline: await startAirline(chosen) });
-    } catch {
-      setNotice(t("startFailed"));
+      await startAirline(chosen);
+    } catch (error) {
+      setNotice(t(error instanceof ApiError && error.status === 409 ? "mine.tooMany" : "startFailed"));
+      return;
     }
+    await moved(null);
   };
-  const close = async (): Promise<void> => {
+  /** Whether it was done; then the screen shows what the server has now. */
+  const change = async (work: () => Promise<Own>): Promise<boolean> => {
     try {
-      await closeAirline(airline!.id);
+      adopt(await work());
       setNotice(null);
-      adopt({ ...own, airline: null });
+      return true;
     } catch {
-      setNotice(t("sync.unableClose"));
+      return false;
     }
   };
+  const remove = (id: string): Promise<boolean> => change(async () => { await closeAirline(id); return loadOwn(); });
+  const restart = (id: string): Promise<boolean> => change(() => restartAirline(id));
+  const orSay = async (done: Promise<boolean>): Promise<void> => { if (!(await done)) setNotice(t("mine.unable")); };
+  // What the list says of the open airline is as old as the last answer.
+  const airlines = own.airlines.map((each) => (airline && each.id === airline.id
+    ? { ...each, month: airline.state.month, worth: worth(airline.state, placeOf(airline.choice.city)!.country), fleet: sizeOf(airline.state), places: airline.state.routes.length } : each));
   const swap = async ({ aircraft, airlines }: Lists): Promise<boolean> => {
     try {
       adopt(await sendTables({ aircraft: aircraft && writeAircraft(aircraft), airlines: airlines && writeAirlines(airlines) }));
@@ -81,6 +96,7 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
 
   const family = (): void => setOpen("family");
   const lists = (): void => setOpen("lists");
+  const mine = (): void => setOpen("airlines");
   const said = waiting ? t("sync.waiting") : notice;
   return (
     <>
@@ -90,9 +106,10 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
             onKept={(patch) => setOwn((now) => ({ ...now, ...patch }))} />
         </Suspense>
       ) : airline
-        ? <Headquarters key={airline.id} airline={airline} designs={own.designs} notice={said} onAct={act} onClose={() => void close()} onLists={lists} onFamily={family} />
-        : <Founding notice={said} onFound={start} onLists={lists} onFamily={family} />}
+        ? <Headquarters key={airline.id} airline={airline} designs={own.designs} notice={said} onAct={act} onClose={() => void orSay(remove(airline.id))} onRestart={() => void orSay(restart(airline.id))} onAirlines={mine} onLists={lists} onFamily={family} />
+        : <Founding notice={said} onFound={start} onAirlines={airlines.length > 0 ? mine : undefined} onLists={lists} onFamily={family} />}
       {open === "lists" && <ListsDialog member={member} lists={own.lists} onUse={swap} onClose={() => setOpen(null)} />}
+      {open === "airlines" && <AirlinesDialog airlines={airlines} onOpen={(id) => change(() => openAirline(id))} onNew={() => change(() => openAirline(null))} onRestart={restart} onDelete={remove} onClose={() => setOpen(null)} />}
       {open === "family" && <FamilyDialog member={member} onClose={() => setOpen(null)} />}
     </>
   );

@@ -205,7 +205,7 @@ cut off there, which phase 2 fixes.
 
 ## The airline
 
-**Founding, as built** (`src/airline/`, `Founding.tsx`, `globe.ts`): four steps beside
+**Founding, as built** (`src/airline/`, `Founding.tsx`, `globe.ts`, later `map.ts`): four steps beside
 a globe, being country, city, money, and name with colours.
 
 - 20 countries and 221 cities with their real airports, grouped by how many people
@@ -616,6 +616,35 @@ A large airline kept 27% of its ticket money, a small one 6%, and nothing got ha
 - Following the advice now ends 2040 with 4.8 billion in Sydney and 2.5 in Moscow (was 9.1 and 4.5),
   with a second base 6.7 and 4.3 (was 13.3 and 8.8), against 2.5 and 1.8 for letting money pile up.
 
+#### Several airlines a player (built 2026-12-30)
+
+- **Your airlines** (`AirlinesDialog.tsx`) opens from the airline's name at the top of the
+  menu, from the menu, from the foot of the Office and from the start screen. It lists the
+  player's airlines, up to six: play another, start a new game, start one over, delete one.
+- **Each airline stays where it was left**, with its own aircraft and rival lists. A new one
+  takes the lists chosen last, so a list with other names is loaded only once.
+- **Starting over** keeps the name, country, city, money, colours and lists, and begins again
+  on the first day. What the airline had reached stays in the family's comparison once it
+  has flown a year, and so does a deleted one.
+
+#### A menu on the left, whole pages and a flat map (built 2026-12-30)
+
+- **The menu** (`Menu.tsx`) stands on the left with the airline's name on top: Office, Map;
+  Fleet, Buy aircraft; Routes, On board; Reputation, Makers, Aircraft designer; Family,
+  Library. The bank, the date and the buttons for a month, 3 months and a year stay above
+  every page. On a phone the menu slides in, and those buttons are at the foot.
+- **Every page fills the space beside the menu.** The Office and Reputation are cards in
+  columns, the fleet is a grid of aircraft, Routes has the list on the left and new routes on
+  the right. Buying no longer needs its "Full screen" button.
+- **The map** (`scene/map.ts`) is flat and light, with borders, country names and airports:
+  busier ones are larger and show their three letters, quieter ones do so closer up. Drag,
+  wheel, two fingers, the + and - buttons or the keyboard move it. It has a search, and
+  chips that choose which routes stand out. A city opens its route beside the map. The
+  borders come from `world-atlas`, which was already here. The start screens use it too; the
+  globe is gone.
+- News, questions and warnings stand on top of a page, or in a box over the map. News can be
+  put away.
+
 #### Larger aircraft with a warning, harder promises, own aircraft that pay (built 2026-12-30)
 
 After a play review of Minsk, played from 2026 to 2041.
@@ -773,7 +802,8 @@ world, content packs.
   moved on elsewhere, for example on a phone, the page loads that one and says so.
 - **Without a connection** the game can go on for a while: it says that nothing is
   saved yet and keeps trying. What was not sent is lost if the page is closed.
-- **One airline at a time** for each member. Ended airlines keep their name and yearly
+- **Up to six airlines** for each member, one of them open (`playing`). Each keeps its own
+  lists in `lists`; `aviation_lists` holds what the next one starts with. Ended airlines keep their name and yearly
   worth for the comparison, not their whole state.
 - **The family comparison** ranks each member's best airline by its worth now, or at
   the end of year 1, 3, 5 or 10, so that playing longer is no advantage by itself. An
