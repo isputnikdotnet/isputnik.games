@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { decide, type Decision } from "../../src/aviation/airline/decisions.ts";
-import { begin, forecast, pass, progressTo, sign, soundState, taxFree, type Route, type State } from "../../src/aviation/airline/game.ts";
+import { begin, forecast, openMore, pass, sign, soundState, taxFree, type Route, type State } from "../../src/aviation/airline/game.ts";
 import { supportOf } from "../../src/aviation/airline/events.ts";
 import { BEGIN_MONTHS, CONTRACT_LASTS, MISSED_MOST, isFlown, offersNow } from "../../src/aviation/airline/contracts.ts";
-import { BRANCHES, FIRST_POINTS, MARKS, STEPS, STEP_IDS, buildLock, costOfStep, newMarks, stepBar, stepOf } from "../../src/aviation/airline/progress.ts";
+import { BRANCHES, FIRST_STEPS, MARKS, STEPS, STEP_IDS, buildLock, newMarks, stepOf } from "../../src/aviation/airline/progress.ts";
 import { STANDARD } from "../../src/aviation/airline/market.ts";
 import { TEMPLATES } from "../../src/aviation/design/catalog.ts";
 import { COUNTRIES } from "../../src/aviation/airline/world.ts";
@@ -22,68 +22,55 @@ test("every step can be reached, stands in its own place and comes after what it
     for (const id of step.needs) { const before = stepOf(id)!; assert.ok(before.branch === step.branch && before.col < step.col, step.id); }
     assert.equal(STEPS.filter(({ branch, col, row }) => branch === step.branch && col === step.col && row === step.row).length, 1, step.id);
   }
-  // A great airline can open nearly everything; a new one must choose.
-  const all = STEPS.reduce((sum, { points }) => sum + points, 0);
-  const most = FIRST_POINTS + MARKS.reduce((sum, { points }) => sum + points, 0);
-  assert.ok(most >= all && most < all * 1.5, `${most} points for ${all}`);
+  // Some of it is there from the first day.
+  assert.deepEqual(FIRST_STEPS, ["board", "region", "company"]);
   assert.equal(new Set(MARKS.map(({ id }) => id)).size, MARKS.length);
 });
 
-test("what isn't open yet is refused, and opens with points", () => {
+test("what isn't open yet is refused, and opens by itself", () => {
   const { founding, home, state } = airline();
   const menus = readyMenus("usual");
   const locked: Decision[] = [{ do: "base", city: "krk" }, { do: "manager", on: true }, { do: "lounge", city: "waw", open: true }, { do: "terminal", city: "waw" }, { do: "partner", zone: "asia", join: true }, { do: "takeOver", rival: "x" },
-    { do: "style", kind: "looks", level: 2 }, { do: "savePlan", name: "Sun", menus }, { do: "order", model: "ax180", count: 3 }, { do: "develop", design: TEMPLATES.narrow, part: 2 }];
+    { do: "style", kind: "looks", level: 2 }, { do: "order", model: "ax180", count: 3 }, { do: "develop", design: TEMPLATES.narrow, part: 2 }];
   for (const decision of locked) assert.equal(decide(founding, home, state, decision).refused, "locked", JSON.stringify(decision));
-  for (const decision of [{ do: "style", kind: "looks", level: 1 }, { do: "progress", step: "manager" }] as Decision[]) assert.ok(decide(founding, home, state, decision).state, JSON.stringify(decision));
-  const one = decide(founding, home, state, { do: "progress", step: "manager" }).state!;
-  assert.equal(one.points, FIRST_POINTS - 1);
-  assert.ok(decide(founding, home, one, { do: "manager", on: true }).state?.manager);
-  assert.equal(progressTo(home, one, "manager").refused, "already");
-  assert.equal(progressTo(home, one, "partner").refused, "locked");
-  assert.equal(progressTo(home, one, "nonsense").refused, "nothing");
-  assert.equal(progressTo(home, { ...one, points: 0 }, "base").refused, "noPoints");
-  assert.equal(progressTo(home, { ...one, steps: ["board"], regard: 50 }, "best").refused, "waitsFor");
+  // Service on board needs nothing.
+  for (const decision of [{ do: "style", kind: "looks", level: 1 }, { do: "savePlan", name: "Sun", menus }] as Decision[]) assert.ok(decide(founding, home, state, decision).state, JSON.stringify(decision));
+  const flying: State = { ...state, fleet: [{ model: "ax180", owned: 0, rented: 3 }], routes: ["lhr", "par", "ber", "fco"].map((to) => route(to, 3)) };
+  const fifth = decide(founding, home, flying, { do: "plan", to: "vie", model: "ax180", flights: 3, price: 1 }).state!;
+  assert.deepEqual(fifth.steps.filter((id) => !FIRST_STEPS.includes(id)), ["lounge", "base", "manager", "order"]);
+  assert.deepEqual(fifth.news.map(({ kind, step }) => [kind, step]), ["lounge", "base", "manager", "order"].map((step) => ["opened", step]));
+  assert.ok(decide(founding, home, fifth, { do: "manager", on: true }).state?.manager);
+  // It stays open, and is told once.
+  const fewer = decide(founding, home, fifth, { do: "drop", to: "vie" }).state!;
+  assert.deepEqual([fewer.steps, fewer.news], [fifth.steps, fifth.news]);
 });
 
-test("reaching marks gives points once", () => {
+test("a new group can take its flights at once", () => {
+  const { founding, home, state } = airline();
+  const next = decide(founding, home, state, { do: "savePlan", name: "Far", menus: readyMenus("far"), use: ["short", "long"] }).state!;
+  assert.deepEqual(next.service.use, { ...state.service.use, short: "Far", long: "Far" });
+});
+
+test("marks are reached once", () => {
   const { founding, home, state } = airline();
   const three: State = { ...state, fleet: [{ model: "ax180", owned: 0, rented: 2 }], routes: ["lhr", "par", "ber"].map((to) => route(to)) };
   const next = pass(founding, home, three);
   assert.ok(next.marks.includes("routes-3"));
-  assert.equal(next.points, FIRST_POINTS + next.marks.length);
   assert.ok(next.news.some(({ kind, mark }) => kind === "mark" && mark === "routes-3"));
-  const later = pass(founding, home, quiet({ ...next, routes: [] }));
-  assert.equal(later.points - next.points, later.marks.length - next.marks.length);
   assert.deepEqual(newMarks(home, { ...next, routes: three.routes }), []);
 });
 
-test("an aircraft of its own takes research, and each size its own", () => {
-  const { founding, home, state } = airline();
-  const rich: State = { ...state, cash: 500, points: 10, steps: ["company"] };
-  const step = stepOf("small")!;
-  const begun = progressTo(home, rich, "small").state!;
-  assert.equal(begun.cash, 500 - costOfStep(rich, step));
-  assert.deepEqual([begun.steps, begun.research], [["company"], { step: "small", until: step.months }]);
-  assert.equal(stepBar({ ...begun, steps: ["company", "small"] }, stepOf("medium")!), "busy");
-  let now = begun;
-  for (let month = 0; month < step.months!; month += 1) now = pass(founding, home, quiet(now));
-  assert.ok(now.steps.includes("small") && now.research === null && now.news.some(({ kind }) => kind === "opened"));
+test("after its first aircraft a company may build anything", () => {
+  const { home, state } = airline();
   const made = (seats: number, risky = false) => ({ model: { ...STANDARD[0]!, seats }, risky });
-  assert.equal(buildLock(now, made(80)), null);
-  assert.equal(buildLock(now, made(180)), "medium");
-  assert.equal(buildLock(now, made(400)), "large");
-  assert.equal(buildLock(now, made(80, true)), "future");
-  // Every country may put money into the company.
-  const desert = airline("state", "nz", "akl");
-  assert.equal(stepBar({ ...desert.state, steps: ["company"], points: 9, cash: 100 }, step), null);
-  const early = airline("fund", "us", "nyc", 1960);
-  assert.ok(costOfStep(early.state, step) < step.cost! * 0.7);
+  assert.deepEqual([made(80), made(180), made(80, true)].map((each) => buildLock(state, each)), [null, "future", "future"]);
+  const line = { design: TEMPLATES.regional, model: "own-1", part: 2, since: 0, unit: 20, sold: 0 };
+  const now = openMore(home, { ...state, lines: [line] });
+  assert.deepEqual([made(80), made(180), made(400), made(80, true)].map((each) => buildLock(now, each)), [null, null, null, null]);
 });
 
 test("a contract is paid while it is flown, and lost when it is not", () => {
   const { founding, home, state } = airline("state", "by", "msq");
-  assert.deepEqual(state.steps, ["region"]);
   const offer = state.tenders[0]!;
   assert.equal(offer.kind, "region");
   const signed = sign(state, offer.place).state!;
@@ -127,14 +114,14 @@ test("companies pay only for aircraft with a business class", () => {
 test("less tax and an airline from before", () => {
   const { home, state } = airline();
   assert.equal(taxFree({ ...state, steps: ["taxes"] }), taxFree(state) * 2);
-  const { steps: _, marks: __, points: ___, research: ____, tenders: _____, contracts: ______, finished: _______, ...before } = state;
+  const { steps: _, marks: __, tenders: ___, contracts: ____, finished: _____, ...before } = state;
   const plain = soundState(home, JSON.parse(JSON.stringify(before)))!;
-  assert.deepEqual([plain.steps, plain.points, plain.marks], [[], FIRST_POINTS, []]);
+  assert.deepEqual([plain.steps, plain.marks], [FIRST_STEPS, []]);
   const large = soundState(home, JSON.parse(JSON.stringify({ ...before, fleet: [{ model: "ax180", owned: 0, rented: 12 }], base: "krk", partners: ["asia"], routes: Array.from({ length: 9 }, (_x, at) => route(["lhr", "par", "ber", "fco", "mad", "bcn", "ams", "vie", "prg"][at]!)) })))!;
-  assert.deepEqual(large.steps, ["board", "lounge", "partner", "base"]);
-  assert.ok(large.points >= FIRST_POINTS && large.marks.includes("routes-3"));
-  // Kept and read again it stays the same, and nonsense is thrown out.
+  assert.deepEqual(large.steps, ["board", "lounge", "partner", "terminal", "base", "manager", "region", "business", "order", "company"]);
+  assert.ok(large.marks.includes("routes-3"));
+  // Kept and read again it stays the same, and nonsense is thrown out. Points from before are gone.
   assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(large))), large);
-  const odd = soundState(home, { ...large, steps: ["base", "magic"], marks: ["x"], points: -4, research: { step: "base", until: 3 }, contracts: [{ place: "nowhere" }] })!;
-  assert.deepEqual([odd.steps, odd.marks, odd.points, odd.research, odd.contracts], [["base"], [], 0, null, []]);
+  const odd = soundState(home, { ...large, steps: ["crews", "medium", "magic"], marks: ["x"], points: 4, contracts: [{ place: "nowhere" }] })!;
+  assert.deepEqual([odd.steps.includes("crews"), odd.steps.length, odd.marks, "points" in odd, odd.contracts], [true, large.steps.length + 1, [], false, []]);
 });

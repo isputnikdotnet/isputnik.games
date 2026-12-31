@@ -92,12 +92,15 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
   const { look } = layout;
   const double = look?.deck === "double";
   const windowY = double ? -r * 0.07 : r * 0.16;
+  // An airline's own aircraft may have larger windows.
+  const windows = design.extras?.windows;
+  const glass = windows ? { large: 1.25, huge: 1.62 }[windows] : 1;
   const doors = cabin.zones.filter((zone) => zone.kind !== "service" && (!blended || zone.x < length * 0.35)).map((zone) => ({ ...zone, middle: zone.x + zone.length / 2 }));
   sides((_, flip) => {
     for (let x = cabin.start + 1.6; x < (blended ? length * 0.37 : cabin.end - 1.4); x += 0.54) {
       if (doors.some((door) => Math.abs(door.middle - x) < (door.kind === "door" || cabin.aisles === 2 ? 0.85 : 0.1))) continue;
-      box(x, windowY, 0.31, 0.44, 0.14, flip, null, "#c3cad1");
-      box(x, windowY, 0.23, 0.35, 0.11, flip, null, "#131c26");
+      box(x, windowY, 0.31 * Math.min(1.35, glass), 0.44 * glass, 0.14, flip, null, "#c3cad1");
+      box(x, windowY, 0.23 * Math.min(1.5, glass), 0.35 * glass, 0.11, flip, null, "#131c26");
     }
     // The upper deck's own windows.
     if (look?.deck) for (let x = length * (double ? 0.16 : 0.123); x < length * (double ? 0.76 : 0.27); x += 0.54) {

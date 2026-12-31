@@ -110,7 +110,7 @@ export interface Making {
 }
 const WEST: Making = { helped: 0, sells: 1.15, orders: 0 };
 const MAKING: Record<string, Making> = {
-  us: { ...WEST, sells: 1.35 }, fr: { ...WEST, helped: 0.1 }, ca: WEST, de: WEST, es: WEST, pl: WEST, ch: WEST, se: WEST, no: WEST, dk: WEST, fi: WEST,
+  us: { ...WEST, sells: 1.35 }, fr: { ...WEST, helped: 0.25 }, ca: WEST, de: WEST, es: WEST, pl: WEST, ch: WEST, se: WEST, no: WEST, dk: WEST, fi: WEST,
   cn: { helped: 0.3, sells: 0.65, orders: 70 }, ru: { helped: 0.3, sells: 0.65, orders: 60 }, by: { helped: 0.3, sells: 0.65, orders: 50 }
 };
 export const makingIn = (country: string): Making | null => MAKING[country] ?? null;

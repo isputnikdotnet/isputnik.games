@@ -52,7 +52,7 @@ test("one player's lists leave nothing behind for the next", () => {
   assert.deepEqual(MODELS.map(({ id }) => id), ["mine"]);
   assert.deepEqual(rivalsOf("pl").map(({ name }) => name), ["My Rival"]);
   const flying = play(first().state, [{ do: "rent", model: "mine" }]);
-  const kept = keepLists({ aircraft: null, airlines: null }, flying);
+  const kept = keepLists({ aircraft: null, airlines: null, engines: null }, flying);
   assert.ok(kept.old?.includes("mine"));
   putInUse(kept);
   assert.equal(MODELS.length, STANDARD.length);

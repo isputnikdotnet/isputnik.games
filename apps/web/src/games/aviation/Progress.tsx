@@ -1,14 +1,12 @@
 import { useState } from "react";
-import { ArrowRight, Armchair, BadgePercent, Briefcase, Building, Check, ClipboardList, Factory, FlaskConical, GraduationCap, Handshake, Landmark, Lock, MapPin, MapPinned, Network, Plane, PlaneTakeoff, Rocket, Sparkles, Star, Store, Trophy, UserCog, Users, Utensils, type LucideIcon } from "lucide-react";
-import { BRANCHES, CREWS_SAVE, MARKS, MEDIUM_SEATS, SMALL_SEATS, STEPS, costOfStep, has, markNow, stepBar, stepOf, type Branch, type MarkKind, type Step, type StepId } from "@isputnik/games-engine/aviation/airline/progress";
-import { COMPANY } from "@isputnik/games-engine/aviation/airline/makers";
+import { ArrowRight, Armchair, BadgePercent, Briefcase, Building, Check, ClipboardList, Factory, GraduationCap, Handshake, Landmark, Lock, MapPin, MapPinned, Network, PlaneTakeoff, Rocket, Sparkles, Star, Store, Trophy, UserCog, Users, Utensils, type LucideIcon } from "lucide-react";
+import { BRANCHES, MARKS, STEPS, has, markNow, stepOf, type Branch, type MarkKind, type Step, type StepId, type Want } from "@isputnik/games-engine/aviation/airline/progress";
 import type { State } from "@isputnik/games-engine/aviation/airline/game";
 import type { Place } from "@isputnik/games-engine/aviation/airline/places";
 import { useMediaQuery } from "../../shared/useMediaQuery";
 import type { Desk } from "./Headquarters";
 import type { Tab } from "./Menu";
-import { dateOf, sum } from "./airline-money";
-import { amountOfMark, stepTitle } from "./progress-words";
+import { amountOfMark, stepText, stepTitle } from "./progress-words";
 import { t } from "./text";
 
 const BRANCH_ICONS: Record<Branch, LucideIcon> = { name: Star, network: Network, state: Landmark, makers: Factory };
@@ -16,26 +14,33 @@ const ICONS: Record<StepId, LucideIcon> = {
   board: Utensils, best: Star, lounge: Armchair, partner: Handshake, terminal: Building, alliance: Users,
   base: MapPin, local: MapPinned, takeOver: Store, manager: UserCog, crews: GraduationCap,
   region: PlaneTakeoff, business: Briefcase, official: Landmark, taxes: BadgePercent,
-  order: ClipboardList, company: Rocket, small: Plane, medium: Plane, large: Plane, future: Sparkles
+  order: ClipboardList, company: Rocket, future: Sparkles
 };
 /** Where a step is used once it is open. */
-const PLACES_OF: Partial<Record<StepId, Tab>> = {
+export const PLACES_OF: Partial<Record<StepId, Tab>> = {
   board: "board", best: "name", lounge: "name", partner: "name", terminal: "name", alliance: "name", takeOver: "name", base: "routes", manager: "routes",
-  region: "contracts", business: "contracts", official: "contracts", order: "buy", company: "makers", small: "makers", medium: "makers", large: "makers", future: "makers"
+  region: "contracts", business: "contracts", official: "contracts", order: "buy", company: "makers", future: "makers"
 };
-type Standing = "open" | "ready" | "working" | "waits";
-const standing = (state: State, step: Step): Standing =>
-  has(state, step.id) ? "open" : state.research?.step === step.id ? "working" : stepBar(state, step) === null ? "ready" : "waits";
+/** What a step waits for, in a few words. */
+function wantWords({ kind, count }: Want): string {
+  switch (kind) {
+    case "name": return t("progress.wantName", { count });
+    case "fleet": return t("progress.wantFleet", { count });
+    case "contracts": return t("progress.wantContracts", { count });
+    case "built": return t("progress.wantBuilt", { count });
+    default: return t("progress.wantRoutes", { count });
+  }
+}
 const stepsIn = (branch: Branch): Step[] => STEPS.filter((step) => step.branch === branch);
 
-/** What the airline has reached, and what it can open with it. */
+/** What the airline has reached, and what opens next. */
 export function Progress({ desk, first, onTab }: { desk: Desk; first: StepId | null; onTab: (tab: Tab) => void }) {
   const { home, state } = desk;
   const [marks, setMarks] = useState(false);
   const [branch, setBranch] = useState<Branch>(first ? stepOf(first)!.branch : "name");
   const [picked, setPicked] = useState<StepId | null>(first);
   const steps = stepsIn(branch);
-  const step = steps.find(({ id }) => id === picked) ?? steps.find((each) => standing(state, each) === "ready") ?? steps.find((each) => !has(state, each.id)) ?? steps[0]!;
+  const step = steps.find(({ id }) => id === picked) ?? steps.find((each) => !has(state, each.id)) ?? steps[0]!;
   return (
     <>
       <div className="progress-top">
@@ -43,20 +48,17 @@ export function Progress({ desk, first, onTab }: { desk: Desk; first: StepId | n
           <button type="button" aria-pressed={!marks} onClick={() => setMarks(false)}>{t("progress.steps")}</button>
           <button type="button" aria-pressed={marks} onClick={() => setMarks(true)}>{t("progress.marks")}</button>
         </div>
-        <p className="points"><Trophy aria-hidden /><b>{t("progress.left", { count: state.points })}</b></p>
       </div>
-      <p className="hint">{t("progress.about")} {!marks && <button type="button" className="link" onClick={() => setMarks(true)}>{t("progress.how")}</button>}</p>
+      <p className="hint">{t(marks ? "progress.marksAbout" : "progress.about")}</p>
       {marks ? <Marks home={home} state={state} /> : (
         <div className="progress">
           <div className="branches" role="group" aria-label={t("progress.branches")}>
             {BRANCHES.map((each) => {
               const Icon = BRANCH_ICONS[each];
               const all = stepsIn(each);
-              const ready = all.some((one) => standing(state, one) === "ready");
               return (
                 <button key={each} type="button" aria-pressed={each === branch} onClick={() => { setBranch(each); setPicked(null); }}>
                   <Icon aria-hidden /><span>{t(`progress.branch.${each}`)}</span><small>{t("progress.done", { done: all.filter(({ id }) => has(state, id)).length, all: all.length })}</small>
-                  {ready && each !== branch && <i role="img" aria-label={t("progress.state.ready")} />}
                 </button>
               );
             })}
@@ -89,12 +91,12 @@ function Tree({ state, steps, picked, onPick }: { state: State; steps: readonly 
       </svg>
       {steps.map((step) => {
         const Icon = ICONS[step.id];
-        const now = standing(state, step);
+        const open = has(state, step.id);
         const [x, y] = at(step);
         return (
-          <button key={step.id} type="button" className={`step is-${now}`} aria-pressed={step.id === picked} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => onPick(step.id)}>
-            <span className="node"><Icon aria-hidden />{now === "open" ? <Check aria-hidden className="badge" /> : now === "working" ? <FlaskConical aria-hidden className="badge" /> : now === "waits" ? <Lock aria-hidden className="badge" /> : null}</span>
-            <b>{stepTitle(step.id)}</b><small>{now === "open" ? t("progress.state.open") : t("progress.points", { count: step.points })}</small>
+          <button key={step.id} type="button" className={`step is-${open ? "open" : "waits"}`} aria-pressed={step.id === picked} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => onPick(step.id)}>
+            <span className="node"><Icon aria-hidden />{open ? <Check aria-hidden className="badge" /> : <Lock aria-hidden className="badge" />}</span>
+            <b>{stepTitle(step.id)}</b><small>{open || !step.want ? t("progress.state.open") : wantWords(step.want)}</small>
           </button>
         );
       })}
@@ -102,33 +104,28 @@ function Tree({ state, steps, picked, onPick }: { state: State; steps: readonly 
   );
 }
 
-function Details({ desk: { state, act }, step, onTab, onPick }: { desk: Desk; step: Step; onTab: (tab: Tab) => void; onPick: (id: StepId) => void }) {
-  const now = standing(state, step);
-  const { id, points, needs, wants, months } = step;
+function Details({ desk: { home, state }, step, onTab, onPick }: { desk: Desk; step: Step; onTab: (tab: Tab) => void; onPick: (id: StepId) => void }) {
+  const { id, needs, want } = step;
+  const open = has(state, id);
   const Icon = ICONS[id];
-  const cost = costOfStep(state, step);
   const to = PLACES_OF[id];
-  const have = wants && (wants.kind === "name" ? Math.floor(state.regard) : wants.kind === "routes" ? state.routes.length : state.finished);
-  const busy = !!months && !!state.research && now === "waits";
+  const have = want ? markNow(home, state, want.kind) : 0;
   return (
     <section className="card step-card" aria-labelledby="step-title">
       <h2 id="step-title"><Icon aria-hidden />{stepTitle(id)}</h2>
-      <p className={`standing is-${now}`}>{now === "working" ? t("progress.state.working", { date: dateOf(state.research!.until) }) : t(`progress.state.${now}`)}</p>
-      <p>{t(`progress.step.${id}.text`, { company: COMPANY, percent: Math.round(CREWS_SAVE * 100), seats: id === "small" ? SMALL_SEATS : MEDIUM_SEATS })}</p>
-      {(now === "waits" || now === "ready") && (
+      <p className={`standing is-${open ? "open" : "waits"}`}>{t(open ? "progress.state.open" : "progress.state.waits")}</p>
+      <p>{stepText(id)}</p>
+      {!open && (
         <>
           <h3>{t("progress.needs")}</h3>
           <ul className="needs">
             {needs.map((each) => <Need key={each} met={has(state, each)}>{has(state, each) ? t("progress.needStep", { step: stepTitle(each) }) : <button type="button" className="link" onClick={() => onPick(each)}>{t("progress.needStep", { step: stepTitle(each) })}</button>}</Need>)}
-            {wants && <Need met={have! >= wants.count} note={have! < wants.count ? t("progress.have", { count: have! }) : undefined}>{t(wants.kind === "name" ? "progress.wantName" : wants.kind === "routes" ? "progress.wantRoutes" : "progress.wantContracts", { count: wants.count })}</Need>}
-            <Need met={state.points >= points} note={state.points < points ? t("progress.have", { count: state.points }) : undefined}>{t("progress.points", { count: points })}</Need>
-            {cost > 0 && <Need met={state.cash >= cost}>{t("progress.cost", { sum: sum(cost) })}</Need>}
-            {months && <Need met={!busy} note={busy ? t("progress.one") : undefined}>{t("progress.time", { count: months })}</Need>}
+            {want && <Need met={have >= want.count} note={have < want.count ? t("progress.have", { count: have }) : undefined}>{wantWords(want)}</Need>}
           </ul>
-          <button type="button" className="save wide" disabled={now !== "ready"} onClick={() => act({ do: "progress", step: id })}>{cost > 0 ? t("progress.start", { count: points, sum: sum(cost) }) : t("progress.do", { count: points })}</button>
+          {want && <div className="use" aria-hidden><i style={{ width: `${Math.min(100, (have / want.count) * 100)}%` }} /></div>}
         </>
       )}
-      {now === "open" && to && <button type="button" className="plain bordered" onClick={() => onTab(to)}>{t("progress.go")}<ArrowRight aria-hidden /></button>}
+      {open && to && <button type="button" className="plain bordered" onClick={() => onTab(to)}>{t("progress.go")}<ArrowRight aria-hidden /></button>}
     </section>
   );
 }
@@ -152,16 +149,22 @@ function Ladder({ kind, now, reached }: { kind: MarkKind; now: number; reached: 
       <p className="hint">{next ? t("progress.now", { value: amountOfMark(kind, now) }) : t("progress.all")}</p>
       {next && <div className="use" aria-hidden><i style={{ width: `${Math.min(100, (now / next.count) * 100)}%` }} /></div>}
       <ul>
-        {marks.map(({ id, count, points }) => {
+        {marks.map(({ id, count }) => {
           const done = reached.includes(id);
-          return <li key={id} className={done ? "is-met" : undefined}>{done ? <Check aria-label={t("progress.reached")} /> : <Trophy aria-hidden />}<b>{amountOfMark(kind, count)}</b><small>{t("progress.points", { count: points })}</small></li>;
+          return <li key={id} className={done ? "is-met" : undefined}>{done ? <Check aria-label={t("progress.reached")} /> : <Trophy aria-hidden />}<b>{amountOfMark(kind, count)}</b></li>;
         })}
       </ul>
     </section>
   );
 }
 
-/** Said where something is still locked, with the way to open it. */
-export function Locked({ step, onSee }: { step: StepId; onSee: (step: StepId) => void }) {
-  return <p className="locked"><Lock aria-hidden /><span>{t("lock.text", { step: stepTitle(step) })} <button type="button" className="link" onClick={() => onSee(step)}>{t("lock.see")}</button></span></p>;
+/** Said where something is still locked: when it opens, and how far that is. */
+export function Locked({ desk: { home, state, onStep }, step: id }: { desk: Desk; step: StepId }) {
+  const { needs, want } = stepOf(id)!;
+  const first = needs.find((each) => !has(state, each));
+  return (
+    <div className="locked">
+      <Lock aria-hidden /><span>{want && markNow(home, state, want.kind) < want.count ? t("lock.text", { want: wantWords(want), now: markNow(home, state, want.kind) }) : t("lock.after", { step: stepTitle(first ?? id) })} <button type="button" className="link" onClick={() => onStep(id)}>{t("lock.see")}</button></span>
+    </div>
+  );
 }

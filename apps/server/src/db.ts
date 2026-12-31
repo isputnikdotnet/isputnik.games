@@ -50,6 +50,16 @@ export function upgradeDatabase(db: Database.Database): void {
     db.exec(`UPDATE aviation_airlines SET lists = (SELECT json_object('aircraft', l.aircraft, 'airlines', l.airlines, 'old', l.old) FROM aviation_lists l WHERE l.owner_id = aviation_airlines.owner_id)
       WHERE ended_at IS NULL`);
   }
+  // Engines have names of the player's own: a third kind of list. A CHECK can't be changed in place.
+  const lists = new Set((db.prepare("PRAGMA table_info(aviation_lists)").all() as { name: string }[]).map((c) => c.name));
+  if (!lists.has("engines")) db.exec("ALTER TABLE aviation_lists ADD COLUMN engines TEXT");
+  const library = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'aviation_library'").get() as { sql: string };
+  if (!library.sql.includes("'engines'")) db.transaction(() => {
+    db.exec("ALTER TABLE aviation_library RENAME TO aviation_library_before");
+    db.exec(library.sql.replace("'airlines')", "'airlines', 'engines')"));
+    db.exec("INSERT INTO aviation_library SELECT * FROM aviation_library_before");
+    db.exec("DROP TABLE aviation_library_before");
+  })();
   db.exec("DROP INDEX IF EXISTS aviation_airlines_one");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS aviation_airlines_playing ON aviation_airlines (owner_id) WHERE ended_at IS NULL AND playing = 1");
 }

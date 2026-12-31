@@ -1,6 +1,8 @@
 // The aircraft as its designer wrote it. Everything else — weights, range, the
 // 3D shape — is worked out from this one record. SI units, angles in degrees.
 
+import type { Extras, Piece, Power } from "./pieces.js";
+
 export type Material = "aluminium" | "lithium" | "composite";
 export type WingTip = "none" | "winglet" | "raked";
 /** "buried" sets them into the tail; a blended body carries them on "top". */
@@ -87,7 +89,11 @@ export interface Design {
   livery: Livery;
   look?: Look;
   /** Parts that don't come from the usual maker. */
-  parts?: { [piece in "engines" | "wings" | "body" | "systems"]?: "best" | "own" };
+  parts?: { [piece in Piece]?: "best" | "own" };
+  /** An engine of its own that is not the usual kind. */
+  power?: Power;
+  /** Larger windows, and inventions for the cabin. */
+  extras?: Extras;
 }
 
 export interface EngineSpec {

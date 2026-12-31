@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "vitest";
 import { begin, buy, rent, soundState, type State } from "../../src/aviation/airline/game.ts";
-import { MOST, readAircraft, readAirlines, standardAirlines, withoutMakers, writeAircraft, writeAirlines } from "../../src/aviation/airline/lists.ts";
+import { MOST, readAircraft, readAirlines, readEngines, standardAirlines, standardEngines, withoutMakers, writeAircraft, writeAirlines, writeEngines } from "../../src/aviation/airline/lists.ts";
 import { MODELS, STANDARD, modelOf, sell } from "../../src/aviation/airline/market.ts";
+import { ENGINES, engineOf, enginesIn, makersIn, nameEngines } from "../../src/aviation/design/catalog.ts";
+import { suggest } from "../../src/aviation/design/suggest.ts";
 import { STANDARD_RIVALS, nameRivals, rivalsOf } from "../../src/aviation/airline/rivals.ts";
 
-afterEach(() => { sell(STANDARD); nameRivals([]); });
+afterEach(() => { sell(STANDARD); nameRivals([]); nameEngines([]); });
 const HEAD = "name,seats,range_km,runway_m,speed_kmh,takeoff_weight_t,fuel_l_per_seat_100km,price_million_usd";
 
 test("the game's own lists come back as they were written", () => {
@@ -71,4 +73,21 @@ test("the player's airlines are the rivals in their countries only", () => {
 test("a list without a country's aircraft says so", () => {
   assert.deepEqual(withoutMakers(STANDARD), []);
   assert.deepEqual(withoutMakers(STANDARD.filter(({ country }) => country !== "cn")), ["cn"]);
+});
+
+test("engines get the player's makers and names, and fly as before", () => {
+  assert.deepEqual(readEngines(writeEngines(standardEngines())).items, standardEngines());
+  const wishes = { passengers: 180, kind: "any", distance: 5000, airport: "most", comfort: "standard" } as const;
+  const before = suggest(wishes, "thrifty")!;
+  nameEngines(readEngines("id,maker,name\nM130,New Works,NW-1\nf105,,Old One\n").items!);
+  const engine = engineOf({ engine: "m130", ownThrust: 0, ownTech: "modern" });
+  assert.deepEqual(engine, { ...ENGINES.find(({ id }) => id === "m130")!, maker: "New Works", name: "NW-1" });
+  assert.deepEqual(suggest(wishes, "thrifty")!.design, before.design);
+  assert.equal(suggest(wishes, "thrifty", { maker: "New Works" })!.design.engine, "m130");
+  assert.deepEqual(makersIn(2026), ["Halden", "New Works", "Vantor", "Northgate", "Corvane"]);
+  // A name without a maker keeps the game's maker.
+  assert.ok(enginesIn(1990).some(({ maker, name }) => maker === "Northgate" && name === "Old One"));
+  nameEngines([]);
+  assert.deepEqual(enginesIn(2026), ENGINES);
+  assert.deepEqual(readEngines("id,name\nzz,X\nm130,\nk70,A\nk70,B").wrong!.map(({ code }) => code), ["choice", "missing", "twice"]);
 });

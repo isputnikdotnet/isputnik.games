@@ -1,117 +1,99 @@
 import { BRAND_BEST } from "./brand.js";
 import { placeOf, type Place } from "./places.js";
-import { sizeThen } from "./grand.js";
 import type { Study } from "./makers.js";
-import type { State } from "./game.js";
+import type { News, State } from "./game.js";
 
-// What a young airline can't do yet. What it reaches (its marks) gives points, and
-// points open steps: each step lets it do something new, or helps it for good. Money is
-// in millions of dollars, as much as an airline of today would pay.
+// What a young airline can't do yet. Each step opens by itself as soon as the airline has
+// come far enough, and then lets it do something new, or helps it for good.
 
 export const BRANCHES = ["name", "network", "state", "makers"] as const;
 export type Branch = (typeof BRANCHES)[number];
-export const STEP_IDS = ["board", "best", "lounge", "partner", "terminal", "alliance", "base", "local", "takeOver", "manager", "crews", "region", "business", "official", "taxes", "order", "company", "small", "medium", "large", "future"] as const;
+export const STEP_IDS = ["board", "best", "lounge", "partner", "terminal", "alliance", "base", "local", "takeOver", "manager", "crews", "region", "business", "official", "taxes", "order", "company", "future"] as const;
 export type StepId = (typeof STEP_IDS)[number];
-/** What an airline must have beside the points. */
-export interface Want { kind: "name" | "routes" | "contracts"; count: number }
+/** How far an airline must have come. */
+export interface Want { kind: MarkKind; count: number }
 export interface Step {
   id: StepId; branch: Branch;
   /** Where it stands in its branch, for the picture. */
   col: number; row: number;
-  needs: readonly StepId[]; points: number;
-  cost?: number;
-  /** Months of research before it opens. */
-  months?: number;
-  wants?: Want;
+  needs: readonly StepId[];
+  /** Without one it is open from the first day. */
+  want?: Want;
 }
 export const STEPS: readonly Step[] = [
-  { id: "board", branch: "name", col: 0, row: 1, needs: [], points: 1 },
-  { id: "best", branch: "name", col: 1, row: 0, needs: ["board"], points: 1, wants: { kind: "name", count: 55 } },
-  { id: "lounge", branch: "name", col: 1, row: 1, needs: ["board"], points: 1 },
-  { id: "partner", branch: "name", col: 2, row: 1, needs: ["lounge"], points: 1 },
-  { id: "terminal", branch: "name", col: 2, row: 2, needs: ["lounge"], points: 2 },
-  { id: "alliance", branch: "name", col: 3, row: 1, needs: ["partner"], points: 2 },
-  { id: "base", branch: "network", col: 0, row: 0, needs: [], points: 1 },
-  { id: "local", branch: "network", col: 1, row: 0, needs: ["base"], points: 1 },
-  { id: "takeOver", branch: "network", col: 2, row: 0, needs: ["local"], points: 3 },
-  { id: "manager", branch: "network", col: 0, row: 1, needs: [], points: 1 },
-  { id: "crews", branch: "network", col: 1, row: 1, needs: ["manager"], points: 2, cost: 6, months: 6 },
-  { id: "region", branch: "state", col: 0, row: 0, needs: [], points: 1 },
-  { id: "business", branch: "state", col: 1, row: 0, needs: ["region"], points: 1, wants: { kind: "routes", count: 8 } },
-  { id: "official", branch: "state", col: 1, row: 1, needs: ["region"], points: 2, wants: { kind: "contracts", count: 1 } },
-  { id: "taxes", branch: "state", col: 2, row: 0, needs: ["business", "official"], points: 3, wants: { kind: "contracts", count: 3 } },
-  { id: "order", branch: "makers", col: 0, row: 0, needs: [], points: 1 },
-  { id: "company", branch: "makers", col: 0, row: 1, needs: [], points: 1, cost: 5 },
-  { id: "small", branch: "makers", col: 1, row: 1, needs: ["company"], points: 1, cost: 5, months: 4 },
-  { id: "medium", branch: "makers", col: 2, row: 1, needs: ["small"], points: 1, cost: 12, months: 5 },
-  { id: "large", branch: "makers", col: 3, row: 0, needs: ["medium"], points: 2, cost: 25, months: 6 },
-  { id: "future", branch: "makers", col: 3, row: 1, needs: ["medium"], points: 2, cost: 25, months: 6 }
+  { id: "board", branch: "name", col: 0, row: 1, needs: [] },
+  { id: "best", branch: "name", col: 1, row: 0, needs: ["board"], want: { kind: "name", count: 55 } },
+  { id: "lounge", branch: "name", col: 1, row: 1, needs: ["board"], want: { kind: "routes", count: 4 } },
+  { id: "partner", branch: "name", col: 2, row: 1, needs: ["lounge"], want: { kind: "routes", count: 8 } },
+  { id: "terminal", branch: "name", col: 2, row: 2, needs: ["lounge"], want: { kind: "fleet", count: 12 } },
+  { id: "alliance", branch: "name", col: 3, row: 1, needs: ["partner"], want: { kind: "routes", count: 20 } },
+  { id: "base", branch: "network", col: 0, row: 0, needs: [], want: { kind: "routes", count: 5 } },
+  { id: "local", branch: "network", col: 1, row: 0, needs: ["base"], want: { kind: "routes", count: 12 } },
+  { id: "takeOver", branch: "network", col: 2, row: 0, needs: ["local"], want: { kind: "routes", count: 30 } },
+  { id: "manager", branch: "network", col: 0, row: 1, needs: [], want: { kind: "routes", count: 5 } },
+  { id: "crews", branch: "network", col: 1, row: 1, needs: ["manager"], want: { kind: "fleet", count: 15 } },
+  { id: "region", branch: "state", col: 0, row: 0, needs: [] },
+  { id: "business", branch: "state", col: 1, row: 0, needs: ["region"], want: { kind: "routes", count: 8 } },
+  { id: "official", branch: "state", col: 1, row: 1, needs: ["region"], want: { kind: "contracts", count: 1 } },
+  { id: "taxes", branch: "state", col: 2, row: 0, needs: ["business", "official"], want: { kind: "contracts", count: 3 } },
+  { id: "order", branch: "makers", col: 0, row: 0, needs: [], want: { kind: "fleet", count: 3 } },
+  { id: "company", branch: "makers", col: 0, row: 1, needs: [] },
+  { id: "future", branch: "makers", col: 1, row: 1, needs: ["company"], want: { kind: "built", count: 1 } }
 ];
 const BY_ID = new Map<string, Step>(STEPS.map((step) => [step.id, step]));
 export const stepOf = (id: string): Step | undefined => BY_ID.get(id);
-/** Steps that put money into the new company. */
-export const INVESTED: readonly StepId[] = ["company", "small", "medium", "large", "future"];
+/** What is open on the first day. */
+export const FIRST_STEPS: readonly StepId[] = STEPS.filter(({ needs, want }) => !want && needs.length === 0).map(({ id }) => id);
 
-/** Points on the first day. */
-export const FIRST_POINTS = 2;
-/** Seats of the largest aircraft of its own an airline may build after each step. */
+/** Seats of the largest aircraft that a company may build before it has finished one. */
 export const SMALL_SEATS = 110;
-export const MEDIUM_SEATS = 250;
 /** What a school of its own takes off the crews' pay. */
 export const CREWS_SAVE = 0.04;
 /** The state asks for tax only from so many times the usual profit. */
 export const TAX_EASE = 2;
 
-/** A step that is being worked on, and the month it opens. */
-export interface Research { step: StepId; until: number }
-
 type Opened = Pick<State, "steps">;
 export const has = ({ steps }: Opened, id: StepId): boolean => steps.includes(id);
-export const costOfStep = (state: Pick<State, "began" | "month">, { cost = 0 }: Step): number => Math.round(cost * sizeThen(state) * 10) / 10;
-/** What the airline's part of the new company is worth: all it put in, and as much again for
- *  every aircraft they have finished. */
-export const shareWorth = (state: Pick<State, "steps" | "lines" | "began" | "month">): number => INVESTED.filter((id) => has(state, id)).reduce((sum, id) => sum + costOfStep(state, stepOf(id)!), 0) * (1 + state.lines.length);
-const wanted = (state: State, { kind, count }: Want): boolean => (kind === "name" ? state.regard : kind === "routes" ? state.routes.length : state.finished) >= count;
-
-export type StepBar = "already" | "locked" | "tooSoon" | "noPoints" | "busy" | "noMoney";
-/** What keeps a step from being opened now, if anything. */
-export function stepBar(state: State, step: Step): StepBar | null {
-  if (has(state, step.id)) return "already";
-  if (!step.needs.every((id) => has(state, id))) return "locked";
-  if (step.wants && !wanted(state, step.wants)) return "tooSoon";
-  if (step.months && state.research) return "busy";
-  if (state.points < step.points) return "noPoints";
-  return state.cash < costOfStep(state, step) ? "noMoney" : null;
+export const reached = (home: Place, state: Marked, { needs, want }: Step): boolean => needs.every((id) => has(state, id)) && (!want || markNow(home, state, want.kind) >= want.count);
+/** Opens everything the airline has come far enough for, in the order in which it opens. */
+function opening(home: Place, state: Marked): StepId[] {
+  const steps = [...state.steps];
+  for (const step of STEPS) if (!steps.includes(step.id) && reached(home, { ...state, steps }, step)) steps.push(step.id);
+  return steps.slice(state.steps.length);
+}
+/** The airline with all that is open by now; it is told once. */
+export function grown(home: Place, state: State): State {
+  const steps = state.closed ? [] : opening(home, state);
+  if (!steps.length) return state;
+  const news = steps.map((step): News => ({ month: state.month, kind: "opened", step }));
+  return { ...state, steps: STEP_IDS.filter((id) => has(state, id) || steps.includes(id)), news: [...state.news, ...news] };
 }
 
-/** Whether the state asks for the kind of aircraft that a step is about. */
-export const sortOf = ({ model, risky }: Pick<Study, "model" | "risky">): StepId => (risky ? "future" : model.seats > MEDIUM_SEATS ? "large" : model.seats > SMALL_SEATS ? "medium" : "small");
-/** The step an aircraft of its own still waits for: one of tomorrow may need two. */
-export function buildLock(state: Opened, made: Pick<Study, "model" | "risky">): StepId | null {
-  const bySize = sortOf({ model: made.model, risky: false });
-  return !has(state, bySize) ? bySize : made.risky && !has(state, "future") ? "future" : null;
-}
+/** Its first aircraft is a small one of a shape that is known; after that a company may build anything. */
+export const buildLock = (state: Opened, { model, risky }: Pick<Study, "model" | "risky">): StepId | null => (!has(state, "future") && (risky || model.seats > SMALL_SEATS) ? "future" : null);
 
 // ---------------------------------------------------------------- Marks
 
-export type MarkKind = "routes" | "fleet" | "carried" | "abroad" | "name" | "profit" | "contracts" | "kept" | "goals";
-export interface Mark { id: string; kind: MarkKind; count: number; points: number }
-const LADDERS: Record<MarkKind, readonly (readonly [count: number, points: number])[]> = {
-  routes: [[3, 1], [10, 1], [25, 1], [45, 1], [80, 2]],
-  fleet: [[5, 1], [15, 1], [30, 1], [60, 1], [100, 2]],
-  carried: [[50_000, 1], [250_000, 1], [700_000, 1], [1_500_000, 2]],
-  abroad: [[8, 1], [20, 1], [35, 1]],
-  name: [[60, 1], [70, 1], [80, 1]],
-  profit: [[1, 1], [60, 1], [250, 1], [800, 2]],
-  contracts: [[1, 1], [3, 1], [6, 1]],
-  kept: [[1, 1], [3, 1]],
-  goals: [[1, 1], [3, 1]]
+export type MarkKind = "routes" | "fleet" | "carried" | "abroad" | "name" | "profit" | "contracts" | "built" | "kept" | "goals";
+export interface Mark { id: string; kind: MarkKind; count: number }
+const LADDERS: Record<MarkKind, readonly number[]> = {
+  routes: [3, 10, 25, 45, 80],
+  fleet: [5, 15, 30, 60, 100],
+  carried: [50_000, 250_000, 700_000, 1_500_000],
+  abroad: [8, 20, 35],
+  name: [60, 70, 80],
+  profit: [1, 60, 250, 800],
+  contracts: [1, 3, 6],
+  built: [1, 2],
+  kept: [1, 3],
+  goals: [1, 3]
 };
-export const MARKS: readonly Mark[] = (Object.entries(LADDERS) as [MarkKind, (typeof LADDERS)[MarkKind]][]).flatMap(([kind, steps]) => steps.map(([count, points]) => ({ id: `${kind}-${count}`, kind, count, points })));
+export const MARKS: readonly Mark[] = (Object.entries(LADDERS) as [MarkKind, (typeof LADDERS)[MarkKind]][]).flatMap(([kind, steps]) => steps.map((count) => ({ id: `${kind}-${count}`, kind, count })));
 export const markOf = (id: string): Mark | undefined => MARKS.find((mark) => mark.id === id);
 
+type Marked = Omit<State, "marks">;
 /** How far the airline has come towards marks of a kind. Money is what the last twelve months brought. */
-export function markNow(home: Place, state: State, kind: MarkKind): number {
+export function markNow(home: Place, state: Marked, kind: MarkKind): number {
   switch (kind) {
     case "routes": return state.routes.length;
     case "fleet": return state.fleet.reduce((sum, { owned, rented }) => sum + owned + rented, 0);
@@ -120,6 +102,7 @@ export function markNow(home: Place, state: State, kind: MarkKind): number {
     case "name": return Math.floor(state.regard);
     case "profit": return state.month < 12 ? 0 : Math.max(0, state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0));
     case "contracts": return state.finished;
+    case "built": return state.lines.length;
     case "kept": return Object.values(state.judged).filter(Boolean).length;
     case "goals": return state.goals.filter(({ kept }) => kept).length;
   }
@@ -127,17 +110,8 @@ export function markNow(home: Place, state: State, kind: MarkKind): number {
 /** Marks it has reached now and didn't have before. */
 export const newMarks = (home: Place, state: State): Mark[] => MARKS.filter(({ id, kind, count }) => !state.marks.includes(id) && markNow(home, state, kind) >= count);
 
-/** Opens a step with points, and money and time where it asks for them. */
-export function openStep(state: State, id: StepId): State | StepBar {
-  const step = stepOf(id)!;
-  const bar = stepBar(state, step);
-  if (bar) return bar;
-  const paid = { ...state, points: state.points - step.points, cash: state.cash - costOfStep(state, step) };
-  return step.months ? { ...paid, research: { step: id, until: state.month + step.months } } : { ...paid, steps: [...state.steps, id] };
-}
-
 /** Steps an airline from before there were any had taken already, by what it does. */
-function usedSteps(state: Omit<State, "steps" | "marks" | "points" | "research">): StepId[] {
+function usedSteps(state: Omit<State, "steps" | "marks">): StepId[] {
   const used = new Set<StepId>();
   const use = (id: StepId): void => { used.add(id); stepOf(id)!.needs.forEach(use); };
   if (state.service.plans.length) use("board");
@@ -149,23 +123,14 @@ function usedSteps(state: Omit<State, "steps" | "marks" | "points" | "research">
   if (state.bought.length) use("takeOver");
   if (state.manager) use("manager");
   if (state.orders.length) use("order");
-  if (state.lines.length || state.project) { use("large"); use("future"); }
+  if (state.lines.length || state.project) use("future");
   return STEP_IDS.filter((id) => used.has(id));
 }
-/** What is kept of all this, made safe. An airline from before keeps what it does, and gets
- *  the points for what it has reached. */
-export function soundProgress(home: Place, state: Omit<State, "steps" | "marks" | "points" | "research">, kept: Partial<State>): Pick<State, "steps" | "marks" | "points" | "research"> {
-  if (!Array.isArray(kept.steps)) {
-    const steps = usedSteps(state);
-    const fresh = { steps, marks: [] as string[], points: 0, research: null };
-    const marks = newMarks(home, { ...state, ...fresh });
-    const left = FIRST_POINTS + marks.reduce((sum, { points }) => sum + points, 0) - steps.reduce((sum, id) => sum + stepOf(id)!.points, 0);
-    return { ...fresh, marks: marks.map(({ id }) => id), points: Math.max(FIRST_POINTS, left) };
-  }
-  const { research } = kept;
-  return {
-    steps: STEP_IDS.filter((id) => kept.steps!.includes(id)), marks: Array.isArray(kept.marks) ? [...new Set(kept.marks)].filter((id) => markOf(id)) : [],
-    points: Number.isInteger(kept.points) && kept.points! >= 0 ? kept.points! : 0,
-    research: research && stepOf(research.step)?.months && Number.isFinite(research.until) ? { step: research.step, until: research.until } : null
-  };
+/** What is kept of all this, made safe. An airline keeps what it does already, and has all
+ *  that is open for one that has come as far. */
+export function soundProgress(home: Place, state: Omit<State, "steps" | "marks">, kept: Partial<State>): Pick<State, "steps" | "marks"> {
+  const had = Array.isArray(kept.steps) ? STEP_IDS.filter((id) => kept.steps!.includes(id)) : usedSteps(state);
+  const steps = [...had, ...opening(home, { ...state, steps: had })];
+  const marks = Array.isArray(kept.marks) ? [...new Set(kept.marks)].filter((id) => markOf(id)) : newMarks(home, { ...state, steps, marks: [] }).map(({ id }) => id);
+  return { steps: STEP_IDS.filter((id) => steps.includes(id)), marks };
 }

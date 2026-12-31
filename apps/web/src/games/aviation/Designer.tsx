@@ -4,7 +4,7 @@ import {
   Rocket, Route, Ruler, Save, Trash2, TriangleAlert, Trophy, Undo2, WandSparkles, Weight, Wind, X, ZoomIn, ZoomOut, type LucideIcon
 } from "lucide-react";
 import { BRIEFS, forBrief, mark, type Brief } from "@isputnik/games-engine/aviation/design/briefs";
-import { LIMITS, MAKERS, OWN, TEMPLATES, engineOf, enginesIn } from "@isputnik/games-engine/aviation/design/catalog";
+import { LIMITS, OWN, TEMPLATES, engineOf, enginesIn, makersIn } from "@isputnik/games-engine/aviation/design/catalog";
 import { TODAY } from "@isputnik/games-engine/aviation/airline/years";
 import { EARLY_STARTS, futureThere, materialsIn, teethThere, tipThere } from "@isputnik/games-engine/aviation/design/craft";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
@@ -377,7 +377,7 @@ function Controls({ brief, part, design, result, change }: { brief: Brief | null
       <label className="field"><span>{t("engine.name")}</span>
         <select value={design.engine} onChange={(event) => change({ engine: event.target.value, ...(event.target.value === OWN && design.engine !== OWN ? { ownThrust: Math.min(mostThrust(design), Math.max(LIMITS.ownThrust[0], engine.thrust)) } : {}) }, "")}>
           <option value={OWN}>{t("engine.develop")}</option>
-          {MAKERS.filter((maker) => offered.some((item) => item.maker === maker)).map((maker) => (
+          {makersIn(year).map((maker) => (
             <optgroup key={maker} label={maker}>{offered.filter((item) => item.maker === maker).map((item) => <option key={item.id} value={item.id}>{engineName(item)}, {unit("kN", item.thrust)}</option>)}</optgroup>
           ))}
         </select>

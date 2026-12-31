@@ -338,22 +338,23 @@ CREATE TABLE IF NOT EXISTS aviation_years (
   PRIMARY KEY (airline_id, year)
 );
 
--- A member's own aircraft and rival airlines, as the tables they loaded last: what
+-- A member's own aircraft, rival airlines and names of engines, as the tables they loaded last: what
 -- their next airline starts with. Each airline keeps its own in `lists`. `old` was
 -- used while a member had one airline, and is empty now.
 CREATE TABLE IF NOT EXISTS aviation_lists (
   owner_id    TEXT PRIMARY KEY,
   aircraft    TEXT,
   airlines    TEXT,
+  engines     TEXT,
   old         TEXT
 );
 
--- The family's library: lists of aircraft or rival airlines any member adds, for
+-- The family's library: lists of aircraft, rival airlines or names of engines any member adds, for
 -- everyone to play with. Playing with one copies it into aviation_lists.
 CREATE TABLE IF NOT EXISTS aviation_library (
   id          TEXT PRIMARY KEY,
   owner_id    TEXT NOT NULL,
-  kind        TEXT NOT NULL CHECK (kind IN ('aircraft', 'airlines')),
+  kind        TEXT NOT NULL CHECK (kind IN ('aircraft', 'airlines', 'engines')),
   name        TEXT NOT NULL,
   list        TEXT NOT NULL,                   -- the table, as the engine writes it
   count       INTEGER NOT NULL,

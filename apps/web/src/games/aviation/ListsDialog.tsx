@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Download, Trash2, Upload, X } from "lucide-react";
-import { MOST, countryName, readAircraft, readAirlines, standardAirlines, withoutMakers, writeAircraft, writeAirlines, type Wrong } from "@isputnik/games-engine/aviation/airline/lists";
+import { MOST, countryName, readAircraft, readAirlines, readEngines, standardAirlines, standardEngines, withoutMakers, writeAircraft, writeAirlines, writeEngines, type Wrong } from "@isputnik/games-engine/aviation/airline/lists";
 import { EARLIER, STANDARD, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import type { Named } from "@isputnik/games-engine/aviation/airline/rivals";
+import type { EngineName } from "@isputnik/games-engine/aviation/design/catalog";
 import type { Lists } from "@isputnik/games-engine/aviation/airline/own-lists";
 import { ApiError } from "../../api";
 import { addList, deleteList, loadLibrary, readList, type LibraryList, type ListKind } from "./server";
@@ -19,26 +20,39 @@ function save(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
-type Read = { of: "aircraft"; items: Model[] } | { of: "airlines"; items: Named[] };
+type Read = { of: "aircraft"; items: Model[] } | { of: "airlines"; items: Named[] } | { of: "engines"; items: EngineName[] };
 /** A list that was read and waits for a yes. `name` is given when it goes into the library. */
 type Waiting = Read & { name?: string };
 interface Trouble { of: ListKind; wrong: string[] }
 const LARGEST = 1_000_000;
 const LONGEST = 60;
 
-const tableOf = (read: Read): string => (read.of === "aircraft" ? writeAircraft(read.items) : writeAirlines(read.items));
-const patchOf = (read: Read): Partial<Lists> => (read.of === "aircraft" ? { aircraft: read.items } : { airlines: read.items });
+const tableOf = (read: Read): string => (read.of === "aircraft" ? writeAircraft(read.items) : read.of === "airlines" ? writeAirlines(read.items) : writeEngines(read.items));
+const patchOf = (read: Read): Partial<Lists> => ({ [read.of]: read.items });
 function readTable(of: ListKind, text: string): { read: Read; wrong?: undefined } | { read?: undefined; wrong: Wrong[] } {
   if (of === "aircraft") {
     const { items, wrong } = readAircraft(text);
     return items ? { read: { of, items } } : { wrong };
   }
+  if (of === "engines") {
+    const { items, wrong } = readEngines(text);
+    return items ? { read: { of, items } } : { wrong };
+  }
   const { items, wrong } = readAirlines(text);
   return items ? { read: { of, items } } : { wrong };
 }
-const numberOf = (of: ListKind, number: number): string => t(of === "aircraft" ? "lists.numberAircraft" : "lists.numberAirlines", { number });
+const NUMBERS = { aircraft: "lists.numberAircraft", airlines: "lists.numberAirlines", engines: "lists.numberEngines" } as const;
+const READ = { aircraft: "lists.readAircraft", airlines: "lists.readAirlines", engines: "lists.readEngines" } as const;
+const PLACE = { aircraft: "lists.placeAircraft", airlines: "lists.placeAirlines", engines: "lists.placeEngines" } as const;
+const numberOf = (of: ListKind, number: number): string => t(NUMBERS[of], { number });
+const mineOf = (lists: Lists): Record<ListKind, Read | null> => ({
+  aircraft: lists.aircraft && { of: "aircraft", items: lists.aircraft }, airlines: lists.airlines && { of: "airlines", items: lists.airlines }, engines: lists.engines && { of: "engines", items: lists.engines }
+});
+const GAMES: Record<ListKind, () => Read> = {
+  aircraft: () => ({ of: "aircraft", items: [...EARLIER, ...STANDARD] }), airlines: () => ({ of: "airlines", items: standardAirlines() }), engines: () => ({ of: "engines", items: standardEngines() })
+};
 
-/** The family's lists of aircraft and rival airlines, and which of them the player uses. */
+/** The family's lists of aircraft, engines and rival airlines, and which of them the player uses. */
 export function ListsDialog({ member, lists, onUse, onClose }: { member: string; lists: Lists; onUse: (lists: Lists) => Promise<boolean>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [library, setLibrary] = useState<LibraryList[] | null>(null);
@@ -88,8 +102,8 @@ export function ListsDialog({ member, lists, onUse, onClose }: { member: string;
 
   const shelf = (of: ListKind, title: string, about: string) => {
     const items = library?.filter(({ kind }) => kind === of) ?? [];
-    const mine: Read | null = of === "aircraft" ? lists.aircraft && { of, items: lists.aircraft } : lists.airlines && { of, items: lists.airlines };
-    const games: Read = of === "aircraft" ? { of, items: [...EARLIER, ...STANDARD] } : { of, items: standardAirlines() };
+    const mine = mineOf(lists)[of];
+    const games = GAMES[of]();
     const now = <span className="now">{t("lists.now")}</span>;
     const load = (name: string, act: () => void) => <button type="button" className="plain square" aria-label={t("lists.download", { name })} title={t("lists.download", { name })} disabled={busy} onClick={act}><Download aria-hidden /></button>;
     const take = (act: () => void) => <button type="button" className="plain bordered" disabled={busy} onClick={act}>{t("lists.take")}</button>;
@@ -145,10 +159,11 @@ export function ListsDialog({ member, lists, onUse, onClose }: { member: string;
       {failed && <div className="check error" role="alert"><p>{failed}</p>{!library && <button type="button" className="plain bordered" onClick={() => { setFailed(null); void refresh(); }}>{t("lists.again")}</button>}</div>}
       {waiting && (
         <section className="check" aria-live="polite">
-          <p>{waiting.of === "aircraft" ? t("lists.readAircraft", { number: waiting.items.length }) : t("lists.readAirlines", { number: waiting.items.length })}</p>
+          <p>{t(READ[waiting.of], { number: waiting.items.length })}</p>
           <ul>
             {waiting.of === "aircraft"
               ? waiting.items.slice(0, 5).map(({ id, name, seats, range }) => <li key={id}>{name}: {t("seatsCount", { count: seats })}, {unit("km", tens(range))}</li>)
+              : waiting.of === "engines" ? waiting.items.slice(0, 5).map(({ id, maker, name }) => <li key={id}>{maker} {name}</li>)
               : waiting.items.slice(0, 5).map(({ name, country, kind }) => <li key={`${country}${name}`}>{name}: {t(`lists.kind.${kind}`)}, {country ? countryName(country) : t("lists.everywhere")}</li>)}
           </ul>
           {waiting.name !== undefined && (
@@ -156,7 +171,7 @@ export function ListsDialog({ member, lists, onUse, onClose }: { member: string;
               <small className="hint">{t(library?.some(({ kind, name, owner }) => kind === waiting.of && name === title && owner.id === member) ? "lists.replaces" : "lists.seen")}</small>
             </label>
           )}
-          <p className="hint">{waiting.of === "aircraft" ? t("lists.placeAircraft") : t("lists.placeAirlines")}</p>
+          <p className="hint">{t(PLACE[waiting.of])}</p>
           {makers.length > 0 && <p className="hint">{t("lists.withoutMakers", { countries: makers.map(countryName).join(", ") })}</p>}
           <div className="go">
             <button type="button" className="plain bordered" onClick={() => setWaiting(null)}>{t("cancel")}</button>
@@ -168,6 +183,7 @@ export function ListsDialog({ member, lists, onUse, onClose }: { member: string;
       )}
       {!library && !failed && <p className="hint">{t("lists.loading")}</p>}
       {shelf("aircraft", t("lists.aircraft"), t("lists.aircraftHint"))}
+      {shelf("engines", t("lists.engines"), t("lists.enginesHint"))}
       {shelf("airlines", t("lists.rivals"), t("lists.rivalsHint"))}
     </dialog>
   );

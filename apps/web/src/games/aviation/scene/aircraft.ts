@@ -6,6 +6,7 @@ import { engineOf } from "@isputnik/games-engine/aviation/design/catalog";
 import { bodyWidth, chordAt, roofAt, sectionAt, skinAt, type Layout } from "@isputnik/games-engine/aviation/design/layout";
 import type { Performance } from "@isputnik/games-engine/aviation/design/performance";
 import { tipOf, type Design, type Look } from "@isputnik/games-engine/aviation/design/types";
+import type { Piece } from "@isputnik/games-engine/aviation/design/pieces";
 import { newPaint, paintFin, paintFuselage, paintWing } from "./livery";
 
 // The aircraft's shape, built from the same layout the figures come from. x is
@@ -217,6 +218,7 @@ export class Aircraft {
   private readonly fairing = new MeshPhysicalMaterial({ roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.2 });
   private readonly metal = new MeshStandardMaterial({ color: "#d5dade", metalness: 0.95, roughness: 0.22, side: DoubleSide });
   private readonly dark = new MeshStandardMaterial({ color: "#1a1e23", metalness: 0.4, roughness: 0.6, side: DoubleSide });
+  private readonly glow = new MeshStandardMaterial({ color: "#5fd4ff", emissive: "#1fb6ff", emissiveIntensity: 1.6, roughness: 0.4, side: DoubleSide });
   private readonly blade = new MeshStandardMaterial({ color: "#5d6670", metalness: 0.85, roughness: 0.35, side: DoubleSide });
   private readonly strut = new MeshStandardMaterial({ color: "#eef1f3", metalness: 0.1, roughness: 0.45 });
   private readonly tyre = new MeshStandardMaterial({ color: "#15171a", roughness: 0.85 });
@@ -320,7 +322,7 @@ export class Aircraft {
     this.gear(design, result);
 
     // Repaint only when something that shows has changed.
-    const key = JSON.stringify([design.livery, design.length, design.diameter, design.tip, design.span, design.businessRows, design.seatWidth, design.place, design.pitch, design.body, design.strut, design.look]);
+    const key = JSON.stringify([design.livery, design.length, design.diameter, design.tip, design.span, design.businessRows, design.seatWidth, design.place, design.pitch, design.body, design.strut, design.look, design.extras?.windows]);
     if (key !== this.painted) {
       this.painted = key;
       // The full-size paint takes a tenth of a second to reach the graphics
@@ -343,6 +345,15 @@ export class Aircraft {
     }
   }
 
+  /** Lights up one of the main parts. */
+  light(piece: Piece | null): void {
+    const parts: Record<Piece, MeshStandardMaterial[]> = { body: [this.body, this.fairing], wings: [this.wing, this.stab], engines: [this.cowl, this.blade], cockpit: [], gear: [this.strut, this.tyre] };
+    for (const [id, materials] of Object.entries(parts)) for (const material of materials) {
+      material.emissive.set("#ffa31a");
+      material.emissiveIntensity = id === piece ? 0.38 : 0;
+    }
+  }
+
   /** Puts the sharp paint on once the design has stopped moving. */
   finish(): boolean {
     if (!this.rough) return false;
@@ -358,12 +369,29 @@ export class Aircraft {
   }
 
   private engine(design: Design, layout: Layout, at: { x: number; y: number; z: number }, wing: Station[]): void {
-    if (engineOf(design).open) return this.openFan(design, layout, at, wing);
+    const { power } = design;
+    if (engineOf(design).open || power?.kind === "open") return this.openFan(design, layout, at, wing);
+    if (power?.kind === "many") {
+      // Three small ones side by side, each a little behind the last along the wing.
+      const side = Math.sign(at.z) || 1;
+      for (const step of [-1, 0, 1]) {
+        const out = step * layout.nacelleRadius * 1.25;
+        const wings = design.place === "wing";
+        this.nacelle(design, layout, { x: at.x + (wings ? out * layout.leadingSlope : 0) + layout.nacelleLength * 0.35, y: at.y + (wings ? out * tan(layout.dihedral) + layout.nacelleRadius * 0.45 : 0), z: at.z + side * out }, wing, 0.55);
+      }
+      return;
+    }
+    this.nacelle(design, layout, at, wing, power ? { usual: 1, large: 1.07, huge: 1.15 }[power.fan] : 1);
+  }
+
+  /** One engine in its cover. */
+  private nacelle(design: Design, layout: Layout, at: { x: number; y: number; z: number }, wing: Station[], size: number): void {
+    const kind = design.power?.kind;
     const pod = new Group();
     pod.position.set(at.x, at.y, at.z);
     this.shapes.add(pod);
-    const R = layout.nacelleRadius;
-    const long = layout.nacelleLength;
+    const R = layout.nacelleRadius * size;
+    const long = layout.nacelleLength * (size < 1 ? size : 1);
     const turned = (points: [number, number][], material: Material): Mesh => {
       const geometry = new LatheGeometry(points.map(([x, radius]) => new Vector2(radius * R, x * long)), 56);
       geometry.rotateZ(-Math.PI / 2);
@@ -389,11 +417,14 @@ export class Aircraft {
     turned([[0.92, 0.77], [0.9, 0.73], [0.6, 0.72], [0.3, intake], [0.16, intake]], this.dark);
     turned([[0.27, 0.01], [0.27, intake]], this.dark);
     turned([[0.6, 0.56], [0.85, 0.55], [1.02, 0.44], [1.1, 0.38]], this.metal);
-    turned([[1.0, 0.36], [1.12, 0.24], [1.26, 0.02]], this.dark);
+    turned([[1.0, 0.36], [1.12, 0.24], [1.26, 0.02]], kind === "hydrogen" ? this.glow : this.dark);
+    // What drives it shows: a ring of light where electricity helps, and two for hydrogen.
+    if (kind === "hybrid" || kind === "hydrogen" || kind === "many") turned([[0.3, 1.035], [0.32, 1.045], [0.345, 1.035]], this.glow);
+    if (kind === "hydrogen") turned([[0.66, 0.955], [0.68, 0.955], [0.705, 0.925]], this.glow);
     turned([[0.09, 0.004], [0.11, 0.07], [0.16, 0.16], [0.22, 0.23], [0.25, 0.25]], this.cowl);
 
     // Fan blades: thin twisted strips, one mesh for them all.
-    const count = 20;
+    const count = kind === "geared" ? 14 : kind === "many" ? 11 : 20;
     const position: number[] = [];
     const index: number[] = [];
     for (let blade = 0; blade < count; blade += 1) {
@@ -419,7 +450,7 @@ export class Aircraft {
     blades.computeVertexNormals();
     this.add(blades, this.blade, pod);
 
-    this.pylon(design, layout, at, wing, R);
+    this.pylon(design, layout, at, wing, R, long);
   }
 
   /** What stands on a wing's end: a second blade pointing down, or a fence. */
@@ -478,8 +509,7 @@ export class Aircraft {
   }
 
   /** Holds an engine: to the wing above it, the body below it or the tail beside it. */
-  private pylon(design: Design, layout: Layout, at: { x: number; y: number; z: number }, wing: Station[], R: number): void {
-    const long = layout.nacelleLength;
+  private pylon(design: Design, layout: Layout, at: { x: number; y: number; z: number }, wing: Station[], R: number, long = layout.nacelleLength): void {
     if (design.place === "buried") return;
     if (design.place === "top") {
       const up = new Vector3(0, 0, 1);
@@ -632,6 +662,6 @@ export class Aircraft {
   dispose(): void {
     this.clear();
     for (const { texture } of Object.values(this.paint)) texture.dispose();
-    for (const material of [this.body, this.fin, this.wing, this.stab, this.cowl, this.fairing, this.metal, this.dark, this.blade, this.strut, this.tyre]) material.dispose();
+    for (const material of [this.body, this.fin, this.wing, this.stab, this.cowl, this.fairing, this.metal, this.dark, this.glow, this.blade, this.strut, this.tyre]) material.dispose();
   }
 }

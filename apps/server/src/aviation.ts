@@ -8,7 +8,7 @@ import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { decide, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import type { Choice } from "@isputnik/games-engine/aviation/airline/founding";
 import { begin, sizeOf, soundState, worth, type State } from "@isputnik/games-engine/aviation/airline/game";
-import { readAircraft, readAirlines, writeAircraft, writeAirlines } from "@isputnik/games-engine/aviation/airline/lists";
+import { readAircraft, readAirlines, readEngines, writeAircraft, writeAirlines, writeEngines } from "@isputnik/games-engine/aviation/airline/lists";
 import { NO_LISTS, keepLists, putInUse, type KeptLists } from "@isputnik/games-engine/aviation/airline/own-lists";
 import { TODAY } from "@isputnik/games-engine/aviation/airline/years";
 import { BRIEFS, BRIEF_RULES, markOf } from "@isputnik/games-engine/aviation/design/briefs";
@@ -47,7 +47,7 @@ const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
 /** What a member's next airline starts with: the lists they chose last. */
 const nextLists = (db: Db, member: string): KeptLists => {
-  const kept = db.prepare("SELECT aircraft, airlines FROM aviation_lists WHERE owner_id = ?").get(member) as Omit<KeptLists, "old"> | undefined;
+  const kept = db.prepare("SELECT aircraft, airlines, engines FROM aviation_lists WHERE owner_id = ?").get(member) as Omit<KeptLists, "old"> | undefined;
   return kept ? { ...kept, old: null } : NO_LISTS;
 };
 /** The lists an airline is played with. */
@@ -194,16 +194,19 @@ export function end(db: Db, member: string, id: string): { ok: true } {
 
 /** Takes on new lists, null for the game's own: for the open airline, and for the next ones. The table is read here again: a
  *  list with anything wrong in it is refused whole. */
-export function setLists(db: Db, member: string, given: { aircraft: string | null; airlines: string | null }) {
+export function setLists(db: Db, member: string, given: { aircraft: string | null; airlines: string | null; engines?: string | null }) {
   const row = rowOf(db, member);
   const before = listsNow(db, member);
   const opened = row ? open(row, before) : (putInUse(before), null);
   const aircraft = given.aircraft === null ? null : readAircraft(given.aircraft).items;
   const airlines = given.airlines === null ? null : readAirlines(given.airlines).items;
-  if (aircraft === undefined || airlines === undefined) throw new MatchError(400, "This list can't be used");
-  const kept = keepLists({ aircraft, airlines }, opened?.state ?? null);
+  // A page from before engines had names says nothing of them.
+  const written = given.engines === undefined ? before.engines ?? null : given.engines;
+  const engines = written === null ? null : readEngines(written).items;
+  if (aircraft === undefined || airlines === undefined || engines === undefined) throw new MatchError(400, "This list can't be used");
+  const kept = keepLists({ aircraft, airlines, engines }, opened?.state ?? null);
   db.transaction(() => {
-    db.prepare("INSERT OR REPLACE INTO aviation_lists (owner_id, aircraft, airlines, old) VALUES (?, ?, ?, NULL)").run(member, kept.aircraft, kept.airlines);
+    db.prepare("INSERT OR REPLACE INTO aviation_lists (owner_id, aircraft, airlines, engines, old) VALUES (?, ?, ?, ?, NULL)").run(member, kept.aircraft, kept.airlines, kept.engines);
     if (!row || !opened) return;
     db.prepare("UPDATE aviation_airlines SET lists = ? WHERE id = ?").run(JSON.stringify(kept), row.id);
     putInUse(kept);
@@ -214,7 +217,7 @@ export function setLists(db: Db, member: string, given: { aircraft: string | nul
   return overview(db, member);
 }
 
-export type ListKind = "aircraft" | "airlines";
+export type ListKind = "aircraft" | "airlines" | "engines";
 /** Who is asking, as the library needs it. */
 export interface Asker { id: string; admin: boolean }
 interface ListRow { id: string; owner_id: string; kind: ListKind; name: string; list: string; count: number }
@@ -237,13 +240,14 @@ export function library(db: Db, asker: Asker) {
 export function addList(db: Db, member: string, { kind, name, list }: { kind: ListKind; name: string; list: string }): { id: string } {
   const aircraft = kind === "aircraft" ? readAircraft(list).items : undefined;
   const airlines = kind === "airlines" ? readAirlines(list).items : undefined;
-  const table = aircraft ? writeAircraft(aircraft) : airlines && writeAirlines(airlines);
+  const engines = kind === "engines" ? readEngines(list).items : undefined;
+  const table = aircraft ? writeAircraft(aircraft) : airlines ? writeAirlines(airlines) : engines && writeEngines(engines);
   if (table === undefined) throw new MatchError(400, "This list can't be used");
   const same = db.prepare("SELECT id FROM aviation_library WHERE owner_id = ? AND kind = ? AND name = ?").get(member, kind, name) as { id: string } | undefined;
   const { had } = db.prepare("SELECT COUNT(*) AS had FROM aviation_library WHERE owner_id = ?").get(member) as { had: number };
   if (!same && had >= LIBRARY_MAX) throw new MatchError(409, "Too many lists: delete one first");
   const id = same?.id ?? nanoid(12);
-  db.prepare("INSERT OR REPLACE INTO aviation_library (id, owner_id, kind, name, list, count) VALUES (?, ?, ?, ?, ?, ?)").run(id, member, kind, name, table, (aircraft ?? airlines)!.length);
+  db.prepare("INSERT OR REPLACE INTO aviation_library (id, owner_id, kind, name, list, count) VALUES (?, ?, ?, ?, ?, ?)").run(id, member, kind, name, table, (aircraft ?? airlines ?? engines)!.length);
   return { id };
 }
 

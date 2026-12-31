@@ -620,38 +620,40 @@ A large airline kept 27% of its ticket money, a small one 6%, and nothing got ha
 
 A new airline can't do everything. It opens the rest step by step.
 
-- **Milestones** (`progress.ts`, `MARKS`): routes, aircraft, passengers, countries, reputation,
-  profit, contracts, promises and goals. Each is reached once and brings 1 or 2 points. An airline
-  starts with 2 points; a good one has about 10 after a year and 20 after eight. Everything
-  costs about 30, so a player has to choose.
-- **Steps** (`STEPS`) in four branches, opened with points on the Progress page. Reputation: own
-  service on board, the best of everything, lounges, partners, a terminal. Routes and staff:
-  a second base, known there at once, buying airlines, a manager, a school for crews.
-  Contracts: small cities, companies, the state, lower taxes. New aircraft: ordering from the
-  factory, and Emberwing. Some also want money, months, routes, a reputation or contracts.
-- **What is locked** is refused by `decide` (`lockOf`), and each page says which step opens it.
+- **It opens by itself** (`progress.ts`, `STEPS`): each step has a milestone (routes, aircraft, reputation,
+  contracts, an aircraft of its own finished) and opens the moment the airline reaches it, after any
+  decision or month (`openMore`). There is nothing to buy and no points to spend. The news says
+  what is new and leads to it. Service on board, contracts with small cities and the airline's own
+  company are open from the first day. What is open stays open.
+- **The Progress page** shows what opens when, and how far that is; *Milestones* is a list of what was reached.
+- **What is locked** is refused by `decide` (`lockOf`), and each page says at what milestone it opens.
 - **Contracts** (`contracts.ts`): from the state for quiet cities, from companies for seats (an
   aircraft with 8 business seats), and from the state for far cities. New offers every 4 months,
   6 months to begin, paid for each month flown. After 3 months without enough flights the next one
-  loses it and 5 points of reputation; a contract flown to its end brings 3. An airline paid for by its
-  state has the first step from its first day.
-- **Emberwing**, an invented young company, takes the place of parts of the usual makers. The
-  airline invests five times (company, small, medium, large, tomorrow), and can stop after any.
-  Its aircraft burn 28% less than the same drawing would elsewhere, cost 20% less to build and 30%
-  less to develop, sooner; the boldest shapes save more still. It has four aircraft ready
-  drawn in every year, and builds the player's own drawings too. The airline's part is worth what it
-  put in, and as much again for each aircraft finished. Every country can invest; the west sells
-  more, and Russia, Belarus and China help with money, as before.
-- **Inventor** is its page in the menu: Emberwing, the offer for a factory, and the aircraft designer.
-- **The factory** (`factory.ts`) comes after the first investment. Investors offer twice what it costs and get a
-  quarter of what the airline's aircraft earn until they have had half as much more; or the
-  airline pays itself. Then *Factory* is in the menu: aircraft, engines and other parts. Engines, wings,
-  body and electronics are each bought (the usual or the best) or developed, which takes 5 to 10
-  months and $10–25 million and is better and cheaper for good. Aircraft get the parts in use when their
-  work starts; a new version of one with better parts costs 70% less to develop. Nine years with
-  a factory end 1.2 to 2.4 times richer than without, in six countries: it is meant to be the easier way.
-- **Airlines from before** keep every step they already use and get points for what they have
-  reached. Money in parts of makers is paid back.
+  loses it and 5 points of reputation; a contract flown to its end brings 3.
+- **The airline's own aircraft company** (page *Inventor*) has the name that the player gives it. The
+  state pays half of its factory, or all of it in Russia, Belarus, China and the Middle East, and a part
+  of the work on each aircraft. The rest comes from investors, who also give money for the first
+  aircraft and take a quarter of what aircraft earn until they have had half as much more; or
+  from the airline.
+- **The factory** (`factory.ts`) takes 6 months to build. The first aircraft, a small one, can be
+  planned at once, with few extras. When it is finished everything opens: every size, the shapes and
+  engines of tomorrow, and drawing each detail by hand.
+- **One place to design:** the wizard in the factory. The free designer opens from it, after the first
+  aircraft; it is no longer on the start page or the Inventor page.
+- **Engines of its own** (`POWER`, `FAN`, `AIM` in `pieces.ts`): the kind (modern or geared; after the
+  first aircraft open fan, many small fans, fuel and electric, hydrogen), the size of the fan, and
+  what it is best at. A new kind costs money and months once. Each looks different in 3D.
+- **The wizard** (`AircraftWizard.tsx`, `planner.ts`) asks five things: size, shape, parts, cabin,
+  build. No wing spans or other measurements: the engineers draw it. The five parts (`design/pieces.ts`)
+  are body, wings, engines, cockpit and wheels. Each is bought (the usual or the best) or developed: that
+  costs more and takes months longer, but is better, cheaper to build, and free for all later aircraft.
+  The cabin has larger windows, room for passengers, and inventions, which make people choose it.
+  The 3D view comes close to the part in question.
+- **While it is built**, the page shows each part, the assembly and the test flights with how far they
+  are. A better version of a finished aircraft costs less and is ready sooner. Nine years with a company of
+  one's own end 1.1 to 2.6 times richer than without, in six countries: it is meant to be the easier way.
+- **Airlines from before** keep every step they already use and get all they have come far enough for. Money in parts of makers is paid back.
 
 #### Groups on board (built 2026-12-30)
 
@@ -659,7 +661,8 @@ A new airline can't do everything. It opens the rest step by step.
 free, for money or not offered in each class. One click makes *Local* and *International*. A group can
 take all flights of a kind (inside a country, short, long), and new ones then join by themselves;
 or routes one by one. A route is in one group or none, and its page can change it. Underneath these are
-the service plans from before (`service.ts`): `use` is a group's kinds, `route.service` a route's own choice.
+the service plans from before (`service.ts`). The page has two steps: which flights get which group (a choice for
+each kind of flights, and for single routes), then what each group offers. In the code, the plans: `use` is a group's kinds, `route.service` a route's own choice.
 
 #### Several airlines a player (built 2026-12-30)
 
@@ -854,7 +857,7 @@ world, content packs.
   the end of year 1, 3, 5 or 10, so that playing longer is no advantage by itself. An
   airline that ever used the member's own lists is marked. Under it are the best
   scores for each brief.
-- **The library** holds lists of aircraft and rival airlines, each with a name. Any
+- **The library** holds lists of aircraft, engines (only who makes each and its name; what it does stays) and rival airlines, each with a name. Any
   member adds one, everyone sees it, downloads it and may play with it; who added it, or
   an admin, deletes it. Playing with a list takes a copy, so changing or deleting it in
   the library changes nobody's game. Up to 20 lists a member. `aviation_library`.

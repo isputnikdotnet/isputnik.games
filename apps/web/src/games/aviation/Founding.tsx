@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, Pencil, PiggyBank, Plane, PlaneTakeoff, ThumbsDown, ThumbsUp, TrendingUp, Table2, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Handshake, Landmark, MapPin, PiggyBank, Plane, PlaneTakeoff, ThumbsDown, ThumbsUp, TrendingUp, Table2, Trophy } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { outlook } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { askedIn, difficultyOf, found, moneyFrom } from "@isputnik/games-engine/aviation/airline/founding";
 import { COUNTRIES, FRIENDS, UNION_FROM, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
-import { COMPANY } from "@isputnik/games-engine/aviation/airline/makers";
+import { grantOf } from "@isputnik/games-engine/aviation/airline/factory";
+import { helpIn } from "@isputnik/games-engine/aviation/airline/makers";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
@@ -17,7 +18,6 @@ import { PaintedAircraft } from "./Hangar";
 import { World } from "./World";
 import { money, whole, countryName, cityName } from "./words";
 import { t, say } from "./text";
-import { aviationHref, follow } from "../../router";
 
 const STEPS = ["country", "city", "money", "name"] as const;
 const ICONS = { own: PiggyBank, investors: Handshake, fund: TrendingUp, state: Landmark } as const;
@@ -46,9 +46,8 @@ function edges({ id }: Country, year: number): { good: boolean; text: string }[]
   return [
     ...(fuel ? [{ good: true, text: t("edge.fuel", { percent: Math.round(fuel * 100) }) }] : []),
     { good: true, text: FRIENDS[id] ? t("edge.baseNear", { countries: FRIENDS[id].map(countryName).join(", ") }) : t(!mayBase(id, "Italy") ? "edge.baseHome" : year < UNION_FROM ? "edge.baseUnionLater" : "edge.baseUnion", { year: UNION_FROM }) },
-    ...(!making ? [{ good: false, text: t("edge.noMaker", { company: COMPANY }) }]
-      : making.orders ? [{ good: true, text: t("edge.makerState", { company: COMPANY, percent: Math.round(making.helped * 100) }) }]
-      : [{ good: true, text: making.helped ? t("edge.makerHelped", { company: COMPANY, percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest", { company: COMPANY }) }])
+    ...(making ? [] : [{ good: false, text: t("edge.fewBuyers") }]),
+    { good: true, text: t(grantOf(id) === 1 ? "edge.makerState" : id === "us" ? "edge.makerBest" : "edge.makerHelped", { percent: Math.round(helpIn(id) * 100) }) }
   ];
 }
 
@@ -119,7 +118,6 @@ export function Founding({ notice, onFound, onAirlines, onLists, onFamily }: { o
         {onAirlines && <button type="button" className="plain" aria-label={t("mine.title")} onClick={onAirlines}><PlaneTakeoff aria-hidden /><span className="long">{t("mine.title")}</span></button>}
         <button type="button" className="plain" aria-label={t("family.title")} onClick={onFamily}><Trophy aria-hidden /><span className="long">{t("family.title")}</span></button>
         <button type="button" className="plain" aria-label={t("yourLists")} onClick={onLists}><Table2 aria-hidden /><span className="long">{t("yourLists")}</span></button>
-        <a className="plain" href={aviationHref(true)} onClick={(event) => follow(event, aviationHref(true))} aria-label={t("aircraftDesigner")}><Pencil aria-hidden /><span className="long">{t("aircraftDesigner")}</span></a>
       </header>
       <main className="stage">
         {step < 3 ? <World pins={pins} lines={lines} look={look} onPick={(id) => (step === 0 ? pickCountry(id) : pickCity(id))} /> : <PaintedAircraft name={name.trim() || t("founding.yourAirline")} paint={paint} />}

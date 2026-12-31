@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, TAX, WRITTEN_OFF, bestBase, loungeCost, untaxedOf, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
-import { FACTORY } from "./all-open.ts";
+import { FACTORY, planned } from "./all-open.ts";
 import { MOST_BOUGHT, TERMINAL_MONTHS, terminalAt, terminalCost } from "../../src/aviation/airline/grand.ts";
-import { readyDesign, spentOn, study, type Line, type Study } from "../../src/aviation/airline/makers.ts";
+import { spentOn, study, type Line, type Study } from "../../src/aviation/airline/makers.ts";
 import { conditionsOf } from "../../src/aviation/airline/events.ts";
 import { rivalsNow } from "../../src/aviation/airline/rivals.ts";
 import { UNION_FROM, mayBase } from "../../src/aviation/airline/world.ts";
@@ -143,7 +143,7 @@ test("good and bad times are felt, but don't decide everything", () => {
   assert.ok(earns(during("slump")) < earns(state) && earns(during("boom")) > earns(state));
 });
 
-const rich = (part: number): Line[] => { const design = readyDesign("medium")!; const made = study(design, home.country) as Study; return [{ design, model: made.model.id, part, since: -24, unit: made.unit, sold: 0 }]; };
+const rich = (part: number): Line[] => { const design = planned("medium"); const made = study(design, home.country) as Study; return [{ design, model: made.model.id, part, since: -24, unit: made.unit, sold: 0 }]; };
 test("a large airline pays more for its lounge and its offices, and tax on a large profit", () => {
   const small = flying(500);
   const large = rent(small, "ax180", 60).state!;

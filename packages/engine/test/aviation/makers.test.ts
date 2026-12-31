@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { begin, develop, forecast, giveUp, order, pass, rent, resale, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
 import { factoryCost } from "../../src/aviation/airline/factory.ts";
-import { FACTORY } from "./all-open.ts";
+import { FACTORY, planned } from "./all-open.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { OWN_UPKEEP, fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
-import { FIRST, PARTS, START, getsOf, lineNow, marginOf, isOwn, READY, readyDesign, priceOf, study, type Study } from "../../src/aviation/airline/makers.ts";
-import { shareWorth, sortOf } from "../../src/aviation/airline/progress.ts";
+import { FIRST, PARTS, START, getsOf, lineNow, marginOf, isOwn, costFor, priceOf, study, type Study } from "../../src/aviation/airline/makers.ts";
+import { SMALL_SEATS } from "../../src/aviation/airline/progress.ts";
 import { TEMPLATES } from "../../src/aviation/design/catalog.ts";
 import { STYLES, suggest } from "../../src/aviation/design/suggest.ts";
 
@@ -46,25 +46,21 @@ test("who can't pay for them loses the first money, and is not in debt for it", 
   assert.equal(order(rich(1e6), "ax220", 21).refused, "enough");
 });
 
-test("putting money into the new company is worth more with every aircraft it finishes", () => {
-  assert.equal(shareWorth(first), 0);
-  const some: State = { ...rich(), steps: ["company", "small"] };
-  assert.ok(shareWorth(some) > 5);
-  assert.ok(Math.abs(worth(some, "pl") - 5000 - shareWorth(some) - factoryCost(some)) < 1e-6);
-  const done = later({ ...develop(home, some, readyDesign("small")!, 10).state! }, 45);
+test("the company is worth more with every aircraft it finishes", () => {
+  assert.ok(Math.abs(worth(rich(), "pl") - 5000 - factoryCost(rich())) < 1e-6);
+  const done = later({ ...develop(home, rich(), planned("small"), 10).state! }, 45);
   assert.equal(done.lines.length, 1);
-  assert.ok(shareWorth(done) > shareWorth(some) * 1.8);
+  assert.ok(worth({ ...done, cash: 0 }, "pl") > factoryCost(done) + 10);
 });
 
-test("the company has aircraft ready in every year, and they are much better than those on sale", () => {
-  for (const year of [1960, 1970, 1985, 2000, 2026]) for (const kind of READY) {
-    const design = readyDesign(kind, year);
-    assert.ok(design, `${kind} in ${year}`);
+test("plain wishes give a buildable aircraft in every year, better than those on sale", () => {
+  for (const year of [1960, 1970, 1985, 2000, 2026]) for (const kind of ["small", "medium", "large"] as const) {
+    const design = planned(kind, year);
     for (const country of ["pl", "qa", "cn"]) {
       const made = study(design, country, year) as Study;
       assert.equal(typeof made, "object");
       assert.ok(made.better > 1.1, `${kind} ${year}: ${made.better}`);
-      assert.equal(sortOf(made), kind);
+      assert.equal(made.model.seats <= SMALL_SEATS, kind === "small");
     }
   }
 });
@@ -72,7 +68,7 @@ test("the company has aircraft ready in every year, and they are much better tha
 test("an aircraft of your own is developed, sold to others and cheap for you", () => {
   const made = study(good, "pl") as Study;
   const state = develop(home, rich(), good, 10).state!;
-  near(rich().cash - state.cash, made.cost * 0.1 * START);
+  near(rich().cash - state.cash, costFor(made) * 0.1 * START);
   assert.equal(develop(home, state, TEMPLATES.wide, 10).refused, "busy");
   const month = forecast(founding, home, state);
   assert.ok(month.develop > 0);

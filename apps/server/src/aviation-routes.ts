@@ -2,7 +2,6 @@
 // the server). Every route is a member's, for their own airline; the family's
 // comparison and the library of lists are what they share. The work is in aviation.ts; this file
 // checks shapes, and the engine checks what may be done.
-import { PIECES, SOURCES } from "@isputnik/games-engine/aviation/airline/factory";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Db } from "./db.js";
@@ -53,15 +52,12 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("style"), kind: z.enum(STYLES), level: count.min(0).max(2) }),
   z.object({ do: z.literal("lounge"), city: id, open: z.boolean() }),
   z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean() }),
-  z.object({ do: z.literal("savePlan"), name: z.string().trim().min(1).max(24), menus: z.object({ economy: menu, business: menu, first: menu }), was: z.string().min(1).max(24).optional() }),
+  z.object({ do: z.literal("savePlan"), name: z.string().trim().min(1).max(24), menus: z.object({ economy: menu, business: menu, first: menu }), was: z.string().min(1).max(24).optional(), use: z.array(z.enum(FLIGHTS)).max(FLIGHTS.length).optional() }),
   z.object({ do: z.literal("startGroups"), names: z.tuple([z.string().trim().min(1).max(24), z.string().trim().min(1).max(24)]) }),
   z.object({ do: z.literal("dropPlan"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("usePlan"), flight: z.enum(FLIGHTS), name: z.string().min(1).max(24).nullable() }),
   z.object({ do: z.literal("routePlan"), to: id, from: id.optional(), name: z.string().min(1).max(24).nullable().optional() }),
-  z.object({ do: z.literal("progress"), step: id }),
-  z.object({ do: z.literal("factory"), investors: z.boolean() }),
-  z.object({ do: z.literal("developPart"), piece: z.enum(PIECES) }),
-  z.object({ do: z.literal("supply"), piece: z.enum(PIECES), from: z.enum(SOURCES) }),
+  z.object({ do: z.literal("factory"), investors: z.boolean(), name: z.string().trim().min(1).max(20) }),
   z.object({ do: z.literal("sign"), place: id }),
   z.object({ do: z.literal("pass"), months: count, through: z.boolean().optional() }),
   z.object({ do: z.literal("answer"), yes: z.boolean(), pick: z.number().int().min(0).max(2).optional() }),
@@ -71,9 +67,9 @@ const decisionSchema = z.discriminatedUnion("do", [
 const playSchema = z.object({ revision: z.number().int().min(0), decisions: z.array(decisionSchema).min(1).max(200) });
 
 const LIST = z.string().max(1_000_000).nullable();
-const listsSchema = z.object({ aircraft: LIST, airlines: LIST });
+const listsSchema = z.object({ aircraft: LIST, airlines: LIST, engines: LIST.optional() });
 
-const libraryItem = z.object({ kind: z.enum(["aircraft", "airlines"]), name: z.string().trim().min(1).max(60), list: z.string().min(1).max(1_000_000) });
+const libraryItem = z.object({ kind: z.enum(["aircraft", "airlines", "engines"]), name: z.string().trim().min(1).max(60), list: z.string().min(1).max(1_000_000) });
 
 const PLAY_BODY = 512 * 1024;
 const LISTS_BODY = 5 * 1024 * 1024;

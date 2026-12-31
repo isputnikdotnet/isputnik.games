@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { has } from "@isputnik/games-engine/aviation/airline/progress";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { decide, type Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import { found } from "@isputnik/games-engine/aviation/airline/founding";
 import { sizeOf, worth, type Refusal } from "@isputnik/games-engine/aviation/airline/game";
-import { writeAircraft, writeAirlines } from "@isputnik/games-engine/aviation/airline/lists";
+import { writeAircraft, writeAirlines, writeEngines } from "@isputnik/games-engine/aviation/airline/lists";
 import type { Lists } from "@isputnik/games-engine/aviation/airline/own-lists";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { ApiError } from "../../api";
@@ -85,9 +86,9 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
   // What the list says of the open airline is as old as the last answer.
   const airlines = own.airlines.map((each) => (airline && each.id === airline.id
     ? { ...each, month: airline.state.month, worth: worth(airline.state, placeOf(airline.choice.city)!.country), fleet: sizeOf(airline.state), places: airline.state.routes.length } : each));
-  const swap = async ({ aircraft, airlines }: Lists): Promise<boolean> => {
+  const swap = async ({ aircraft, airlines, engines }: Lists): Promise<boolean> => {
     try {
-      adopt(await sendTables({ aircraft: aircraft && writeAircraft(aircraft), airlines: airlines && writeAirlines(airlines) }));
+      adopt(await sendTables({ aircraft: aircraft && writeAircraft(aircraft), airlines: airlines && writeAirlines(airlines), engines: engines && writeEngines(engines) }));
       return true;
     } catch {
       return false;
@@ -100,7 +101,7 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
   const said = waiting ? t("sync.waiting") : notice;
   return (
     <>
-      {designer ? (
+      {designer && (!airline || has(airline.state, "future")) ? (
         <Suspense fallback={<p className="hint waiting">{t("loading")}</p>}>
           <Designer year={airline ? yearNow(airline.state) : TODAY} member={member} designs={own.designs} answers={own.answers} onFamily={family}
             onKept={(patch) => setOwn((now) => ({ ...now, ...patch }))} />

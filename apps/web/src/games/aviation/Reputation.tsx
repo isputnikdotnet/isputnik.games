@@ -11,7 +11,8 @@ import { t } from "./text";
 import { cityName, fixed } from "./words";
 
 /** What the airline does for its name, and what a good name opens: lounges and partners. */
-export function Reputation({ desk: { founding, home, state, act, onBoard, onStep } }: { desk: Desk }) {
+export function Reputation({ desk }: { desk: Desk }) {
+  const { founding, home, state, act, onBoard } = desk;
   const size = sizeOf(state);
   const [buying, setBuying] = useState<string | null>(null);
   // What each choice brings a month in the end, against doing nothing there.
@@ -59,21 +60,21 @@ export function Reputation({ desk: { founding, home, state, act, onBoard, onStep
           <dl className="levels">
             {LEVELS.slice(1).map((level) => <div key={level}><dt>{t(`name.${kind}.${level}`)}</dt><dd>{t("name.costs", { sum: sum(styleCost(kind, level, size)) })}</dd><dd className={tone(brings.styles[row]![level]!)}>{gain(brings.styles[row]![level]!)}</dd></div>)}
           </dl>
-          {!opened(state, "best") && state.style[kind] < BRAND_BEST && <Locked step="best" onSee={onStep} />}
+          {!opened(state, "best") && state.style[kind] < BRAND_BEST && <Locked desk={desk} step="best" />}
         </section>
       ))}
       <div className="group">
       <h2>{t("board.title")}</h2>
       <section className="card name">
         <p className="hint">{t("board.about")}</p>
-        {!opened(state, "board") && <Locked step="board" onSee={onStep} />}
+        {!opened(state, "board") && <Locked desk={desk} step="board" />}
         <div className="go"><button type="button" className={opened(state, "board") ? "save" : "plain bordered"} onClick={onBoard}><Utensils aria-hidden />{t("board.open")}</button></div>
       </section>
       </div>
       <div className="group">
       <h2>{t("lounge.title")}</h2>
       <p className="hint">{t("lounge.about")}</p>
-      {!opened(state, "lounge") && <Locked step="lounge" onSee={onStep} />}
+      {!opened(state, "lounge") && <Locked desk={desk} step="lounge" />}
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
         const open = state.lounges.includes(city);
         const worth = brings.lounge(city);
@@ -91,7 +92,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard, onStep
       <div className="group">
       <h2>{t("terminal.title")}</h2>
       <p className="hint">{t("terminal.about", { percent: Math.round(TERMINAL_DRAW * 100), saves: Math.round(TERMINAL_SAVES * 100), count: TERMINAL_MONTHS })}</p>
-      {!opened(state, "terminal") && <Locked step="terminal" onSee={onStep} />}
+      {!opened(state, "terminal") && <Locked desk={desk} step="terminal" />}
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
         const has = state.terminals.find((each) => each.city === city);
         const worth = brings.terminal(city);
@@ -108,7 +109,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard, onStep
       <div className="group">
       <h2>{t("partner.title")}</h2>
       <p className="hint">{t("partner.about", { sum: sum(PARTNER_MONTHLY) })}</p>
-      {joining && <Locked step={joining} onSee={onStep} />}
+      {joining && <Locked desk={desk} step={joining} />}
       {bar === null && !joining && <p className="hint up">{t("partner.ready")}</p>}
       {bar && bar !== "enough" && <p className="hint">{bar === "unknown" ? t("partner.unknown", { name: wants }) : bar === "fewRoutes" ? t("partner.fewRoutes", { count: PARTNER_ROUTES }) : t("why.noMoney")}</p>}
       {bar === "enough" && <p className="hint">{t("partner.enough", { count: MOST_PARTNERS })}</p>}
@@ -119,7 +120,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard, onStep
       <div className="group">
       <h2>{t("takeOver.title")}</h2>
       <p className="hint">{t("takeOver.about", { count: MOST_BOUGHT })}</p>
-      {!opened(state, "takeOver") && <Locked step="takeOver" onSee={onStep} />}
+      {!opened(state, "takeOver") && <Locked desk={desk} step="takeOver" />}
       {state.bought.length > 0 && <p className="hint up">{t("takeOver.yours", { names: state.bought.map(({ name: each }) => each).join(", ") })}{state.bought.length >= MOST_BOUGHT && ` ${t("takeOver.enough")}`}</p>}
       {state.bought.length < MOST_BOUGHT && brings.airlines.map(({ rival, strong, cost, bar: no, brings: worth }) => (
         <section key={rival.name} className="card name">

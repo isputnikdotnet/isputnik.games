@@ -1,14 +1,14 @@
-import { buildFactory, developPiece, supply, type Piece, type Source } from "./factory.js";
+import { buildFactory } from "./factory.js";
 import { bareOf, cabinIn, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, progressTo, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
 import { manage, reply } from "./manager.js";
 import { study } from "./makers.js";
 import { buildLock, has, type StepId } from "./progress.js";
 import { isModel, soldNow } from "./market.js";
-import type { Flight, Menus } from "./service.js";
+import { planName, type Flight, type Menus } from "./service.js";
 import type { Place } from "./places.js";
 import { yearNow } from "./years.js";
 
@@ -41,16 +41,13 @@ export type Decision =
   | { do: "style"; kind: StyleKind; level: number }
   | { do: "lounge"; city: string; open: boolean }
   | { do: "partner"; zone: Zone; join: boolean }
-  | { do: "savePlan"; name: string; menus: Menus; /** Its name until now, when it gets another. */ was?: string }
+  | { do: "savePlan"; name: string; menus: Menus; /** Its name until now, when it gets another. */ was?: string; /** All flights of these kinds get it at once. */ use?: Flight[] }
   | { do: "startGroups"; names: [local: string, far: string] }
   | { do: "dropPlan"; name: string }
   | { do: "usePlan"; flight: Flight; name: string | null }
   | { do: "routePlan"; to: string; from?: string; name?: string | null }
-  /** Opens a step with points. */
-  | { do: "progress"; step: string }
-  | { do: "factory"; investors: boolean }
-  | { do: "developPart"; piece: Piece }
-  | { do: "supply"; piece: Piece; from: Source }
+  /** Founds the airline's own aircraft company, and builds its factory. */
+  | { do: "factory"; investors: boolean; name: string }
   /** Signs the contract that is offered for a city. */
   | { do: "sign"; place: string }
   | { do: "pass"; months: number;
@@ -93,15 +90,19 @@ export function lockOf(home: Place, state: State, decision: Decision): StepId | 
   }
 }
 
-const done = (state: State, next: ReturnType<typeof supply>): Outcome => (state.closed ? { refused: "closed" } : typeof next === "string" ? { refused: next } : { state: next });
-/** Plays a decision. `each` sees the airline after every month that passes. */
+/** Plays a decision, and opens what that brings. `each` sees the airline after every month that passes. */
 export function decide(founding: Founding, home: Place, state: State, decision: Decision, each?: (state: State) => void): Outcome {
+  const outcome = play(founding, home, state, decision, each);
+  return outcome.state ? { state: openMore(home, outcome.state) } : outcome;
+}
+function play(founding: Founding, home: Place, state: State, decision: Decision, each?: (state: State) => void): Outcome {
   if (lockOf(home, state, decision)) return { refused: "locked" };
   switch (decision.do) {
-    case "factory": return done(state, buildFactory(state, decision.investors));
-    case "developPart": return done(state, developPiece(state, decision.piece));
-    case "supply": return done(state, supply(state, decision.piece, decision.from));
-    case "progress": return progressTo(home, state, decision.step);
+    case "factory": {
+      if (state.closed) return { refused: "closed" };
+      const next = buildFactory(state, home.country, decision.investors, decision.name);
+      return typeof next === "string" ? { refused: next } : { state: next };
+    }
     case "sign": return sign(state, decision.place);
     case "buy": case "rent": {
       const { model, count = 1 } = decision;
@@ -139,7 +140,7 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "style": return setStyle(state, decision.kind, decision.level);
     case "lounge": return lounge(home, state, decision.city, decision.open);
     case "partner": return partner(state, decision.zone, decision.join);
-    case "savePlan": return savePlan(state, decision.name, decision.menus, decision.was);
+    case "savePlan": return (decision.use ?? []).reduce((now: Outcome, flight) => (now.state ? usePlan(home, now.state, flight, planName(decision.name)) : now), savePlan(state, decision.name, decision.menus, decision.was));
     case "startGroups": return startGroups(home, state, decision.names);
     case "dropPlan": return dropPlan(state, decision.name);
     case "usePlan": return usePlan(home, state, decision.flight, decision.name);

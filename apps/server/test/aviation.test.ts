@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { STANDARD } from "@isputnik/games-engine/aviation/airline/market";
 import { usedNow } from "@isputnik/games-engine/aviation/airline/ageing";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
-import { writeAircraft } from "@isputnik/games-engine/aviation/airline/lists";
+import { standardEngines, writeAircraft, writeEngines } from "@isputnik/games-engine/aviation/airline/lists";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { BRIEFS, forBrief } from "@isputnik/games-engine/aviation/design/briefs";
 import answers from "../../../packages/engine/test/aviation/brief-answers.json" with { type: "json" };
@@ -33,7 +33,7 @@ const months = (count: number) => Array.from({ length: count }, () => ({ do: "pa
 describe("aviation on the server", () => {
   it("keeps an airline, plays decisions on it and keeps it the owner's", async () => {
     await open();
-    expect((await call("GET", "")).body).toEqual({ airline: null, airlines: [], lists: { aircraft: null, airlines: null, old: null }, designs: [], answers: {} });
+    expect((await call("GET", "")).body).toEqual({ airline: null, airlines: [], lists: { aircraft: null, airlines: null, engines: null, old: null }, designs: [], answers: {} });
     const { id, revision, state } = await start();
     const done = await play(id, revision, [{ do: "rent", model: "sb106" }, { do: "plan", to: "lhr", model: "sb106", flights: 7, price: 1 }, { do: "pass", months: 1 }]);
     expect(done.status).toBe(200);
@@ -51,7 +51,7 @@ describe("aviation on the server", () => {
     await open();
     const { id, revision } = await start();
     const routes = ["lhr", "par", "ber", "fco", "mad"].map((to) => ({ do: "plan", to, model: "ax180", flights: 2, price: 1 }));
-    const done = await play(id, revision, [{ do: "rent", model: "ax180" }, ...routes, { do: "progress", step: "base" }, { do: "base", city: "bcn" }, { do: "plan", to: "lhr", from: "bcn", model: "ax180", flights: 2, price: 1 }]);
+    const done = await play(id, revision, [{ do: "rent", model: "ax180" }, ...routes, { do: "base", city: "bcn" }, { do: "plan", to: "lhr", from: "bcn", model: "ax180", flights: 2, price: 1 }]);
     expect(done.status).toBe(200);
     const { airline } = (await call("GET", "")).body;
     expect(airline.state.base).toBe("bcn");
@@ -157,6 +157,17 @@ describe("aviation on the server", () => {
     for (let at = 0; at < 20; at += 1) expect((await add(`List ${at}`, list("Lark"))).status).toBe(201);
     expect((await add("One more", list("Lark"))).status).toBe(409);
     expect((await call("GET", "/library", as("guest_1", "guest"))).status).toBe(403);
+  });
+
+  it("shares names of engines, and keeps them when an older page sends the rest", async () => {
+    await open();
+    const table = writeEngines(standardEngines().map((engine) => ({ ...engine, maker: "New Works" })));
+    expect((await call("POST", "/library", mum, { kind: "engines", name: "Engines", list: "id,name\nzz,X" })).status).toBe(400);
+    expect((await call("POST", "/library", mum, { kind: "engines", name: "Engines", list: table })).status).toBe(201);
+    expect((await call("PUT", "/lists", dad, { aircraft: null, airlines: null, engines: table })).body.lists.engines).toBe(table);
+    expect((await call("GET", "/library", dad)).body).toMatchObject([{ kind: "engines", count: standardEngines().length, using: true }]);
+    expect((await call("PUT", "/lists", dad, { aircraft: null, airlines: null })).body.lists.engines).toBe(table);
+    expect((await call("PUT", "/lists", dad, { aircraft: null, airlines: null, engines: null })).body.lists.engines).toBe(null);
   });
 
   it("keeps designs by name, made sound", async () => {

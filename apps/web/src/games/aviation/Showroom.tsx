@@ -347,7 +347,8 @@ function Count({ value, most, onChange }: { value: number; most: number; onChang
   );
 }
 
-function Checkout({ desk: { founding, state, home, act, onStep }, id, count, onCount, pay, onPay, refused, onDone }: { refused: string | null; desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
+function Checkout({ desk, id, count, onCount, pay, onPay, refused, onDone }: { refused: string | null; desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
+  const { founding, state, home, act } = desk;
   const short = modelOf(id).runway > home.runway;
   const coming = state.orders.reduce((all, each) => all + each.count, 0);
   const order = orderPrice(state, id, count) * count;
@@ -377,7 +378,7 @@ function Checkout({ desk: { founding, state, home, act, onStep }, id, count, onC
           </button>
         ))}
       </div>
-      {locked && <Locked step="order" onSee={onStep} />}
+      {locked && <Locked desk={desk} step="order" />}
       {tooMany && <p className="hint down">{t("why.enough")}</p>}
       {short && <p className="hint down">{t("fleet.short", { city: cityName(home.id) })}</p>}
       {state.cash < way.now && <p className="hint down">{t("why.noMoney")}</p>}

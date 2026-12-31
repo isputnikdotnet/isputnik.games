@@ -1,3 +1,4 @@
+import { STANDARD_ENGINES, soldIn, type EngineName } from "../design/catalog.js";
 import { COUNTRIES } from "./world.js";
 import { modelFrom, type Model, type Power, type Spec } from "./market.js";
 import { STANDARD_RIVALS, type Named } from "./rivals.js";
@@ -154,6 +155,29 @@ export function readAirlines(text: string): Read<Named> {
   }
   return wrong.length ? { wrong } : { items };
 }
+
+/** Names for the game's engines, each by its id. The other columns only help to choose. */
+export function readEngines(text: string): Read<EngineName> {
+  const { rows, wrong } = lines(text, ["id", "name"]);
+  if (wrong.length) return { wrong };
+  const items: EngineName[] = [];
+  for (const { line, at } of rows) {
+    const id = at("id").toLowerCase();
+    const name = at("name").slice(0, LONGEST);
+    const engine = STANDARD_ENGINES.find((each) => each.id === id);
+    if (!id || !name) wrong.push({ code: "missing", line, column: id ? "name" : "id" });
+    else if (!engine) wrong.push({ code: "choice", line, column: "id", choices: STANDARD_ENGINES.map((each) => each.id).join(", ") });
+    else if (items.some((each) => each.id === id)) wrong.push({ code: "twice", line, column: "id" });
+    else items.push({ id, maker: at("maker").slice(0, LONGEST) || engine.maker, name });
+  }
+  return wrong.length ? { wrong } : { items };
+}
+export const standardEngines = (): EngineName[] => STANDARD_ENGINES.map(({ id, maker, name }) => ({ id, maker, name }));
+export const writeEngines = (list: readonly EngineName[]): string => table([["id", "maker", "name", "thrust_kn", "fan_m", "first_year", "last_year"], ...list.map(({ id, maker, name }) => {
+  const { thrust, fan } = STANDARD_ENGINES.find((each) => each.id === id)!;
+  const { from, until } = soldIn(id);
+  return [id, maker, name, thrust, fan, from, until ?? ""];
+})]);
 
 export const standardAirlines = (): Named[] => COUNTRIES.flatMap(({ id }) => STANDARD_RIVALS[id]!.map((rival) => ({ ...rival, country: id })));
 export const writeAirlines = (list: readonly Named[]): string => table([["name", "country", "kind"], ...list.map(({ name, country, kind }) => [name, country && countryName(country), kind])]);

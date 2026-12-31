@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CircleAlert, CheckCircle2, Rocket, X } from "lucide-react";
-import { LIMITS, MAKERS, engineOf, enginesIn } from "@isputnik/games-engine/aviation/design/catalog";
+import { LIMITS, MAKERS, engineOf, makersIn } from "@isputnik/games-engine/aviation/design/catalog";
 import { futureThere } from "@isputnik/games-engine/aviation/design/craft";
 import { costOf, type Cost } from "@isputnik/games-engine/aviation/design/cost";
 import { chordAt, sectionAt } from "@isputnik/games-engine/aviation/design/layout";
@@ -12,8 +12,11 @@ import { t } from "./text";
 const START: Wishes = { passengers: 180, kind: "any", distance: 5000, airport: "most", comfort: "standard" };
 
 const TECHNIQUES = ["proven", "modern", "bold"] as const;
-/** Everyone who is asked for an engine, in the order they are shown. */
-const SOURCES: Source[] = [...MAKERS.map((maker) => ({ maker })), ...TECHNIQUES.map((own) => ({ own }))];
+/** Everyone who is asked for an engine that year, in the order they are shown. */
+const sourcesIn = (year: number): Source[] => [...makersIn(year).map((maker) => ({ maker })), ...TECHNIQUES.map((own) => ({ own }))];
+
+/** One of the game's own makers, whom it can say something about. */
+const isMaker = (maker: string): maker is (typeof MAKERS)[number] => (MAKERS as readonly string[]).includes(maker);
 
 const MISSED: Record<Suggestion["missed"][number], (wishes: Wishes, answer: Suggestion) => string> = {
   passengers: (wishes, { result }) => t("missed.passengers", { seats: result.cabin.seats, asked: wishes.passengers }),
@@ -37,6 +40,7 @@ export function Wizard({ year, onClose, onPick }: { year: number; onClose: () =>
   const [fleet, setFleet] = useState(500);
   const [tech, setTech] = useState<Tech>("modern");
   const [answers, setAnswers] = useState<(Suggestion | null)[]>([]);
+  const sources = useMemo(() => sourcesIn(year), [year]);
   const heading = useRef<HTMLHeadingElement>(null);
   const change = (patch: Partial<Wishes>): void => setWishes((now) => ({ ...now, ...patch }));
 
@@ -47,14 +51,14 @@ export function Wizard({ year, onClose, onPick }: { year: number; onClose: () =>
     let timer = 0;
     const next = (index: number): void => {
       timer = window.setTimeout(() => {
-        const answer = suggest({ ...wishes, year }, style, SOURCES[index]!);
+        const answer = suggest({ ...wishes, year }, style, sources[index]!);
         setAnswers((now) => [...now, answer]);
-        if (index + 1 < SOURCES.length) next(index + 1);
+        if (index + 1 < sources.length) next(index + 1);
       }, 20);
     };
     next(0);
     return () => clearTimeout(timer);
-  }, [step, wishes, style, year]);
+  }, [step, wishes, style, year, sources]);
   const go = (to: number): void => {
     if (to === 3) setAnswers([]);
     setStep(to);
@@ -109,10 +113,9 @@ export function Wizard({ year, onClose, onPick }: { year: number; onClose: () =>
   const longest = Math.max(1, ...answers.map((answer) => (answer ? Math.max(answer.design.length, answer.design.span) : 0)));
   const airports = t(`wizard.${wishes.airport}`).toLowerCase();
   const comfort = t(`wizard.${wishes.comfort}`).toLowerCase();
-  const done = answers.length === SOURCES.length;
-  // The makers' cards, those with engines that year, and one for the own engine at the boldness chosen.
-  const sells = (maker: string): boolean => enginesIn(year).some((engine) => engine.maker === maker);
-  const shown = SOURCES.flatMap((source, index) => (("own" in source ? source.own !== tech : !sells(source.maker)) ? [] : [{ source, answer: answers[index] }]))
+  const done = answers.length === sources.length;
+  // The makers' cards, and one for the own engine at the boldness chosen.
+  const shown = sources.flatMap((source, index) => ("own" in source && source.own !== tech ? [] : [{ source, answer: answers[index] }]))
     .map(({ source, answer }) => {
       const design = answer ? { ...answer.design, fleet } : null;
       return { source, answer, design, cost: answer && design ? costOf(design, answer.result) : null };
@@ -157,7 +160,7 @@ export function Wizard({ year, onClose, onPick }: { year: number; onClose: () =>
                 return (
                   <article key={own ? "own" : source.maker} className={own ? "own" : undefined}>
                     <h3>{own ? t("engine.develop") : source.maker}</h3>
-                    <p>{own ? t(`tech.${tech}.about`) : t(`maker.${source.maker as (typeof MAKERS)[number]}`)}</p>
+                    {own ? <p>{t(`tech.${tech}.about`)}</p> : isMaker(source.maker) && <p>{t(`maker.${source.maker}`)}</p>}
                     {own && <div className="pick" role="group" aria-label={t("tech.name")}>{TECHNIQUES.map((id) => <button key={id} type="button" aria-pressed={tech === id} onClick={() => setTech(id)}>{t(`tech.${id}.name`)}</button>)}</div>}
                     {answer && design
                       ? <Answer answer={answer} design={design} cost={cost} wishes={wishes} longest={longest} badges={badges.flatMap(([name, best]) => (best === item ? [name] : []))} onPick={() => onPick(design)} />

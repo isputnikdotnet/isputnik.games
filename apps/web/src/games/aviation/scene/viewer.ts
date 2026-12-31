@@ -6,6 +6,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { bodyWidth, sectionAt } from "@isputnik/games-engine/aviation/design/layout";
 import type { Performance } from "@isputnik/games-engine/aviation/design/performance";
+import type { Piece } from "@isputnik/games-engine/aviation/design/pieces";
 import type { Design } from "@isputnik/games-engine/aviation/design/types";
 import { Aircraft, finBase } from "./aircraft";
 import { dressed } from "./dress";
@@ -13,6 +14,8 @@ import { HANGAR, Hangar } from "./hangar";
 import { fixed, unit } from "../words";
 
 export type View = "perspective" | "top" | "side" | "front";
+/** What the camera comes close to. */
+export type Focus = Piece | "cabin";
 export type FlatView = Exclude<View, "perspective">;
 
 const DRAWING = new Color("#0e1b26");
@@ -177,6 +180,32 @@ export class Viewer {
     } else {
       this.frameFlat(this.flat, this.view, this.host.clientWidth / this.host.clientHeight);
     }
+    this.wake();
+  }
+
+  /** Comes close to one part and lights it up, or shows all of the aircraft again. */
+  focus(on: Focus | null): void {
+    const { design, result } = this;
+    this.aircraft.light(on === "cabin" ? null : on);
+    if (!on || !design || !result || this.view !== "perspective") return this.reset();
+    const { layout } = result;
+    const wide = Math.max(1, 1.5 / this.perspective.aspect);
+    const { diameter, length, span } = design;
+    const engine = layout.engines.find(({ z }) => z > 0) ?? layout.engines[0]!;
+    // Where to look, from which side, and from how far.
+    const [at, from, away]: [[number, number, number], [number, number, number], number] = {
+      body: [[length * 0.42, 0, 0], [-0.6, 0.12, 0.8], length * 0.8] as const,
+      wings: [[layout.wingX + layout.rootChord * 0.5, 0, span * 0.2], [-0.62, 0.42, 0.66], span * 0.62] as const,
+      engines: [[engine.x + layout.nacelleLength * 0.4, engine.y, engine.z], [-0.78, 0.08, 0.6], Math.max(layout.nacelleLength * 3.1, diameter * 2)] as const,
+      cockpit: [[diameter * 0.75, 0, 0], [-0.62, 0.1, 0.78], diameter * 3.1] as const,
+      gear: [[layout.mainGearX, -layout.ground * -0.72, layout.mainGearZ], [-0.8, 0.02, 0.6], diameter * 3.4] as const,
+      cabin: [[layout.noseLength + diameter * 1.3, diameter * 0.1, diameter * 0.4], [-0.22, 0.06, 0.97], diameter * 2.5] as const
+    }[on] as never;
+    this.placed = true;
+    this.controls.target.set(at[0] - length / 2, at[1] - layout.ground, at[2]);
+    this.perspective.position.copy(this.controls.target).add(new Vector3(...from).normalize().multiplyScalar(Math.min(this.controls.maxDistance, away * wide)));
+    this.perspective.position.y = Math.max(0.6, this.perspective.position.y);
+    this.controls.update();
     this.wake();
   }
 

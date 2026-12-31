@@ -61,11 +61,11 @@ export async function closeAirline(id: string): Promise<void> {
   await settled();
   await send("DELETE", `/airline/${id}`);
 }
-export async function useTables(tables: Pick<KeptLists, "aircraft" | "airlines">): Promise<Own> {
+export async function useTables(tables: Pick<KeptLists, "aircraft" | "airlines" | "engines">): Promise<Own> {
   await settled();
   return take(await send<Answer>("PUT", "/lists", tables));
 }
-export type ListKind = "aircraft" | "airlines";
+export type ListKind = "aircraft" | "airlines" | "engines";
 /** A list in the family's library. */
 export interface LibraryList { id: string; kind: ListKind; name: string; count: number; owner: Owner; using: boolean; mayDelete: boolean }
 export const loadLibrary = (): Promise<LibraryList[]> => apiFetch<LibraryList[]>(`${PATH}/library`);

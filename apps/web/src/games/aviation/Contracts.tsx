@@ -12,7 +12,7 @@ const ICONS: Record<ContractKind, LucideIcon> = { region: PlaneTakeoff, business
 
 /** Flights that somebody pays for every month. */
 export function Contracts({ desk, onVisit }: { desk: Desk; onVisit: (to: Place) => void }) {
-  const { home, state, act, onStep } = desk;
+  const { home, state, act } = desk;
   const closed = CONTRACT_KINDS.find((kind) => !has(state, kind));
   const full = state.contracts.length >= MOST_CONTRACTS;
   return (
@@ -50,7 +50,7 @@ export function Contracts({ desk, onVisit }: { desk: Desk; onVisit: (to: Place) 
             </Contract>
           ))}
         </div>
-        {closed && <Locked step={closed} onSee={onStep} />}
+        {closed && <Locked desk={desk} step={closed} />}
       </section>
     </>
   );

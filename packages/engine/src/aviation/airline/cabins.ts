@@ -1,3 +1,4 @@
+import { appealIn } from "../design/pieces.js";
 import type { Model } from "./market.js";
 import { SINCE, screensIn, isThere, timely } from "./times.js";
 import { TODAY } from "./years.js";
@@ -125,12 +126,14 @@ export interface Appeal {
 }
 const PLAIN: Appeal = { all: 1, rich: 1, meal: 0, hour: 0 };
 /** What another cabin than the maker's changes on a flight. */
-export function appealOf({ fitted, seats, business, first = 0 }: Model, hours: number, far: number): Appeal {
-  if (!fitted) return PLAIN;
+export function appealOf({ fitted, seats, business, first = 0, design }: Model, hours: number, far: number): Appeal {
+  // Large windows and other inventions of its maker.
+  const built = Math.exp(appealIn(design));
+  if (!fitted) return built === 1 ? PLAIN : { ...PLAIN, all: built };
   const { cabin, instead, were } = fitted;
   const plate = (food: Cabin["food"]): number => [0, 2 + far * 0.0006, 5 + far * 0.002][food]!;
   return {
-    all: Math.exp(0.16 * (pleasure(cabin, hours) - pleasure(instead, hours))),
+    all: built * Math.exp(0.16 * (pleasure(cabin, hours) - pleasure(instead, hours))),
     rich: (rest(cabin.beds, hours) / rest(instead.beds, hours)) * Math.exp(0.1 * longing(hours) * (treats(cabin) - treats(instead))),
     meal: plate(cabin.food) - plate(instead.food), hour: (cabin.wifi ? 25 : 0) + BUSINESS_CARE * (business - were) + FIRST_CARE * first + SCREEN_CARE * seats * (Number(cabin.screens === 2) - Number(instead.screens === 2))
   };
@@ -142,7 +145,7 @@ const EXPECTED = 0.61;
 export const comfortOf = (model: Model, hours: number, year = TODAY): number => {
   const cabin = cabinOf(model);
   const best = treats({ screens: screensIn(year), wifi: isThere("wifi", year), food: 2 });
-  return between(1, 3 + 1.3 * (pleasure(cabin, hours) - EXPECTED * best * longing(hours)), 5);
+  return between(1, 3 + 1.3 * (pleasure(cabin, hours) - EXPECTED * best * longing(hours)) + 4 * appealIn(model.design), 5);
 };
 
 /** Seats next to each other, block by block, window to window. */

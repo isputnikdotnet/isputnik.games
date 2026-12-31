@@ -5,7 +5,7 @@ import { fly, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
 import { worldNow } from "../../src/aviation/airline/events.ts";
 import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { begin } from "./all-open.ts";
-import { costFor, leaseOf, salesOf, study, type Study } from "../../src/aviation/airline/makers.ts";
+import { HELPED, costFor, leaseOf, salesOf, study, type Study } from "../../src/aviation/airline/makers.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { PLACES, mayFly, placeOf } from "../../src/aviation/airline/places.ts";
 import { yearNow } from "../../src/aviation/airline/years.ts";
@@ -75,12 +75,13 @@ test("the same city can be flown to from both bases, each a route of its own", (
   assert.equal(drop(both, "lhr", "bcn").routes.filter(({ to }) => to === "lhr")[0]!.from, undefined);
   assert.equal(drop(both, "lhr").routes.filter(({ to }) => to === "lhr")[0]!.from, "bcn");
   // Fewer people know the airline there at first, after two years as many as at home.
-  const later = { ...both, month: both.month + 24 };
+  const strange = { ...both, steps: both.steps.filter((id) => id !== "local") };
+  const later = { ...strange, month: both.month + 24 };
   const people = (state: typeof both): number => worldNow(home, state, at("lhr"), at("bcn")).people / marketIn(at("bcn"), at("lhr"), yearNow(state)).people;
-  assert.ok(Math.abs(people(later) / people(both) - 1 / 0.85) < 1e-9);
+  assert.ok(Math.abs(people(later) / people(strange) - 1 / 0.85) < 1e-9);
   // Its office is its own, and a city counts once for a promise.
   assert.ok(aircraftAt(both) > 0 && aircraftAt(open) === 0);
-  assert.ok(worldNow(home, both, at("lhr"), at("bcn")).people < marketOf(at("bcn"), at("lhr")).people);
+  assert.ok(worldNow(home, strange, at("lhr"), at("bcn")).people < marketOf(at("bcn"), at("lhr")).people);
   const abroad = { kind: "abroad", count: 9, year: 9 } as const;
   assert.equal(progress(home, both, abroad).now, progress(home, open, abroad).now);
   assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(both))), both);
@@ -99,18 +100,18 @@ test("a base is a decision like any other", () => {
   assert.equal(decide(founding, home, ready(), { do: "leaveBase" }).refused, "nothing");
 });
 
-test("the west, Russia, Belarus and China each help with aircraft in their own way, and others not at all", () => {
+test("the west, Russia, Belarus and China each help with aircraft in their own way, and every other state a little", () => {
   const west = ["us", "ca", "de", "fr", "es", "pl", "ch", "se", "no", "dk", "fi"];
   assert.deepEqual(COUNTRIES.map(({ id }) => id).filter((id) => makingIn(id)).sort(), [...west, "ru", "by", "cn"].sort());
   const from = (country: string, city: string) => { const made = begin({ country, city, backer: "own", extras: [] }, 5)!; return develop(made.home, { ...made.state, cash: 9000 }, design, 10); };
   assert.ok(from("qa", "doh").state && from("jp", "hnd").state);
   const jp = study(design, "jp") as Study;
-  assert.deepEqual([jp.helped, jp.state], [0, 0]);
+  assert.deepEqual([jp.helped, jp.state], [HELPED, 0]);
   const [pl, us, ru] = ["pl", "us", "ru"].map((country) => study(design, country) as Study);
   assert.ok(jp.rate < pl!.rate);
   assert.ok(us!.rate > pl!.rate && ru!.rate < pl!.rate);
   assert.ok(Math.abs(9000 - from("ru", "mow").state!.cash - costFor(ru!) * 0.1 * 0.2) < 1e-6);
-  assert.ok(costFor(ru!) < costFor(pl!) * 0.75);
+  assert.ok(costFor(ru!) < costFor(pl!) * 0.85);
   // The state buys at first, the world for longer.
   assert.ok(ru!.state > 20 && pl!.state === 0);
   assert.ok(salesOf(ru!, 0, 5, 3) > salesOf(pl!, 0, 5, 3) && salesOf(ru!, 40, 5, 40) < salesOf(pl!, 40, 5, 40));

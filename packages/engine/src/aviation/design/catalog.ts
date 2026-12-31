@@ -27,11 +27,30 @@ export const ENGINES: readonly EngineSpec[] = [
 ];
 export const MAKERS = ["Halden", "Vantor", "Northgate", "Corvane"] as const;
 
+/** What a player calls an engine and its maker; how it flies stays the same. */
+export interface EngineName { id: string; maker: string; name: string }
+export const STANDARD_ENGINES: readonly EngineSpec[] = [...ENGINES, ...EARLIER_ENGINES];
+/** The years an engine is sold, in a list to look at. */
+export function soldIn(id: string): { from: number; until?: number } {
+  const early = EARLIER_ENGINES.find((engine) => engine.id === id);
+  return early ? { from: early.from, until: early.until } : { from: ENGINES_FROM[id] ?? TODAY };
+}
+let now = { today: ENGINES, earlier: EARLIER_ENGINES };
+/** Puts the player's names in use; engines not on the list keep the game's. */
+export function nameEngines(names: readonly EngineName[]): void {
+  const called = <Item extends EngineSpec>(engine: Item): Item => { const name = names.find(({ id }) => id === engine.id); return name ? { ...engine, maker: name.maker, name: name.name } : engine; };
+  now = names.length ? { today: ENGINES.map(called), earlier: EARLIER_ENGINES.map(called) } : { today: ENGINES, earlier: EARLIER_ENGINES };
+}
+
 /** The engines on sale in a year. */
-export const enginesIn = (year: number): readonly EngineSpec[] => (year >= TODAY ? ENGINES
-  : [...EARLIER_ENGINES.filter(({ from, until }) => from <= year && until >= year), ...ENGINES.filter(({ id }) => (ENGINES_FROM[id] ?? TODAY) <= year)]);
-const ALL: readonly EngineSpec[] = [...ENGINES, ...EARLIER_ENGINES];
-export const isEngine = (id: unknown): id is string => ALL.some((engine) => engine.id === id);
+export const enginesIn = (year: number): readonly EngineSpec[] => (year >= TODAY ? now.today
+  : [...now.earlier.filter(({ from, until }) => from <= year && until >= year), ...now.today.filter(({ id }) => (ENGINES_FROM[id] ?? TODAY) <= year)]);
+/** Who sells engines in a year, always in the same order. */
+export function makersIn(year: number): string[] {
+  const there = enginesIn(year);
+  return [...new Set([...now.today, ...now.earlier].map(({ maker }) => maker))].filter((maker) => there.some((engine) => engine.maker === maker));
+}
+export const isEngine = (id: unknown): id is string => STANDARD_ENGINES.some((engine) => engine.id === id);
 
 /** The engine a design develops for itself. */
 export const OWN = "own";
@@ -55,7 +74,7 @@ function ownEngine(thrust: number, tech: Tech, year?: number): EngineSpec {
 
 export function engineOf(design: Pick<Design, "engine" | "ownThrust" | "ownTech" | "year">): EngineSpec {
   if (design.engine === OWN) return ownEngine(design.ownThrust, design.ownTech, design.year);
-  return ALL.find((engine) => engine.id === design.engine) ?? ENGINES[2]!;
+  return now.today.find((engine) => engine.id === design.engine) ?? now.earlier.find((engine) => engine.id === design.engine) ?? now.today[2]!;
 }
 
 /** Weight of a structure against the same one in ordinary aluminium. */
