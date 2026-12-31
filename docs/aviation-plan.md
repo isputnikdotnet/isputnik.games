@@ -353,7 +353,7 @@ routes is fun is for the owner to say.
 
 - **Order early** (in the shop): 1, 3 or 6 aircraft for 16, 21 or 25% less. 30% now, the rest
   when they come, in about a year; one order in five is late. Who can't pay then loses the first money.
-- **Part of a maker** (`makers.ts`): steps of 5%, up to 30%. Each percent takes 0.4% off its price
+- **Part of a maker** (taken out 2026-12-30, see "Progress, contracts and a new company"): steps of 5%, up to 30%. Each percent takes 0.4% off its price
   and rent, 10% brings orders two months sooner, and it pays out about 6% a year. Its worth
   wanders: over four years 1.15 times on average, but one in ten loses 40% or more. A maker is
   worth far less than a real one, or no airline here could buy any of it.
@@ -615,6 +615,51 @@ A large airline kept 27% of its ticket money, a small one 6%, and nothing got ha
   was. Money for an aircraft of its own is not taxed. The Office shows it when it is paid.
 - Following the advice now ends 2040 with 4.8 billion in Sydney and 2.5 in Moscow (was 9.1 and 4.5),
   with a second base 6.7 and 4.3 (was 13.3 and 8.8), against 2.5 and 1.8 for letting money pile up.
+
+#### Progress, contracts and a new company (built 2026-12-30)
+
+A new airline can't do everything. It opens the rest step by step.
+
+- **Milestones** (`progress.ts`, `MARKS`): routes, aircraft, passengers, countries, reputation,
+  profit, contracts, promises and goals. Each is reached once and brings 1 or 2 points. An airline
+  starts with 2 points; a good one has about 10 after a year and 20 after eight. Everything
+  costs about 30, so a player has to choose.
+- **Steps** (`STEPS`) in four branches, opened with points on the Progress page. Reputation: own
+  service on board, the best of everything, lounges, partners, a terminal. Routes and staff:
+  a second base, known there at once, buying airlines, a manager, a school for crews.
+  Contracts: small cities, companies, the state, lower taxes. New aircraft: ordering from the
+  factory, and Emberwing. Some also want money, months, routes, a reputation or contracts.
+- **What is locked** is refused by `decide` (`lockOf`), and each page says which step opens it.
+- **Contracts** (`contracts.ts`): from the state for quiet cities, from companies for seats (an
+  aircraft with 8 business seats), and from the state for far cities. New offers every 4 months,
+  6 months to begin, paid for each month flown. After 3 months without enough flights the next one
+  loses it and 5 points of reputation; a contract flown to its end brings 3. An airline paid for by its
+  state has the first step from its first day.
+- **Emberwing**, an invented young company, takes the place of parts of the usual makers. The
+  airline invests five times (company, small, medium, large, tomorrow), and can stop after any.
+  Its aircraft burn 28% less than the same drawing would elsewhere, cost 20% less to build and 30%
+  less to develop, sooner; the boldest shapes save more still. It has four aircraft ready
+  drawn in every year, and builds the player's own drawings too. The airline's part is worth what it
+  put in, and as much again for each aircraft finished. Every country can invest; the west sells
+  more, and Russia, Belarus and China help with money, as before.
+- **Inventor** is its page in the menu: Emberwing, the offer for a factory, and the aircraft designer.
+- **The factory** (`factory.ts`) comes after the first investment. Investors offer twice what it costs and get a
+  quarter of what the airline's aircraft earn until they have had half as much more; or the
+  airline pays itself. Then *Factory* is in the menu: aircraft, engines and other parts. Engines, wings,
+  body and electronics are each bought (the usual or the best) or developed, which takes 5 to 10
+  months and $10–25 million and is better and cheaper for good. Aircraft get the parts in use when their
+  work starts; a new version of one with better parts costs 70% less to develop. Nine years with
+  a factory end 1.2 to 2.4 times richer than without, in six countries: it is meant to be the easier way.
+- **Airlines from before** keep every step they already use and get points for what they have
+  reached. Money in parts of makers is paid back.
+
+#### Groups on board (built 2026-12-30)
+
+*On board* is about groups of routes, not one plan for all. A group has a name, its routes, and what is
+free, for money or not offered in each class. One click makes *Local* and *International*. A group can
+take all flights of a kind (inside a country, short, long), and new ones then join by themselves;
+or routes one by one. A route is in one group or none, and its page can change it. Underneath these are
+the service plans from before (`service.ts`): `use` is a group's kinds, `route.service` a route's own choice.
 
 #### Several airlines a player (built 2026-12-30)
 

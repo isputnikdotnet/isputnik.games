@@ -38,7 +38,7 @@ test("decisions the screen would never send are refused, not played", () => {
   const { founding, home, state } = first();
   const rented = play(state, YEAR.slice(0, 1));
   const bad: Decision[] = [
-    { do: "buy", model: "nothing" }, { do: "rent", model: "" }, { do: "order", model: "sb106", count: 0.5 }, { do: "order", model: "sb106", count: -3 }, { do: "share", maker: "Nobody", how: "buy" },
+    { do: "buy", model: "nothing" }, { do: "rent", model: "" }, { do: "order", model: "sb106", count: 0.5 }, { do: "order", model: "sb106", count: -3 },
     { do: "plan", to: "lhr", model: "ax525", flights: 1, price: 1 }, { do: "plan", to: "lhr", model: "sb106", flights: 1.5, price: 1 }, { do: "plan", to: "lhr", model: "sb106", flights: 1, price: 50 },
     { do: "plan", to: "nowhere", model: "sb106", flights: 1, price: 1 }, { do: "pass", months: 500 }, { do: "pass", months: 0 }, { do: "repay", sum: -5 }, { do: "answer", yes: true }, { do: "giveUp" },
     { do: "develop", design: TEMPLATES.narrow, part: 3 }, { do: "part", model: "nothing", how: "sell" }

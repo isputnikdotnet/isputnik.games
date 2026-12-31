@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { begin, pass, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { pass, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { begin } from "./all-open.ts";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { cabinOf, couldHave, codeOf } from "../../src/aviation/airline/cabins.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
@@ -57,10 +58,10 @@ test("the older the year, the more fuel the best aircraft uses", () => {
   assert.ok(fuels[0]! > fuels.at(-1)! * 1.8);
 });
 
-test("an aircraft drawn in its year is a little better than those sold then, not far better", () => {
+test("an aircraft drawn in its year with the new company is clearly better than those sold then", () => {
   for (const year of STARTS) {
     const made = study(wish(year).design, "us", year);
-    assert.ok(typeof made !== "string" && made.better > 0.95 && made.better < 1.3, `${year}: ${typeof made === "string" ? made : made.better}`);
+    assert.ok(typeof made !== "string" && made.better > 1.1 && made.better < 1.55, `${year}: ${typeof made === "string" ? made : made.better}`);
   }
 });
 

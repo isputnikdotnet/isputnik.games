@@ -3,7 +3,8 @@ import { test } from "vitest";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
 import { worldNow } from "../../src/aviation/airline/events.ts";
-import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, begin, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { begin } from "./all-open.ts";
 import { costFor, leaseOf, salesOf, study, type Study } from "../../src/aviation/airline/makers.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { PLACES, mayFly, placeOf } from "../../src/aviation/airline/places.ts";
@@ -98,18 +99,20 @@ test("a base is a decision like any other", () => {
   assert.equal(decide(founding, home, ready(), { do: "leaveBase" }).refused, "nothing");
 });
 
-test("aircraft are built in the west, Russia, Belarus and China, each in its own way", () => {
+test("the west, Russia, Belarus and China each help with aircraft in their own way, and others not at all", () => {
   const west = ["us", "ca", "de", "fr", "es", "pl", "ch", "se", "no", "dk", "fi"];
   assert.deepEqual(COUNTRIES.map(({ id }) => id).filter((id) => makingIn(id)).sort(), [...west, "ru", "by", "cn"].sort());
   const from = (country: string, city: string) => { const made = begin({ country, city, backer: "own", extras: [] }, 5)!; return develop(made.home, { ...made.state, cash: 9000 }, design, 10); };
-  assert.equal(from("qa", "doh").refused, "noMakers");
-  assert.equal(from("jp", "hnd").refused, "noMakers");
+  assert.ok(from("qa", "doh").state && from("jp", "hnd").state);
+  const jp = study(design, "jp") as Study;
+  assert.deepEqual([jp.helped, jp.state], [0, 0]);
   const [pl, us, ru] = ["pl", "us", "ru"].map((country) => study(design, country) as Study);
+  assert.ok(jp.rate < pl!.rate);
   assert.ok(us!.rate > pl!.rate && ru!.rate < pl!.rate);
   assert.ok(Math.abs(9000 - from("ru", "mow").state!.cash - costFor(ru!) * 0.1 * 0.2) < 1e-6);
   assert.ok(costFor(ru!) < costFor(pl!) * 0.75);
   // The state buys at first, the world for longer.
   assert.ok(ru!.state > 20 && pl!.state === 0);
-  assert.ok(salesOf(ru!, 3, 5, 3) > salesOf(pl!, 3, 5, 3) && salesOf(ru!, 40, 5, 40) < salesOf(pl!, 40, 5, 40));
+  assert.ok(salesOf(ru!, 0, 5, 3) > salesOf(pl!, 0, 5, 3) && salesOf(ru!, 40, 5, 40) < salesOf(pl!, 40, 5, 40));
   assert.ok(leaseOf(first, "ax180") > 0);
 });

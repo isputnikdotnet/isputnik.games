@@ -86,6 +86,8 @@ export interface Design {
   seatWidth: number;
   livery: Livery;
   look?: Look;
+  /** Parts that don't come from the usual maker. */
+  parts?: { [piece in "engines" | "wings" | "body" | "systems"]?: "best" | "own" };
 }
 
 export interface EngineSpec {

@@ -14,6 +14,8 @@ export type StyleKind = (typeof STYLES)[number];
 /** How much is done for each: 0 is the least. */
 export type Style = Record<StyleKind, number>;
 export const LEVELS = [0, 1, 2] as const;
+/** The most that is done for each. */
+export const BRAND_BEST = 2;
 export const PLAIN_STYLE: Style = { uniform: 0, looks: 0, service: 0, adverts: 0 };
 /** What each level adds to the name, and what it costs a month in millions: for every
  *  aircraft, and once for the airline. The best has a price of its own, the same for a small airline as for

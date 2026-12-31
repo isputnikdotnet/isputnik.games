@@ -3,7 +3,8 @@ import { test } from "vitest";
 import { PRESETS, codeOf, readCabin, withCabin } from "../../src/aviation/airline/cabins.ts";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
-import { begin, forecast, onceKnown, ordinary, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { forecast, groupOf, onceKnown, sortOfRoute, ordinary, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { OPEN, begin } from "./all-open.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
 import { STANDARD_RIVALS } from "../../src/aviation/airline/rivals.ts";
@@ -13,7 +14,7 @@ import { sensible } from "./player.ts";
 // What is free and what costs money aboard.
 
 const { founding, home } = begin({ country: "de", city: "fra", backer: "investors", extras: [] })!;
-const played: State = { ...ordinary(sensible({ country: "de", city: "fra", backer: "investors", extras: [] }, 3, 7919).state), ask: null, cash: 300 };
+const played: State = { ...ordinary(sensible({ country: "de", city: "fra", backer: "investors", extras: [] }, 3, 7919).state), steps: OPEN, ask: null, cash: 300 };
 const saved = (menus: Menus, name = "Mine"): State => decide(founding, home, played, { do: "savePlan", name, menus }).state!;
 const everywhere = (menus: Menus): State => FLIGHTS.reduce((state, flight) => decide(founding, home, state, { do: "usePlan", flight, name: "Mine" }).state!, saved(menus));
 const earns = (state: State): number => onceKnown(founding, home, state);
@@ -72,6 +73,32 @@ test("a route can have a plan of its own, and forgetting a plan forgets it every
   assert.deepEqual(decide(founding, home, own, { do: "dropPlan", name: "Mine" }).state!.service.use, NO_SERVICE.use);
   assert.equal(decide(founding, home, own, { do: "routePlan", to, name: "None" }).refused, "nothing");
   assert.equal(decide(founding, home, own, { do: "usePlan", flight: "home", name: "None" }).refused, "nothing");
+});
+
+test("two groups to begin with: local flights, and those abroad that offer more", () => {
+  const state = decide(founding, home, played, { do: "startGroups", names: ["Local", "International"] }).state!;
+  for (const route of state.routes) assert.equal(groupOf(home, state, route), placeOf(route.to)!.country === "de" ? "Local" : "International");
+  assert.ok(earns(state) > earns(played));
+  // Offering more abroad is worth it, against the same as at home.
+  assert.ok(earns(state) > earns(everywhere(readyMenus("usual"))) * 0.99, `${earns(state)} ${earns(everywhere(readyMenus("usual")))}`);
+  assert.equal(decide(founding, home, state, { do: "startGroups", names: ["A", "B"] }).refused, "already");
+  assert.equal(decide(founding, home, played, { do: "startGroups", names: ["A", "A"] }).refused, "already");
+});
+
+test("a route is in one group, a new name goes everywhere, and all of a sort can join at once", () => {
+  let state = decide(founding, home, played, { do: "startGroups", names: ["Local", "International"] }).state!;
+  const abroad = state.routes.find((route) => sortOfRoute(home, route) === "short")!;
+  const now = () => groupOf(home, state, state.routes.find(({ to }) => to === abroad.to)!);
+  state = decide(founding, home, state, { do: "routePlan", to: abroad.to, name: "Local" }).state!;
+  assert.equal(now(), "Local");
+  state = decide(founding, home, state, { do: "savePlan", name: "Near", was: "Local", menus: readyMenus("free") }).state!;
+  assert.equal(now(), "Near");
+  assert.ok(state.service.use.home === "Near" && state.service.plans.length === 2);
+  assert.equal(decide(founding, home, state, { do: "savePlan", name: "International", was: "Near", menus: readyMenus("free") }).refused, "already");
+  state = decide(founding, home, state, { do: "routePlan", to: abroad.to, name: null }).state!;
+  assert.equal(now(), null);
+  state = decide(founding, home, state, { do: "usePlan", flight: "short", name: "International" }).state!;
+  assert.equal(now(), "International");
 });
 
 test("wrong plans are refused, and there is an end to how many", () => {

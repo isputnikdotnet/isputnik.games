@@ -1,10 +1,12 @@
+import { buildFactory, developPiece, supply, type Piece, type Source } from "./factory.js";
 import { bareOf, cabinIn, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, savePlan, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, share, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, partner, pause, takeOver, setStyle, progressTo, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
 import { manage, reply } from "./manager.js";
-import { makersNow, partOf } from "./makers.js";
+import { study } from "./makers.js";
+import { buildLock, has, type StepId } from "./progress.js";
 import { isModel, soldNow } from "./market.js";
 import type { Flight, Menus } from "./service.js";
 import type { Place } from "./places.js";
@@ -22,7 +24,6 @@ export type Decision =
   | { do: "dropCabin"; name: string }
   | { do: "part"; model: string; how: "sell" | "return" }
   | { do: "order"; model: string; count: number }
-  | { do: "share"; maker: string; how: "buy" | "sell" }
   | { do: "develop"; design: Design; part: number }
   | { do: "giveUp" }
   /** Lets the building of an aircraft rest, or goes on with it. */
@@ -40,10 +41,18 @@ export type Decision =
   | { do: "style"; kind: StyleKind; level: number }
   | { do: "lounge"; city: string; open: boolean }
   | { do: "partner"; zone: Zone; join: boolean }
-  | { do: "savePlan"; name: string; menus: Menus }
+  | { do: "savePlan"; name: string; menus: Menus; /** Its name until now, when it gets another. */ was?: string }
+  | { do: "startGroups"; names: [local: string, far: string] }
   | { do: "dropPlan"; name: string }
   | { do: "usePlan"; flight: Flight; name: string | null }
   | { do: "routePlan"; to: string; from?: string; name?: string | null }
+  /** Opens a step with points. */
+  | { do: "progress"; step: string }
+  | { do: "factory"; investors: boolean }
+  | { do: "developPart"; piece: Piece }
+  | { do: "supply"; piece: Piece; from: Source }
+  /** Signs the contract that is offered for a city. */
+  | { do: "sign"; place: string }
   | { do: "pass"; months: number;
     /** Goes on through news that asks for nothing: for a whole year. */
     through?: boolean }
@@ -56,7 +65,7 @@ export const PRICES = [0.6, 1.6] as const;
 export const MOST_MONTHS = 3;
 export const YEAR = 12;
 /** News that stops even a whole year: something waits to be done. */
-const STOPS: readonly News["kind"][] = ["delivered", "unpaid", "finished", "broken", "partnerReady", "halted", "soldOff"];
+const STOPS: readonly News["kind"][] = ["delivered", "unpaid", "finished", "broken", "partnerReady", "halted", "soldOff", "contractLate"];
 /** Aircraft bought or rented in one go. */
 export const MOST_AT_ONCE = 10;
 
@@ -64,9 +73,36 @@ export const MOST_AT_ONCE = 10;
 export const onSale = (state: State, id: string): boolean => isModel(id) && couldHave(cabinIn(id), yearNow(state)) && (soldNow(state).some((model) => model.id === bareOf(id)) || state.lines.some(({ model }) => model === bareOf(id)));
 const whole = (value: number, low: number, high: number): boolean => Number.isInteger(value) && value >= low && value <= high;
 
+/** The step that must be opened first, if there is one. */
+export function lockOf(home: Place, state: State, decision: Decision): StepId | null {
+  const needs = (id: StepId): StepId | null => (has(state, id) ? null : id);
+  switch (decision.do) {
+    case "savePlan": case "startGroups": return needs("board");
+    case "usePlan": case "routePlan": return decision.name ? needs("board") : null;
+    case "style": return decision.level > 1 ? needs("best") : null;
+    case "lounge": return decision.open ? needs("lounge") : null;
+    case "terminal": return needs("terminal");
+    case "partner": return decision.join ? needs("partner") ?? (state.partners.length ? needs("alliance") : null) : null;
+    case "base": return needs("base");
+    case "takeOver": return needs("takeOver");
+    case "manager": return decision.on ? needs("manager") : null;
+    case "order": return needs("order");
+    case "factory": return needs("company");
+    case "develop": { const made = study(decision.design, home.country, yearNow(state)); return typeof made === "string" ? null : buildLock(state, made); }
+    default: return null;
+  }
+}
+
+const done = (state: State, next: ReturnType<typeof supply>): Outcome => (state.closed ? { refused: "closed" } : typeof next === "string" ? { refused: next } : { state: next });
 /** Plays a decision. `each` sees the airline after every month that passes. */
 export function decide(founding: Founding, home: Place, state: State, decision: Decision, each?: (state: State) => void): Outcome {
+  if (lockOf(home, state, decision)) return { refused: "locked" };
   switch (decision.do) {
+    case "factory": return done(state, buildFactory(state, decision.investors));
+    case "developPart": return done(state, developPiece(state, decision.piece));
+    case "supply": return done(state, supply(state, decision.piece, decision.from));
+    case "progress": return progressTo(home, state, decision.step);
+    case "sign": return sign(state, decision.place);
     case "buy": case "rent": {
       const { model, count = 1 } = decision;
       if (!onSale(state, model) || !whole(count, 1, MOST_AT_ONCE)) return { refused: "nothing" };
@@ -78,7 +114,6 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "dropCabin": return state.cabins.some(({ name }) => name === decision.name) ? { state: { ...state, cabins: state.cabins.filter(({ name }) => name !== decision.name) } } : { refused: "nothing" };
     case "part": return part(home, state, decision.model, decision.how);
     case "order": return onSale(state, decision.model) && whole(decision.count, 1, 20) ? order(state, decision.model, decision.count) : { refused: "nothing" };
-    case "share": return makersNow(state).includes(decision.maker) || partOf(state, decision.maker) ? share(state, decision.maker, decision.how) : { refused: "nothing" };
     case "develop": return develop(home, state, decision.design, decision.part);
     case "giveUp": return state.project && !state.closed ? { state: giveUp(state) } : { refused: "nothing" };
     case "pause": return pause(state, decision.on);
@@ -104,9 +139,10 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
     case "style": return setStyle(state, decision.kind, decision.level);
     case "lounge": return lounge(home, state, decision.city, decision.open);
     case "partner": return partner(state, decision.zone, decision.join);
-    case "savePlan": return savePlan(state, decision.name, decision.menus);
+    case "savePlan": return savePlan(state, decision.name, decision.menus, decision.was);
+    case "startGroups": return startGroups(home, state, decision.names);
     case "dropPlan": return dropPlan(state, decision.name);
-    case "usePlan": return usePlan(state, decision.flight, decision.name);
+    case "usePlan": return usePlan(home, state, decision.flight, decision.name);
     case "routePlan": return routePlan(state, decision.to, decision.from, decision.name);
     case "pass": {
       if (state.closed) return { refused: "closed" };

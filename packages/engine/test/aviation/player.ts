@@ -1,4 +1,4 @@
-import { DESK, fightOf, baseCost, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, share, answer, begin, drop, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
+import { DESK, fightOf, baseCost, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, answer, begin, drop, progressTo, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
 import { HOURS, fly, hoursOf, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
 import { modelOf, soldIn, soldNow, type Model } from "../../src/aviation/airline/market.ts";
 import { TODAY, yearNow } from "../../src/aviation/airline/years.ts";
@@ -8,8 +8,11 @@ import { LOW, PEACE } from "../../src/aviation/airline/rivals.ts";
 import { leaseOf, orderPrice } from "../../src/aviation/airline/makers.ts";
 import { suggest } from "../../src/aviation/design/suggest.ts";
 import type { Design } from "../../src/aviation/design/types.ts";
+import { stepBar, stepOf, has, buildLock, type StepId } from "../../src/aviation/airline/progress.ts";
+import { study } from "../../src/aviation/airline/makers.ts";
+import { PIECES, buildFactory, developPiece, pieceCost } from "../../src/aviation/airline/factory.ts";
 import { openGoal } from "../../src/aviation/airline/goals.ts";
-import { makingIn, mayBase } from "../../src/aviation/airline/world.ts";
+import { mayBase } from "../../src/aviation/airline/world.ts";
 import type { Choice, Founding } from "../../src/aviation/airline/founding.ts";
 
 // Two computer players. The sensible one compares routes and keeps money back; the
@@ -108,7 +111,7 @@ function save(founding: Founding, home: Place, state: State, careful: boolean): 
 }
 
 /** What a rich airline does besides flying. */
-export type Way = "none" | "early" | "share" | "maker";
+export type Way = "none" | "early" | "maker";
 const drawings = new Map<string, Design>();
 /** An aircraft in place of what the airline flies most. */
 function drawing(state: State): Design {
@@ -121,7 +124,9 @@ function drawing(state: State): Design {
   return made;
 }
 
+const buildFactoryWith = (state: State): State => { const next = buildFactory(state, true); return typeof next === "string" ? state : next; };
 function invest(founding: Founding, home: Place, state: State, way: Way): State {
+  if (!has(state, way === "early" ? "order" : "small")) return state;
   const keep = 25 + 8 * Math.max(0, -forecast(founding, home, state).profit);
   if (way === "early") {
     // One more of what it rents most, in place of a rented one later.
@@ -129,11 +134,6 @@ function invest(founding: Founding, home: Place, state: State, way: Way): State 
     if (!top || top.rented < 3 || state.orders.length) return state;
     const count = [6, 3].find((each) => each <= top.rented && state.cash - orderPrice(state, top.model, each) * each > keep);
     return count ? order(state, top.model, count).state ?? state : state;
-  }
-  if (way === "share") {
-    const maker = [...state.fleet].sort((one, two) => two.rented * leaseOf(state, two.model) - one.rented * leaseOf(state, one.model)).map(({ model }) => modelOf(model).maker)[0];
-    const next = maker && share(state, maker, "buy").state;
-    return next && next.cash > keep ? next : state;
   }
   const own = state.lines[0]?.model;
   if (own) {
@@ -148,7 +148,12 @@ function invest(founding: Founding, home: Place, state: State, way: Way): State 
       if (next && forecast(founding, home, next).profit > forecast(founding, home, state).profit + 0.05) return next;
     }
   }
-  if (way === "maker" && makingIn(home.country) && !state.project && !state.lines.length && state.fleet.length) for (const some of [40, 20, 10, 5, 2]) {
+  if (way === "maker" && !state.factory) return buildFactoryWith(state);
+  const next = way === "maker" && PIECES.find((piece) => !state.factory!.own.includes(piece) && !state.factory!.working.length && state.cash > pieceCost(state, piece) + keep * 2);
+  if (next) state = developPiece(state, next) as State;
+  if (way === "maker" && !state.project && !state.lines.length && state.fleet.length) for (const some of [40, 20, 10, 5, 2]) {
+    const made = study(drawing(state), home.country, yearNow(state));
+    if (typeof made === "string" || buildLock(state, made)) break;
     const next = develop(home, state, drawing(state), some).state;
     // All of it, a setback too, from the bank and half of what it earns now.
     const earns = state.history.slice(-12).reduce((sum, { profit }) => sum + profit, 0) / 24;
@@ -175,6 +180,22 @@ export function secondFor(home: Place, year = TODAY): Place | null {
     .map((at) => ({ at, gain: prospects(at, year) })).sort((one, two) => two.gain - one.gain)[0]?.at ?? null;
   seconds.set(key, best);
   return best;
+}
+
+/** What it opens with its points, in this order; the rest is for players. */
+const PLANS: Record<Way, StepId[]> = { none: ["base", "local"], early: ["order", "base", "local"], maker: ["base", "local"] };
+/** Only the research that its next drawing needs. */
+function wantsNow(home: Place, state: State, way: Way): StepId[] {
+  if (way !== "maker" || !state.fleet.length || state.lines.length) return PLANS[way];
+  const made = study(drawing(state), home.country, yearNow(state));
+  let need = typeof made === "string" ? null : buildLock(state, made);
+  const chain: StepId[] = [];
+  while (need && !has(state, need)) { chain.unshift(need); need = stepOf(need)!.needs[0] ?? null; }
+  return [...chain, ...PLANS.maker];
+}
+function learn(home: Place, state: State, way: Way): State {
+  const id = wantsNow(home, state, way).find((each) => { const step = stepOf(each)!; return stepBar(state, step) === null && (!step.cost || state.cash > 30 + step.cost); });
+  return id ? progressTo(home, state, id).state ?? state : state;
 }
 
 export function sensible(choice: Choice, years: number, seed?: number, way: Way = "none", base = true): Played {
@@ -212,10 +233,11 @@ export function sensible(choice: Choice, years: number, seed?: number, way: Way 
       if (!made.state) break;
       state = made.state;
     }
-    if (base && !owed.length && !careful && !state.base && state.routes.length >= BASE_ROUTES + 3 && month >= 12 && state.cash > baseCost(state) * 4) {
+    if (base && !owed.length && !careful && !state.base && has(state, "base") && state.routes.length >= BASE_ROUTES + 3 && month >= 12 && state.cash > baseCost(state) * 4) {
       const at = secondFor(home, yearNow(state));
       if (at) state = openBase(home, state, at.id).state ?? state;
     }
+    state = learn(home, state, way);
     state = invest(founding, home, state, way);
     state = pass(founding, home, state);
     low = Math.min(low, state.cash);

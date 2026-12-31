@@ -1,121 +1,178 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Save, Trash2, Utensils } from "lucide-react";
+import { ArrowLeft, Check, Plus, Save, Trash2, Utensils } from "lucide-react";
 import { cabinOf } from "@isputnik/games-engine/aviation/airline/cabins";
-import { onceKnown } from "@isputnik/games-engine/aviation/airline/game";
+import { groupOf, onceKnown, sortOfRoute } from "@isputnik/games-engine/aviation/airline/game";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { rivalsNow } from "@isputnik/games-engine/aviation/airline/rivals";
-import { CLASSES, FLIGHTS, MOST_PLANS, READY_PLANS, askedFor, costOf, itemsIn, possible, readyMenus, rivalMenus, takers, type Class, type Flight, type Item, type Menus, type Service } from "@isputnik/games-engine/aviation/airline/service";
+import { CLASSES, FLIGHTS, MOST_PLANS, READY_PLANS, askedFor, costOf, itemsIn, planName, possible, readyMenus, rivalMenus, takers, type Class, type Flight, type Item, type Menus, type ServicePlan } from "@isputnik/games-engine/aviation/airline/service";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
+import { has } from "@isputnik/games-engine/aviation/airline/progress";
 import type { Desk } from "./Headquarters";
+import { Locked } from "./Progress";
 import { gain, tone } from "./airline-money";
 import { t } from "./text";
-import { cents, dollars } from "./words";
+import { cents, cityName, dollars } from "./words";
 
 /** Hours in the air of a usual flight of each sort, for the figures beside a price. */
 const USUAL: Record<Flight, number> = { home: 1.2, short: 2.5, long: 8 };
-const NEW = "new";
 
-/** Plans for food, drinks, films and wifi: what is free, what costs money, for whom and on which flights. */
+/** Groups of routes. What passengers get aboard, and what they pay for, is set for each group. */
 export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) | null }) {
-  const { founding, home, state, act } = desk;
-  const { plans, use } = state.service;
-  const [open, setOpen] = useState<string>(plans[0]?.name ?? NEW);
-  const [title, setTitle] = useState(plans[0]?.name ?? "");
-  const [menus, setMenus] = useState<Menus>(() => plans[0]?.menus ?? readyMenus("usual"));
-  const [kind, setKind] = useState<Class>("economy");
-  const [flight, setFlight] = useState<Flight>("short");
-  const kept = plans.find(({ name }) => name === open);
-  const changed = !kept || JSON.stringify(kept.menus) !== JSON.stringify(menus) || kept.name !== title.trim();
-  const name = title.trim();
-
-  const at = useMemo(() => {
-    const plain = onceKnown(founding, home, { ...state, service: { plans: [], use: { home: null, short: null, long: null } }, routes: state.routes.map(({ service: _, ...route }) => route) });
-    // Each sort of flight for itself, against everything in the cabin being free.
-    return (plan: Menus, which: Flight): number => {
-      const service: Service = { plans: [{ name: NEW, menus: plan }], use: { home: null, short: null, long: null, [which]: NEW } };
-      return onceKnown(founding, home, { ...state, service, routes: state.routes.map(({ service: _, ...route }) => route) }) - plain;
-    };
-  }, [founding, home, state]);
-  const brings = useMemo(() => FLIGHTS.map((which) => at(menus, which)), [at, menus]);
-  const inUse = useMemo(() => FLIGHTS.map((which) => { const plan = state.service.plans.find((each) => each.name === state.service.use[which]); return plan ? at(plan.menus, which) : 0; }), [at, state.service]);
-
-  const pick = (id: string, next: Menus, called: string): void => { setOpen(id); setMenus(next); setTitle(called); };
-  const set = (item: Item, price: number | null): void => setMenus({ ...menus, [kind]: { ...menus[kind], [item]: price } });
-  const cabins = state.fleet.map(({ model }) => cabinOf(modelOf(model)));
-  const seats = state.fleet.reduce((count, { model, owned, rented }) => { const { business, first = 0 } = modelOf(model); return count + (kind === "first" ? first : kind === "business" ? business : 1) * (owned + rented); }, 0);
-  const year = yearNow(state);
-  const rivals = rivalsNow(home.country, state.gone, state.month, state.began).map((rival) => ({ name: rival.name, menu: rivalMenus(rival, flight, year)[kind] }));
-  const others = rivals.filter(({ menu }) => menu);
-  const priceWords = (price: number | null): string => (price === null ? t("board.not") : price === 0 ? t("board.free") : dollars(price));
-  const full = plans.length >= MOST_PLANS && !plans.some((each) => each.name === name);
+  const { home, state, act, onStep } = desk;
+  const locked = !has(state, "board");
+  const { plans } = state.service;
+  const [picked, setPicked] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const open = plans.find(({ name }) => name === picked) ?? plans[0];
+  const routes = useMemo(() => state.routes.map((route) => ({ route, sort: sortOfRoute(home, route), group: groupOf(home, state, route) })), [home, state]);
+  const without = routes.filter(({ group }) => group === null).length;
+  const start = (): void => { act({ do: "startGroups", names: [t("board.local"), t("board.abroad")] }); };
 
   return (
     <div className="board">
       {onClose && <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("back")}</button>}
       <h1>{t("board.title")}</h1>
-      <div className="board-grid">
-        <section className="board-side">
-          <h2>{t("board.where")}</h2>
-          <p className="hint">{t("board.whereAbout")}</p>
-          {FLIGHTS.map((which, row) => (
-            <div key={which} className="board-use">
-              <label className="field"><span>{t(`board.flight.${which}`)}</span>
-                <select value={use[which] ?? ""} onChange={(event) => act({ do: "usePlan", flight: which, name: event.target.value || null })}>
-                  <option value="">{t("board.none")}</option>
-                  {plans.map((each) => <option key={each.name} value={each.name}>{each.name}</option>)}
-                </select>
-              </label>
-              {use[which] && <p className="hint"><b className={tone(inUse[row]!)}>{gain(inUse[row]!)}</b> {t("routes.aMonth")}</p>}
+      <p className="hint">{t("board.about")}</p>
+      {locked && <Locked step="board" onSee={onStep} />}
+      {plans.length === 0 ? (
+        <section className="card deal board-start">
+          <h2><Utensils aria-hidden />{t("board.first")}</h2>
+          <p>{t("board.firstAbout")}</p>
+          <div className="go"><button type="button" className="save" disabled={locked} onClick={start}>{t("board.makeTwo", { local: t("board.local"), abroad: t("board.abroad") })}</button></div>
+          <h3>{t("board.orOwn")}</h3>
+          <NewGroup desk={desk} locked={locked} onDone={setPicked} />
+        </section>
+      ) : (
+        <div className="board-grid">
+          <section className="board-side">
+            <h2>{t("board.groups")}</h2>
+            <div className="groups" role="group" aria-label={t("board.groups")}>
+              {plans.map(({ name }) => (
+                <button key={name} type="button" aria-pressed={!adding && open?.name === name} onClick={() => { setPicked(name); setAdding(false); }}>
+                  <b>{name}</b><small>{t("board.routes", { count: routes.filter(({ group }) => group === name).length })}</small>
+                </button>
+              ))}
+              {plans.length < MOST_PLANS && <button type="button" className="add" aria-pressed={adding} onClick={() => setAdding(true)}><b><Plus aria-hidden />{t("board.add")}</b></button>}
             </div>
-          ))}
-          <h2>{t("board.bring")}</h2>
-          <dl className="figures" aria-live="polite">
-            {FLIGHTS.map((which, row) => <div key={which}><dt>{t(`board.flight.${which}`)}</dt><dd className={tone(brings[row]!)}>{gain(brings[row]!)}</dd></div>)}
-          </dl>
-          <p className="hint">{t("board.bringAbout")}</p>
-          <form className="keep" onSubmit={(event) => { event.preventDefault(); if (act({ do: "savePlan", name, menus })) { setOpen(name); setTitle(name); } }}>
-            <input value={title} maxLength={24} aria-label={t("board.nameIt")} placeholder={t("board.nameIt")} onChange={(event) => setTitle(event.target.value)} />
-            <button type="submit" className="save" disabled={!name || !changed || full}><Save aria-hidden />{t("fit.keep")}</button>
-            <p className="hint">{full ? t("board.full", { count: MOST_PLANS }) : !changed ? t("board.saved") : plans.some((each) => each.name === name) ? t("board.replaces", { name }) : t("board.keepHint")}</p>
-          </form>
-          {kept && <button type="button" className="link" onClick={() => { if (act({ do: "dropPlan", name: kept.name })) pick(NEW, menus, ""); }}><Trash2 aria-hidden />{t("board.forget", { name: kept.name })}</button>}
-        </section>
-
-        <section className="board-plan">
-          <h2><Utensils aria-hidden />{t("board.plan")}</h2>
-          {plans.length > 0 && <div className="chips" role="group" aria-label={t("board.yours")}>{plans.map((each) => <button key={each.name} type="button" aria-pressed={open === each.name} onClick={() => pick(each.name, each.menus, each.name)}>{each.name}</button>)}</div>}
-          <p className="hint">{t("board.start")}</p>
-          <div className="chips" role="group" aria-label={t("board.start")}>{READY_PLANS.map((id) => <button key={id} type="button" onClick={() => pick(NEW, readyMenus(id), "")}>{t(`board.ready.${id}`)}</button>)}</div>
-          <div className="kinds" role="group" aria-label={t("board.class")}>{CLASSES.map((each) => <button key={each} type="button" aria-pressed={kind === each} onClick={() => setKind(each)}>{t(`board.classes.${each}`)}</button>)}</div>
-          <p className="hint">{t(`board.expects.${kind}`)}</p>
-          {seats === 0 && state.fleet.length > 0 && <p className="hint">{t(`board.noSeats.${kind === "first" ? "first" : "business"}`)}</p>}
-          <label className="field"><span>{t("board.compare")}</span>
-            <select value={flight} onChange={(event) => setFlight(event.target.value as Flight)}>{FLIGHTS.map((each) => <option key={each} value={each}>{t(`board.flight.${each}`)}</option>)}</select>
-          </label>
-          {others.length === 0 && <p className="hint">{t("board.noOthers")}</p>}
-          {itemsIn(year).map((item) => {
-            const price = menus[kind][item];
-            const usual = Math.max(1, Math.round(askedFor(item, kind)));
-            const most = Math.ceil(askedFor(item, kind) * 2.2);
-            const part = price === null ? 0 : takers(item, kind, price, USUAL[flight]);
-            const able = cabins.filter((cabin) => possible(item, cabin)).length;
-            return (
-              <div key={item} className="card board-item" role="group" aria-labelledby={`board-${item}`}>
-                <h3 id={`board-${item}`}>{t(`board.item.${item}`)}</h3>
-                <div className="kinds">
-                  <button type="button" aria-pressed={price === null} onClick={() => set(item, null)}>{t("board.not")}</button>
-                  <button type="button" aria-pressed={price === 0} onClick={() => set(item, 0)}>{t("board.free")}</button>
-                  <button type="button" aria-pressed={(price ?? 0) > 0} onClick={() => { if (!price) set(item, usual); }}>{t("board.paid")}</button>
-                </div>
-                {(price ?? 0) > 0 && <label className="slide"><span>{t("board.price")}<b>{dollars(price!)}</b></span><input className="range" type="range" min={1} max={Math.max(most, price!)} step={1} value={price!} aria-valuetext={dollars(price!)} style={{ "--at": `${((price! - 1) / (Math.max(most, price!) - 1)) * 100}%` } as React.CSSProperties} onChange={(event) => set(item, Number(event.target.value))} /></label>}
-                {price !== null && <p className="hint">{t(price ? "board.buy" : "board.take", { part: Math.round(part * 100) })} {t(price && price > costOf(item, kind) ? "board.leaves" : "board.costs", { sum: cents(Math.abs(part * (price - costOf(item, kind)))) })}</p>}
-                {able < cabins.length && price !== null && (item === "meal" || item === "films" || item === "wifi") && <p className="hint down">{t(able ? `board.some.${item}` : `board.lacks.${item}`)}</p>}
-                {others.length > 0 && <p className="others"><span>{t("board.others")}</span>{others.map((each) => <span key={each.name}>{each.name} <b>{priceWords(each.menu![item])}</b></span>)}</p>}
-              </div>
-            );
-          })}
-        </section>
-      </div>
+            {without > 0 && <p className="hint">{t("board.without", { count: without })}</p>}
+          </section>
+          {adding ? <section className="card deal"><h2>{t("board.add")}</h2><NewGroup desk={desk} locked={locked} onDone={(name) => { setPicked(name); setAdding(false); }} /></section>
+            : open && <Group key={open.name} desk={desk} plan={open} locked={locked} routes={routes} onRenamed={setPicked} />}
+        </div>
+      )}
     </div>
+  );
+}
+
+function NewGroup({ desk: { state, act }, locked, onDone }: { desk: Desk; locked: boolean; onDone: (name: string) => void }) {
+  const [title, setTitle] = useState("");
+  const [ready, setReady] = useState<(typeof READY_PLANS)[number]>("usual");
+  const name = planName(title);
+  const taken = state.service.plans.some((each) => each.name === name);
+  return (
+    <form className="new-group" onSubmit={(event) => { event.preventDefault(); if (act({ do: "savePlan", name, menus: readyMenus(ready) })) onDone(name); }}>
+      <label className="field"><span>{t("board.nameIt")}</span><input type="text" value={title} maxLength={24} placeholder={t("board.example")} onChange={(event) => setTitle(event.target.value)} /></label>
+      <p className="hint">{t("board.start")}</p>
+      <div className="chips" role="group" aria-label={t("board.start")}>{READY_PLANS.map((id) => <button key={id} type="button" aria-pressed={ready === id} onClick={() => setReady(id)}>{t(`board.ready.${id}`)}</button>)}</div>
+      {taken && <p className="hint down">{t("board.taken")}</p>}
+      <div className="go"><button type="submit" className="plain bordered" disabled={locked || !name || taken}><Plus aria-hidden />{t("board.create")}</button></div>
+    </form>
+  );
+}
+
+type Row = { route: Desk["state"]["routes"][number]; sort: Flight; group: string | null };
+function Group({ desk, plan, locked, routes, onRenamed }: { desk: Desk; plan: ServicePlan; locked: boolean; routes: readonly Row[]; onRenamed: (name: string) => void }) {
+  const { founding, home, state, act } = desk;
+  const { use } = state.service;
+  const [title, setTitle] = useState(plan.name);
+  const [menus, setMenus] = useState<Menus>(plan.menus);
+  const [kind, setKind] = useState<Class>("economy");
+  const [asking, setAsking] = useState(false);
+  const mine = routes.filter(({ group }) => group === plan.name);
+  // Figures are for the sort of flights that most of its routes are.
+  const [flight, setFlight] = useState<Flight>(() => [...FLIGHTS].sort((one, two) => mine.filter(({ sort }) => sort === two).length - mine.filter(({ sort }) => sort === one).length)[0]!);
+  const name = planName(title);
+  const taken = name !== plan.name && state.service.plans.some((each) => each.name === name);
+  const changed = name !== plan.name || JSON.stringify(plan.menus) !== JSON.stringify(menus);
+
+  const brings = useMemo(() => {
+    const plansWith = state.service.plans.map((each) => (each.name === plan.name ? { ...each, menus } : each));
+    const as = (service: string | null): typeof state.routes => state.routes.map((route) => (groupOf(home, state, route) === plan.name ? { ...route, service } : route));
+    return onceKnown(founding, home, { ...state, service: { ...state.service, plans: plansWith }, routes: as(plan.name) }) - onceKnown(founding, home, { ...state, routes: as(null) });
+  }, [founding, home, state, plan.name, menus]);
+
+  const set = (item: Item, price: number | null): void => setMenus({ ...menus, [kind]: { ...menus[kind], [item]: price } });
+  const cabins = state.fleet.map(({ model }) => cabinOf(modelOf(model)));
+  const seats = state.fleet.reduce((count, { model, owned, rented }) => { const { business, first = 0 } = modelOf(model); return count + (kind === "first" ? first : kind === "business" ? business : 1) * (owned + rented); }, 0);
+  const year = yearNow(state);
+  const others = rivalsNow(home.country, state.gone, state.month, state.began).map((rival) => ({ name: rival.name, menu: rivalMenus(rival, flight, year)[kind] })).filter(({ menu }) => menu);
+  const priceWords = (price: number | null): string => (price === null ? t("board.not") : price === 0 ? t("board.free") : dollars(price));
+
+  return (
+    <section className="board-plan">
+      <form className="board-head" onSubmit={(event) => { event.preventDefault(); if (act({ do: "savePlan", name, menus, was: plan.name })) onRenamed(name); }}>
+        <label className="field"><span>{t("board.nameIt")}</span><input type="text" value={title} maxLength={24} onChange={(event) => setTitle(event.target.value)} /></label>
+        <button type="submit" className="save" disabled={locked || !name || !changed || taken}><Save aria-hidden />{t(changed ? "board.save" : "board.saved")}</button>
+        {taken && <p className="hint down">{t("board.taken")}</p>}
+      </form>
+
+      <section className="card members">
+        <h2>{t("board.which")}</h2>
+        <p className="hint">{t("board.whichAbout")}</p>
+        <div className="chips" role="group" aria-label={t("board.all")}>
+          {FLIGHTS.map((which) => <button key={which} type="button" aria-pressed={use[which] === plan.name} disabled={locked} onClick={() => act({ do: "usePlan", flight: which, name: use[which] === plan.name ? null : plan.name })}>{use[which] === plan.name && <Check aria-hidden />}{t(`board.flight.${which}`)}</button>)}
+        </div>
+        {routes.length > 0 && (
+          <details>
+            <summary>{t("board.oneByOne", { count: mine.length })}</summary>
+            <ul>
+              {routes.map(({ route, group }) => {
+                const [to, from] = [route.to, route.from];
+                const inside = group === plan.name;
+                return (
+                  <li key={`${from ?? ""} ${to}`}><label>
+                    <input type="checkbox" checked={inside} disabled={locked} onChange={() => act({ do: "routePlan", to, ...(from ? { from } : {}), name: inside ? null : plan.name })} />
+                    <span>{from ? t("board.pair", { from: cityName(from), to: cityName(to) }) : cityName(to)}{group && !inside && <small>{t("board.nowIn", { name: group })}</small>}</span>
+                  </label></li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
+        {mine.length > 0 && <p aria-live="polite"><b className={tone(brings)}>{gain(brings)}</b> {t("board.brings")}</p>}
+      </section>
+
+      <h2>{t("board.offer")}</h2>
+      <div className="kinds" role="group" aria-label={t("board.class")}>{CLASSES.map((each) => <button key={each} type="button" aria-pressed={kind === each} onClick={() => setKind(each)}>{t(`board.classes.${each}`)}</button>)}</div>
+      <p className="hint">{t(`board.expects.${kind}`)}</p>
+      {seats === 0 && state.fleet.length > 0 && <p className="hint">{t(`board.noSeats.${kind === "first" ? "first" : "business"}`)}</p>}
+      <label className="field"><span>{t("board.compare")}</span>
+        <select value={flight} onChange={(event) => setFlight(event.target.value as Flight)}>{FLIGHTS.map((each) => <option key={each} value={each}>{t(`board.flight.${each}`)}</option>)}</select>
+      </label>
+      {others.length === 0 && <p className="hint">{t("board.noOthers")}</p>}
+      {itemsIn(year).map((item) => {
+        const price = menus[kind][item];
+        const usual = Math.max(1, Math.round(askedFor(item, kind)));
+        const most = Math.ceil(askedFor(item, kind) * 2.2);
+        const part = price === null ? 0 : takers(item, kind, price, USUAL[flight]);
+        const able = cabins.filter((cabin) => possible(item, cabin)).length;
+        return (
+          <div key={item} className="card board-item" role="group" aria-labelledby={`board-${item}`}>
+            <h3 id={`board-${item}`}>{t(`board.item.${item}`)}</h3>
+            <div className="kinds">
+              <button type="button" aria-pressed={price === null} onClick={() => set(item, null)}>{t("board.not")}</button>
+              <button type="button" aria-pressed={price === 0} onClick={() => set(item, 0)}>{t("board.free")}</button>
+              <button type="button" aria-pressed={(price ?? 0) > 0} onClick={() => { if (!price) set(item, usual); }}>{t("board.paid")}</button>
+            </div>
+            {(price ?? 0) > 0 && <label className="slide"><span>{t("board.price")}<b>{dollars(price!)}</b></span><input className="range" type="range" min={1} max={Math.max(most, price!)} step={1} value={price!} aria-valuetext={dollars(price!)} style={{ "--at": `${((price! - 1) / (Math.max(most, price!) - 1)) * 100}%` } as React.CSSProperties} onChange={(event) => set(item, Number(event.target.value))} /></label>}
+            {price !== null && <p className="hint">{t(price ? "board.buy" : "board.take", { part: Math.round(part * 100) })} {t(price && price > costOf(item, kind) ? "board.leaves" : "board.costs", { sum: cents(Math.abs(part * (price - costOf(item, kind)))) })}</p>}
+            {able < cabins.length && price !== null && (item === "meal" || item === "films" || item === "wifi") && <p className="hint down">{t(able ? `board.some.${item}` : `board.lacks.${item}`)}</p>}
+            {others.length > 0 && <p className="others"><span>{t("board.others")}</span>{others.map((each) => <span key={each.name}>{each.name} <b>{priceWords(each.menu![item])}</b></span>)}</p>}
+          </div>
+        );
+      })}
+      {asking ? <div className="go"><span>{t("board.forgetAsk", { name: plan.name })}</span><button type="button" className="plain" onClick={() => setAsking(false)}>{t("keepIt")}</button><button type="button" className="danger" onClick={() => act({ do: "dropPlan", name: plan.name })}>{t("board.forgetIt")}</button></div>
+        : <button type="button" className="link" onClick={() => setAsking(true)}><Trash2 aria-hidden />{t("board.forget", { name: plan.name })}</button>}
+    </section>
   );
 }

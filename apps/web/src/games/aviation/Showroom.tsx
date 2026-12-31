@@ -7,7 +7,7 @@ import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, presetsIn, SHARES, cabinIn, 
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
 import { baseCost, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
-import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, waits } from "@isputnik/games-engine/aviation/airline/makers";
+import { FIRST, MOST_ORDERED, cheaper, isOwn, leaseOf, orderPrice, priceOf, WAITS } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import { gain, sum, tone } from "./airline-money";
@@ -16,6 +16,8 @@ import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { cabinName, cabinNameOf } from "./cabin-words";
 import { PaintedAircraft } from "./Hangar";
 import type { Desk } from "./Headquarters";
+import { has } from "@isputnik/games-engine/aviation/airline/progress";
+import { Locked } from "./Progress";
 import { SeatMap } from "./SeatMap";
 import { SideView } from "./SideView";
 import { t } from "./text";
@@ -345,14 +347,14 @@ function Count({ value, most, onChange }: { value: number; most: number; onChang
   );
 }
 
-function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pay, onPay, refused, onDone }: { refused: string | null; desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
+function Checkout({ desk: { founding, state, home, act, onStep }, id, count, onCount, pay, onPay, refused, onDone }: { refused: string | null; desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
   const short = modelOf(id).runway > home.runway;
   const coming = state.orders.reduce((all, each) => all + each.count, 0);
   const order = orderPrice(state, id, count) * count;
   const ways: { id: Pay; now: number; icon: LucideIcon; title: string; text: string }[] = [
     { id: "rent", now: leaseOf(state, id) * DEPOSIT * count, icon: KeyRound, title: t("pay.rent"), text: t("pay.rentText", { sum: sum(leaseOf(state, id) * count), count: DEPOSIT }) },
     { id: "buy", now: priceOf(state, id) * count, icon: Banknote, title: t("pay.buy"), text: t("pay.buyText") },
-    ...(isOwn(id) ? [] : [{ id: "order" as const, now: order * FIRST, icon: CalendarClock, title: t("pay.order", { percent: Math.round(cheaper(count) * 100) }), text: t("pay.orderText", { rest: sum(order * (1 - FIRST)), months: waits(state, id) }) }])
+    ...(isOwn(id) ? [] : [{ id: "order" as const, now: order * FIRST, icon: CalendarClock, title: t("pay.order", { percent: Math.round(cheaper(count) * 100) }), text: t("pay.orderText", { rest: sum(order * (1 - FIRST)), months: WAITS }) }])
   ];
   const way = ways.find((each) => each.id === pay)!;
   // How long the money lasts with them, if that is shorter than without.
@@ -362,6 +364,7 @@ function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pa
     const now = then === null ? null : lasts(founding, home, state);
     return then !== null && (now === null || then < now) ? then : null;
   }, [founding, home, state, id, count, pay]);
+  const locked = pay === "order" && !has(state, "order");
   const tooMany = pay === "order" && coming + count > MOST_ORDERED;
   return (
     <section className="checkout">
@@ -374,12 +377,13 @@ function Checkout({ desk: { founding, state, home, act }, id, count, onCount, pa
           </button>
         ))}
       </div>
+      {locked && <Locked step="order" onSee={onStep} />}
       {tooMany && <p className="hint down">{t("why.enough")}</p>}
       {short && <p className="hint down">{t("fleet.short", { city: cityName(home.id) })}</p>}
       {state.cash < way.now && <p className="hint down">{t("why.noMoney")}</p>}
       {ends !== null && !short && !tooMany && <p className="check warning" role="status">{t("pay.tooFast", { count: ends })}</p>}
       {refused && <p className="check warning" role="alert">{refused}</p>}
-      <button type="button" className="save wide" disabled={short || tooMany || state.cash < way.now}
+      <button type="button" className="save wide" disabled={short || locked || tooMany || state.cash < way.now}
         onClick={() => { if (act(pay === "order" ? { do: "order", model: id, count } : { do: pay, model: id, count })) onDone(); }}>{t(`pay.do.${pay}`, { count, sum: sum(way.now) })}</button>
     </section>
   );

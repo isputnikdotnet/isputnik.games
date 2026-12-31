@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
 import { Utensils } from "lucide-react";
-import { LEVELS, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
+import { BRAND_BEST, LEVELS, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { BOUGHT_DRAW, MOST_BOUGHT, TERMINAL_DRAW, TERMINAL_MONTHS, TERMINAL_SAVES, terminalAt, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
 import { forSale, loungeCost, loungeMonthly, onceKnown, partnerBar, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import type { Desk } from "./Headquarters";
+import { Locked } from "./Progress";
 import { dateFirst, gain, sum, tone } from "./airline-money";
 import { t } from "./text";
 import { cityName, fixed } from "./words";
 
 /** What the airline does for its name, and what a good name opens: lounges and partners. */
-export function Reputation({ desk: { founding, home, state, act, onBoard } }: { desk: Desk }) {
+export function Reputation({ desk: { founding, home, state, act, onBoard, onStep } }: { desk: Desk }) {
   const size = sizeOf(state);
   const [buying, setBuying] = useState<string | null>(null);
   // What each choice brings a month in the end, against doing nothing there.
@@ -32,6 +34,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
   // It rises no faster for doing more at once, but all of it must be paid from the first month.
   const pace = nameAhead(state) - state.regard > NAME_STEP ? "wait" : STYLES.some((kind) => !state.style[kind]) && ahead >= name ? "add" : null;
   const bar = partnerBar(state);
+  const joining = !opened(state, "partner") ? "partner" : state.partners.length && !opened(state, "alliance") ? "alliance" : null;
   const wants = PARTNER_NAME[Math.min(state.partners.length, MOST_PARTNERS - 1)]!;
   return (
     <div className="columns">
@@ -50,24 +53,27 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
         <section key={kind} className="card name" aria-labelledby={`name-${kind}`}>
           <h3 id={`name-${kind}`}>{t(`name.${kind}.title`)}</h3>
           <div className="kinds" role="group" aria-labelledby={`name-${kind}`}>
-            {LEVELS.map((level) => <button key={level} type="button" aria-pressed={state.style[kind] === level} onClick={() => { if (state.style[kind] !== level) act({ do: "style", kind, level }); }}>{t(`name.${kind}.${level}`)}</button>)}
+            {LEVELS.map((level) => <button key={level} type="button" aria-pressed={state.style[kind] === level} disabled={level === BRAND_BEST && state.style[kind] !== level && !opened(state, "best")} onClick={() => { if (state.style[kind] !== level) act({ do: "style", kind, level }); }}>{t(`name.${kind}.${level}`)}</button>)}
           </div>
           <p className="hint">{t(`name.${kind}.about${state.style[kind] as 0 | 1 | 2}`)}</p>
           <dl className="levels">
             {LEVELS.slice(1).map((level) => <div key={level}><dt>{t(`name.${kind}.${level}`)}</dt><dd>{t("name.costs", { sum: sum(styleCost(kind, level, size)) })}</dd><dd className={tone(brings.styles[row]![level]!)}>{gain(brings.styles[row]![level]!)}</dd></div>)}
           </dl>
+          {!opened(state, "best") && state.style[kind] < BRAND_BEST && <Locked step="best" onSee={onStep} />}
         </section>
       ))}
       <div className="group">
       <h2>{t("board.title")}</h2>
       <section className="card name">
         <p className="hint">{t("board.about")}</p>
-        <div className="go"><button type="button" className="save" onClick={onBoard}><Utensils aria-hidden />{t("board.open")}</button></div>
+        {!opened(state, "board") && <Locked step="board" onSee={onStep} />}
+        <div className="go"><button type="button" className={opened(state, "board") ? "save" : "plain bordered"} onClick={onBoard}><Utensils aria-hidden />{t("board.open")}</button></div>
       </section>
       </div>
       <div className="group">
       <h2>{t("lounge.title")}</h2>
       <p className="hint">{t("lounge.about")}</p>
+      {!opened(state, "lounge") && <Locked step="lounge" onSee={onStep} />}
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
         const open = state.lounges.includes(city);
         const worth = brings.lounge(city);
@@ -77,7 +83,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
             <p className="hint">{t("lounge.costs", { sum: sum(loungeMonthly(state, city)) })} {t("name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</p>
             <div className="go">{open
               ? <button type="button" className="plain bordered" onClick={() => act({ do: "lounge", city, open: false })}>{t("lounge.close")}</button>
-              : <button type="button" className="save" disabled={state.cash < loungeCost(state, city)} onClick={() => act({ do: "lounge", city, open: true })}>{t("lounge.build", { sum: sum(loungeCost(state, city)) })}</button>}</div>
+              : <button type="button" className="save" disabled={!opened(state, "lounge") || state.cash < loungeCost(state, city)} onClick={() => act({ do: "lounge", city, open: true })}>{t("lounge.build", { sum: sum(loungeCost(state, city)) })}</button>}</div>
           </section>
         );
       })}
@@ -85,6 +91,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
       <div className="group">
       <h2>{t("terminal.title")}</h2>
       <p className="hint">{t("terminal.about", { percent: Math.round(TERMINAL_DRAW * 100), saves: Math.round(TERMINAL_SAVES * 100), count: TERMINAL_MONTHS })}</p>
+      {!opened(state, "terminal") && <Locked step="terminal" onSee={onStep} />}
       {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
         const has = state.terminals.find((each) => each.city === city);
         const worth = brings.terminal(city);
@@ -93,7 +100,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
             <h3>{t(has && terminalAt(state, city) ? "terminal.yours" : "terminal.at", { city: cityName(city) })}</h3>
             {has && !terminalAt(state, city) && <p className="hint">{t("terminal.building", { city: cityName(city), date: dateFirst(has.ready) })}</p>}
             <p className="hint">{t(has && terminalAt(state, city) ? "terminal.brings" : "name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</p>
-            {!has && <div className="go"><button type="button" className="save" disabled={state.cash < terminalCost(state)} onClick={() => act({ do: "terminal", city })}>{t("terminal.build", { sum: sum(terminalCost(state)) })}</button></div>}
+            {!has && <div className="go"><button type="button" className="save" disabled={!opened(state, "terminal") || state.cash < terminalCost(state)} onClick={() => act({ do: "terminal", city })}>{t("terminal.build", { sum: sum(terminalCost(state)) })}</button></div>}
           </section>
         );
       })}
@@ -101,16 +108,18 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
       <div className="group">
       <h2>{t("partner.title")}</h2>
       <p className="hint">{t("partner.about", { sum: sum(PARTNER_MONTHLY) })}</p>
-      {bar === null && <p className="hint up">{t("partner.ready")}</p>}
+      {joining && <Locked step={joining} onSee={onStep} />}
+      {bar === null && !joining && <p className="hint up">{t("partner.ready")}</p>}
       {bar && bar !== "enough" && <p className="hint">{bar === "unknown" ? t("partner.unknown", { name: wants }) : bar === "fewRoutes" ? t("partner.fewRoutes", { count: PARTNER_ROUTES }) : t("why.noMoney")}</p>}
       {bar === "enough" && <p className="hint">{t("partner.enough", { count: MOST_PARTNERS })}</p>}
       <ul className="promises partners">
-        {brings.partners.map(({ zone, more: worth }) => <PartnerRow key={zone} zone={zone} worth={worth} joined={state.partners.includes(zone)} barred={bar !== null} onChange={(join) => act({ do: "partner", zone, join })} />)}
+        {brings.partners.map(({ zone, more: worth }) => <PartnerRow key={zone} zone={zone} worth={worth} joined={state.partners.includes(zone)} barred={bar !== null || joining !== null} onChange={(join) => act({ do: "partner", zone, join })} />)}
       </ul>
       </div>
       <div className="group">
       <h2>{t("takeOver.title")}</h2>
       <p className="hint">{t("takeOver.about", { count: MOST_BOUGHT })}</p>
+      {!opened(state, "takeOver") && <Locked step="takeOver" onSee={onStep} />}
       {state.bought.length > 0 && <p className="hint up">{t("takeOver.yours", { names: state.bought.map(({ name: each }) => each).join(", ") })}{state.bought.length >= MOST_BOUGHT && ` ${t("takeOver.enough")}`}</p>}
       {state.bought.length < MOST_BOUGHT && brings.airlines.map(({ rival, strong, cost, bar: no, brings: worth }) => (
         <section key={rival.name} className="card name">
@@ -119,7 +128,7 @@ export function Reputation({ desk: { founding, home, state, act, onBoard } }: { 
           {no ? <p className="hint">{t("takeOver.last")}</p>
             : buying === rival.name
               ? <><p>{t("takeOver.ask", { rival: rival.name, sum: sum(cost) })}</p><div className="go"><button type="button" className="plain" onClick={() => setBuying(null)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "takeOver", rival: rival.name }); setBuying(null); }}>{t("takeOver.yes")}</button></div></>
-              : <div className="go"><button type="button" className="save" disabled={state.cash < cost} onClick={() => setBuying(rival.name)}>{t("takeOver.buy", { sum: sum(cost) })}</button></div>}
+              : <div className="go"><button type="button" className="save" disabled={!opened(state, "takeOver") || state.cash < cost} onClick={() => setBuying(rival.name)}>{t("takeOver.buy", { sum: sum(cost) })}</button></div>}
         </section>
       ))}
       </div>

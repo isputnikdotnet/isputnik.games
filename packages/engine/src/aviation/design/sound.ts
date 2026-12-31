@@ -1,3 +1,4 @@
+import { withPieces } from "../airline/factory.js";
 import { TODAY } from "../airline/years.js";
 import { LIMITS, OWN, TECHS, TEMPLATES, isEngine } from "./catalog.js";
 import { drawnIn, settle } from "./future.js";
@@ -43,5 +44,5 @@ export function soundDesign(value: unknown): Design | null {
   const whole = settle(drawnIn(design, year));
   // Kept before a design said how far it must fly: as far as it did.
   if (typeof given.distance !== "number") whole.distance = Math.min(LIMITS.distance[1], Math.max(LIMITS.distance[0], Math.floor((evaluate(whole).range ?? 0) / 100) * 100));
-  return whole;
+  return withPieces(whole, given.parts);
 }

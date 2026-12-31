@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { begin, buy, develop, forecast, giveUp, order, pass, rent, resale, share, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
+import { begin, develop, forecast, giveUp, order, pass, rent, resale, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
+import { factoryCost } from "../../src/aviation/airline/factory.ts";
+import { FACTORY } from "./all-open.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { OWN_UPKEEP, fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
-import { FIRST, MOST_PART, PARTS, START, fortuneOf, getsOf, lineNow, marginOf, isOwn, leaseOf, makerWorth, makersNow, partOf, priceOf, study, type Study } from "../../src/aviation/airline/makers.ts";
+import { FIRST, PARTS, START, getsOf, lineNow, marginOf, isOwn, READY, readyDesign, priceOf, study, type Study } from "../../src/aviation/airline/makers.ts";
+import { shareWorth, sortOf } from "../../src/aviation/airline/progress.ts";
 import { TEMPLATES } from "../../src/aviation/design/catalog.ts";
 import { STYLES, suggest } from "../../src/aviation/design/suggest.ts";
 
-const { founding, home, state: first } = begin({ country: "pl", city: "waw", backer: "investors", extras: [] }, 4)!;
+const { founding, home, state: bare } = begin({ country: "pl", city: "waw", backer: "investors", extras: [] }, 4)!;
+const first: State = { ...bare, factory: FACTORY };
 const rich = (cash = 5000): State => ({ ...first, cash });
 const later = (state: State, months: number): State => { let next = state; for (let at = 0; at < months; at += 1) next = pass(founding, home, { ...next, ask: null }); return next; };
 const good = suggest({ kind: "any", passengers: 215, distance: 4500, airport: "most", comfort: "dense" }, STYLES[0]!).design;
@@ -42,31 +46,27 @@ test("who can't pay for them loses the first money, and is not in debt for it", 
   assert.equal(order(rich(1e6), "ax220", 21).refused, "enough");
 });
 
-test("a part of a maker makes its aircraft cheaper and pays out; selling it again brings no gain", () => {
-  let state = rich(20000);
-  for (let part = 5; part <= MOST_PART; part += 5) state = share(state, "Aurora", "buy").state!;
-  assert.equal(partOf(state, "Aurora"), MOST_PART);
-  assert.equal(share(state, "Aurora", "buy").refused, "enough");
-  assert.ok(priceOf(state, "ax220") < modelOf("ax220").price * 0.9);
-  near(priceOf(state, "pr178"), modelOf("pr178").price);
-  assert.ok(leaseOf(state, "ax220") < modelOf("ax220").lease);
-  assert.ok(forecast(founding, home, state).makers > 0);
-  let sold = state;
-  for (let part = MOST_PART; part > 0; part -= 5) sold = share(sold, "Aurora", "sell").state!;
-  assert.equal(sold.stakes.length, 0);
-  assert.ok(sold.cash < 20000);
-  assert.equal(share(sold, "Aurora", "sell").refused, "nothing");
-  // Bought cheaply through the part and sold at once: a loss all the same.
-  const bought = buy(state, "ax220").state!;
-  assert.ok(resale(bought, "ax220") < state.cash - bought.cash);
+test("putting money into the new company is worth more with every aircraft it finishes", () => {
+  assert.equal(shareWorth(first), 0);
+  const some: State = { ...rich(), steps: ["company", "small"] };
+  assert.ok(shareWorth(some) > 5);
+  assert.ok(Math.abs(worth(some, "pl") - 5000 - shareWorth(some) - factoryCost(some)) < 1e-6);
+  const done = later({ ...develop(home, some, readyDesign("small")!, 10).state! }, 45);
+  assert.equal(done.lines.length, 1);
+  assert.ok(shareWorth(done) > shareWorth(some) * 1.8);
 });
 
-test("makers grow a little on the whole, but any one can lose half", () => {
-  const ends = Array.from({ length: 500 }, (_, at) => { const seed = Math.imul(at, 2654435761) >>> 0; return fortuneOf(seed, "Prairie", 96).worth / fortuneOf(seed, "Prairie", 48).worth; }).sort((one, two) => one - two);
-  const mean = ends.reduce((sum, each) => sum + each, 0) / ends.length;
-  assert.ok(mean > 1 && mean < 1.35, `mean ${mean}`);
-  assert.ok(ends[50]! < 0.75 && ends[450]! > 1.4);
-  for (const maker of makersNow(first)) assert.ok(makerWorth(first, maker) > 100);
+test("the company has aircraft ready in every year, and they are much better than those on sale", () => {
+  for (const year of [1960, 1970, 1985, 2000, 2026]) for (const kind of READY) {
+    const design = readyDesign(kind, year);
+    assert.ok(design, `${kind} in ${year}`);
+    for (const country of ["pl", "qa", "cn"]) {
+      const made = study(design, country, year) as Study;
+      assert.equal(typeof made, "object");
+      assert.ok(made.better > 1.1, `${kind} ${year}: ${made.better}`);
+      assert.equal(sortOf(made), kind);
+    }
+  }
 });
 
 test("an aircraft of your own is developed, sold to others and cheap for you", () => {
@@ -78,7 +78,7 @@ test("an aircraft of your own is developed, sold to others and cheap for you", (
   assert.ok(month.develop > 0);
   near(month.cash, state.cash + month.profit - month.develop);
   // Money put into it is not lost while it is being built.
-  assert.ok(Math.abs(worth(state, "pl") - 5000) < 1e-6);
+  assert.ok(Math.abs(worth(state, "pl") - worth(rich(), "pl")) < 1e-6);
   const done = later(state, made.months + 9);
   assert.equal(done.project, null);
   const id = done.lines[0]!.model;
@@ -101,13 +101,13 @@ test("an aircraft of your own is developed, sold to others and cheap for you", (
   assert.equal(giveUp(state).project, null);
 });
 
-test("a good drawing sells and pays back in some years; a poor one never does", () => {
+test("a good drawing sells and pays back in some years; a poor one takes far longer", () => {
   const back = (made: Study): number => made.cost / (made.rate * (made.model.price - made.unit));
   const best = study(good, "pl") as Study;
   const poor = study({ ...TEMPLATES.narrow, pitch: 36, businessRows: 14, distance: 2000 }, "pl") as Study;
-  assert.ok(best.better > 1 && poor.better < 0.85, `${best.better} ${poor.better}`);
-  assert.ok(back(best) > 24 && back(best) < 60, `${back(best)}`);
-  assert.ok(back(poor) > 90, `${back(poor)}`);
+  assert.ok(best.better > 1.2 && poor.better < 0.95, `${best.better} ${poor.better}`);
+  assert.ok(back(best) > 8 && back(best) < 40, `${back(best)}`);
+  assert.ok(back(poor) > back(best) * 2, `${back(poor)}`);
   assert.equal(typeof study({ ...TEMPLATES.narrow, engines: 2, engine: "own", ownThrust: 50, length: 80 }, "pl"), "string");
   // What the designer says about how many are built changes nothing.
   assert.equal((study({ ...good, fleet: 3000 }, "pl") as Study).unit, best.unit);
@@ -118,16 +118,19 @@ test("a good drawing sells and pays back in some years; a poor one never does", 
 
 test("kept and read again it is the same airline, and a broken one falls back", () => {
   let state = order(rich(20000), "cg72", 3).state!;
-  state = share(state, "Sabia", "buy").state!;
   state = later(develop(home, state, good, 5).state!, 45);
   state = rent(state, state.lines[0]!.model).state!;
   state = develop(home, state, TEMPLATES.regional, 2).state!;
   const read = soundState(home, JSON.parse(JSON.stringify(state)))!;
   assert.deepEqual(read, state);
   assert.deepEqual(later(read, 6), later(state, 6));
-  const { orders: _, stakes: __, project: ___, lines: ____, ...old } = { ...rich(), fleet: [{ model: "ax220", owned: 1, rented: 1 }] };
+  const { orders: _, project: ___, lines: ____, ...old } = { ...rich(), fleet: [{ model: "ax220", owned: 1, rented: 1 }] };
   const kept = soundState(home, old)!;
-  assert.deepEqual([kept.orders, kept.stakes, kept.project, kept.lines], [[], [], null, []]);
+  assert.deepEqual([kept.orders, kept.project, kept.lines], [[], null, []]);
+  // Parts of makers from before are paid back once.
+  const back = soundState(home, { ...rich(), stakes: [{ maker: "Sabia", part: 10, base: 400 }, null, { maker: 3 }] })!;
+  assert.equal(back.cash, 5040);
+  assert.equal(soundState(home, back)!.cash, 5040);
   assert.ok(resale(kept, "ax220") > 0);
-  assert.deepEqual(soundState(home, { ...rich(), lines: [{ design: 3 }], stakes: "x", orders: [null], project: { design: {} } })!.lines, []);
+  assert.deepEqual(soundState(home, { ...rich(), lines: [{ design: 3 }], orders: [null], project: { design: {} } })!.lines, []);
 });

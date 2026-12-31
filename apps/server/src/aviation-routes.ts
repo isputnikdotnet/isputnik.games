@@ -2,6 +2,7 @@
 // the server). Every route is a member's, for their own airline; the family's
 // comparison and the library of lists are what they share. The work is in aviation.ts; this file
 // checks shapes, and the engine checks what may be done.
+import { PIECES, SOURCES } from "@isputnik/games-engine/aviation/airline/factory";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Db } from "./db.js";
@@ -36,7 +37,6 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("dropCabin"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("part"), model: word, how: z.enum(["sell", "return"]) }),
   z.object({ do: z.literal("order"), model: word, count }),
-  z.object({ do: z.literal("share"), maker: word, how: z.enum(["buy", "sell"]) }),
   z.object({ do: z.literal("develop"), design, part: count }),
   z.object({ do: z.literal("giveUp") }),
   z.object({ do: z.literal("pause"), on: z.boolean() }),
@@ -53,10 +53,16 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("style"), kind: z.enum(STYLES), level: count.min(0).max(2) }),
   z.object({ do: z.literal("lounge"), city: id, open: z.boolean() }),
   z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean() }),
-  z.object({ do: z.literal("savePlan"), name: z.string().trim().min(1).max(24), menus: z.object({ economy: menu, business: menu, first: menu }) }),
+  z.object({ do: z.literal("savePlan"), name: z.string().trim().min(1).max(24), menus: z.object({ economy: menu, business: menu, first: menu }), was: z.string().min(1).max(24).optional() }),
+  z.object({ do: z.literal("startGroups"), names: z.tuple([z.string().trim().min(1).max(24), z.string().trim().min(1).max(24)]) }),
   z.object({ do: z.literal("dropPlan"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("usePlan"), flight: z.enum(FLIGHTS), name: z.string().min(1).max(24).nullable() }),
   z.object({ do: z.literal("routePlan"), to: id, from: id.optional(), name: z.string().min(1).max(24).nullable().optional() }),
+  z.object({ do: z.literal("progress"), step: id }),
+  z.object({ do: z.literal("factory"), investors: z.boolean() }),
+  z.object({ do: z.literal("developPart"), piece: z.enum(PIECES) }),
+  z.object({ do: z.literal("supply"), piece: z.enum(PIECES), from: z.enum(SOURCES) }),
+  z.object({ do: z.literal("sign"), place: id }),
   z.object({ do: z.literal("pass"), months: count, through: z.boolean().optional() }),
   z.object({ do: z.literal("answer"), yes: z.boolean(), pick: z.number().int().min(0).max(2).optional() }),
   z.object({ do: z.literal("borrow"), sum: z.number().int() }),

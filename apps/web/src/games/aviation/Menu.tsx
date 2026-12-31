@@ -1,20 +1,19 @@
-import { Building2, ChevronsUpDown, Factory, Map as MapIcon, Pencil, Plane, PlaneTakeoff, Route as RouteIcon, ShoppingCart, Star, Table2, Trophy, Utensils, X, type LucideIcon } from "lucide-react";
+import { Building2, ChevronsUpDown, Factory, FileText, Lightbulb, Milestone, Map as MapIcon, Plane, PlaneTakeoff, Route as RouteIcon, ShoppingCart, Star, Table2, Trophy, Utensils, X, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { t } from "./text";
 import { whole } from "./words";
-import { aviationHref, follow } from "../../router";
 
-export type Tab = "office" | "map" | "fleet" | "buy" | "routes" | "board" | "name" | "makers";
+export type Tab = "office" | "map" | "fleet" | "buy" | "routes" | "board" | "contracts" | "name" | "makers" | "factory" | "progress";
 const GROUPS: { id: "airline" | "aircraft" | "flights" | "growth"; pages: { id: Tab; icon: LucideIcon }[] }[] = [
   { id: "airline", pages: [{ id: "office", icon: Building2 }, { id: "map", icon: MapIcon }] },
   { id: "aircraft", pages: [{ id: "fleet", icon: Plane }, { id: "buy", icon: ShoppingCart }] },
-  { id: "flights", pages: [{ id: "routes", icon: RouteIcon }, { id: "board", icon: Utensils }] },
-  { id: "growth", pages: [{ id: "name", icon: Star }, { id: "makers", icon: Factory }] }
+  { id: "flights", pages: [{ id: "routes", icon: RouteIcon }, { id: "board", icon: Utensils }, { id: "contracts", icon: FileText }] },
+  { id: "growth", pages: [{ id: "progress", icon: Milestone }, { id: "name", icon: Star }, { id: "makers", icon: Lightbulb }, { id: "factory", icon: Factory }] }
 ];
 
 /** The game's menu down the left side; on a phone it slides in over the page. */
-export function Menu({ name, city, paint, tab, counts, open, onTab, onClose, onAirlines, onFamily, onLists }: {
-  name: string; city: string; paint: Airline["paint"]; /** None once the airline is closed. */ tab: Tab | null; counts: Partial<Record<Tab, number>>; open: boolean;
+export function Menu({ name, city, paint, tab, factory, counts, open, onTab, onClose, onAirlines, onFamily, onLists }: {
+  name: string; city: string; paint: Airline["paint"]; /** None once the airline is closed. */ tab: Tab | null; /** It shows once there is one. */ factory: boolean; counts: Partial<Record<Tab, number>>; open: boolean;
   onTab: (tab: Tab) => void; onClose: () => void; onAirlines: () => void; onFamily: () => void; onLists: () => void;
 }) {
   return (
@@ -29,10 +28,9 @@ export function Menu({ name, city, paint, tab, counts, open, onTab, onClose, onA
           {tab && GROUPS.map((group) => (
             <section key={group.id} aria-labelledby={`menu-${group.id}`}>
               <h2 id={`menu-${group.id}`}>{t(`menu.${group.id}`)}</h2>
-              {group.pages.map(({ id, icon: Icon }) => (
+              {group.pages.filter(({ id }) => id !== "factory" || factory).map(({ id, icon: Icon }) => (
                 <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => onTab(id)}><Icon aria-hidden /><span>{t(`tab.${id}`)}</span>{counts[id] ? <small>{whole(counts[id])}</small> : null}</button>
               ))}
-              {group.id === "growth" && <a href={aviationHref(true)} onClick={(event) => follow(event, aviationHref(true))}><Pencil aria-hidden /><span>{t("aircraftDesigner")}</span></a>}
             </section>
           ))}
           <section aria-labelledby="menu-family">

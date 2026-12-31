@@ -1,19 +1,23 @@
+import { distance } from "./places.js";
 import { OFFERED_AGE, TOLD, rentedAge, usedNow, valueAt, wearAt, type Used } from "./ageing.js";
 import { cabinIn, couldHave, MOST_SAVED, bareOf, cabinTitle, readCabin, refitCost, withCabin, type SavedCabin } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import { ASKS, LOCAL_MONTHS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISES, SCHOOL, SOUR_MONTHS, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
-import { FLIGHTS, MOST_PLANS, NO_SERVICE, planName, soundMenus, soundService, type Flight, type Service } from "./service.js";
+import { FLIGHTS, MOST_PLANS, NO_SERVICE, flightOf, planName, planOf, readyMenus, soundMenus, soundService, type Flight, type Service } from "./service.js";
 import { HURT, ZONES, LOUNGE_COST, LOUNGE_MONTHLY, MOST_PARTNERS, NEUTRAL, PARTNER_COST, PARTNER_NAME, PARTNER_ROUTES, PARTNER_SLACK, PLAIN_STYLE, brandCost, isStyle, isZone, nameAhead, nameNext, soundStyle, styleEach, LEVELS, type Style, type StyleKind, type Zone } from "./brand.js";
+import { CONTRACT_LASTS, CONTRACT_NAME, BEGIN_MONTHS, MISSED_MOST, MOST_CONTRACTS, OFFER_MONTHS, isFlown, offersNow, soundOffer, soundSigned, type ContractKind, type Offered, type Signed } from "./contracts.js";
+import { FIRST_POINTS, TAX_EASE, has, newMarks, openStep, shareWorth, soundProgress, stepOf, type Research, type StepId } from "./progress.js";
 import { goalsFor, keepsOf, openGoal, readyForGoal, soundGoal, type Goal } from "./goals.js";
 import { CHOOSES, HOURS, fly, hoursOf, knownAt, marketIn, marketOf, type Market, type RouteResult } from "./economy.js";
-import { FIRST, MOST_ORDERED, builtOf, costFor, MOST_PART, PARTS, SOLD, START, STEP, fortuneOf, isOwn, leaseOf, lineNow, lineWorth, isKnown, makerWorth, makersNow, newStakes, orderPrice, partOf, payout, priceOf, setback, spentOn, stakeWorth, study, waits, type Line, type Order, type Project, type Stake } from "./makers.js";
+import { FIRST, MOST_ORDERED, WAITS, builtOf, costFor, PARTS, START, isOwn, leaseOf, lineNow, lineWorth, isKnown, orderPrice, priceOf, setback, spentOn, study, type Line, type Order, type Project, type Study } from "./makers.js";
+import { VERSION, factoryNow, factoryWorth, isVersion, readyPieces, soundFactory, withParts, type Factory, type Piece } from "./factory.js";
 import { soundDesign } from "../design/sound.js";
 import type { Design } from "../design/types.js";
 import { DEPOSIT, followed, isModel, lastIn, modelOf, newIn, saleOf, soldIn, soldNow } from "./market.js";
 import { PLACES, mayFly, placeOf, type Place } from "./places.js";
 import { AWAY, GROWN, LARGEST, LEAVES, MOVES, PEACE, PUSH_MONTHS, REBORN, SETTLED, SHARED, TEMPTING, flightsOf, heirOf, strengthOf, holdsOf, joined, losing, patienceOf, LOW, MISJUDGES, SAVES, rivalOf, rivalsNow, seeker, strongIn, type Fares, type Foe, type Gone, type Rival } from "./rivals.js";
-import { UNION, UNION_FROM, makingIn, mayBase, type Pledge } from "./world.js";
+import { UNION, UNION_FROM, mayBase, type Pledge } from "./world.js";
 import { sizeThen, MOST_BOUGHT, TERMINAL_MONTHS, grandWorth, rivalCost, terminalCost, type Bought, type Terminal } from "./grand.js";
 import { NOVELTIES, SINCE, TALKED, cheapFrom, fuelIn, type Novelty } from "./times.js";
 import { TODAY, isStart, yearNow } from "./years.js";
@@ -130,7 +134,6 @@ export interface State {
   /** Rivals that went bankrupt: they never come back, but a new airline takes the place. */
   gone: Record<string, Gone>;
   orders: Order[];
-  stakes: Stake[];
   project: Project | null;
   /** Aircraft of your own that are on sale. */
   lines: Line[];
@@ -141,12 +144,27 @@ export interface State {
   manager: Manager | null;
   /** Used aircraft it bought of those for sale now, by the key of the offer. */
   taken: string[];
+  /** What it may do by now, what it has reached, and the points left to open more. */
+  steps: StepId[];
+  marks: string[];
+  points: number;
+  research: Research | null;
+  /** Contracts it can have now, those it has, and how many it has flown to their end. */
+  tenders: Offered[];
+  contracts: Signed[];
+  finished: number;
+  factory: Factory | null;
 }
 
 /** Something worth telling the player. */
 export interface News {
   month: number;
-  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "flop" | "hit" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "marketOpen" | "halted" | "soldOff" | "terminal" | "fuelUp" | "fuelDown";
+  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "marketOpen" | "halted" | "soldOff" | "terminal" | "fuelUp" | "fuelDown" | "mark" | "opened" | "tender" | "contractLate" | "contractLost" | "contractDone" | "partReady" | "paidOff";
+  piece?: Piece;
+  /** What was reached, and what opened. */
+  mark?: string;
+  step?: StepId;
+  contract?: ContractKind;
   /** The partner that left. */
   zone?: Zone;
   /** Which event is over. */
@@ -200,12 +218,13 @@ export const baseCost = (state: State): number => BASE_COST + BASE_LARGE * Math.
 export const baseMonthly = (state: State): number => BASE_MONTHLY + BASE_EACH * aircraftAt(state);
 export const BASE_ROUTES = 5;
 
-export type Refusal = "tooSoon" | "noMakers" | "noMoney" | "noHours" | "tooFar" | "runway" | "shut" | "already" | "nothing" | "inUse" | "closed" | "enough" | "unfit" | "busy" | "unknown" | "fewRoutes";
+export type Refusal = "tooSoon" | "noMoney" | "noHours" | "tooFar" | "runway" | "shut" | "already" | "nothing" | "inUse" | "closed" | "enough" | "unfit" | "busy" | "unknown" | "fewRoutes" | "locked" | "noPoints" | "waitsFor" | "noFactory";
 export type Outcome = { state: State; refused?: undefined } | { state?: undefined; refused: Refusal };
 
 export const start = ({ year, cash, loan }: Founding, seed: number): State => ({
-  month: 0, began: year, cash, loan, fleet: [], routes: [], base: null, since: 0, regard: NEUTRAL, style: PLAIN_STYLE, lounges: [], terminals: [], bought: [], partners: [], orders: [], stakes: [], project: null, lines: [], cabins: [], service: NO_SERVICE, manager: null, taken: [], history: [], red: 0, closed: false,
-  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, sour: 0, crews: -12, ask: null, goals: [], offered: [], beaten: {}, gone: {}
+  month: 0, began: year, cash, loan, fleet: [], routes: [], base: null, since: 0, regard: NEUTRAL, style: PLAIN_STYLE, lounges: [], terminals: [], bought: [], partners: [], orders: [], project: null, lines: [], cabins: [], service: NO_SERVICE, manager: null, taken: [], history: [], red: 0, closed: false,
+  seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, sour: 0, crews: -12, ask: null, goals: [], offered: [], beaten: {}, gone: {},
+  steps: [], marks: [], points: FIRST_POINTS, research: null, tenders: [], contracts: [], finished: 0, factory: null
 });
 
 /** A kept promise brings this part of the backer's first money again. */
@@ -487,32 +506,29 @@ export function order(state: State, id: string, count: number): Outcome {
   const price = orderPrice(state, id, count);
   const paid = price * count * FIRST;
   if (state.cash < paid) return { refused: "noMoney" };
-  return { state: { ...state, cash: state.cash - paid, orders: [...state.orders, { model: id, count, price, paid, due: state.month + waits(state, id) }] } };
+  return { state: { ...state, cash: state.cash - paid, orders: [...state.orders, { model: id, count, price, paid, due: state.month + WAITS }] } };
 }
 
-/** Buys or sells one step of a maker. */
-export function share(state: State, maker: string, how: "buy" | "sell"): Outcome {
-  if (state.closed) return { refused: "closed" };
-  const part = partOf(state, maker);
-  const sum = (makerWorth(state, maker) * STEP) / 100;
-  if (how === "sell") return part < STEP ? { refused: "nothing" } : { state: { ...state, cash: state.cash + sum * SOLD, stakes: newStakes(state, maker, -STEP) } };
-  if (part >= MOST_PART) return { refused: "enough" };
-  if (!part && !makersNow(state).includes(maker)) return { refused: "nothing" };
-  return state.cash < sum ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - sum, stakes: newStakes(state, maker, STEP) } };
+/** What a development costs and how long it takes: far less for a new version. */
+export function workOf(state: State, design: Design, made: Study): { cost: number; months: number } {
+  const again = isVersion(state, design);
+  return { cost: costFor(made) * (again ? VERSION.cost : 1), months: Math.max(1, Math.round(made.months * (again ? VERSION.months : 1))) };
 }
 
 /** Starts the development of an aircraft of your own; partners pay for the rest. */
-export function develop(home: Place, state: State, design: Design, part: number): Outcome {
+export function develop(home: Place, state: State, drawing: Design, part: number): Outcome {
   if (state.closed) return { refused: "closed" };
-  if (!makingIn(home.country)) return { refused: "noMakers" };
+  if (!state.factory) return { refused: "noFactory" };
+  const design = withParts(state, drawing);
   if (state.project) return { refused: "busy" };
   if (!isKnown(design, yearNow(state))) return { refused: "unfit" };
   const made = study(design, home.country, yearNow(state));
   if (typeof made === "string" || !(PARTS as readonly number[]).includes(part)) return { refused: "unfit" };
   if (state.lines.some(({ model }) => model === made.model.id)) return { refused: "already" };
-  const all = (costFor(made) * part) / 100;
+  const { cost, months } = workOf(state, design, made);
+  const all = (cost * part) / 100;
   if (state.cash < all * START) return { refused: "noMoney" };
-  return { state: { ...state, cash: state.cash - all * START, project: { design, model: made.model.id, part, start: all * START, monthly: (all * (1 - START)) / made.months, since: state.month, until: state.month + made.months, tested: false } } };
+  return { state: { ...state, cash: state.cash - all * START, project: { design, model: made.model.id, part, start: all * START, monthly: (all * (1 - START)) / months, since: state.month, until: state.month + months, tested: false } } };
 }
 /** Gives a development up. What was paid is gone. */
 export const giveUp = (state: State): State => ({ ...state, project: null });
@@ -660,7 +676,7 @@ const TAX_FREE = 8;
 /** Aircraft of its own wear out: for so many years an even part of what they cost is not taxed, as rent isn't. */
 export const WRITTEN_OFF = 10;
 export const untaxedOf = (state: Pick<State, "fleet" | "month">): number => state.fleet.reduce((sum, { model, owned, paid, since }) => sum + (owned && state.month - (since ?? 0) < WRITTEN_OFF * 12 ? (paid ?? owned * modelOf(model).price) / (WRITTEN_OFF * 12) : 0), 0);
-export const taxFree = (state: Pick<State, "began" | "month">): number => TAX_FREE * sizeThen(state);
+export const taxFree = (state: Pick<State, "began" | "month" | "steps">): number => TAX_FREE * sizeThen(state) * (has(state, "taxes") ? TAX_EASE : 1);
 /** Desks, managers and computers, millions a month: they grow with the airline. A second
  *  base has an office of its own, and two small ones cost less than a large one. */
 export const office = (state: State): number => 0.18 + staff(sizeOf(state) - aircraftAt(state)) + staff(aircraftAt(state)) + DESK * state.routes.length + (state.base ? baseMonthly(state) : 0) + (state.manager ? managerCost(state) : 0);
@@ -725,7 +741,8 @@ export function forecast(founding: Founding, home: Place, state: State): Month {
   const desk = office(state);
   const aid = stateAid(founding, state) + supportOf(state);
   const back = Math.min(state.claim, state.claim > 0 ? Math.max(0.2, claimed(founding, state) / BACK_MONTHS) : 0);
-  const makers = state.stakes.reduce((sum, stake) => sum + payout(state, stake), 0) + state.lines.reduce((sum, line) => sum + lineNow(state, line, home.country).income, 0);
+  const made = factoryNow(state, home.country);
+  const makers = made.income - made.investors;
   const develop = state.project && !state.project.paused ? state.project.monthly : 0;
   const brand = brandCost(state) + state.lounges.reduce((sum, city) => sum + loungeMonthly(state, city), 0);
   const before = income + aid + makers - flying - rented - desk - brand - interest - back;
@@ -748,10 +765,19 @@ export function pass(founding: Founding, home: Place, state: State): State {
   const last = red >= PATIENCE && !recovers(month);
   const halfBuilt = last && state.project ? spentOn({ ...state, month: month.month - (state.project.paused ? 1 : 0) }, state.project) * UNFINISHED : 0;
   let next: State = { ...state, lines, month: month.month, cash: month.cash + halfBuilt, claim: Math.max(0, state.claim - month.back), regard: nameNext(state), history: [...state.history, month], red: halfBuilt ? 0 : red, closed: last && !halfBuilt, project: halfBuilt ? null : state.project };
+  const paid = factoryNow(state, home.country).investors;
+  if (next.factory && paid > 0) next = { ...next, factory: { ...next.factory, owed: Math.max(0, next.factory.owed - paid) } };
   if (next.closed) return next;
   const news: News[] = [];
   const tell = (item: Omit<News, "month">): void => { news.push({ month: next.month, ...item }); };
 
+  if (paid > 0 && next.factory!.owed < 0.0005) {
+    tell({ kind: "paidOff" });
+    next = { ...next, factory: { ...next.factory!, owed: 0 } };
+  }
+  const pieces = readyPieces(next);
+  next = pieces.state;
+  for (const piece of pieces.ready) tell({ kind: "partReady", piece });
   if (halfBuilt) tell({ kind: "soldOff", model: state.project!.model, sum: halfBuilt });
   // With nothing left in the bank nobody goes on building an aircraft: better late than closed.
   if (next.project?.paused) next = { ...next, project: { ...next.project, until: next.project.until + 1, rested: (next.project.rested ?? 0) + 1 } };
@@ -771,11 +797,9 @@ export function pass(founding: Founding, home: Place, state: State): State {
     for (const { id } of lastIn(year)) tell({ kind: "lastSold", model: id });
     for (const { id } of newIn(year)) tell({ kind: "nowSold", model: id });
     for (const what of NOVELTIES) if (SINCE[what] === year) tell({ kind: what });
-    if (makingIn(home.country)) {
-      for (const what of advancesOf(year)) tell({ kind: what });
-      const names = enginesIn(year).filter(({ id }) => !enginesIn(year - 1).some((had) => had.id === id)).map(({ name }) => name);
-      if (names.length && year < TODAY) tell({ kind: "engines", names: names.join(", ") });
-    }
+    for (const what of advancesOf(year)) tell({ kind: what });
+    const names = enginesIn(year).filter(({ id }) => !enginesIn(year - 1).some((had) => had.id === id)).map(({ name }) => name);
+    if (names.length && year < TODAY) tell({ kind: "engines", names: names.join(", ") });
     if (cheapFrom(home.country) === year) tell({ kind: "cheapCome" });
     if (year === UNION_FROM && UNION.includes(home.country)) tell({ kind: "marketOpen" });
     const dearer = fuelIn(year) / fuelIn(year - 1) - 1;
@@ -787,16 +811,13 @@ export function pass(founding: Founding, home: Place, state: State): State {
   }
   next = deliver(next, tell);
   next = build(home, next, tell);
-  for (const { maker } of next.stakes) {
-    const { turn } = fortuneOf(next.seed, maker, next.month);
-    if (turn) tell({ kind: turn, maker });
-  }
   next = judge(founding, home, next, tell);
   next = aim(founding, home, next, tell);
   next = compete(home, next, tell);
   next = partnersNow(next, tell);
   const wants = PARTNER_NAME[next.partners.length];
   if (wants !== undefined && next.routes.length >= PARTNER_ROUTES && state.regard < wants && next.regard >= wants) tell({ kind: "partnerReady" });
+  next = work(home, next, tell);
   const event = happen(home, next);
   if (event) {
     next = { ...next, events: [...next.events, event] };
@@ -812,14 +833,96 @@ export function pass(founding: Founding, home: Place, state: State): State {
 
 type Tell = (item: Omit<News, "month">) => void;
 
-/** Keeps a service plan: one with the same name is changed. */
-export function savePlan(state: State, title: string, value: unknown): Outcome {
+/** Contracts, research and what was reached, at the end of a month. */
+function work(home: Place, state: State, tell: Tell): State {
+  const { month } = state;
+  let { regard, finished } = state;
+  const contracts = state.contracts.flatMap((each): Signed[] => {
+    const about = { place: each.place, contract: each.kind };
+    const flown = isFlown(each, state.routes);
+    if (month >= each.until && flown) {
+      tell({ kind: "contractDone", ...about });
+      regard = Math.min(100, regard + CONTRACT_NAME.done);
+      finished += 1;
+      return [];
+    }
+    if (flown) return [{ ...each, missed: 0 }];
+    if (month - each.since < BEGIN_MONTHS) return [each];
+    const missed = each.missed + 1;
+    if (missed > MISSED_MOST || month >= each.until) {
+      tell({ kind: "contractLost", ...about });
+      regard = Math.max(0, regard - CONTRACT_NAME.lost);
+      return [];
+    }
+    if (missed === 1) tell({ kind: "contractLate", ...about, count: MISSED_MOST });
+    return [{ ...each, missed }];
+  });
+  let next: State = { ...state, contracts, regard, finished, tenders: state.tenders.filter(({ until }) => until > month) };
+  if (month % OFFER_MONTHS === 0) {
+    const offers = offersNow(home, next);
+    for (const { place, kind } of offers) tell({ kind: "tender", place, contract: kind });
+    next = { ...next, tenders: [...next.tenders, ...offers] };
+  }
+  const { research } = next;
+  if (research && research.until <= month) {
+    tell({ kind: "opened", step: research.step });
+    next = { ...next, research: null, steps: [...next.steps, research.step] };
+  }
+  const marks = newMarks(home, next);
+  for (const { id, points } of marks) tell({ kind: "mark", mark: id, count: points });
+  return marks.length ? { ...next, marks: [...next.marks, ...marks.map(({ id }) => id)], points: next.points + marks.reduce((sum, { points }) => sum + points, 0) } : next;
+}
+
+/** Opens what the airline has the points for. */
+export function progressTo(home: Place, state: State, id: string): Outcome {
+  if (state.closed) return { refused: "closed" };
+  if (!stepOf(id)) return { refused: "nothing" };
+  const next = openStep(state, id as StepId);
+  if (typeof next === "string") return { refused: next === "tooSoon" ? "waitsFor" : next };
+  // The first offers are there as soon as it may have them.
+  return { state: { ...next, tenders: [...next.tenders, ...offersNow(home, next)] } };
+}
+/** Signs a contract that is offered. */
+export function sign(state: State, place: string): Outcome {
+  const offer = state.tenders.find((each) => each.place === place);
+  if (state.closed) return { refused: "closed" };
+  if (!offer) return { refused: "nothing" };
+  if (state.contracts.length >= MOST_CONTRACTS) return { refused: "enough" };
+  return { state: { ...state, tenders: state.tenders.filter((each) => each !== offer), contracts: [...state.contracts, { ...offer, since: state.month, missed: 0, until: state.month + CONTRACT_LASTS[offer.kind] }] } };
+}
+
+/** The sort of flights a route is, for the groups that take all of a sort. */
+export function sortOfRoute(home: Place, { to, from, model }: Pick<Route, "to" | "from" | "model">): Flight {
+  const [start, end] = [from ? placeOf(from)! : home, placeOf(to)!];
+  return flightOf(start.country, end.country, distance(start, end) / modelOf(model).speed + 0.5);
+}
+/** The group a route is in: its service plan, or null for none. */
+export const groupOf = (home: Place, state: Pick<State, "service">, route: Route): string | null => planOf(state.service, sortOfRoute(home, route), route.service)?.name ?? null;
+
+/** Two groups to begin with: short simple flights, and those abroad where people get more. */
+export function startGroups(home: Place, state: State, [local, far]: readonly [string, string]): Outcome {
+  if (state.service.plans.length || local === far) return { refused: "already" };
+  let next = savePlan(state, local, readyMenus("usual"));
+  if (next.state) next = savePlan(next.state, far, readyMenus("far"));
+  for (const flight of FLIGHTS) if (next.state) next = usePlan(home, next.state, flight, flight === "home" ? local : far);
+  return next;
+}
+
+/** Keeps a service plan: one with the same name is changed. With `was` that one gets the new name. */
+export function savePlan(state: State, title: string, value: unknown, was?: string): Outcome {
   const name = planName(title);
   const menus = soundMenus(value);
   if (state.closed) return { refused: "closed" };
   if (!name || !menus) return { refused: "nothing" };
   const { plans } = state.service;
   const had = plans.some((each) => each.name === name);
+  if (was !== undefined && was !== name) {
+    if (had) return { refused: "already" };
+    if (!plans.some((each) => each.name === was)) return { refused: "nothing" };
+    const { use } = state.service;
+    return { state: { ...state, routes: state.routes.map((route) => (route.service === was ? { ...route, service: name } : route)),
+      service: { plans: plans.map((each) => (each.name === was ? { name, menus } : each)), use: Object.fromEntries(FLIGHTS.map((flight) => [flight, use[flight] === was ? name : use[flight]])) as Service["use"] } } };
+  }
   if (!had && plans.length >= MOST_PLANS) return { refused: "enough" };
   return { state: { ...state, service: { ...state.service, plans: had ? plans.map((each) => (each.name === name ? { name, menus } : each)) : [...plans, { name, menus }] } } };
 }
@@ -830,11 +933,12 @@ export function dropPlan(state: State, name: string): Outcome {
   return { state: { ...state, service: { plans: plans.filter((each) => each.name !== name), use: Object.fromEntries(FLIGHTS.map((flight) => [flight, use[flight] === name ? null : use[flight]])) as Service["use"] },
     routes: state.routes.map((route) => { if (route.service !== name) return route; const { service: _, ...rest } = route; return rest; }) } };
 }
-/** Uses a plan on all flights of a sort; null is none. */
-export function usePlan(state: State, flight: Flight, name: string | null): Outcome {
+/** Uses a plan on all flights of a sort, those that had their own too; null is none. */
+export function usePlan(home: Place, state: State, flight: Flight, name: string | null): Outcome {
   if (state.closed) return { refused: "closed" };
   if (!FLIGHTS.includes(flight) || (name !== null && !state.service.plans.some((each) => each.name === name))) return { refused: "nothing" };
-  return { state: { ...state, service: { ...state.service, use: { ...state.service.use, [flight]: name } } } };
+  return { state: { ...state, service: { ...state.service, use: { ...state.service.use, [flight]: name } },
+    routes: name === null ? state.routes : state.routes.map((route) => { if (route.service === undefined || sortOfRoute(home, route) !== flight) return route; const { service: _, ...rest } = route; return rest; }) } };
 }
 /** Gives a route a plan of its own; undefined goes back to the one for such flights. */
 export function routePlan(state: State, to: string, from: string | undefined, name: string | null | undefined): Outcome {
@@ -1184,9 +1288,9 @@ export function borrow(founding: Founding, state: State, sum: number): Outcome {
   return { state: { ...state, cash: state.cash + sum, loan, rate: (state.loan * rateOf(founding, state) + sum * newRate(founding)) / loan } };
 }
 
-/** Cash, aircraft and parts of makers, less what is owed. */
+/** Cash, aircraft and what the new company is worth to it, less what is owed. */
 export const worth = (state: State, country = ""): number => state.cash - state.loan - state.claim + grandWorth(state) + state.orders.reduce((sum, { paid }) => sum + paid, 0)
-  + state.stakes.reduce((sum, stake) => sum + stakeWorth(state, stake) * SOLD, 0) + state.lines.reduce((sum, line) => sum + lineWorth(state, line, country), 0) + (state.project ? spentOn(state, state.project) : 0) + state.fleet.reduce((sum, { model, owned }) => sum + owned * resale(state, model), 0);
+  + shareWorth(state) + factoryWorth(state, country) + state.lines.reduce((sum, line) => sum + lineWorth(state, line, country), 0) + (state.project ? spentOn(state, state.project) : 0) + state.fleet.reduce((sum, { model, owned }) => sum + owned * resale(state, model), 0);
 
 /** The year's profit so far or in a year gone by. Years start at 1. */
 export const yearOf = (state: State, year: number): number => state.history.filter(({ month }) => Math.ceil(month / 12) === year).reduce((sum, { profit }) => sum + profit, 0);
@@ -1244,13 +1348,17 @@ function soundProject(home: Place, value: unknown): Project | null {
   return design && made && typeof made !== "string" ? { ...project!, design, model: made.model.id, tested: project!.tested === true } : null;
 }
 
+const GONE_NEWS: readonly string[] = ["flop", "hit"];
 /** A kept state made safe, or null when it can't be used. */
 export function soundState(home: Place, value: unknown): State | null {
   if (typeof value !== "object" || value === null) return null;
   const { month, cash, loan, fleet: had, routes: opened, history, red, closed } = value as Partial<State>;
   const fine = (each: unknown): each is number => typeof each === "number" && Number.isFinite(each);
   if (![month, cash, loan, red].every(fine) || !Array.isArray(had) || !Array.isArray(opened) || !Array.isArray(history)) return null;
-  const { orders, stakes, project, lines, base: second } = value as Partial<State>;
+  const { orders, project, lines, base: second } = value as Partial<State>;
+  // Parts of makers can't be owned any more: the money comes back.
+  const { stakes } = value as { stakes?: unknown };
+  const back = Array.isArray(stakes) ? stakes.reduce((sum: number, each) => sum + (each && fine(each.part) && fine(each.base) && each.part > 0 && each.part <= 30 ? (each.part * each.base) / 100 : 0), 0) : 0;
   const at = typeof second === "string" ? placeOf(second) : undefined;
   const base = at && at.id !== home.id && mayBase(home.country, at.country) ? at.id : null;
   // Its own aircraft first: the fleet may fly them.
@@ -1265,8 +1373,8 @@ export function soundState(home: Place, value: unknown): State | null {
   const more = value as Partial<State>;
   const number = (each: unknown, or: number): number => (fine(each) ? each : or);
   const ask = more.ask && ASKS.includes(more.ask.kind) && fine(more.ask.sum) && (!["charter", "used"].includes(more.ask.kind) || isModel(followed(more.ask.model ?? ""))) && (more.ask.kind !== "share" || flown.some((route) => sharedIn(more.ask!, route))) && (more.ask.kind !== "goal" || (Array.isArray(more.ask.goals) && more.ask.goals.length > 0 && more.ask.goals.every(soundGoal))) ? { ...more.ask, ...(more.ask.model ? { model: followed(more.ask.model) } : {}) } : null;
-  return {
-    ...(fine(more.rate) && more.rate! >= 0 && more.rate! <= 40 ? { rate: more.rate } : {}), month: month!, began: isStart(more.began) ? more.began : TODAY, cash: cash!, loan: loan!, fleet, base, since: number(more.since, base ? Math.min(month!, ...flown.filter(({ from }) => from).map(({ opened }) => opened)) : 0), red: red!, closed: closed === true,
+  const sound = {
+    ...(fine(more.rate) && more.rate! >= 0 && more.rate! <= 40 ? { rate: more.rate } : {}), month: month!, began: isStart(more.began) ? more.began : TODAY, cash: cash! + back, loan: loan!, fleet, base, since: number(more.since, base ? Math.min(month!, ...flown.filter(({ from }) => from).map(({ opened }) => opened)) : 0), red: red!, closed: closed === true,
     regard: Math.min(100, Math.max(0, number(more.regard, NEUTRAL))), style: soundStyle(more.style),
     service: soundService(more.service),
     lounges: Array.isArray(more.lounges) ? [...new Set(more.lounges)].filter((city) => city === home.id || (base !== null && city === base)) : [],
@@ -1281,7 +1389,6 @@ export function soundState(home: Place, value: unknown): State | null {
     taken: Array.isArray(more.taken) ? more.taken.filter((each) => typeof each === "string") : [],
     lines: built, project: soundProject(home, project),
     orders: Array.isArray(orders) ? orders.filter((each) => each && fine(each.count) && fine(each.due) && fine(each.price) && fine(each.paid)).map(now).filter(({ model }) => isModel(model)) : [],
-    stakes: Array.isArray(stakes) ? stakes.filter((each) => each && typeof each.maker === "string" && fine(each.part) && fine(each.base) && each.part > 0 && each.part <= MOST_PART) : [],
     seed: number(more.seed, seedOf(home.id)), claim: number(more.claim, 0), wages: number(more.wages, 1),
     strike: number(more.strike, 0), contract: number(more.contract, 0), sponsor: number(more.sponsor, 0), sour: number(more.sour, 0), crews: number(more.crews, -12), ask,
     goals: Array.isArray(more.goals) ? more.goals.filter(soundGoal) : [],
@@ -1289,13 +1396,22 @@ export function soundState(home: Place, value: unknown): State | null {
     gone: typeof more.gone === "object" && more.gone ? Object.fromEntries(Object.entries(more.gone).filter(([, each]) => each && fine(each.from) && rivalOf(home.country, each.heir))) : {},
     offered: Array.isArray(more.offered) ? OFFERS.filter((kind) => more.offered!.includes(kind)) : [],
     events: Array.isArray(more.events) ? more.events.map((each) => (each?.model ? { ...each, model: followed(each.model) } : each)).filter(soundEvent) : [],
-    news: Array.isArray(more.news) ? more.news.filter((each) => each && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || isModel(each.model))) : [],
-    judged: typeof more.judged === "object" && more.judged ? Object.fromEntries(Object.entries(more.judged).filter(([, kept]) => typeof kept === "boolean")) : {}
+    news: Array.isArray(more.news) ? more.news.filter((each) => each && !GONE_NEWS.includes(each.kind) && fine(each.month) && typeof each.kind === "string" && (!each.place || placeOf(each.place)) && (!each.model || isModel(each.model))) : [],
+    judged: typeof more.judged === "object" && more.judged ? Object.fromEntries(Object.entries(more.judged).filter(([, kept]) => typeof kept === "boolean")) : {},
+    tenders: Array.isArray(more.tenders) ? more.tenders.filter(soundOffer) : [], contracts: Array.isArray(more.contracts) ? more.contracts.filter(soundSigned).slice(0, MOST_CONTRACTS) : [], finished: number(more.finished, 0), factory: soundFactory(more, built.length > 0 || Boolean(project))
   };
+  return { ...sound, ...soundProgress(home, sound, more) };
 }
 
+/** A government that pays for an airline trusts it with its contracts from the first day. */
+function first(founding: Founding, seed: number): State {
+  const state = start(founding, seed);
+  if (founding.backer.kind !== "state") return state;
+  const trusted: State = { ...state, steps: ["region"] };
+  return { ...trusted, tenders: offersNow(placeOf(founding.city.id)!, trusted) };
+}
 /** The seed decides what will happen: the same one gives the same years. */
 export function begin(choice: Choice, seed = seedOf(`${choice.country}${choice.city}${choice.backer}`)): { founding: Founding; home: Place; state: State } | null {
   const founding = found(choice);
-  return founding && { founding, home: placeOf(founding.city.id)!, state: start(founding, seed) };
+  return founding && { founding, home: placeOf(founding.city.id)!, state: first(founding, seed) };
 }

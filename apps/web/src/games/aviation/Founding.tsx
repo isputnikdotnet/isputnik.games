@@ -5,7 +5,7 @@ import { outlook } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { askedIn, difficultyOf, found, moneyFrom } from "@isputnik/games-engine/aviation/airline/founding";
 import { COUNTRIES, FRIENDS, UNION_FROM, cheapFuel, makingIn, mayBase, ruleOf, type BackerKind, type City, type Country } from "@isputnik/games-engine/aviation/airline/world";
-import { MOST_PART } from "@isputnik/games-engine/aviation/airline/makers";
+import { COMPANY } from "@isputnik/games-engine/aviation/airline/makers";
 import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import { costOf } from "@isputnik/games-engine/aviation/design/cost";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
@@ -46,9 +46,9 @@ function edges({ id }: Country, year: number): { good: boolean; text: string }[]
   return [
     ...(fuel ? [{ good: true, text: t("edge.fuel", { percent: Math.round(fuel * 100) }) }] : []),
     { good: true, text: FRIENDS[id] ? t("edge.baseNear", { countries: FRIENDS[id].map(countryName).join(", ") }) : t(!mayBase(id, "Italy") ? "edge.baseHome" : year < UNION_FROM ? "edge.baseUnionLater" : "edge.baseUnion", { year: UNION_FROM }) },
-    ...(!making ? [{ good: false, text: t("edge.noMaker", { percent: MOST_PART }) }]
-      : making.orders ? [{ good: true, text: t("edge.makerState", { percent: Math.round(making.helped * 100) }) }]
-      : [{ good: true, text: making.helped ? t("edge.makerHelped", { percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest") }])
+    ...(!making ? [{ good: false, text: t("edge.noMaker", { company: COMPANY }) }]
+      : making.orders ? [{ good: true, text: t("edge.makerState", { company: COMPANY, percent: Math.round(making.helped * 100) }) }]
+      : [{ good: true, text: making.helped ? t("edge.makerHelped", { company: COMPANY, percent: Math.round(making.helped * 100) }) : t(id === "us" ? "edge.makerBest" : "edge.makerWest", { company: COMPANY }) }])
   ];
 }
 

@@ -377,14 +377,6 @@
       "title": "You couldn't pay for {{count}} × {{model}}",
       "text": "The maker sold them to others, and keeps your {{sum}}."
     },
-    "flop": {
-      "title": "A new aircraft from {{maker}} has failed",
-      "text": "Your part has lost almost half of its worth, and pays nothing for a year."
-    },
-    "hit": {
-      "title": "Everyone wants the new aircraft from {{maker}}",
-      "text": "Your part is worth a third more."
-    },
     "setback": {
       "title": "{{model}}: the tests found a fault",
       "text_one": "It takes {{count}} month longer, and {{sum}} more.",
@@ -497,6 +489,42 @@
     "terminal": {
       "title": "Your terminal in {{city}} is open",
       "text": "More people choose your flights from there, and landing costs less."
+    },
+    "mark": {
+      "title": "Milestone reached",
+      "text_one": "{{mark}}. It brings {{count}} point.",
+      "text_other": "{{mark}}. It brings {{count}} points.",
+      "see": "See your progress"
+    },
+    "opened": {
+      "title": "The work is done: {{step}}"
+    },
+    "tender": {
+      "title": "{{city}}: a contract is offered",
+      "region": "The state pays for flights to a small city.",
+      "business": "Companies want seats there.",
+      "official": "The state needs flights far away.",
+      "see": "See the contract"
+    },
+    "contractLate": {
+      "title": "{{city}}: too few flights for the contract",
+      "text": "You get no money for it. After {{count}} months you lose the contract."
+    },
+    "contractLost": {
+      "title": "{{city}}: the contract is lost",
+      "text": "You didn't fly often enough. Your reputation has suffered."
+    },
+    "contractDone": {
+      "title": "{{city}}: the contract is fulfilled",
+      "text": "Your reputation is better for it."
+    },
+    "partReady": {
+      "title": "Ready: {{part}} of your own",
+      "text": "Your next aircraft will have them. They are better, and cost less."
+    },
+    "paidOff": {
+      "title": "The investors have been paid",
+      "text": "From now on, all that your factory earns is yours."
     }
   },
   "ask": {
@@ -645,10 +673,13 @@
     "fleet": "Fleet",
     "routes": "Routes",
     "name": "Reputation",
-    "makers": "Makers",
+    "makers": "Inventor",
     "buy": "Buy aircraft",
     "map": "Map",
-    "board": "On board"
+    "board": "On board",
+    "progress": "Progress",
+    "contracts": "Contracts",
+    "factory": "Factory"
   },
   "why": {
     "noMoney": "There isn't enough money in the bank.",
@@ -664,9 +695,12 @@
     "unfit": "Nobody can build that aircraft as it is.",
     "busy": "You are building an aircraft already.",
     "tooSoon": "You need more routes first.",
-    "noMakers": "Nobody can start an aircraft company in your country.",
     "unknown": "They want a better known airline.",
-    "fewRoutes": "You need more routes first."
+    "fewRoutes": "You need more routes first.",
+    "locked": "You have to open this on the Progress page first.",
+    "noPoints": "You need more points. Milestones bring them.",
+    "waitsFor": "Your airline isn't far enough for that yet.",
+    "noFactory": "Build a factory first, on the Inventor page."
   },
   "hq": {
     "airline": "Airline",
@@ -765,7 +799,8 @@
       "base": "A second base in {{what}}",
       "baseBrings": "{{cost}}, its first five routes bring about {{sum}} a month, and there is room for more"
     },
-    "money": "Your airline's money"
+    "money": "Your airline's money",
+    "contracts": "Contracts"
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -936,39 +971,42 @@
     "earns": "Your {{percent}}% earns",
     "youPay": "You pay {{sum}} for one, what it costs to build. Others pay {{price}}.",
     "rentBuy": "Rent or buy it",
-    "part": "Part of a maker",
-    "partHint": "Own a part and its aircraft get cheaper for you, ordered ones come sooner, and you get a share of its profit. A maker's worth goes up and down, and a failed aircraft can halve it.",
-    "builds": "Kinds of aircraft: {{number}}, {{seats}} seats.",
-    "notListed": "Its aircraft are not on your list.",
-    "worth": "Worth {{sum}},",
-    "moreThan": "{{percent}}% more than in year 1.",
-    "lessThan": "{{percent}}% less than in year 1.",
-    "lean": "An aircraft of theirs failed. They pay out nothing for a year.",
-    "youOwn": "You own",
-    "worthNow": "Worth",
-    "pays": "Pays a month",
-    "cheaper": "Its aircraft cost you {{percent}}% less, rented ones too.",
-    "sell": "Sell {{percent}}%: {{sum}}",
-    "buy": "Buy {{percent}}%: {{sum}}",
-    "most": "You can't own more than {{percent}}%.",
+    "worth": "Your part of it is worth {{sum}}.",
     "ready": "Ready in {{date}}.",
     "readyIf": "Ready in {{date}}, if the tests go well.",
     "paid": "Paid so far: {{paid}}. Still to pay: {{left}}, {{monthly}} each month.",
     "stopAsk": "Stop building it? The money is gone.",
     "stop": "Stop building",
     "stopIt": "Stop building it",
-    "drawHint": "Draw an aircraft in the designer, and partners pay most of its development. You fly it for what it costs to build, and its repairs cost a third less. Of what other airlines pay you get one and a half times your part, as it is your drawing.",
+    "drawHint": "{{company}} builds your drawings too. You fly your aircraft for what it costs to build, and other airlines buy it.",
     "drawAnother": "Draw another",
     "draw": "Draw an aircraft",
     "saved": "Your saved designs",
     "choose": "Choose one",
-    "notHere": "Nobody can start an aircraft company in this country: {{country}}. You can still own part of a maker, below.",
     "ofYear": "It can only have parts that exist in {{year}}.",
     "tooNew_one": "{{count}} saved aircraft uses newer parts. Open it in the designer to redraw it.",
     "tooNew_other": "{{count}} saved aircraft use newer parts. Open them in the designer to redraw them.",
     "resting": "Nobody is working on it now, and it costs nothing. To go on you need {{sum}} in the bank.",
     "rest": "Let it rest",
-    "goOn": "Go on building"
+    "goOn": "Go on building",
+    "about": "{{company}} is a young company that builds aircraft in a completely new way. Nobody believed in it, but its aircraft are much better than all the others.",
+    "burns": "Fuel",
+    "building": "Cost to build",
+    "drawing": "Cost to develop",
+    "fewer": "{{percent}}% less",
+    "grows": "Its worth grows with every aircraft you finish together.",
+    "invest": "Your investments",
+    "investHint": "Each one opens larger or bolder aircraft. You can stop after any of them.",
+    "put": "Invest {{sum}}",
+    "new": "Build a new aircraft",
+    "newHint": "{{company}} has drawn these. Choose one to see what it costs and brings.",
+    "size": "{{seats}} seats, {{range}}",
+    "seatLess": "A seat costs {{percent}}% less to fly",
+    "yourDrawing": "Or draw your own",
+    "invested": "Invested",
+    "designer": "Draw aircraft of your own in 3D. Your factory can build them.",
+    "drawn_one": "You have {{count}} saved drawing.",
+    "drawn_other": "You have {{count}} saved drawings."
   },
   "plan": {
     "yourPrice": "Your price",
@@ -980,7 +1018,7 @@
     "buyFew": "Airlines would buy about one every few months once it is known.",
     "buy": "Airlines would buy about {{number}} a month once it is known.",
     "briefs": "It is what these airlines asked for: {{names}}. They will order {{number}} in the first two years.",
-    "part": "Your part",
+    "part": "How much of it you pay for",
     "now": "Now",
     "monthly_one": "Each month, for {{count}} month",
     "monthly_other": "Each month, for {{count}} months",
@@ -1218,11 +1256,11 @@
     "baseUnion": "Later you can open a second base in any country of the European market.",
     "baseHome": "Later you can open a second base in another city of the country.",
     "baseNear": "Later you can open a second base at home or in a friendly country: {{countries}}.",
-    "makerWest": "You can start an aircraft company and sell to the whole world.",
-    "makerBest": "You can start an aircraft company, and nobody sells more aircraft than one from here.",
-    "makerHelped": "You can start an aircraft company. With a big maker next door it costs {{percent}}% less.",
-    "makerState": "You can start an aircraft company. The state pays {{percent}}% and orders first, but fewer other airlines buy.",
-    "noMaker": "You can't start an aircraft company here, only own up to {{percent}}% of a maker.",
+    "makerWest": "What you build with {{company}} sells to the whole world.",
+    "makerBest": "What you build with {{company}} sells better from here than from anywhere else.",
+    "makerHelped": "New aircraft built with {{company}} cost {{percent}}% less to develop, with a big maker next door.",
+    "makerState": "The state pays {{percent}}% of new aircraft built with {{company}} and orders first, but fewer other airlines buy.",
+    "noMaker": "You can invest in {{company}}, but the state doesn't help and a few fewer airlines buy.",
     "baseUnionLater": "Later you can open a second base at home, and from {{year}} in any country of the European market."
   },
   "place": {
@@ -1686,34 +1724,25 @@
     "ready": "One of them can join you now."
   },
   "board": {
-    "title": "Food, drinks and extras",
-    "open": "Set what is free and what costs money",
-    "about": "Decide what is free aboard and what people pay for, for each class. What you sell brings money; what is free brings passengers.",
-    "where": "Used on",
-    "whereAbout": "Choose a plan for each sort of flight. A route can have its own: see its page.",
+    "title": "On board",
+    "open": "Change the groups",
+    "about": "Put your routes into groups, and choose for each group what is free aboard and what costs money.",
     "none": "Everything in the cabin is free",
-    "asOthers": "As on such flights: {{plan}}",
     "flight": {
-      "home": "Flights inside a country",
-      "short": "Short flights abroad",
-      "long": "Long flights, 5 hours or more"
+      "home": "All flights inside a country",
+      "short": "All short flights abroad",
+      "long": "All long flights, 5 hours or more"
     },
-    "bring": "What this plan would bring",
-    "bringAbout": "More profit each month if you use it there, against giving everything in the cabin for free. Fewer or more passengers are counted.",
-    "plan": "The plan",
-    "yours": "Your plans",
-    "start": "Start a new plan from:",
+    "start": "Begin with:",
     "ready": {
       "usual": "Basics free",
+      "far": "Meals free too",
       "free": "Everything free",
       "paid": "Everything for money"
     },
-    "nameIt": "Name this plan",
-    "keepHint": "Save it, then choose where it is used.",
-    "saved": "Saved.",
-    "replaces": "This changes your plan {{name}} everywhere it is used.",
-    "forget": "Delete the plan {{name}}",
-    "full": "You can keep {{count}} plans. Delete one first.",
+    "nameIt": "Name of the group",
+    "saved": "Saved",
+    "forget": "Delete the group {{name}}",
     "class": "Class",
     "classes": {
       "economy": "Economy",
@@ -1759,7 +1788,34 @@
       "economy": "Here people expect a drink and a snack for free, and a meal on a long flight. For wine and other extras they are ready to pay.",
       "business": "These people paid a lot for the ticket. If you ask money for small things too, many choose another airline.",
       "first": "Everything should be free here: that is why they fly first class."
-    }
+    },
+    "local": "Local",
+    "abroad": "International",
+    "first": "Different flights, different service",
+    "firstAbout": "On a short flight a drink and a snack are enough. On a long one people want a meal and films. Make a group for each.",
+    "makeTwo": "Make {{local}} and {{abroad}} for me",
+    "groups": "Your groups",
+    "add": "New group",
+    "create": "Create the group",
+    "routes_one": "{{count}} route",
+    "routes_other": "{{count}} routes",
+    "without_one": "{{count}} route is in no group: everything in the cabin is free there.",
+    "without_other": "{{count}} routes are in no group: everything in the cabin is free there.",
+    "example": "Night flights",
+    "taken": "You have a group with that name.",
+    "save": "Save changes",
+    "which": "Routes in this group",
+    "whichAbout": "Take all flights of a kind, and new ones join by themselves. Or choose routes one by one.",
+    "all": "All flights of a kind",
+    "oneByOne": "Choose routes one by one ({{count}} in this group)",
+    "pair": "{{from}} – {{to}}",
+    "nowIn": "now in {{name}}",
+    "brings": "a month for you, against giving everything for free on these routes.",
+    "offer": "What people get",
+    "forgetAsk": "Delete {{name}}? Its routes go back to everything free.",
+    "forgetIt": "Delete the group",
+    "group": "Group on board",
+    "orOwn": "Or make one yourself"
   },
   "yearGone": {
     "title": "The year that went by",
@@ -1884,5 +1940,244 @@
     "tooMany": "You already have 6 airlines. Delete one first.",
     "button": "Your airlines, or a new game",
     "switch": "Change airline"
+  },
+  "lock": {
+    "text": "“{{step}}” opens this.",
+    "see": "See it in Progress"
+  },
+  "progress": {
+    "about": "Milestones bring points. Points open what your airline can't do yet.",
+    "views": "Show",
+    "steps": "What you can open",
+    "marks": "Milestones",
+    "branches": "Part of the airline",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "left_one": "{{count}} point to spend",
+    "left_other": "{{count}} points to spend",
+    "how": "See how to earn more",
+    "done": "{{done}} of {{all}}",
+    "branch": {
+      "name": "Reputation",
+      "network": "Routes and staff",
+      "state": "Contracts",
+      "makers": "New aircraft"
+    },
+    "state": {
+      "open": "Open",
+      "ready": "You can open this now",
+      "working": "Ready in {{date}}",
+      "waits": "Not yet"
+    },
+    "needs": "What it takes",
+    "needStep": "“{{step}}” is open",
+    "wantName": "A reputation of {{count}}",
+    "wantRoutes_one": "{{count}} route",
+    "wantRoutes_other": "{{count}} routes",
+    "wantContracts_one": "{{count}} contract flown to its end",
+    "wantContracts_other": "{{count}} contracts flown to their end",
+    "have": "You have {{count}}",
+    "cost": "{{sum}} for the work",
+    "time_one": "{{count}} month of work",
+    "time_other": "{{count}} months of work",
+    "one": "One piece of work goes on at a time",
+    "do_one": "Open for {{count}} point",
+    "do_other": "Open for {{count}} points",
+    "start_one": "Start for {{count}} point and {{sum}}",
+    "start_other": "Start for {{count}} points and {{sum}}",
+    "go": "Go there",
+    "reached": "Reached",
+    "now": "Now {{value}}",
+    "all": "All reached",
+    "mark": {
+      "routes": "Routes flown: {{value}}",
+      "fleet": "Aircraft: {{value}}",
+      "carried": "Passengers in a month: {{value}}",
+      "abroad": "Countries you fly to: {{value}}",
+      "name": "Reputation: {{value}}",
+      "profit": "Profit in twelve months: {{value}}",
+      "contracts": "Contracts flown to their end: {{value}}",
+      "kept": "Promises kept: {{value}}",
+      "goals": "Goals reached: {{value}}"
+    },
+    "kind": {
+      "routes": "Routes",
+      "fleet": "Aircraft",
+      "carried": "Passengers in a month",
+      "abroad": "Countries you fly to",
+      "name": "Reputation",
+      "profit": "Profit in twelve months",
+      "contracts": "Contracts flown to their end",
+      "kept": "Promises kept",
+      "goals": "Goals reached"
+    },
+    "step": {
+      "board": {
+        "title": "Your own service",
+        "text": "Make plans for food, drinks, films and internet: what is free and what costs money."
+      },
+      "best": {
+        "title": "The best of everything",
+        "text": "The top choice for uniforms, looks, service and advertising."
+      },
+      "lounge": {
+        "title": "Airport lounges",
+        "text": "Build a lounge for business travellers in the cities you fly from."
+      },
+      "partner": {
+        "title": "First partner",
+        "text": "Sell tickets together with an airline from another part of the world."
+      },
+      "terminal": {
+        "title": "Your own terminal",
+        "text": "Build a terminal: more people choose you and the airport costs less."
+      },
+      "alliance": {
+        "title": "More partners",
+        "text": "Have more than one partner airline at a time."
+      },
+      "base": {
+        "title": "A second base",
+        "text": "Fly from a second city as well."
+      },
+      "local": {
+        "title": "Known at once",
+        "text": "People at a new base know you from the first day. Without this it takes years."
+      },
+      "takeOver": {
+        "title": "Buy other airlines",
+        "text": "Buy a rival with everything it has."
+      },
+      "manager": {
+        "title": "A manager",
+        "text": "Hire somebody who looks after flights, ticket prices and rented aircraft."
+      },
+      "crews": {
+        "title": "A school for crews",
+        "text": "You train your own crews, and they cost {{percent}}% less for good."
+      },
+      "region": {
+        "title": "Flights for small cities",
+        "text": "The state pays you to fly to small cities that nobody else wants to serve."
+      },
+      "business": {
+        "title": "Contracts with companies",
+        "text": "Companies pay for seats if you fly often and have a business class."
+      },
+      "official": {
+        "title": "Flights for the state",
+        "text": "The state pays for flights to cities far away."
+      },
+      "taxes": {
+        "title": "Lower taxes",
+        "text": "You pay no tax on twice as much profit as before."
+      },
+      "order": {
+        "title": "Order from the factory",
+        "text": "Order new aircraft for less money and wait for them."
+      },
+      "small": {
+        "title": "Small aircraft",
+        "text": "More money for {{company}}, and together you can build aircraft up to {{seats}} seats."
+      },
+      "medium": {
+        "title": "Medium aircraft",
+        "text": "More money for {{company}}, and you can build aircraft up to {{seats}} seats."
+      },
+      "large": {
+        "title": "Large aircraft",
+        "text": "More money for {{company}}, and you can build aircraft of any size."
+      },
+      "future": {
+        "title": "Aircraft of tomorrow",
+        "text": "More money for {{company}}, and you can build shapes and engines that nobody flies yet. They burn even less."
+      },
+      "company": {
+        "title": "Invest in {{company}}",
+        "text": "{{company}} is a young company that builds aircraft in a completely new way. Put money into it, and you can build with it."
+      }
+    }
+  },
+  "contracts": {
+    "about": "You are paid every month in which you fly as often as the contract says.",
+    "yours": "Your contracts",
+    "offers": "Offered to you",
+    "none": "You have no contracts yet.",
+    "noOffers": "There are no offers now. New ones come every {{count}} months.",
+    "full": "You have {{count}} contracts, and that is the most you can have.",
+    "name": {
+      "region": "Flights for a small city",
+      "business": "Seats for companies",
+      "official": "Flights for the state"
+    },
+    "text": {
+      "region": "Few people fly there, so the state pays.",
+      "business": "Your aircraft needs at least {{seats}} business seats.",
+      "official": "The state sends its people far away."
+    },
+    "pays": "Pays a month",
+    "flights": "Flights a week",
+    "lasts": "Lasts",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "until": "You can sign until {{date}}.",
+    "begin": "You have {{count}} months to begin.",
+    "already": "You fly there often enough already.",
+    "sign": "Sign",
+    "open": "Open the route",
+    "see": "See the route",
+    "ends": "Ends in {{date}}",
+    "flown": "You fly it, and you are paid.",
+    "wait": "No money yet. Begin before {{date}}.",
+    "missed_one": "Not enough flights for {{count}} month. After {{most}} you lose the contract.",
+    "missed_other": "Not enough flights for {{count}} months. After {{most}} you lose the contract.",
+    "finished": "Contracts flown to their end: {{count}}. Each one makes your reputation better."
+  },
+  "factory": {
+    "yours": "Your factory",
+    "yoursHint": "Design aircraft there, and choose where their parts come from.",
+    "open": "Go to the factory",
+    "build": "Build your own factory",
+    "about": "Build aircraft with {{company}}. You fly them for what they cost to build, and other airlines buy them from you.",
+    "investors": "Investors pay",
+    "give": "They give you {{sum}}: the factory, and {{rest}} more for your first aircraft.",
+    "take": "They get {{percent}}% of what your aircraft earn, until they have had {{sum}}.",
+    "accept": "Take the money",
+    "alone": "You pay",
+    "costs": "The factory costs {{sum}}.",
+    "keep": "All that it earns is yours from the first day.",
+    "pay": "Pay {{sum}}",
+    "room": {
+      "aircraft": "Design aircraft",
+      "engines": "Engines",
+      "parts": "Other parts"
+    },
+    "owed": "The investors get {{percent}}% of what your aircraft earn, until they have had {{sum}} more.",
+    "partsHint": "Buy parts from other makers, or develop your own. Your own take time and money, but then they are better and cheaper for good.",
+    "piece": {
+      "engines": "Engines",
+      "wings": "Wings",
+      "body": "Body",
+      "systems": "Electronics"
+    },
+    "from": {
+      "usual": "Buy the usual ones",
+      "best": "Buy the best ones",
+      "own": "Build your own"
+    },
+    "short": {
+      "usual": "usual",
+      "best": "the best",
+      "own": "your own"
+    },
+    "usualHint": "Good parts at a fair price.",
+    "bestHint": "{{fuel}}% less fuel. An aircraft costs {{cost}}% more to build.",
+    "ownHint": "{{fuel}}% less fuel. An aircraft costs {{cost}}% less to build.",
+    "working": "Your engineers are working on it. Ready in {{date}}.",
+    "develop_one": "Develop your own: {{sum}}, {{count}} month",
+    "develop_other": "Develop your own: {{sum}}, {{count}} months",
+    "again": "You know this aircraft already: a new version costs {{percent}}% less to develop, and is ready much sooner.",
+    "better": "Make a better version",
+    "change": "Change parts"
   }
 }

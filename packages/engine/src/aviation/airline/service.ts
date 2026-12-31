@@ -113,11 +113,13 @@ const same = (price: number | null): Menu => Object.fromEntries(ITEMS.map((item)
 const round = (price: number): number => Math.max(1, Math.round(price));
 const paid = (kind: Class): Menu => Object.fromEntries(ITEMS.map((item) => [item, round(askedFor(item, kind) * 0.95)])) as Menu;
 /** To begin with: what many airlines do, everything free, and everything for money. */
-export const READY_PLANS = ["usual", "free", "paid"] as const;
+export const READY_PLANS = ["usual", "far", "free", "paid"] as const;
 export function readyMenus(kind: (typeof READY_PLANS)[number]): Menus {
   const front = { ...same(0), gifts: round(askedFor("gifts", "business")) };
   if (kind === "free") return { economy: { ...same(0), gifts: null }, business: front, first: same(0) };
   const economy = paid("economy");
+  // Far from home people want to eat too.
+  if (kind === "far") return { economy: { ...economy, snack: 0, meal: 0, drinks: 0, films: 0 }, business: front, first: same(0) };
   return { economy: kind === "paid" ? economy : { ...economy, snack: 0, drinks: 0, films: 0 }, business: front, first: same(0) };
 }
 

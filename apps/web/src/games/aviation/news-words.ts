@@ -9,6 +9,7 @@ import { rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { sum, until } from "./airline-money";
 import { pledgeWords } from "./airline-words";
 import { t } from "./text";
+import { markWords, stepTitle } from "./progress-words";
 import { cityName, fixed, tens, unit } from "./words";
 
 export type Mood = "good" | "bad" | "plain";
@@ -70,8 +71,15 @@ export function newsWords(home: string, news: News): Words {
     case "halted": return told(t("news.halted.title", values), t("news.halted.text"), "bad");
     case "soldOff": return told(t("news.soldOff.title", values), t("news.soldOff.text", values), "bad");
     case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");
-    case "left": case "bankrupt": case "delivered": case "hit": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
-    case "grew": case "push": case "angry": case "late": case "unpaid": case "flop": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
+    case "mark": return told(t("news.mark.title"), t("news.mark.text", { mark: markWords(news.mark ?? ""), count: values.count }), "good");
+    case "opened": return told(t("news.opened.title", { step: stepTitle(news.step!) }), "", "good");
+    case "partReady": return told(t("news.partReady.title", { part: t(`factory.piece.${news.piece!}`) }), t("news.partReady.text"), "good");
+    case "paidOff": return told(t("news.paidOff.title"), t("news.paidOff.text"), "good");
+    case "tender": return told(t("news.tender.title", values), t(`news.tender.${news.contract!}`), "good");
+    case "contractDone": return told(t("news.contractDone.title", values), t("news.contractDone.text"), "good");
+    case "contractLate": case "contractLost": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
+    case "left": case "bankrupt": case "delivered": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");
+    case "grew": case "push": case "angry": case "late": case "unpaid": case "setback": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
     default: return eventWords(home, { ...news, kind: news.kind });
   }
 }

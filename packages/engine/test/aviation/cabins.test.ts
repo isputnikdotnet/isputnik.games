@@ -4,7 +4,8 @@ import { LEGROOM, MOST_SAVED, PRESETS, SHARES, bareOf, cabinIn, cabinOf, codeOf,
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { flying } from "../../src/aviation/airline/events.ts";
-import { begin, buy, countOf, develop, order, part, pass, plan, refit, rent, resale, saveCabin, soundState, tryOut, worth, type State } from "../../src/aviation/airline/game.ts";
+import { buy, countOf, develop, order, part, pass, plan, refit, rent, resale, saveCabin, soundState, tryOut, worth, type State } from "../../src/aviation/airline/game.ts";
+import { begin } from "./all-open.ts";
 import { isOwn, priceOf } from "../../src/aviation/airline/makers.ts";
 import { STANDARD, isModel, modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";

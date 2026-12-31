@@ -4,7 +4,9 @@ import type { State } from "./game.js";
 import { bareOf } from "./cabins.js";
 import type { Service } from "./service.js";
 import { LOUNGE_RICH, PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./brand.js";
+import { contractPay } from "./contracts.js";
 import { fameOf } from "./goals.js";
+import { CREWS_SAVE, has } from "./progress.js";
 import { BOUGHT_DRAW, TERMINAL_DRAW, TERMINAL_SAVES, terminalAt } from "./grand.js";
 import { rivalOf } from "./rivals.js";
 import { isOwn } from "./makers.js";
@@ -79,7 +81,7 @@ export const conditionsOf = (state: State, from?: string): Conditions => {
   const on = (kind: EventKind): boolean => state.events.some((each) => each.kind === kind);
   // A contract keeps the price of the year it was signed in.
   const price = fuelIn(yearNow(state.contract > state.month ? { began: state.began, month: state.contract - CONTRACT_MONTHS } : state));
-  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? DEAR_FUEL : on("cheapFuel") ? CHEAP_FUEL : 1), crew: state.wages, rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, fees: from && terminalAt(state, from) ? 1 - TERMINAL_SAVES : 1, service: state.service };
+  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? DEAR_FUEL : on("cheapFuel") ? CHEAP_FUEL : 1), crew: state.wages * (has(state, "crews") ? 1 - CREWS_SAVE : 1), rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, fees: from && terminalAt(state, from) ? 1 - TERMINAL_SAVES : 1, service: state.service };
 };
 /** What the world does to every airline: enough to feel, not so much that luck decides more than the player. */
 const [DEAR_FUEL, CHEAP_FUEL, SLUMP, BOOM] = [1.2, 0.88, 0.93, 1.07];
@@ -125,7 +127,7 @@ export function flying(state: State, to: string, model: string): number {
 }
 
 /** A month's money from cities that pay to be flown to, and from a travel company. */
-export const supportOf = (state: State): number => state.events
+export const supportOf = (state: State): number => contractPay(state) + state.events
   .filter(({ kind, place }) => kind === "charter" || kind === "support" && state.routes.some(({ to, flights }) => to === place && flights >= FEWEST_FLIGHTS))
   .reduce((all, { sum }) => all + (sum ?? 0), 0);
 
@@ -133,7 +135,7 @@ export const supportOf = (state: State): number => state.events
 export const STRANGER = 0.85;
 /** After so many months they know it there as well as at home. */
 export const LOCAL_MONTHS = 24;
-export const familiar = ({ month, since }: Pick<State, "month" | "since">): number => STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - since) / LOCAL_MONTHS);
+export const familiar = ({ month, since, steps }: Pick<State, "month" | "since" | "steps">): number => steps.includes("local") ? 1 : STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - since) / LOCAL_MONTHS);
 
 export const worldNow = (home: Place, state: State, to: Place, from: Place = home): Market => {
   const market = marketIn(from, to, yearNow(state));

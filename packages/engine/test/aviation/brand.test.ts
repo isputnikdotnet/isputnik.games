@@ -4,7 +4,8 @@ import { NEUTRAL, PARTNERS, PARTNER_COST, STYLES, ZONES, brandCost, cabinPoints,
 import { codeOf, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { conditionsOf, question, worldNow } from "../../src/aviation/airline/events.ts";
-import { loungeCost, loungeMonthly, answer, begin, earnsOf, forecast, leaveBase, openBase, ordinary, partnerBar, pass, resultOf, soundState, startOf, type State } from "../../src/aviation/airline/game.ts";
+import { loungeCost, loungeMonthly, answer, earnsOf, forecast, leaveBase, openBase, ordinary, partnerBar, pass, resultOf, soundState, startOf, type State } from "../../src/aviation/airline/game.ts";
+import { OPEN, begin } from "./all-open.ts";
 import { PLACES, placeOf } from "../../src/aviation/airline/places.ts";
 import { STANDARD_RIVALS } from "../../src/aviation/airline/rivals.ts";
 import { sensible } from "./player.ts";
@@ -13,7 +14,7 @@ import { sensible } from "./player.ts";
 
 const choice = { country: "de", city: "fra", backer: "investors" as const, extras: [] };
 const { founding, home } = begin(choice)!;
-const played: State = { ...ordinary(sensible(choice, 2, 7919).state), ask: null, cash: 300, news: [], crews: 24 };
+const played: State = { ...ordinary(sensible(choice, 2, 7919).state), steps: OPEN, ask: null, cash: 300, news: [], crews: 24 };
 const best = (state: State): State => ({ ...state, style: { uniform: 2, looks: 2, service: 2, adverts: 2 } });
 const quiet = (state: State): State => ({ ...pass(founding, home, state), ask: null, events: [] });
 
