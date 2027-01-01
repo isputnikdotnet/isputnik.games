@@ -40,6 +40,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("refit"), model: word, cabin: word.nullable(), count, name: title }),
   z.object({ do: z.literal("saveCabin"), name: z.string().trim().min(1).max(24), code: word }),
   z.object({ do: z.literal("fillIdle"), model: word }),
+  z.object({ do: z.literal("seatLook"), of: z.array(z.enum(["first", "business", "plus", "economy"])).min(1).max(4), look: z.object({ own: z.boolean(), fabric: z.string().regex(/^#[0-9a-f]{6}$/), accent: z.string().regex(/^#[0-9a-f]{6}$/), shell: z.enum(["light", "white", "sand", "dark"]), logo: z.boolean() }) }),
   z.object({ do: z.literal("dropCabin"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("part"), model: word, how: z.enum(["sell", "return"]) }),
   z.object({ do: z.literal("order"), model: word, count, name: title }),

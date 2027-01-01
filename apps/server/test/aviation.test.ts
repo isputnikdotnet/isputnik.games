@@ -120,6 +120,15 @@ describe("aviation on the server", () => {
     expect((await play(id, airline.revision, [{ do: "rent", model: "ax180~nonsense" }])).status).not.toBe(200);
   });
 
+  it("keeps the colours of the seats", async () => {
+    await open();
+    const { id, revision } = await start();
+    const look = { own: false, fabric: "#6b1730", accent: "#d4af37", shell: "sand", logo: false };
+    expect((await play(id, revision, [{ do: "seatLook", of: ["economy"], look }])).status).toBe(200);
+    expect((await call("GET", "")).body.airline.state.seats).toEqual({ economy: look });
+    expect((await play(id, revision + 1, [{ do: "seatLook", of: ["economy"], look: { ...look, fabric: "url(x)" } }])).status).toBe(400);
+  });
+
   it("refuses an old revision, nonsense, and all of a batch when one part is refused", async () => {
     await open();
     const { id } = await start();

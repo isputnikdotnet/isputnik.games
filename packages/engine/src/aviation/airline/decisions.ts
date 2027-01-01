@@ -1,5 +1,6 @@
 import { buildFactory, growFactory } from "./factory.js";
-import { bareOf, cabinIn, cabinTitle, couldHave } from "./cabins.js";
+import { CABIN_CLASSES, bareOf, cabinIn, cabinTitle, couldHave, type CabinClass } from "./cabins.js";
+import { soundLook, type SeatLook } from "./seats.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { SchoolKind } from "./staff.js";
@@ -25,6 +26,7 @@ export type Decision =
   | { do: "refit"; model: string; cabin: string | null; count: number; name?: string }
   | { do: "saveCabin"; name: string; code: string }
   | { do: "dropCabin"; name: string }
+  | { do: "seatLook"; of: CabinClass[]; look: SeatLook }
   /** Opens the routes that suit an idle aircraft best. */
   | { do: "fillIdle"; model: string }
   | { do: "part"; model: string; how: "sell" | "return" }
@@ -152,6 +154,11 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "used": return buyUsed(home, state, decision.key);
     case "refit": return whole(decision.count, 1, 1000) && couldHave(decision.cabin, yearNow(state)) ? named(refit(home, state, decision.model, decision.cabin, decision.count), decision.cabin, decision.name) : { refused: "nothing" };
     case "saveCabin": return couldHave(decision.code, yearNow(state)) ? saveCabin(state, decision.name, decision.code) : { refused: "nothing" };
+    case "seatLook": {
+      const look = soundLook(decision.look);
+      const of = CABIN_CLASSES.filter((kind) => decision.of.includes(kind));
+      return look && of.length ? { state: { ...state, seats: { ...state.seats, ...Object.fromEntries(of.map((kind) => [kind, look])) } } } : { refused: "nothing" };
+    }
     case "dropCabin": return state.cabins.some(({ name }) => name === decision.name) ? { state: { ...state, cabins: state.cabins.filter(({ name }) => name !== decision.name) } } : { refused: "nothing" };
     case "part": return part(home, state, decision.model, decision.how);
     case "order": return onSale(state, decision.model) && whole(decision.count, 1, 20) ? named(order(state, decision.model, decision.count), cabinIn(decision.model), decision.name) : { refused: "nothing" };

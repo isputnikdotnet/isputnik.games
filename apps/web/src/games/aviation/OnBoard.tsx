@@ -8,6 +8,7 @@ import { CLASSES, FLIGHTS, MOST_PLANS, READY_PLANS, askedFor, costOf, itemsIn, p
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { canFit, isThere } from "@isputnik/games-engine/aviation/airline/times";
 import { RowPicture, ServedPicture } from "./CabinPicture";
+import { trimOf } from "./scene/trim";
 import type { Desk } from "./Headquarters";
 import { LeaveAsk } from "./LeaveAsk";
 import { gain, tone } from "./airline-money";
@@ -57,7 +58,7 @@ export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) |
         <section className="card deal board-start">
           <h2><Utensils aria-hidden />{t("board.first")}</h2>
           <p>{t("board.firstAbout")}</p>
-          <div className="board-two" aria-hidden><ServedPicture item="snack" to="economy" colour={desk.paint.tail} year={yearNow(state)} /><ServedPicture item="meal" to="economy" colour={desk.paint.tail} year={yearNow(state)} /></div>
+          <div className="board-two" aria-hidden><ServedPicture item="snack" to="economy" colour={trimOf(state.seats, "economy", desk.paint)} year={yearNow(state)} /><ServedPicture item="meal" to="economy" colour={trimOf(state.seats, "economy", desk.paint)} year={yearNow(state)} /></div>
           <div className="go"><button type="button" className="save" onClick={start}>{t("board.makeTwo", { local: t("board.local"), abroad: t("board.abroad") })}</button></div>
           <h3>{t("board.orOwn")}</h3>
           <NewGroup desk={desk} onDone={setPicked} />
@@ -120,7 +121,7 @@ function Apply({ desk: { state, act, paint }, routes }: { desk: Desk; routes: re
         {FLIGHTS.map((flight) => {
           const Icon = FLIGHT_ICONS[flight];
           return (
-            <label key={flight} className="field"><RowPicture {...flightCabin(flight, yearNow(state))} colour={paint.tail} light /><span><Icon aria-hidden />{t(`board.flight.${flight}`)}<small>{t("board.routes", { count: routes.filter(({ sort }) => sort === flight).length })}</small></span>
+            <label key={flight} className="field"><RowPicture {...flightCabin(flight, yearNow(state))} colour={trimOf(state.seats, flightCabin(flight, yearNow(state)).kind, paint)} light /><span><Icon aria-hidden />{t(`board.flight.${flight}`)}<small>{t("board.routes", { count: routes.filter(({ sort }) => sort === flight).length })}</small></span>
               <select value={use[flight] ?? ""} onChange={({ target: { value } }) => act({ do: "usePlan", flight, name: value || null })}><option value="">{t("board.none")}</option>{names}</select>
             </label>
           );
@@ -213,7 +214,7 @@ function Group({ desk, plan, routes, onRenamed, onDirty }: { desk: Desk; plan: S
         const able = cabins.filter((cabin) => possible(item, cabin)).length;
         return (
           <div key={item} className="card board-item" role="group" aria-labelledby={`board-${item}`}>
-            <div className={price === null ? "board-look is-off" : "board-look"}><ServedPicture item={item} to={kind} colour={paint.tail} year={year} /></div>
+            <div className={price === null ? "board-look is-off" : "board-look"}><ServedPicture item={item} to={kind} colour={trimOf(state.seats, kind, paint)} year={year} /></div>
             <div className="board-words">
             <h3 id={`board-${item}`}>{t(`board.item.${item}`)}</h3>
             <div className="kinds">

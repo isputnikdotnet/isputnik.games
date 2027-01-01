@@ -8,7 +8,8 @@
     "kN": "{{value}} kN",
     "L": "{{value}} L",
     "per100": "{{value}} L/100 km",
-    "in": "{{value}} in"
+    "in": "{{value}} in",
+    "kg": "{{value}} kg"
   },
   "sign": {
     "m": "m",
@@ -1682,50 +1683,34 @@
     "nothing": "No change in profit",
     "month": "{{sum}} a month",
     "howMany": "Seats: {{name}}",
-    "frontToBack": "Your classes from front to back. The plan and the numbers change with every choice.",
+    "frontToBack": "Your classes from front to back: how many seats each has, and how much legroom.",
     "empty": "No seats here",
-    "room": "Small room",
     "tab": {
       "ready": "Ready-made",
       "seats": "Seats",
       "screens": "Screens",
-      "power": "Power & connectivity",
       "light": "Lighting",
-      "food": "Food"
+      "food": "Catering",
+      "layout": "Layout",
+      "systems": "Systems"
     },
     "class": {
       "first": "First class",
       "business": "Business",
-      "plus": "Economy plus",
+      "plus": "Premium economy",
       "economy": "Economy"
     },
     "short": {
       "first": "{{seats}} first",
       "business": "{{seats}} business",
-      "plus": "{{seats}} economy plus",
+      "plus": "{{seats}} premium economy",
       "economy": "{{seats}} economy"
     },
     "about": {
       "first": "A small room for each. It pays on long flights to big cities.",
       "business": "For people who fly to work. They pay two to four times as much.",
-      "plus": "The same seats with a lot more legroom, for a dearer ticket. Spare seats go to economy passengers.",
+      "plus": "Wider seats with a lot more legroom, for a dearer ticket. Spare seats go to economy passengers.",
       "economy": "Most of your passengers sit here. More legroom means fewer seats."
-    },
-    "seat": {
-      "slim": "Slim seat",
-      "slimAbout": "Thin and light. More rows fit in, but it gets hard on long flights.",
-      "usual": "Usual seat",
-      "usualAbout": "What people know from most airlines.",
-      "soft": "Soft seat",
-      "softAbout": "Thick cushions and a headrest. It takes a little more room."
-    },
-    "bed": {
-      "chair": "Armchair",
-      "chairAbout": "Wide, and leans back. Best on short flights.",
-      "bed": "Flat bed",
-      "bedAbout": "People sleep on long flights. It takes more room.",
-      "doors": "Bed with a door",
-      "doorsAbout": "A place of one's own. The dearest, and the best on long flights."
     },
     "screen": {
       "0": "No films",
@@ -1786,7 +1771,7 @@
     "moneyHint": "One aircraft on this route, in a month. You choose the route on the page before.",
     "preview": {
       "title": "Cabin preview",
-      "live": "Seats and lighting in your airline's colors",
+      "live": "Seats and light as they are now",
       "view": "Preview view",
       "seats": "Seat detail",
       "aisle": "Along the aisle",
@@ -1794,7 +1779,8 @@
       "reset": "Reset view",
       "updating": "Updating preview…",
       "unavailable": "3D preview unavailable"
-    }
+    },
+    "cabin": "Cabin"
   },
   "try": {
     "title": "Try it on a route",
@@ -2733,5 +2719,77 @@
     "stop": "Take them back",
     "less": "Give less",
     "brings": "Once they own it all:"
+  },
+  "seats3d": {
+    "choose": "Seats to choose from",
+    "comfort": "Comfort",
+    "weight": "Weight",
+    "cost": "Cost",
+    "ofTen": "{{value}} / 10",
+    "aboard_one": "In the cabin: {{count}}",
+    "aboard_other": "In the cabin: {{count}}",
+    "name": {
+      "slim": "Slimline Economy",
+      "usual": "Standard Economy",
+      "soft": "Comfort Economy",
+      "premium": "Premium Economy",
+      "recliner": "Business Recliner",
+      "bed": "Business Lie-Flat",
+      "suite": "Business Suite",
+      "first": "First Class Suite"
+    },
+    "about": {
+      "slim": "Thin and light. More rows fit in, but it gets hard on long flights.",
+      "usual": "What people know from most airlines.",
+      "soft": "Thick cushions and a headrest with wings. It takes a little more room.",
+      "premium": "Wider, with solid arms, a leg rest and a lot more legroom, for a dearer ticket.",
+      "recliner": "Wide, and leans far back. Best on short flights.",
+      "bed": "Turns into a flat bed, so people sleep on long flights. It takes more room.",
+      "suite": "A bed behind walls, with a door. The best of business class on long flights.",
+      "first": "A small room with a lamp, a table and a door. It pays on long flights to big cities."
+    },
+    "own": "Use airline colours",
+    "fabric": "Upholstery",
+    "accent": "Accent",
+    "shell": "Seat shell",
+    "shells": {
+      "light": "Light grey",
+      "white": "White",
+      "sand": "Sand",
+      "dark": "Dark grey"
+    },
+    "logo": "Airline sign on the headrest",
+    "everywhere": "Same colours in every class",
+    "howMany": "How many",
+    "colour": {
+      "burgundy": "Burgundy",
+      "navy": "Navy",
+      "charcoal": "Charcoal",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "plum": "Plum",
+      "red": "Red",
+      "camel": "Camel",
+      "sand": "Sand",
+      "grey": "Grey",
+      "black": "Black",
+      "gold": "Gold",
+      "white": "White",
+      "orange": "Orange",
+      "silver": "Silver"
+    },
+    "apply": "Apply to cabin",
+    "applyColours": "Apply these colours",
+    "applied": "In the cabin",
+    "replaces_one": "It takes the place of your economy seats.",
+    "replaces_other": "It takes the place of your economy seats.",
+    "puts_one": "{{kind}}: {{count}} seat.",
+    "puts_other": "{{kind}}: {{count}} seats.",
+    "noRoom": "There is no room for it in this aircraft.",
+    "note": "One seat weighs {{kg}} and costs {{cost}}. Heavy seats burn more fuel. Colours cost nothing, and are the same in all your aircraft.",
+    "drag": "Drag to turn",
+    "left": "Turn left",
+    "right": "Turn right"
   }
 }

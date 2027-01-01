@@ -16,6 +16,7 @@ import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { Idle, flightWords } from "./Idle";
 import { cabinName, cabinNameOf } from "./cabin-words";
 import { RowPicture } from "./CabinPicture";
+import { trimOf } from "./scene/trim";
 import { CabinStudio } from "./CabinStudio";
 import { Stars } from "./Stars";
 import { PaintedAircraft } from "./Hangar";
@@ -304,7 +305,7 @@ function Fitting({ desk, name, paint, start, refit, reach, wanted, exact, refuse
   };
   return (
     <>
-      {studio && <CabinStudio desk={desk} start={start} code={code} refit={refit} road={road} colour={paint.tail} refused={refused} onUse={(next) => { setCode(next); setStudio(false); }} onDone={onDone} onClose={() => setStudio(false)} />}
+      {studio && <CabinStudio desk={desk} start={start} code={code} refit={refit} road={road} refused={refused} onUse={(next) => { setCode(next); setStudio(false); }} onDone={onDone} onClose={() => setStudio(false)} />}
     <div className="fitting">
       <section className="look">
         <h1>{model.name}</h1>
@@ -332,7 +333,7 @@ function Fitting({ desk, name, paint, start, refit, reach, wanted, exact, refuse
       <section className="fit">
         <h2><Armchair aria-hidden />{t("fit.title")}</h2>
         <button type="button" className="studio-door" onClick={() => setStudio(true)}>
-          <RowPicture cabin={cabin} kind={model.business ? "business" : "economy"} colour={paint.tail} />
+          <RowPicture cabin={cabin} kind={model.business ? "business" : "economy"} colour={trimOf(state.seats, model.business ? "business" : "economy", paint)} />
           <span><b>{t("studio.open")}</b><small>{t("studio.openHint")}</small></span>
         </button>
         {road && <p className="hint">{t("fit.earns", { from: cityName(road.start.id), to: cityName(road.to.id) })}</p>}

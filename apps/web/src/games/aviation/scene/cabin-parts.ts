@@ -2,6 +2,7 @@ import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3, type Material
 } from "three";
+import type { Trim } from "./trim";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 // The things a cabin is made of, in metres. Passengers face -z, y is up, and the window
@@ -37,6 +38,13 @@ const weave = (): HTMLCanvasElement => paper(128, 128, (pen) => {
     pen.fillStyle = "rgb(30 30 30 / 0.35)";
     if ((x + y) % 2) pen.fillRect(x * 4, y * 4, 1, 4); else pen.fillRect(x * 4, y * 4, 4, 1);
   }
+});
+/** Yarn is never one even colour. */
+const yarn = (): HTMLCanvasElement => paper(256, 256, (pen) => {
+  const luck = noise(19);
+  pen.fillStyle = "#e6e6e6";
+  pen.fillRect(0, 0, 256, 256);
+  for (let at = 0; at < 9000; at++) { const light = 150 + luck() * 105; pen.fillStyle = `rgb(${light} ${light} ${light} / 0.55)`; if (luck() > 0.5) pen.fillRect(luck() * 256, luck() * 256, 2, 5); else pen.fillRect(luck() * 256, luck() * 256, 5, 2); }
 });
 /** Small pores and wrinkles. */
 const hide = (): HTMLCanvasElement => paper(256, 256, (pen) => {
@@ -169,25 +177,64 @@ export function panel(wide: number, high: number, deep: number, round: number, h
   return made;
 }
 
-export function materials(colour: string) {
-  const own = new Color(colour);
+/** The colours that cloth and leather take from what was chosen. */
+function dyes({ fabric, own }: Trim): { cloth: Color; leather: Color } {
+  const given = new Color(fabric);
   const tone = { h: 0, s: 0, l: 0 };
-  own.getHSL(tone);
+  given.getHSL(tone);
+  if (!own) return { cloth: given, leather: given.clone().multiplyScalar(0.86) };
   // Cloth is never as bright as paint on a tail, nor quite black.
-  const cloth = new Color().setHSL(tone.h, Math.min(0.72, tone.s * 0.86), Math.min(0.3, Math.max(0.035, tone.l * 0.72)));
-  const leather = new Color().setHSL(tone.h, Math.min(0.5, tone.s * 0.65), Math.min(0.22, Math.max(0.025, tone.l * 0.6)));
+  return { cloth: new Color().setHSL(tone.h, Math.min(0.72, tone.s * 0.86), Math.min(0.3, Math.max(0.035, tone.l * 0.72))), leather: new Color().setHSL(tone.h, Math.min(0.5, tone.s * 0.65), Math.min(0.22, Math.max(0.025, tone.l * 0.6))) };
+}
+/** A wing of three feathers on the linen: the airline's sign. */
+function sign(pen: CanvasRenderingContext2D, { accent, logo }: Trim): void {
+  pen.clearRect(0, 0, 256, 128);
+  if (!logo) return;
+  const colour = new Color(accent);
+  const tone = { h: 0, s: 0, l: 0 };
+  colour.getHSL(tone);
+  // It has to be seen on white linen.
+  pen.fillStyle = `#${colour.setHSL(tone.h, tone.s, Math.min(0.3, tone.l)).getHexString()}`;
+  for (const [drop, long] of [[0, 226], [30, 176], [58, 124]] as const) {
+    pen.beginPath();
+    pen.moveTo(14 + drop * 0.5, 20 + drop);
+    pen.bezierCurveTo(70, 50 + drop, 120, 54 + drop * 0.75, 20 + long, 12 + drop * 0.9);
+    pen.bezierCurveTo(150, 78 + drop * 0.55, 76, 76 + drop * 0.7, 14 + drop * 0.5, 20 + drop);
+    pen.fill();
+  }
+}
+/** Other colours on the same materials: nothing has to be made again. */
+export function dye(stuff: Stuff, trim: Trim): void {
+  const { cloth, leather } = dyes(trim);
+  stuff.cloth.color.copy(cloth);
+  stuff.cloth.sheenColor.copy(cloth).lerp(new Color("#ffffff"), 0.22);
+  stuff.leather.color.copy(leather);
+  stuff.door.color.copy(leather);
+  stuff.thread.color.copy(cloth).multiplyScalar(0.45);
+  stuff.blanket.color.copy(cloth).lerp(new Color("#cfc6b6"), 0.55);
+  stuff.piping.color.set(trim.accent);
+  stuff.shell.color.set(trim.shell);
+  stuff.frame.color.set(trim.shell).multiplyScalar(0.82);
+  const map = stuff.sign.map as CanvasTexture;
+  sign((map.image as HTMLCanvasElement).getContext("2d")!, trim);
+  map.needsUpdate = true;
+}
+
+export function materials(trim: Trim) {
+  const { cloth, leather } = dyes(trim);
   const [threads, pores, tufts, grain] = [tiled(weave()), tiled(hide()), tiled(pile(), true), tiled(wood(), true)];
   tufts.repeat.set(5, 14);
   grain.repeat.set(1.4, 1.4);
   const plain = (shade: string, roughness: number, metalness = 0): MeshStandardMaterial => new MeshStandardMaterial({ color: shade, roughness, metalness });
-  return {
+  const made = {
     // Geometry is in metres: upholstery grain needs submillimetre relief.
-    cloth: new MeshPhysicalMaterial({ color: cloth, roughness: 0.86, bumpMap: threads, bumpScale: 0.0007, sheen: 0.35, sheenRoughness: 0.8, sheenColor: cloth.clone().lerp(new Color("#ffffff"), 0.22) }),
+    cloth: new MeshPhysicalMaterial({ color: cloth, map: tiled(yarn(), true), roughness: 0.94, bumpMap: threads, bumpScale: 0.0016, sheen: 0.3, sheenRoughness: 0.8, sheenColor: cloth.clone().lerp(new Color("#ffffff"), 0.22) }),
     leather: new MeshPhysicalMaterial({ color: leather, roughness: 0.44, bumpMap: pores, bumpScale: 0.00045, clearcoat: 0.16, clearcoatRoughness: 0.48 }),
     pale: new MeshPhysicalMaterial({ color: "#d6cfc2", roughness: 0.55, bumpMap: pores, bumpScale: 0.0004 }),
     linen: new MeshPhysicalMaterial({ color: "#f3f1ec", roughness: 0.95, bumpMap: threads, bumpScale: 0.0005, sheen: 0.3 }),
     blanket: new MeshPhysicalMaterial({ color: cloth.clone().lerp(new Color("#cfc6b6"), 0.55), roughness: 0.97, bumpMap: threads, bumpScale: 0.001, sheen: 0.6 }),
-    piping: new MeshStandardMaterial({ color: cloth.clone().lerp(new Color("#d6cfc2"), 0.4), roughness: 0.76 }),
+    piping: plain("#ffffff", 0.5), thread: plain("#101010", 0.9), door: plain("#ffffff", 0.42), frame: plain("#a8adb2", 0.36, 0.45), glow: new MeshBasicMaterial({ color: "#ffe2b0" }),
+    sign: new MeshStandardMaterial({ map: picture(paper(256, 128, () => {})), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }),
     belt: plain("#32353a", 0.95),
     shell: plain("#c9ced3", 0.42), dark: plain("#33393f", 0.5), wall: plain("#f6f4ef", 0.62), bin: plain("#fbfaf6", 0.4), seam: plain("#9ba2a6", 0.7),
     metal: plain("#b9bec2", 0.28, 0.9), black: plain("#0b0d10", 0.18), brass: plain("#c39a5c", 0.3, 0.85),
@@ -197,6 +244,8 @@ export function materials(colour: string) {
     film: new MeshBasicMaterial({ map: picture(film()) }), online: new MeshBasicMaterial({ map: picture(signal(true)) }), offline: new MeshBasicMaterial({ map: picture(signal(false)) }),
     lamp: new MeshBasicMaterial({ color: "#ffe9c4" }), led: new MeshBasicMaterial({ color: "#6fe3a1" }), strip: new MeshBasicMaterial({ color: "#ffffff" }), star: new MeshBasicMaterial({ color: "#ffffff" }), ceiling: plain("#fbfaf7", 0.7)
   };
+  dye(made, trim);
+  return made;
 }
 export type Stuff = ReturnType<typeof materials>;
 

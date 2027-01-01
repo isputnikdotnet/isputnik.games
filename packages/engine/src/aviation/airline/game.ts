@@ -21,6 +21,7 @@ import { UNION, UNION_FROM, mayBase, type Pledge } from "./world.js";
 import { sizeThen, MOST_BOUGHT, TERMINAL_MONTHS, grandWorth, rivalCost, terminalCost, type Bought, type Terminal } from "./grand.js";
 import { OWNERS_PART, SCHOOLS, SCHOOL_MONTHS, TAKEN_BACK, noStrikes, ownedPart, ownersNext, schoolCost, soundOwners, soundSchools, staffCost, staffLater, type Owners, type School, type SchoolKind } from "./staff.js";
 import { newModelCost, varietyCost } from "./variety.js";
+import { soundLooks, type SeatLooks } from "./seats.js";
 import { NOVELTIES, SINCE, TALKED, cheapFrom, fuelIn, type Novelty } from "./times.js";
 import { TODAY, isStart, yearNow } from "./years.js";
 import { enginesIn } from "../design/catalog.js";
@@ -151,6 +152,8 @@ export interface State {
   lines: Line[];
   /** Cabins the player gave a name, to be used again. */
   cabins: SavedCabin[];
+  /** The colours of the seats in each class, where the player chose some. */
+  seats: SeatLooks;
   /** What is free and what costs money aboard, and on which flights. */
   service: Service;
   manager: Manager | null;
@@ -239,7 +242,7 @@ export type Refusal = "tooSoon" | "noMoney" | "noHours" | "tooFar" | "runway" | 
 export type Outcome = { state: State; refused?: undefined } | { state?: undefined; refused: Refusal };
 
 export const start = ({ year, cash, loan }: Founding, seed: number): State => ({
-  month: 0, began: year, cash, loan, fleet: [], routes: [], base: null, since: 0, regard: NEUTRAL, style: PLAIN_STYLE, lounges: [], terminals: [], bought: [], partners: [], schools: [], owners: null, orders: [], project: null, lines: [], cabins: [], service: NO_SERVICE, manager: null, taken: [], history: [], red: 0, closed: false,
+  month: 0, began: year, cash, loan, fleet: [], routes: [], base: null, since: 0, regard: NEUTRAL, style: PLAIN_STYLE, lounges: [], terminals: [], bought: [], partners: [], schools: [], owners: null, orders: [], project: null, lines: [], cabins: [], seats: {}, service: NO_SERVICE, manager: null, taken: [], history: [], red: 0, closed: false,
   seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, sour: 0, crews: -12, ask: null, goals: [], offered: [], beaten: {}, gone: {},
   steps: [...FIRST_STEPS], marks: [], tenders: [], contracts: [], finished: 0, factory: null
 });
@@ -1550,6 +1553,7 @@ export function soundState(home: Place, value: unknown): State | null {
     schools: soundSchools(more.schools), owners: soundOwners(more.owners),
     routes: flown.map(({ foe, safe, service, mine, ...route }) => ({ ...route, ...(mine === true ? { mine } : {}), ...(service === null || soundService(more.service).plans.some(({ name }) => name === service) ? { service } : {}), ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) && fine(foe.size ?? 1) && fine(foe.push ?? 0) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),
     history: history.map((each) => ({ ...each, aid: each.aid ?? 0, back: each.back ?? 0, makers: each.makers ?? 0, develop: each.develop ?? 0, sales: each.sales ?? 0, brand: each.brand ?? 0, staff: each.staff ?? 0, models: each.models ?? 0, tax: each.tax ?? 0 })),
+    seats: soundLooks(more.seats),
     cabins: Array.isArray(more.cabins) ? more.cabins.filter((each) => each && cabinTitle(each.name) === each.name && each.name && readCabin(each.code)).slice(0, MOST_SAVED).map(({ name, code }) => ({ name, code })) : [],
     manager: more.manager && fine(more.manager.changed) && fine(more.manager.rented) && fine(more.manager.returned) && fine(more.manager.sold)
       ? { changed: more.manager.changed, rented: more.manager.rented, returned: more.manager.returned, sold: more.manager.sold, ...(more.manager.shares === "yes" || more.manager.shares === "no" ? { shares: more.manager.shares } : {}), ...(fine(more.manager.answered) ? { answered: more.manager.answered } : {}) } : null,

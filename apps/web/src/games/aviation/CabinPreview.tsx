@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Cabin, CabinClass } from "@isputnik/games-engine/aviation/airline/cabins";
 import { RowPicture } from "./CabinPicture";
+import type { Trim } from "./scene/trim";
 import { t } from "./text";
 
 /** Reuses the card renderer and its cache: no permanent WebGL loop on the page. */
-export function CabinPreview({ cabin, classes, colour }: { cabin: Cabin; classes: CabinClass[]; colour: string }) {
+export function CabinPreview({ cabin, classes, colour }: { cabin: Cabin; classes: CabinClass[]; colour: (kind: CabinClass) => Trim }) {
   const [picked, setPicked] = useState<CabinClass>("economy");
   const [angle, setAngle] = useState(0);
   const [aisle, setAisle] = useState(false);
@@ -29,7 +30,7 @@ export function CabinPreview({ cabin, classes, colour }: { cabin: Cabin; classes
         onPointerMove={(event) => turnTo(event.clientX)}
         onPointerUp={(event) => { turnTo(event.clientX); drag.current = null; }}
         onPointerCancel={() => { drag.current = null; }}>
-        <RowPicture cabin={cabin} kind={kind} colour={colour} light={aisle} angle={angle} />
+        <RowPicture cabin={cabin} kind={kind} colour={colour(kind)} light={aisle} angle={angle} />
         <span className="preview-caption">{t("studio.preview.live")}</span>
       </div>
       <div className="preview-controls">

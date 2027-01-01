@@ -14,7 +14,7 @@ export const upTo = (value: number, places: number): string => digits(value, 0, 
 /** As it stands in a box that can be typed in. */
 export const plain = (value: number, places: number): string => digits(value, places, places, false);
 
-export type Unit = "m" | "m2" | "km" | "kmh" | "t" | "kN" | "L" | "per100" | "in";
+export type Unit = "m" | "m2" | "km" | "kmh" | "t" | "kN" | "L" | "per100" | "in" | "kg";
 export type Sign = "m" | "m2" | "km" | "kN" | "in" | "degree" | "mach";
 export const unit = (of: Unit, value: string | number): string => t(`unit.${of}`, { value });
 

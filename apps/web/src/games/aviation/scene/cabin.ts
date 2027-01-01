@@ -3,13 +3,17 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PLUS_ROOM, type Cabin, type CabinClass } from "@isputnik/games-engine/aviation/airline/cabins";
 import type { Class, Item } from "@isputnik/games-engine/aviation/airline/service";
 import { armchair, bed, cable, economySeat, hull, materials, put, shaped, sideTable, table, tablet, type Stuff } from "./cabin-parts";
+import { SeatCamera } from "./seat-stage";
+import { seatModel } from "./seats";
 import { served } from "./served";
+import type { Trim } from "./trim";
+import type { SeatId } from "@isputnik/games-engine/aviation/airline/seats";
 
 // Pictures of a cabin. It is built in three dimensions and lit from many sides in turn; the
 // pictures are laid over each other, which gives the soft light and shadows of a photo.
 
 export type CabinView = "rows" | "screens" | "power" | "food" | "wifi" | "light";
-export interface Shot { cabin: Cabin; view: CabinView; kind: CabinClass; colour: string; /** Horizontal inspection angle, in degrees, for seat views. */ angle?: number; /** One screen for all, before phones could do it. */ shared: boolean; /** What is brought to a passenger, instead of a view of the cabin. */ served?: { item: Item; to: Class } }
+export interface Shot { cabin: Cabin; view: CabinView; kind: CabinClass; /** Only the seat itself, with nothing behind it. */ seat?: SeatId; colour: Trim; /** Horizontal inspection angle, in degrees, for seat views. */ angle?: number; /** One screen for all, before phones could do it. */ shared: boolean; /** What is brought to a passenger, instead of a view of the cabin. */ served?: { item: Item; to: Class } }
 
 const WIDE = 960;
 const HIGH = 540;
@@ -18,9 +22,11 @@ const INCH = 0.0254;
 const PLACES = [1.5, 1.01, 0.52];
 /** How often a picture is taken with the light from another side. */
 const TAKES = 20;
+const MOST_COLOURS = 6;
 
 /** What is in a picture, and nothing else, so that the same one isn't taken twice. */
-export function shotKey({ cabin, view, kind, colour, shared, served: brought, angle = 0 }: Shot): string {
+export function shotKey({ cabin, view, kind, colour, shared, served: brought, angle = 0, seat: alone }: Shot): string {
+  if (alone) return JSON.stringify([alone, colour]);
   if (brought) return JSON.stringify([brought.item, brought.to, colour, cabin.screens > 1]);
   const { legroom, seat, screens, power, light, beds, doors, wifi, food } = cabin;
   const seats = [kind, screens > 1, seat, kind === "economy" && legroom, kind === "business" && [beds, doors]];
@@ -57,8 +63,14 @@ class Studio {
   take(shot: Shot): string {
     const { cabin, colour } = shot;
     const light = cabin.light ?? 0;
-    let stuff = this.stuffs.get(colour);
-    if (!stuff) this.stuffs.set(colour, (stuff = materials(colour)));
+    const name = JSON.stringify(colour);
+    let stuff = this.stuffs.get(name);
+    if (!stuff) {
+      // Someone who tries many colours doesn't need them all kept.
+      const [oldest] = this.stuffs;
+      if (oldest && this.stuffs.size >= MOST_COLOURS) { for (const each of Object.values(oldest[1])) each.dispose(); this.stuffs.delete(oldest[0]); }
+      this.stuffs.set(name, (stuff = materials(colour)));
+    }
     const world = new Group();
     const target = this.build(world, stuff, shot);
     if (shot.view === "rows" && shot.angle) {
@@ -139,6 +151,14 @@ class Studio {
       const both = view === "light";
       world.add(hull(stuff, light, 14, both));
       const ways = both ? [1, -1] : [1];
+      // Seen from the front, the seats are the very ones of the catalogue.
+      const line = (id: SeatId, places: number[], pitch: number): void => {
+        for (let at = -1; at < 6; at++) for (const x of places) { const made = seatModel(stuff, id); made.position.set(x, 0, at * pitch); world.add(made); }
+      };
+      if (kind === "business" && !cabin.beds && !both) {
+        line("recliner", [1.36, 0.51], 1.16);
+        return this.look([-1.0, 1.42, -1.95], [1.0, 0.62, 0.3], 43);
+      }
       if (kind === "business" && !cabin.beds) {
         for (let at = -3; at < 4; at++) for (const way of ways) {
           for (const x of [1.4, 0.6]) { const made = armchair(stuff, screens > 1); made.position.set(x * way, 0, at * 1.12); world.add(made); }
@@ -146,7 +166,7 @@ class Studio {
           between.position.set(way, 0, at * 1.12);
           world.add(between);
         }
-        return both ? this.look([0, 1.52, 3.4], [0, 1.12, -1.5], 52) : this.look([-0.95, 1.42, -1.75], [1.1, 0.66, 0.3], 43);
+        return this.look([0, 1.52, 3.4], [0, 1.12, -1.5], 52);
       }
       if (kind === "first" || kind === "business") {
         const large = kind === "first";
@@ -161,8 +181,13 @@ class Studio {
         return both ? this.look([0, 1.72, 3.6], [0, 1.0, -1.2], 54) : this.look(large ? [-0.55, 1.92, -1.5] : [-0.62, 1.86, -1.55], [1.24, 0.5, 0.16], 50);
       }
       const pitch = (kind === "plus" ? PLUS_ROOM : cabin.legroom) * INCH;
+      if (!both) {
+        if (kind === "plus") line("premium", [1.44, 0.72], pitch);
+        else line(seat, PLACES, pitch);
+        return this.look([-1.15, 1.32, -0.62], [1.0, 0.7, 0.62], 45);
+      }
       for (let at = -6; at < 8; at++) row(at * pitch, { screens: shared ? 0 : screens, power }, ways);
-      return both ? this.look([0, 1.55, 2.9], [0, 1.16, -1.5], 54) : this.look([-1.15, 1.32, -0.62], [1.0, 0.7, 0.62], 45);
+      return this.look([0, 1.55, 2.9], [0, 1.16, -1.5], 54);
     }
     // From here on the camera is where the passenger sits: the back in front, and what is on it.
     world.add(hull(stuff, light, 8, false));
@@ -217,6 +242,7 @@ const IDLE = 20_000;
 const taken = new Map<string, string>();
 const waiting = new Map<string, { shot: Shot; tell: Set<(picture: string | null) => void> }>();
 let studio: Studio | null = null;
+let seats: SeatCamera | null = null;
 let timer = 0;
 let working = false;
 
@@ -233,13 +259,13 @@ export function askPicture(shot: Shot, tell: (picture: string | null) => void): 
 function work(): void {
   const [next] = waiting;
   window.clearTimeout(timer);
-  if (!next) { working = false; timer = window.setTimeout(() => { studio?.dispose(); studio = null; }, IDLE); return; }
+  if (!next) { working = false; timer = window.setTimeout(() => { studio?.dispose(); studio = null; seats?.dispose(); seats = null; }, IDLE); return; }
   const [key, { shot, tell }] = next;
   waiting.delete(key);
   let picture: string | null = null;
   try {
-    studio ??= new Studio();
-    picture = studio.take(shot);
+    if (shot.seat) picture = (seats ??= new SeatCamera()).take(shot.seat, shot.colour);
+    else picture = (studio ??= new Studio()).take(shot);
     taken.set(key, picture);
     if (taken.size > MOST_KEPT) taken.delete(taken.keys().next().value!);
   } catch (error) { console.error(error); }

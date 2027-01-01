@@ -1,5 +1,6 @@
 import { appealIn } from "../design/pieces.js";
 import type { Model } from "./market.js";
+import { SEAT_KINDS, heavier, seatIn, weightBurn } from "./seats.js";
 import { SINCE, screensIn, isThere, timely } from "./times.js";
 import { TODAY } from "./years.js";
 
@@ -106,7 +107,7 @@ export const mostSeats = ({ seats, aisles }: Pick<Model, "seats" | "aisles">): n
 
 /** Millions for the seats and everything else inside. */
 const fitting = ({ economy, business, first = 0, plus = 0 }: Pick<Model, "economy" | "business" | "first" | "plus">, { beds, doors, screens, wifi, food, seat, power, light }: Cabin): number =>
-  economy * (seat ? { slim: 0.007, soft: 0.011 }[seat] : 0.006) + business * (beds ? (doors ? 0.19 : 0.12) : 0.05) + first * 0.32 + plus * 0.013 + (economy + business + plus) * ([0, 0.003, 0.018, 0.03][screens]! + [0, 0.0015, 0.005][power ?? 0]!) + [0, 0.2, 0.8][light ?? 0]! + (wifi ? 0.4 : 0) + [0, 0.05, 0.25][food]!;
+  economy * SEAT_KINDS[seat ?? "usual"].cost + business * SEAT_KINDS[seatIn({ beds, doors }, "business")].cost + first * SEAT_KINDS.first.cost + plus * SEAT_KINDS.premium.cost + (economy + business + plus) * ([0, 0.003, 0.018, 0.03][screens]! + [0, 0.0015, 0.005][power ?? 0]!) + [0, 0.2, 0.8][light ?? 0]! + (wifi ? 0.4 : 0) + [0, 0.05, 0.25][food]!;
 /** What a new cabin costs in an aircraft that is already flying. */
 export const refitCost = (model: Model): number => 0.2 + fitting(model, cabinOf(model));
 /** Of that, the airline pays this part in a rented aircraft: its owner keeps what was built in. */
@@ -133,7 +134,7 @@ export function fit(bare: Model, code: string, cabin: Cabin): Model {
   const economy = Math.max(0, Math.min(most - business - first - plus, Math.floor((behind * 30 - plus * (PLUS_ROOM + deep(cabin))) / (cabin.legroom + deep(cabin)))));
   const seats = economy + business + first + plus;
   const price = Math.max(bare.price * 0.6, bare.price + fitting({ economy, business, first, plus }, cabin) - fitting(bare, own));
-  const burn = 1 - LOADED + (LOADED * seats) / bare.seats + HEAVY[cabin.screens] - HEAVY[own.screens] + (cabin.seat ? { slim: -0.006, soft: 0.006 }[cabin.seat] : 0);
+  const burn = 1 - LOADED + (LOADED * seats) / bare.seats + HEAVY[cabin.screens] - HEAVY[own.screens] + weightBurn(heavier(cabin, { economy, business, first, plus }) - heavier(own, bare), bare.seats);
   return { ...bare, id: withCabin(bare.id, code), seats, economy, business, ...(first ? { first } : {}), ...(plus ? { plus } : {}), price, lease: (bare.lease * price) / bare.price, fuel: (bare.fuel * bare.seats * burn) / seats, fitted: { cabin, instead: own, were: bare.business } };
 }
 

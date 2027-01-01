@@ -22,17 +22,23 @@ afterEach(cleanup);
 function open(refit: boolean, did: unknown[], used: (string | null)[]) {
   const model = "ax325";
   const now = refit ? rent(rich, model, 2).state! : rich;
-  const desk = { founding, home, state: now, act: (decision: unknown) => { did.push(decision); return true; } } as unknown as Parameters<typeof CabinStudio>[0]["desk"];
-  render(<CabinStudio desk={desk} start={model} code={cabinIn(model)} refit={refit} road={{ start: home, to: placeOf("nyc")! }} colour="#a3262f" refused={null} onUse={(code) => used.push(code)} onDone={() => {}} onClose={() => {}} />);
+  const desk = { founding, home, state: now, paint: { base: "#f4f6f8", accent: "#f2a33a", tail: "#a3262f", belly: "#d5dae0" }, act: (decision: unknown) => { did.push(decision); return true; } } as unknown as Parameters<typeof CabinStudio>[0]["desk"];
+  render(<CabinStudio desk={desk} start={model} code={cabinIn(model)} refit={refit} road={{ start: home, to: placeOf("nyc")! }} refused={null} onUse={(code) => used.push(code)} onDone={() => {}} onClose={() => {}} />);
+}
+
+/** Chooses a seat in the catalogue and puts it in. */
+function put(name: string): void {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply to cabin" }));
 }
 
 test("every tab changes the cabin, and the aircraft gets what was chosen", () => {
   const used: (string | null)[] = [];
   open(false, [], used);
-  fireEvent.click(screen.getByRole("button", { name: /^Soft seat/ }));
-  fireEvent.click(screen.getByRole("button", { name: /^Bed with a door/ }));
-  fireEvent.click(screen.getByRole("group", { name: "Seats: Economy plus" }).querySelectorAll("button")[1]!);
-  for (const [tab, choice] of [["Screens", /^Large sharp screen/], ["Power & connectivity", /^USB and a socket/], ["Power & connectivity", /^Wi-Fi for all seats/], ["Lighting", /^Night sky/], ["Food", /^Snacks and drinks/]] as const) {
+  put("Comfort Economy");
+  put("Business Suite");
+  put("Premium Economy");
+  for (const [tab, choice] of [["Systems", /^Large sharp screen/], ["Systems", /^USB and a socket/], ["Systems", /^Wi-Fi for all seats/], ["Systems", /^Night sky/], ["Catering", /^Snacks and drinks/]] as const) {
     fireEvent.click(screen.getByRole("tab", { name: tab }));
     fireEvent.click(screen.getByRole("button", { name: choice }));
     assert.equal(screen.getByRole("button", { name: choice }).getAttribute("aria-pressed"), "true");
@@ -46,9 +52,9 @@ test("a new cabin for aircraft you have is paid for at once, and undone before t
   const did: { do: string; count?: number }[] = [];
   open(true, did, []);
   assert.ok((screen.getByRole("button", { name: "This is the cabin it has" }) as HTMLButtonElement).disabled);
-  fireEvent.click(screen.getByRole("button", { name: /^Slim seat/ }));
+  put("Slimline Economy");
   fireEvent.click(screen.getByRole("button", { name: "Undo changes" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Soft seat/ }));
+  put("Comfort Economy");
   fireEvent.click(screen.getByRole("button", { name: /^Fit it in 2 aircraft/ }));
   assert.deepEqual(did.map((each) => [each.do, each.count]), [["refit", 2]]);
 });
@@ -66,9 +72,22 @@ test("one button puts in the best cabin for the route, and then says that it is"
 test("the work on rented aircraft is mostly paid by their owner, and the page says so", () => {
   open(true, [], []);
   assert.equal(screen.queryByText(/^The owner of a rented aircraft/), null);
-  fireEvent.click(screen.getByRole("button", { name: /^Soft seat/ }));
+  put("Comfort Economy");
   assert.ok(screen.getByText(/^The owner of a rented aircraft/));
   assert.ok(refitPrice(rent(rich, "ax325", 2).state!, "ax325", "30-20b-202-xo", 2) > 0);
+});
+
+test("seats take the colours that were chosen, in one class or in all", () => {
+  const did: { do: string; of?: string[]; look?: { own: boolean; fabric: string } }[] = [];
+  open(false, did, []);
+  assert.ok((screen.getByRole("button", { name: "In the cabin" }) as HTMLButtonElement).disabled);
+  fireEvent.click(screen.getByRole("button", { name: "Burgundy" }));
+  assert.equal((screen.getByRole("switch", { name: "Use airline colours" }) as HTMLInputElement).checked, false);
+  fireEvent.click(screen.getByRole("button", { name: "Apply these colours" }));
+  fireEvent.click(screen.getByRole("button", { name: "Navy" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Same colours in every class" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply these colours" }));
+  assert.deepEqual(did.map(({ of, look }) => [of, look!.own, look!.fabric]), [[["economy"], false, "#6b1730"], [["first", "business", "plus", "economy"], false, "#1f3157"]]);
 });
 
 test("the contracts page names the kind that is still closed", () => {
