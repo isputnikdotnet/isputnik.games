@@ -1716,11 +1716,11 @@
     },
     "screen": {
       "0": "No films",
-      "1": "On their phones",
+      "1": "On passengers' own devices",
       "2": "Screen at every seat",
       "3": "Large sharp screen",
       "0About": "The cheapest and the lightest.",
-      "1About": "Films over the aircraft's own network. No screens to carry.",
+      "1About": "Films on their phones and tablets, over the aircraft's local Wi-Fi. No screens to carry.",
       "2About": "Films, music and the map. A little more weight and upkeep.",
       "3About": "A big picture and wireless headphones. People remember it.",
       "sharedAbout": "One screen for the whole cabin, and the same film for all."
@@ -1735,10 +1735,11 @@
       "2About": "For laptops too. Business travellers like it."
     },
     "wifi": {
-      "no": "No Wi-Fi",
+      "no": "No internet",
       "noAbout": "Nothing to buy, and no aerial on the roof.",
-      "yes": "Wi-Fi for all seats",
-      "yesAbout": "You choose under On board what it costs people."
+      "yes": "Internet for all seats",
+      "yesAbout": "You choose under On board what it costs people.",
+      "title": "Internet"
     },
     "light": {
       "0": "White light",

@@ -38,7 +38,7 @@ test("every tab changes the cabin, and the aircraft gets what was chosen", () =>
   put("Comfort Economy");
   put("Business Suite");
   put("Premium Economy");
-  for (const [tab, choice] of [["Systems", /^Large sharp screen/], ["Systems", /^USB and a socket/], ["Systems", /^Wi-Fi for all seats/], ["Systems", /^Night sky/], ["Catering", /^Snacks and drinks/]] as const) {
+  for (const [tab, choice] of [["Systems", /^Large sharp screen/], ["Systems", /^USB and a socket/], ["Systems", /^Internet for all seats/], ["Systems", /^Night sky/], ["Catering", /^Snacks and drinks/]] as const) {
     fireEvent.click(screen.getByRole("tab", { name: tab }));
     fireEvent.click(screen.getByRole("button", { name: choice }));
     assert.equal(screen.getByRole("button", { name: choice }).getAttribute("aria-pressed"), "true");

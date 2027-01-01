@@ -12,6 +12,21 @@ import alcohol from "./assets/alcohol.jpg";
 import gifts from "./assets/gifts.jpg";
 import wifi from "./assets/wifi.jpg";
 import films from "./assets/films.jpg";
+import screenNone from "./assets/screen-none.webp";
+import screenOwn from "./assets/screen-own.webp";
+import screenSeat from "./assets/screen-seat.webp";
+import screenLarge from "./assets/screen-large.webp";
+import powerNone from "./assets/power-none.webp";
+import powerUsb from "./assets/power-usb.webp";
+import powerSocket from "./assets/power-socket.webp";
+import foodNone from "./assets/food-none.webp";
+import foodSnacks from "./assets/food-snacks.webp";
+import foodMeals from "./assets/food-meals.webp";
+import internetNone from "./assets/internet-none.webp";
+import internetAll from "./assets/internet-all.webp";
+import lightWhite from "./assets/light-white.webp";
+import lightSoft from "./assets/light-soft.webp";
+import lightNight from "./assets/light-night.webp";
 import { t } from "./text";
 
 /** A picture of the cabin as it is chosen. The one before stays until the new one is ready. */
@@ -45,6 +60,24 @@ export const SeatCard = ({ id, colour }: { id: SeatId; colour: Trim }) => <Photo
 export const RowPicture = ({ cabin, kind, colour, light = false, angle = 0 }: { cabin: Cabin; kind: CabinClass; colour: Trim; angle?: number; /** The whole cabin along the aisle, to see its light. */ light?: boolean }) => <Photo shot={{ cabin, kind, colour, view: light ? "light" : "rows", shared: false, angle }} />;
 /** What a passenger has in front of them. */
 export const SeatPicture = ({ cabin, colour, view, year }: { cabin: Cabin; colour: Trim; view: "screens" | "power" | "food" | "wifi"; year: number }) => <Photo shot={{ cabin, kind: "economy", colour, view, shared: year < PHONES && cabin.screens === 1 }} />;
+const SCREEN_PHOTOS = [screenNone, screenOwn, screenSeat, screenLarge] as const;
+/** What there is to watch. In the years before phones the second choice is one screen for all, which has no photograph. */
+export const ScreenPicture = ({ cabin, colour, year }: { cabin: Cabin; colour: Trim; year: number }) => cabin.screens === 1 && year < PHONES
+  ? <SeatPicture cabin={cabin} colour={colour} view="screens" year={year} />
+  : <span className="cabin-picture"><img src={SCREEN_PHOTOS[cabin.screens]} alt="" decoding="async" /></span>;
+const POWER_PHOTOS = [powerNone, powerUsb, powerSocket] as const;
+/** How passengers charge what they bring. */
+export const PowerPicture = ({ power }: { power: 0 | 1 | 2 }) => <span className="cabin-picture"><img src={POWER_PHOTOS[power]} alt="" decoding="async" /></span>;
+const FOOD_PHOTOS = [foodNone, foodSnacks, foodMeals] as const;
+/** What the kitchen on board can bring. */
+export const FoodPicture = ({ food }: { food: 0 | 1 | 2 }) => <span className="cabin-picture"><img src={FOOD_PHOTOS[food]} alt="" decoding="async" /></span>;
+/** Internet on board. The photographs show phones and tablets, so the years before them keep the drawn one. */
+export const InternetPicture = ({ cabin, colour, year }: { cabin: Cabin; colour: Trim; year: number }) => year < PHONES
+  ? <SeatPicture cabin={cabin} colour={colour} view="wifi" year={year} />
+  : <span className="cabin-picture"><img src={cabin.wifi ? internetAll : internetNone} alt="" decoding="async" /></span>;
+const LIGHT_PHOTOS = [lightWhite, lightSoft, lightNight] as const;
+/** The light along the whole cabin. */
+export const LightPicture = ({ light }: { light: 0 | 1 | 2 }) => <span className="cabin-picture"><img src={LIGHT_PHOTOS[light]} alt="" decoding="async" /></span>;
 const SERVED: Cabin = { legroom: 31, share: 0, beds: false, screens: 0, wifi: false, food: 2 };
 const SERVICE_PHOTOS: Record<Item, string> = { meal, snack, drinks, alcohol, gifts, wifi, films };
 /** What is brought to a passenger of a class. In the years before screens at the seats, films are on one for all. */

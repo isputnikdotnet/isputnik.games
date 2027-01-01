@@ -27,3 +27,19 @@ The photographs live beside the aviation code so the build can hash them and exc
 - `gifts.jpg`: an unbranded elegant glass perfume bottle and two small tasteful gift boxes arranged on an aircraft tray table
 
 The shared-screen rendering is retained for older careers, and the Wi-Fi photograph is used only from the personal-device era onward.
+
+## Screens
+
+`screen-none.webp`, `screen-own.webp`, `screen-seat.webp` and `screen-large.webp` are the four choices of screens in the cabin studio. The owner supplied them on 2027-01-01 as one picture, which was cut into four. They show a neutral navy seat, not the airline's own colours. The screen for all in the years before phones is still rendered.
+
+## Charging
+
+`power-none.webp`, `power-usb.webp` and `power-socket.webp` are the three choices of charging, supplied by the owner on 2027-01-01 as one picture and cut in the same way.
+
+## Food
+
+`food-none.webp`, `food-snacks.webp` and `food-meals.webp` are the three choices of catering, supplied by the owner on 2027-01-01 as one picture and cut in the same way.
+
+## Internet and light
+
+`internet-none.webp`, `internet-all.webp`, `light-white.webp`, `light-soft.webp` and `light-night.webp` are the choices of internet and of light, supplied by the owner on 2027-01-01 as two pictures and cut in the same way. The internet choices are still rendered in the years before phones.

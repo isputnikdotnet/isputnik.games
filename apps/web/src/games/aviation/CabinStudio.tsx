@@ -10,7 +10,7 @@ import { PHONES, canFit, isThere, screensIn } from "@isputnik/games-engine/aviat
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { gain, sum, tone } from "./airline-money";
 import { cabinName } from "./cabin-words";
-import { RowPicture, SeatPicture } from "./CabinPicture";
+import { FoodPicture, InternetPicture, LightPicture, PowerPicture, RowPicture, ScreenPicture } from "./CabinPicture";
 import { CabinPreview } from "./CabinPreview";
 import type { Desk } from "./Headquarters";
 import { trimOf } from "./scene/trim";
@@ -61,7 +61,6 @@ export function CabinStudio({ desk, start, code: first, refit, road, refused, on
   const seatsOf = countsOf(model);
   const trim = (kind: CabinClass) => trimOf(state.seats, kind, paint);
   const here = CABIN_CLASSES.filter((kind) => seatsOf[kind] > 0);
-  const best = here[0] ?? "economy";
 
   /** One answer: a picture of it, what it is, and what it changes in a month. */
   const option = (key: string, name: string, about: string, picture: ReactNode, chosen: boolean, patch: Partial<Cabin>): ReactNode => {
@@ -116,14 +115,14 @@ export function CabinStudio({ desk, start, code: first, refit, road, refused, on
   const shared = year < PHONES;
   const canShow = (each: "screens" | "power" | "light"): boolean => (each === "screens" ? screensIn(year) > 0 : each === "power" ? canFit("power", year) || isThere("wifi", year) : canFit("light", year));
   const systems = {
-    screens: () => <div className="options">{([0, 1, 2, 3] as const).filter((each) => each <= screensIn(year)).map((each) => option(String(each), t(each === 1 && shared ? "fit.screen.shared" : `studio.screen.${each}`), t(each === 1 && shared ? "studio.screen.sharedAbout" : `studio.screen.${each}About`), <SeatPicture cabin={{ ...cabin, screens: each }} colour={trim("economy")} view="screens" year={year} />, cabin.screens === each, { screens: each }))}</div>,
+    screens: () => <div className="options tall">{([0, 1, 2, 3] as const).filter((each) => each <= screensIn(year)).map((each) => option(String(each), t(each === 1 && shared ? "fit.screen.shared" : `studio.screen.${each}`), t(each === 1 && shared ? "studio.screen.sharedAbout" : `studio.screen.${each}About`), <ScreenPicture cabin={{ ...cabin, screens: each }} colour={trim("economy")} year={year} />, cabin.screens === each, { screens: each }))}</div>,
     power: () => (
       <>
-        {canFit("power", year) && <><h3>{t("studio.power.title")}</h3><div className="options">{([0, 1, 2] as const).map((each) => option(String(each), t(`studio.power.${each}`), t(`studio.power.${each}About`), <SeatPicture cabin={{ ...cabin, power: each || undefined }} colour={trim("economy")} view="power" year={year} />, (cabin.power ?? 0) === each, { power: each || undefined }))}</div></>}
-        {isThere("wifi", year) && <><h3>{t("fit.wifi")}</h3><div className="options">{[false, true].map((each) => option(String(each), t(each ? "studio.wifi.yes" : "studio.wifi.no"), t(each ? "studio.wifi.yesAbout" : "studio.wifi.noAbout"), <SeatPicture cabin={{ ...cabin, wifi: each }} colour={trim("economy")} view="wifi" year={year} />, cabin.wifi === each, { wifi: each }))}</div></>}
+        {canFit("power", year) && <><h3>{t("studio.power.title")}</h3><div className="options tall">{([0, 1, 2] as const).map((each) => option(String(each), t(`studio.power.${each}`), t(`studio.power.${each}About`), <PowerPicture power={each} />, (cabin.power ?? 0) === each, { power: each || undefined }))}</div></>}
+        {isThere("wifi", year) && <><h3>{t("studio.wifi.title")}</h3><div className="options tall">{[false, true].map((each) => option(String(each), t(each ? "studio.wifi.yes" : "studio.wifi.no"), t(each ? "studio.wifi.yesAbout" : "studio.wifi.noAbout"), <InternetPicture cabin={{ ...cabin, wifi: each }} colour={trim("economy")} year={year} />, cabin.wifi === each, { wifi: each }))}</div></>}
       </>
     ),
-    light: () => <div className="options">{([0, 1, 2] as const).map((each) => option(String(each), t(`studio.light.${each}`), t(`studio.light.${each}About`), <RowPicture cabin={{ ...cabin, light: each || undefined }} kind={best} colour={trim(best)} light />, (cabin.light ?? 0) === each, { light: each || undefined }))}</div>
+    light: () => <div className="options tall">{([0, 1, 2] as const).map((each) => option(String(each), t(`studio.light.${each}`), t(`studio.light.${each}About`), <LightPicture light={each} />, (cabin.light ?? 0) === each, { light: each || undefined }))}</div>
   };
   const panels: Record<Tab, () => ReactNode> = {
     ready: () => {
@@ -149,7 +148,7 @@ export function CabinStudio({ desk, start, code: first, refit, road, refused, on
     layout: () => layout,
     seats: () => cards,
     systems: () => <>{canShow("screens") && <><h3>{t("studio.tab.screens")}</h3>{systems.screens()}</>}{canShow("power") && systems.power()}{canShow("light") && <><h3>{t("studio.tab.light")}</h3>{systems.light()}</>}</>,
-    food: () => <div className="options">{([0, 1, 2] as const).map((each) => option(String(each), t(`studio.food.${each}`), t(`studio.food.${each}About`), <SeatPicture cabin={{ ...cabin, food: each }} colour={trim("economy")} view="food" year={year} />, cabin.food === each, { food: each }))}</div>
+    food: () => <div className="options tall">{([0, 1, 2] as const).map((each) => option(String(each), t(`studio.food.${each}`), t(`studio.food.${each}About`), <FoodPicture food={each} />, cabin.food === each, { food: each }))}</div>
   };
   const shown = TABS.filter((each) => each !== "systems" || (["screens", "power", "light"] as const).some(canShow));
 
