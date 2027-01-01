@@ -43,6 +43,10 @@ export const MISSED_MOST = 3;
 /** What the name wins and loses. */
 export const CONTRACT_NAME = { done: 3, lost: 5 } as const;
 const FAR = 2500;
+/** Millions a month: where one could earn more without a contract, enough people fly and no state pays. */
+const WELL = 0.1;
+/** A small city asks again only after so many rounds of offers. */
+const ROUNDS = 5;
 
 /** Whether the airline flies there as the contract asks. */
 export const isFlown = ({ kind, place, flights }: Offered, routes: readonly Pick<Route, "to" | "model" | "flights">[]): boolean =>
@@ -70,8 +74,15 @@ export function offersNow(home: Place, state: State): Offered[] {
     // Another offer of the same sort still waits.
     if (state.tenders.some((each) => each.kind === kind)) return [];
     const quiet = near.filter((to) => to.travellers <= 2 && !flown.has(to.id));
-    const own = quiet.filter(({ country }) => country === home.country);
-    const from = kind === "region" ? (own.length ? own : quiet.filter((to) => distance(home, to) < 3000))
+    // The state asks for flights the airline could make, and not for the same ones all the time.
+    const turnOf = (to: Place): boolean => state.month === 0 || (Math.floor(state.month / OFFER_MONTHS) + seedOf(to.id)) % ROUNDS === 0;
+    // Before it has any, most of those on sale must be able to land there.
+    const fleet = state.fleet.map(({ model }) => modelOf(model));
+    const all = fleet.length ? fleet : soldNow(state).filter(({ runway }) => runway <= home.runway);
+    const could = (to: Place): boolean => all.filter(({ range, runway }) => range >= distance(home, to) && runway <= Math.min(home.runway, to.runway)).length >= (fleet.length ? 1 : all.length / 2);
+    const small = quiet.filter((to) => turnOf(to) && could(to) && (bestThere(home, state, to, FLIGHTS.region, false) ?? WELL) < WELL);
+    const own = small.filter(({ country }) => country === home.country);
+    const from = kind === "region" ? (own.length ? own : small.filter((to) => distance(home, to) < 3000))
       : kind === "business" ? near.filter((to) => to.travellers >= 4 && distance(home, to) < 4000)
       : near.filter((to) => to.country !== home.country && !flown.has(to.id) && distance(home, to) > FAR);
     const roll = chance(state.seed ^ seedOf(kind), state.month, 50 + at);

@@ -1,4 +1,5 @@
 import { PRESETS, PRESETS_BEFORE, cabinIn, presetsIn, type SavedCabin } from "@isputnik/games-engine/aviation/airline/cabins";
+import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { FITTED_SINCE, SINCE } from "@isputnik/games-engine/aviation/airline/times";
 import { t } from "./text";
 
@@ -12,4 +13,8 @@ export function cabinName(cabins: SavedCabin[], code: string | null): string {
   const preset = PRESETS.find((each) => each.code === code) ?? EARLIER.find((each) => each.code === code);
   return saved?.name ?? (preset ? t(`fit.preset.${preset.id}`) : t("fit.other"));
 }
-export const cabinNameOf = (cabins: SavedCabin[], model: string): string => cabinName(cabins, cabinIn(model));
+/** The same for an aircraft: a cabin without a name is told from others by its seats. */
+export function cabinNameOf(cabins: SavedCabin[], model: string): string {
+  const name = cabinName(cabins, cabinIn(model));
+  return name === t("fit.other") ? `${name} (${t("fit.seats", { count: modelOf(model).seats })})` : name;
+}

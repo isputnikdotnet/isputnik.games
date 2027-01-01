@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Armchair, Check, LayoutGrid, Lightbulb, RotateCcw, Save, Sparkles, Trophy, Trash2, Tv, Usb, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 import { CABIN_CLASSES, FIRST_SEATS, LEGROOM, MOST_SAVED, PLUS_SHARES, SEATS, SHARES, bareOf, cabinOf, codeOf, comfortOf, mostSeats, presetsIn, ratingOf, withCabin, type Cabin, type CabinClass } from "@isputnik/games-engine/aviation/airline/cabins";
-import { bestCabin, countOf, refitPrice, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { bestCabin, cabinsHad, countOf, refitPrice, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { leaseOf, priceOf } from "@isputnik/games-engine/aviation/airline/makers";
 import type { Place } from "@isputnik/games-engine/aviation/airline/places";
 import { PHONES, canFit, isThere, screensIn } from "@isputnik/games-engine/aviation/airline/times";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { gain, sum, tone } from "./airline-money";
+import { cabinName } from "./cabin-words";
 import { RowPicture, SeatPicture } from "./CabinPicture";
 import { CabinPreview } from "./CabinPreview";
 import type { Desk } from "./Headquarters";
@@ -46,7 +47,7 @@ export function CabinStudio({ desk, start, code: first, refit, road, colour, ref
   const count = countOf(state, start);
   const cost = refitPrice(state, start, code, count);
   const rented = refit && !!state.fleet.find((each) => each.model === start)?.rented;
-  const found = useMemo(() => (road ? bestCabin(home, state, road.to, start, road.start) : null), [home, state, road, start]);
+  const found = useMemo(() => (road ? bestCabin(home, state, road.to, start, road.start, cabinsHad(state, start).filter((each) => !refit || each !== first)) : null), [home, state, road, start, refit, first]);
   const same = code === first;
   const { cabins } = state;
   const presets = useMemo(() => presetsIn(year), [year]);
@@ -159,7 +160,7 @@ export function CabinStudio({ desk, start, code: first, refit, road, colour, ref
         <div><h1 id="studio-title">{model.name}</h1><p>{t("studio.title")}</p></div>
         <button type="button" className="plain bordered" aria-label={t("studio.again")} disabled={same} onClick={() => setCode(first)}><RotateCcw aria-hidden /><span>{t("studio.again")}</span></button>
         {refit
-          ? <button type="button" className="save" disabled={same || state.cash < cost} onClick={() => { if (act({ do: "refit", model: start, cabin: code, count })) onDone(); }}>{same ? t("refit.same") : t("studio.fit", { count, sum: sum(cost) })}</button>
+          ? <button type="button" className="save" disabled={same || state.cash < cost} onClick={() => { if (act({ do: "refit", model: start, cabin: code, count, name: road && code !== null && code === found?.code && cabinName(cabins, code) === t("fit.other") ? t("fit.bestFor", { city: cityName(road.to.id) }) : undefined })) onDone(); }}>{same ? t("refit.same") : t("studio.fit", { count, sum: sum(cost) })}</button>
           : <button type="button" className="save" onClick={() => onUse(code)}><Check aria-hidden />{t("studio.use")}</button>}
       </header>
       <div className="studio-body">

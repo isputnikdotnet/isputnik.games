@@ -4,7 +4,7 @@ import { LEGROOM, MOST_SAVED, PRESETS, SHARES, CABIN_CLASSES, PRESETS_BEFORE, RE
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { flying } from "../../src/aviation/airline/events.ts";
-import { bestCabin, buy, countOf, develop, order, part, pass, plan, refit, refitPrice, rent, resale, saveCabin, soundState, tryOut, worth, type State } from "../../src/aviation/airline/game.ts";
+import { bestCabin, buy, countOf, develop, hints, idleHint, idleNow, order, part, pass, plan, refit, refitPrice, rent, resale, saveCabin, soundState, tryOut, worth, type State } from "../../src/aviation/airline/game.ts";
 import { begin } from "./all-open.ts";
 import { isOwn, leaseOf, priceOf } from "../../src/aviation/airline/makers.ts";
 import { DEPOSIT, STANDARD, isModel, modelOf } from "../../src/aviation/airline/market.ts";
@@ -108,6 +108,14 @@ test("the best cabin for a route is found, beats every ready one, and is not all
     found.add(best.code ?? "");
   }
   assert.ok(found.size >= 4, [...found].join(" "));
+  // One the airline has is kept when it earns nearly as much, and not when it doesn't.
+  const [good, poor] = ["31-15r-111-xu1l1p1", "28-0r-000"];
+  const mad = placeOf("mad")!;
+  assert.equal(bestCabin(home, first, mad, "ax180", home, [poor, good])!.code, good);
+  assert.notEqual(bestCabin(home, first, mad, "ax180", home, [poor])!.code, poor);
+  // On a route it flies, only the cabin that is there can help.
+  const there = plan(home, rent(rich, HOLIDAY).state!, { to: "mad", model: HOLIDAY, flights: 3, price: 1 }).state!;
+  assert.equal(bestCabin(home, there, mad, "ax180", home, ["32-10r-102-xu1l1p1", cabinIn(HOLIDAY)])!.code, cabinIn(HOLIDAY));
   // Another year has other cabins.
   const then: State = { ...first, began: 1985 };
   assert.ok(couldHave(bestCabin(home, then, placeOf("lhr")!, "ax180")!.code, 1985));
@@ -181,6 +189,30 @@ test("cabins are kept by name, read again safely, and forgotten", () => {
   const forgot = decide(founding, home, state, { do: "dropCabin", name: "Our own" }).state!;
   assert.equal(forgot.cabins.length, MOST_SAVED - 1);
   assert.equal(decide(founding, home, forgot, { do: "dropCabin", name: "Our own" }).refused, "nothing");
+});
+
+test("a cabin is named when it is rented, once, and only while there is room", () => {
+  const code = "31-15r-101-xu1l1p1";
+  const go = (state: State, decision: Parameters<typeof decide>[3]): State => decide(founding, home, state, decision).state!;
+  const once = go(rich, { do: "rent", model: withCabin("ax180", code), name: "Best: Madrid" });
+  assert.deepEqual(once.cabins, [{ name: "Best: Madrid", code }]);
+  assert.deepEqual(go(once, { do: "rent", model: withCabin("ax145", code), name: "Best: Rome" }).cabins, once.cabins);
+  // Another cabin never takes a name away.
+  assert.deepEqual(go(once, { do: "buy", model: HOLIDAY, name: "Best: Madrid" }).cabins.map(({ name }) => name), ["Best: Madrid", "Best: Madrid 2"]);
+  assert.deepEqual(go(rich, { do: "rent", model: "ax180", name: "Best: Madrid" }).cabins, []);
+  const full: State = { ...rich, cabins: Array.from({ length: MOST_SAVED }, (_, at) => ({ name: `C${at}`, code: "32-10r-110" })) };
+  assert.equal(go(full, { do: "rent", model: withCabin("ax180", code), name: "Best: Madrid" }).cabins.length, MOST_SAVED);
+  const changed = go(once, { do: "refit", model: withCabin("ax180", code), cabin: "32-15r-111", count: 1, name: "Best: London" });
+  assert.equal(changed.cabins.length, 2);
+});
+
+test("aircraft that stand idle are told apart, with what they could do", () => {
+  const two = rent(rich, "ax180", 2).state!;
+  assert.deepEqual(idleNow(home, two), [{ model: "ax180", count: 2 }]);
+  const busyOne = plan(home, two, { to: "lhr", model: "ax180", flights: 7, price: 1 }).state!;
+  assert.deepEqual(idleNow(home, busyOne), [{ model: "ax180", count: 1 }]);
+  assert.ok(idleHint(home, busyOne, "ax180")!.profit > 0);
+  assert.ok(hints(home, busyOne).every(({ model }) => bareOf(model) !== "ax180"));
 });
 
 test("decisions about cabins are checked like any other", () => {

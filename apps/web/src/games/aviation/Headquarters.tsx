@@ -23,6 +23,7 @@ import { PaintedAircraft } from "./Hangar";
 import { PARTNERS, partnerTo, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { FactoryPage } from "./FactoryPage";
 import { cameFrom, leaveFrom } from "./return-to";
+import { LookPage } from "./Paint";
 import { Makers } from "./Makers";
 import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
@@ -39,7 +40,8 @@ import { World } from "./World";
 import { FIRST_CHOICE, SHOWN, SORTS, choicesOf, rowsOf, sorted, type Choice, type Row } from "./route-list";
 import { seatWords } from "./CabinStudio";
 import { Showroom, type Visit } from "./Showroom";
-import { cabinNameOf } from "./cabin-words";
+import { cabinIn } from "@isputnik/games-engine/aviation/airline/cabins";
+import { cabinName, cabinNameOf } from "./cabin-words";
 import { tens, whole, cityName, unit, fixed, countryName, cents, dollars } from "./words";
 import { LeaveAsk } from "./LeaveAsk";
 import { type Saved } from "./server";
@@ -47,8 +49,8 @@ import { t } from "./text";
 
 export interface Desk { paint: Airline["paint"]; onBoard?: () => void; onServiceDirty?: (dirty: boolean) => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
 
-export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLists, onFamily, onRestart, onClose }: {
-  airline: Airline & { id: string }; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
+export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlines, onLists, onFamily, onRestart, onClose }: {
+  airline: Airline & { id: string }; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; /** Whether the new name and colours were kept. */ onLook: (look: Pick<Airline, "name" | "paint">) => Promise<boolean>; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
 }) {
   const { state } = airline;
   const founding = useMemo(() => found(airline.choice)!, [airline.choice]);
@@ -203,6 +205,7 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
               {tab === "board" && <OnBoard desk={desk} onClose={back && (() => go(back.tab, () => setPlace(back.place)))} />}
               {tab === "progress" && <Progress key={visits} desk={desk} first={step} onTab={go} />}
               {tab === "contracts" && <Contracts desk={desk} onVisit={visit} />}
+              {tab === "look" && <LookPage name={airline.name} paint={airline.paint} onSave={onLook} onDirty={onServiceDirty} />}
               {tab === "name" && <Reputation desk={desk} />}
               {tab === "makers" && <Makers desk={desk} name={airline.name} paint={airline.paint} onFactory={() => go("factory")} />}
               {tab === "factory" && state.factory && <FactoryPage desk={desk} factory={state.factory} name={airline.name} paint={airline.paint} onFleet={() => shop({ kind: "own" })} />}
@@ -747,7 +750,7 @@ function RouteDesk({ desk: { home, state, act, onBoard }, from, to, onBack, onFl
         <>
           <label className="field">{t("route.aircraft")}
             <select value={model.id} onChange={(event) => { setPicked(event.target.value); setFlights(Math.min(7, Math.max(1, most(home, state, to, event.target.value, from)))); }}>
-              {own.map(({ id, name, seats }) => { const bar = barred(home, to, id, from); return <option key={id} value={id} disabled={bar !== null}>{name}, {cabinNameOf(state.cabins, id)}, {t("seatsCount", { count: seats })}{bar ? `: ${t(`why.${bar}`)}` : ""}</option>; })}
+              {own.map(({ id, name, seats }) => { const bar = barred(home, to, id, from); return <option key={id} value={id} disabled={bar !== null}>{name}, {cabinName(state.cabins, cabinIn(id))}, {t("seatsCount", { count: seats })}{bar ? `: ${t(`why.${bar}`)}` : ""}</option>; })}
             </select>
           </label>
           {limit === 0 ? <p className="check warning">{t("route.noTime", { model: model.name })}</p> : (

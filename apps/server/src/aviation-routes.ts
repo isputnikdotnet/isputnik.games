@@ -17,10 +17,13 @@ const word = z.string().min(1).max(130);
 const colour = z.string().regex(/^#[0-9a-f]{6}$/i);
 const params = (request: FastifyRequest) => z.object({ id }).parse(request.params);
 
-const airlineSchema = z.object({
-  choice: z.object({ country: id, city: id, backer: z.enum(["own", "investors", "fund", "state"]), extras: z.array(word).max(10), year: z.number().refine(isStart).optional() }),
+const look = {
   name: z.string().trim().min(1).max(24),
   paint: z.object({ base: colour, accent: colour, tail: colour, belly: colour })
+};
+const airlineSchema = z.object({
+  choice: z.object({ country: id, city: id, backer: z.enum(["own", "investors", "fund", "state"]), extras: z.array(word).max(10), year: z.number().refine(isStart).optional() }),
+  ...look
 });
 
 /** A design is made sound by the engine, which takes only what it knows. */
@@ -28,14 +31,16 @@ const design = z.custom<never>((value) => typeof value === "object" && value !==
 const count = z.number().int();
 const asked = z.number().min(0).max(MOST_ASKED).nullable();
 const menu = z.object({ snack: asked, meal: asked, drinks: asked, alcohol: asked, films: asked, wifi: asked, gifts: asked });
+/** What to call a cabin that has no name yet; the engine shortens it. */
+const title = z.string().max(80).optional();
 const decisionSchema = z.discriminatedUnion("do", [
-  z.object({ do: z.enum(["buy", "rent"]), model: word, count: count.optional() }),
+  z.object({ do: z.enum(["buy", "rent"]), model: word, count: count.optional(), name: title }),
   z.object({ do: z.literal("used"), key: z.string().regex(/^\d{1,5}\.\d$/) }),
-  z.object({ do: z.literal("refit"), model: word, cabin: word.nullable(), count }),
+  z.object({ do: z.literal("refit"), model: word, cabin: word.nullable(), count, name: title }),
   z.object({ do: z.literal("saveCabin"), name: z.string().trim().min(1).max(24), code: word }),
   z.object({ do: z.literal("dropCabin"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("part"), model: word, how: z.enum(["sell", "return"]) }),
-  z.object({ do: z.literal("order"), model: word, count }),
+  z.object({ do: z.literal("order"), model: word, count, name: title }),
   z.object({ do: z.literal("develop"), design, part: count }),
   z.object({ do: z.literal("giveUp") }),
   z.object({ do: z.literal("grow") }),
@@ -96,6 +101,7 @@ export function registerAviation(app: FastifyInstance, db: Db, api: string, requ
     return aviation.play(db, owner(request), params(request).id, revision, sound);
   });
   app.put(`${base}/open`, guard, async (request) => aviation.openAirline(db, owner(request), z.object({ id: id.nullable() }).parse(request.body ?? {}).id));
+  app.put(`${base}/airline/:id/look`, guard, async (request) => aviation.repaint(db, owner(request), params(request).id, z.object(look).parse(request.body ?? {})));
   app.post(`${base}/airline/:id/restart`, guard, async (request) => aviation.restart(db, owner(request), params(request).id));
   app.delete(`${base}/airline/:id`, guard, async (request) => aviation.end(db, owner(request), params(request).id));
 

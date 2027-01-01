@@ -13,6 +13,14 @@ function glassOf(look?: Look): [low: number, high: number, end: number] {
   return ({ round: [0.19, 0.46, 1.54], wedge: [0.2, 0.46, 1.58], smooth: [0.11, 0.39, 1.27], long: [0.23, 0.58, 1.9], tall: [0.08, 0.33, 1.04], plain: [0.24, 0.56, 1.32] } as const)[look?.nose ?? "plain"] as [number, number, number];
 }
 
+/** How light a colour is, 0 to 1. */
+const lightOf = (colour: string): number => [0.299, 0.587, 0.114].reduce((sum, part, at) => sum + (part * parseInt(colour.slice(1 + at * 2, 3 + at * 2), 16)) / 255, 0);
+/** The name's colour: the tail's or the stripe's, whichever is seen on the body, else black or white. */
+export function readable({ base, tail, accent }: Pick<Design["livery"], "base" | "tail" | "accent">): string {
+  const body = lightOf(base);
+  return [tail, accent].find((each) => Math.abs(lightOf(each) - body) > 0.3) ?? (body > 0.5 ? "#22252f" : "#f7f9fa");
+}
+
 // Paint. The fuselage is unrolled onto one canvas: across is nose to tail, down
 // is the way round from the top over the +z side, the belly and back up.
 
@@ -191,7 +199,7 @@ export function paintFuselage({ canvas, texture }: Painted, design: Design, { la
       g.save();
       g.font = `700 100px "Segoe UI", Inter, system-ui, sans-serif`;
       g.textBaseline = "middle";
-      g.fillStyle = livery.tail;
+      g.fillStyle = readable(livery);
       g.letterSpacing = "8px";
       const wide = g.measureText(livery.title).width;
       g.translate(px(at.x), flip ? H - middle : middle);

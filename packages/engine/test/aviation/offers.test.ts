@@ -77,9 +77,9 @@ test("an aircraft that takes much of the money is suggested only with a warning,
   assert.ok(warned >= 2, `${warned} warnings`);
 });
 
-test("the aircraft suggested for a start can be paid for and earn money", () => {
-  let without = 0;
-  for (const country of COUNTRIES) for (const { id } of country.cities) {
+let without = 0;
+for (const country of COUNTRIES) test(`the aircraft suggested for a start can be paid for and earn money: ${country.id}`, () => {
+  for (const { id } of country.cities) {
     const game = begin({ country: country.id, city: id, backer: "own", extras: [] });
     if (!game) continue;
     const list = hints(game.home, game.state);
@@ -91,5 +91,5 @@ test("the aircraft suggested for a start can be paid for and earn money", () => 
       assert.ok(to.every((city) => !barred(game.home, placeOf(city)!, model)));
     }
   }
-  assert.ok(without < 15, `${without} cities without a suggestion`);
 });
+test("hardly any city is without a suggestion", () => assert.ok(without < 15, `${without} cities without a suggestion`));

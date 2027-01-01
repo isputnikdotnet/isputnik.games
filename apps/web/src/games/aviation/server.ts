@@ -48,6 +48,7 @@ export async function loadOwn(): Promise<Own> {
   return take(await apiFetch<Answer>(PATH));
 }
 export const startAirline = (airline: Pick<Airline, "choice" | "name" | "paint">): Promise<Kept> => send<Kept>("POST", "/airline", airline);
+export const paintAirline = (id: string, look: Pick<Airline, "name" | "paint">): Promise<unknown> => send("PUT", `/airline/${id}/look`, look);
 /** Opens another airline; none, to start a new one. */
 export async function openAirline(id: string | null): Promise<Own> {
   await settled();

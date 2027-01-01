@@ -15,6 +15,7 @@ import { STARTS, TODAY, type Start } from "@isputnik/games-engine/aviation/airli
 import type { Look, Pin, Way } from "./scene/map";
 import { REGIONS, people, pledgeWords } from "./airline-words";
 import { PaintedAircraft } from "./Hangar";
+import { PAINTS, PaintPicker } from "./Paint";
 import { World } from "./World";
 import { money, whole, countryName, cityName } from "./words";
 import { t, say } from "./text";
@@ -23,13 +24,6 @@ const STEPS = ["country", "city", "money", "name"] as const;
 const ICONS = { own: PiggyBank, investors: Handshake, fund: TrendingUp, state: Landmark } as const;
 const firstJet = (year: Start): number => Math.min(...soldIn(year).filter(({ power }) => power !== "propeller").map(({ price }) => price));
 const SMALL_JET = costOf(TEMPLATES.regional, evaluate(TEMPLATES.regional))!.price;
-const PAINTS: Airline["paint"][] = [
-  { base: "#f4f6f8", accent: "#1fb5c4", tail: "#1b2a6b", belly: "#d5dae0" },
-  { base: "#fbf7ef", accent: "#f2a33a", tail: "#a3262f", belly: "#e0d8ca" },
-  { base: "#f4f8f4", accent: "#a7d129", tail: "#14532d", belly: "#cddccb" },
-  { base: "#f7f5f0", accent: "#d4af37", tail: "#3a1d5c", belly: "#d9d2e3" },
-  { base: "#eef0f3", accent: "#e63946", tail: "#22252f", belly: "#c5c9d2" }
-];
 const WORLD: Look = { lat: 32, lon: 48, away: 3.5 };
 const SIZES: { name: "many" | "fair" | "few"; fits: (city: City) => boolean }[] = [
   { name: "many", fits: ({ travellers }) => travellers >= 4 },
@@ -207,10 +201,7 @@ export function Founding({ notice, onFound, onAirlines, onLists, onFamily }: { o
           <>
             <h1 ref={heading} tabIndex={-1}>{t("founding.nameIt")}</h1>
             <label className="field">{t("founding.name")}<input type="text" value={name} maxLength={24} placeholder={t("founding.typeName")} autoComplete="off" onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") next(); }} /></label>
-            <div className="field"><span id="paints">{t("founding.colours")}</span>
-              <div className="paints" role="group" aria-labelledby="paints">{PAINTS.map((each, index) => <button key={each.tail} type="button" aria-label={t("founding.coloursNo", { number: index + 1 })} aria-pressed={each === paint} onClick={() => setPaint(each)} style={{ background: `linear-gradient(115deg, ${each.tail} 58%, ${each.accent} 58% 76%, ${each.base} 76%)` }} />)}</div>
-            </div>
-            {(["tail", "accent", "base"] as const).map((key) => <label key={key} className="field colour">{t(`founding.paint.${key}`)}<input type="color" value={paint[key]} onChange={(event) => setPaint({ ...paint, [key]: event.target.value })} /></label>)}
+            <PaintPicker paint={paint} onPaint={setPaint} />
           </>
         )}
 

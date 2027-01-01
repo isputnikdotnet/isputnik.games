@@ -1,5 +1,5 @@
 import { buildFactory, growFactory } from "./factory.js";
-import { bareOf, cabinIn, couldHave } from "./cabins.js";
+import { bareOf, cabinIn, cabinTitle, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
@@ -17,13 +17,15 @@ import { yearNow } from "./years.js";
 // figure of the browser's is ever stored.
 
 export type Decision =
-  | { do: "buy" | "rent"; model: string; count?: number }
+  | { do: "buy" | "rent"; model: string; count?: number;
+    /** What to call its cabin, if it has no name yet. */
+    name?: string }
   | { do: "used"; key: string }
-  | { do: "refit"; model: string; cabin: string | null; count: number }
+  | { do: "refit"; model: string; cabin: string | null; count: number; name?: string }
   | { do: "saveCabin"; name: string; code: string }
   | { do: "dropCabin"; name: string }
   | { do: "part"; model: string; how: "sell" | "return" }
-  | { do: "order"; model: string; count: number }
+  | { do: "order"; model: string; count: number; name?: string }
   | { do: "develop"; design: Design; part: number }
   | { do: "giveUp" }
   /** Lets the building of an aircraft rest, or goes on with it. */
@@ -101,6 +103,15 @@ export function decide(founding: Founding, home: Place, state: State, decision: 
   const outcome = play(founding, home, state, decision, each);
   return outcome.state ? { state: openMore(home, outcome.state) } : outcome;
 }
+/** Keeps the cabin under a name that is still free, unless it has one or there is no room. */
+function named(outcome: Outcome, code: string | null, wish: unknown): Outcome {
+  const { state } = outcome;
+  const title = cabinTitle(wish);
+  if (!state || code === null || !title || state.cabins.some((each) => each.code === code)) return outcome;
+  const free = (name: string): boolean => !state.cabins.some((each) => each.name === name);
+  const name = free(title) ? title : [2, 3, 4, 5, 6, 7, 8, 9].map((number) => `${title.slice(0, 22)} ${number}`).find(free);
+  return name ? { state: saveCabin(state, name, code).state ?? state } : outcome;
+}
 function play(founding: Founding, home: Place, state: State, decision: Decision, each?: (state: State) => void): Outcome {
   if (lockOf(home, state, decision)) return { refused: "locked" };
   switch (decision.do) {
@@ -127,14 +138,14 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "buy": case "rent": {
       const { model, count = 1 } = decision;
       if (!onSale(state, model) || !whole(count, 1, MOST_AT_ONCE)) return { refused: "nothing" };
-      return decision.do === "buy" ? buy(state, model, count) : rent(state, model, count);
+      return named(decision.do === "buy" ? buy(state, model, count) : rent(state, model, count), cabinIn(model), decision.name);
     }
     case "used": return buyUsed(home, state, decision.key);
-    case "refit": return whole(decision.count, 1, 1000) && couldHave(decision.cabin, yearNow(state)) ? refit(home, state, decision.model, decision.cabin, decision.count) : { refused: "nothing" };
+    case "refit": return whole(decision.count, 1, 1000) && couldHave(decision.cabin, yearNow(state)) ? named(refit(home, state, decision.model, decision.cabin, decision.count), decision.cabin, decision.name) : { refused: "nothing" };
     case "saveCabin": return couldHave(decision.code, yearNow(state)) ? saveCabin(state, decision.name, decision.code) : { refused: "nothing" };
     case "dropCabin": return state.cabins.some(({ name }) => name === decision.name) ? { state: { ...state, cabins: state.cabins.filter(({ name }) => name !== decision.name) } } : { refused: "nothing" };
     case "part": return part(home, state, decision.model, decision.how);
-    case "order": return onSale(state, decision.model) && whole(decision.count, 1, 20) ? order(state, decision.model, decision.count) : { refused: "nothing" };
+    case "order": return onSale(state, decision.model) && whole(decision.count, 1, 20) ? named(order(state, decision.model, decision.count), cabinIn(decision.model), decision.name) : { refused: "nothing" };
     case "develop": return develop(home, state, decision.design, decision.part);
     case "giveUp": return state.project && !state.closed ? { state: giveUp(state) } : { refused: "nothing" };
     case "pause": return pause(state, decision.on);

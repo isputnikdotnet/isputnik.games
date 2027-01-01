@@ -148,6 +148,13 @@ export function openAirline(db: Db, member: string, id: string | null) {
   return overview(db, member);
 }
 
+/** Another name or other colours: nothing in the game changes. */
+export function repaint(db: Db, member: string, id: string, { name, paint }: Pick<Founded, "name" | "paint">) {
+  const row = oneOf(db, member, id);
+  db.prepare("UPDATE aviation_airlines SET name = ?, paint = ? WHERE id = ?").run(name, JSON.stringify(paint), row.id);
+  return { name, paint };
+}
+
 /** The same airline from its first day: same city, money, name, colours and lists. */
 export function restart(db: Db, member: string, id: string) {
   const row = oneOf(db, member, id);

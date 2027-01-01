@@ -1,11 +1,11 @@
-import { Building2, ChevronsUpDown, Factory, FileText, Lightbulb, Milestone, Map as MapIcon, Plane, PlaneTakeoff, Route as RouteIcon, ShoppingCart, Star, Table2, Trophy, Utensils, X, type LucideIcon } from "lucide-react";
+import { Building2, ChevronsUpDown, Factory, FileText, Lightbulb, Milestone, Map as MapIcon, Palette, Plane, PlaneTakeoff, Route as RouteIcon, ShoppingCart, Star, Table2, Trophy, Utensils, X, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { t } from "./text";
 import { whole } from "./words";
 
-export type Tab = "office" | "map" | "fleet" | "buy" | "routes" | "board" | "contracts" | "name" | "makers" | "factory" | "progress";
+export type Tab = "office" | "map" | "fleet" | "buy" | "routes" | "board" | "contracts" | "name" | "makers" | "factory" | "progress" | "look";
 const GROUPS: { id: "airline" | "aircraft" | "flights" | "growth"; pages: { id: Tab; icon: LucideIcon }[] }[] = [
-  { id: "airline", pages: [{ id: "office", icon: Building2 }, { id: "map", icon: MapIcon }] },
+  { id: "airline", pages: [{ id: "office", icon: Building2 }, { id: "map", icon: MapIcon }, { id: "look", icon: Palette }] },
   { id: "aircraft", pages: [{ id: "fleet", icon: Plane }, { id: "buy", icon: ShoppingCart }] },
   { id: "flights", pages: [{ id: "routes", icon: RouteIcon }, { id: "board", icon: Utensils }, { id: "contracts", icon: FileText }] },
   { id: "growth", pages: [{ id: "progress", icon: Milestone }, { id: "name", icon: Star }, { id: "makers", icon: Lightbulb }, { id: "factory", icon: Factory }] }

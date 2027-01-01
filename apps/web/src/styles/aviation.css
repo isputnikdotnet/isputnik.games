@@ -351,6 +351,16 @@
   .paints { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .paints button { height: 44px; border: 2px solid var(--line); border-radius: 7px; }
   .paints button[aria-pressed="true"] { border-color: #ffb52e; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+  .swatches button { width: 34px; height: 34px; padding: 0; border: 1px solid #ffffff3d; border-radius: 50%; }
+  .swatches button[aria-pressed="true"] { outline: 2px solid #ffb52e; outline-offset: 2px; }
+  .swatches label { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 10px 0 4px; border: 1px solid var(--line); border-radius: 17px; font-size: 13.5px; cursor: pointer; }
+  .swatches input { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .look-page { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); align-items: start; gap: 22px; }
+  .look-page > .look-view { position: sticky; top: 0; height: clamp(230px, 52vh, 520px); }
+  .look-form { display: grid; gap: 16px; min-width: 0; }
+  .look-save { position: sticky; bottom: 0; z-index: 1; padding: 10px 0; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  @media (max-width: 900px) { .look-page { grid-template-columns: minmax(0, 1fr); } .look-page > .look-view { z-index: 2; top: calc(var(--app-bar-h, 0px) + 60px); height: 190px; } .look-save { bottom: calc(var(--foot, 0px) + 58px); } }
   .flagship { display: flex; align-items: center; gap: 16px; }
   .flagship i { flex: none; width: 34px; height: 50px; margin-left: 6px; border-right: 7px solid; border-radius: 3px 13px 2px 2px; transform: skewX(-14deg); }
   .uses h3 { margin: 0; font-size: 15px; }
@@ -644,6 +654,7 @@
   .option-words b { font-size: 15px; font-weight: 600; } .option-words small { color: var(--soft); font-size: 13px; line-height: 1.35; }
   .option-words em { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: auto; padding-top: 5px; font-style: normal; font-size: 14px; font-weight: 600; }
   .option-words em.chosen { color: #ffb52e; } .option-words em svg { width: 16px; height: 16px; } .option-words strong { padding: 0 7px; border-radius: 8px; background: #7fd6a8; color: #08212a; font-size: 12px; font-weight: 600; }
+  .check.idle { display: grid; gap: 4px; justify-items: start; margin-bottom: 14px; }
   .best-here { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; min-height: 48px; padding: 8px 12px; text-align: left; } .best-here svg { flex: none; width: 20px; height: 20px; color: #ffb52e; } .best-here span { display: grid; } .best-here b { font-size: 14px; }
   .options.three .cabin-picture { height: 124px; }
   .classes { display: grid; gap: 14px; }

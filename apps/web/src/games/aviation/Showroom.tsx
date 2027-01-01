@@ -5,7 +5,7 @@ import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
 import { PRESETS, presetsIn, cabinIn, bareOf, cabinOf, comfortOf, withCabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { baseCost, BASE_ROUTES, bestCabin, refitPrice, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { baseCost, BASE_ROUTES, bestCabin, refitPrice, barred, buy, cabinsHad, countOf, hints, idleHint, idleNow, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut, type Hint } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, buildsNow, mayTake, cheaper, isOwn, leaseOf, orderPrice, priceOf, WAITS } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -28,7 +28,7 @@ import { cityName, fixed, money, tens, unit } from "./words";
 const KINDS = ["all", "small", "one", "two", "own"] as const;
 type Kind = (typeof KINDS)[number];
 /** What the menu opens on: the whole catalogue, one aircraft, or a new cabin for some you have. */
-export interface Visit { model?: string; refit?: boolean; reach?: Place; kind?: Kind; used?: boolean }
+export interface Visit { model?: string; refit?: boolean; reach?: Place; /** Where the aircraft would fly from and to, when the shop suggests it. */ road?: Road; kind?: Kind; used?: boolean }
 /** The bigger the aircraft, the bigger its picture. */
 const KIND_ICONS: Record<Kind, { icon: LucideIcon; size: number }> = { all: { icon: LayoutGrid, size: 18 }, small: { icon: Plane, size: 13 }, one: { icon: Plane, size: 18 }, two: { icon: Plane, size: 24 }, own: { icon: Pencil, size: 17 } };
 /** Up to 110 seats an aircraft is small. */
@@ -56,6 +56,7 @@ function Pick<Item extends string | number>({ name, says, value, items, onPick }
 
 export function Showroom({ desk, name, paint, first, refused, onDone, onClose }: { desk: Desk; name: string; paint: Airline["paint"]; first: Visit; refused: string | null; onDone: () => void; onClose: () => void }) {
   const [model, setModel] = useState(first.model ?? null);
+  const [road, setRoad] = useState(first.road);
   const [filter, setFilter] = useState<{ kind: Kind; sort: Sort; to: string }>({ kind: first.kind ?? "all", sort: "seats", to: first.reach?.id ?? "" });
   const [used, setUsed] = useState(first.used === true);
   const [offer, setOffer] = useState<string | null>(null);
@@ -66,16 +67,16 @@ export function Showroom({ desk, name, paint, first, refused, onDone, onClose }:
     <div className="shop" ref={top}>
       <div className="shop-head">
         {first.refit ? <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("tab.fleet")}</button>
-          : model || chosen ? <button type="button" className="plain back" onClick={() => { setModel(null); setOffer(null); }}><ArrowLeft aria-hidden />{t("shop.all")}</button>
+          : model || chosen ? <button type="button" className="plain back" onClick={() => { setModel(null); setOffer(null); setRoad(undefined); }}><ArrowLeft aria-hidden />{t("shop.all")}</button>
             : <h1>{t("shop.title")}</h1>}
       </div>
       {model
-        ? <Fitting key={model} desk={desk} name={name} paint={paint} start={model} refit={first.refit === true} reach={placeOf(filter.to)} refused={refused} onDone={onDone} />
+        ? <Fitting key={model} desk={desk} name={name} paint={paint} start={model} refit={first.refit === true} reach={placeOf(filter.to)} wanted={road} exact={first.model === model} refused={refused} onDone={onDone} />
         : chosen ? <UsedDesk key={chosen.key} desk={desk} name={name} paint={paint} offer={chosen} reach={placeOf(filter.to)} refused={refused} onDone={onDone} />
         : <>
           <Pick name={t("used.which")} value={used ? "used" : "new"} items={[{ id: "new", label: t("used.new"), icon: Sparkles }, { id: "used", label: t("used.used"), icon: Recycle }]} onPick={(id) => setUsed(id === "used")} />
           {used ? <UsedList desk={desk} paint={paint} onPick={setOffer} />
-        : <Catalogue desk={desk} paint={paint} filter={filter} onFilter={setFilter} onPick={setModel} />}
+        : <Catalogue desk={desk} paint={paint} filter={filter} onFilter={setFilter} onPick={(id, next) => { setRoad(next); setModel(id); }} onFleet={onClose} />}
         </>}
     </div>
   );
@@ -83,30 +84,39 @@ export function Showroom({ desk, name, paint, first, refused, onDone, onClose }:
 
 /** Millions a month: when the best new aircraft earns less, a second base is worth a word. */
 const LITTLE = 0.3;
-function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: { desk: Desk; paint: Airline["paint"]; filter: { kind: Kind; sort: Sort; to: string }; onFilter: (filter: { kind: Kind; sort: Sort; to: string }) => void; onPick: (id: string) => void }) {
+function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick, onFleet }: { desk: Desk; onFleet: () => void; paint: Airline["paint"]; filter: { kind: Kind; sort: Sort; to: string }; onFilter: (filter: { kind: Kind; sort: Sort; to: string }) => void; onPick: (id: string, road?: Road) => void }) {
   const { kind, sort, to } = filter;
   const cities = useMemo(() => PLACES.filter((each) => each.id !== home.id && mayFly(home.country, each.country)).sort((one, two) => cityName(one.id).localeCompare(cityName(two.id))), [home]);
   const place = placeOf(to);
   const all = [...soldNow(state), ...state.lines.map((line) => modelOf(line.model))];
   const shown = all.filter((model) => (kind === "all" || kindOf(model) === kind) && (!place || !barred(home, place, model.id))).sort(SORTS[sort]);
   const good = useMemo(() => hints(home, state), [home, state]);
+  const idle = useMemo(() => idleNow(home, state).map((each) => ({ ...each, could: idleHint(home, state, each.model) })), [home, state]);
   // Home gives little more: a second city would.
   const roomElsewhere = !state.base && state.routes.length >= BASE_ROUTES && state.cash > baseCost(state) * 2 && (good[0]?.profit ?? 0) < LITTLE && PLACES.some(({ id, country }) => id !== home.id && mayBase(home.country, country, yearNow(state)));
   const have = (id: string): number => state.fleet.filter((each) => bareOf(each.model) === id).reduce((count, { model }) => count + countOf(state, model), 0);
   return (
     <>
-      {good.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none")}</p>}
+      {idle.length > 0 && !place && (
+        <div className="check warning idle" role="status">
+          <b>{t("shop.idle.title")}</b>
+          {idle.map(({ model, count, could }) => <span key={model}>{count} × {modelOf(model).name}, {cabinNameOf(state.cabins, model)}. {could ? t("shop.idle.could", { cities: flightWords(could), sum: sum(could.profit) }) : t("shop.idle.nothing")}</span>)}
+          <button type="button" className="link" onClick={onFleet}>{t("fleet.see")}</button>
+        </div>
+      )}
+      {good.length === 0 && idle.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none")}</p>}
       {roomElsewhere && !place && kind === "all" && <p className="hint">{t("shop.good.base")}</p>}
       {good.length > 0 && !place && kind === "all" && (
         <section className="good" aria-labelledby="good-now">
           <h2 id="good-now">{t(state.fleet.length ? "shop.good.next" : "shop.good.first")}</h2>
           <div className="catalogue">
             {good.map((hint) => (
-              <button key={`${hint.from} ${hint.model}`} type="button" className="card plane" onClick={() => onPick(hint.model)}>
+              <button key={`${hint.from} ${hint.model}`} type="button" className="card plane" onClick={() => onPick(hint.model, { start: placeOf(hint.from)!, to: placeOf(hint.to[0]!)! })}>
                 <span className="plane-name"><b>{modelOf(hint.model).name}</b><em>{gain(hint.profit)} {t("routes.aMonth")}</em></span>
                 <SideView model={modelOf(hint.model)} paint={paint} />
                 {state.base && <span className="hint">{t("base.fromCity", { city: cityName(hint.from) })}</span>}
-                <span className="hint">{t("shop.good.flying", { cities: hint.to.slice(0, 3).map((city, at) => t(hint.now[at] ? "shop.good.more" : "shop.good.city", { city: cityName(city), flights: hint.flights[at] })).join(", ") })}</span>
+                <span className="hint">{t("shop.good.flying", { cities: flightWords(hint) })}</span>
+                <span className="hint">{t("shop.good.cabin", { name: cabinNameOf(state.cabins, hint.model) })}</span>
                 {hint.risky && <span className="hint down">{t("shop.good.risky", { needs: money(hint.needs) })}</span>}
               </button>
             ))}
@@ -149,6 +159,9 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick }: {
     </>
   );
 }
+
+/** "Rome 7, Madrid 3 more": the first cities of a piece of advice. */
+const flightWords = ({ to, now, flights }: Hint): string => to.slice(0, 3).map((city, at) => t(now[at] ? "shop.good.more" : "shop.good.city", { city: cityName(city), flights: flights[at] })).join(", ");
 
 /** Used aircraft of other airlines: a few, and others every three months. */
 function UsedList({ desk: { home, state }, paint, onPick }: { desk: Desk; paint: Airline["paint"]; onPick: (key: string) => void }) {
@@ -231,9 +244,11 @@ function saleWords(state: Desk["state"], model: Model): ReactNode {
 
 type Pay = "rent" | "buy" | "order";
 
-function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { refused: string | null; desk: Desk; name: string; paint: Airline["paint"]; start: string; refit: boolean; reach?: Place; onDone: () => void }) {
+function Fitting({ desk, name, paint, start, refit, reach, wanted, exact, refused, onDone }: { wanted?: Road; /** It was asked for with the very cabin it has. */ exact: boolean; refused: string | null; desk: Desk; name: string; paint: Airline["paint"]; start: string; refit: boolean; reach?: Place; onDone: () => void }) {
   const { state } = desk;
-  const [code, setCode] = useState(cabinIn(start));
+  // One more of a sort it has comes with the same cabin: only then can they share routes.
+  const had = useMemo(() => cabinsHad(state, start), [state, start]);
+  const [code, setCode] = useState(() => (cabinIn(start) === null && !exact && had.length ? had[0]! : cabinIn(start)));
   const [view, setView] = useState<"inside" | "outside">("inside");
   // A new cabin for all of them: some alone may be needed for the present flights.
   const [count, setCount] = useState(refit ? countOf(state, start) : 1);
@@ -247,24 +262,28 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
   const { cabins } = state;
   const year = yearNow(state);
   const presets = useMemo(() => presetsIn(year), [year]);
-  const trying = useRoads(desk, bare, reach);
+  const trying = useRoads(desk, bare, reach, wanted);
   const { road } = trying;
-  const found = useMemo(() => (road ? bestCabin(desk.home, state, road.to, bare, road.start) : null), [desk.home, state, road, bare]);
+  const found = useMemo(() => (road ? bestCabin(desk.home, state, road.to, bare, road.start, refit ? had.filter((each) => each !== cabinIn(start)) : had) : null), [desk.home, state, road, bare, had, refit, start]);
+  // A cabin that has no name yet is called after the route it is best for.
+  const title = road && code !== null && code === found?.code && cabinName(cabins, code) === t("fit.other") ? t("fit.bestFor", { city: cityName(road.to.id) }) : undefined;
+  const apart = !refit && had.length > 0 && !had.includes(code);
   const ready: { code: string | null; label: string; icon: LucideIcon }[] = [
     ...(found ? [{ code: found.code, label: t("fit.bestHere"), icon: Trophy }] : []),
+    ...had.filter((each) => !refit && each !== null && each !== found?.code && !presets.some((other) => other.code === each) && !cabins.some((other) => other.code === each)).map((each) => ({ code: each, label: t("fit.same"), icon: Plane })),
     { code: null, label: t("fit.makers"), icon: Factory },
     ...presets.map((each) => ({ code: each.code, label: t(`fit.preset.${each.id}`), icon: PRESET_ICONS[each.id] })),
     ...cabins.map((each) => ({ code: each.code, label: each.name, icon: Save }))
   ];
-  const known = code === null || code === found?.code || presets.some((each) => each.code === code) || cabins.some((each) => each.code === code);
+  const known = code === null || (!refit && had.includes(code)) || code === found?.code || presets.some((each) => each.code === code) || cabins.some((each) => each.code === code);
   // What every ready cabin would earn on the chosen route, so that one look is enough.
-  const earns = useMemo(() => new Map([null, ...(found ? [found.code] : []), ...presets.map((each) => each.code), ...cabins.map((each) => each.code)].map((each) => [each, road ? tryOut(desk.home, state, road.to, withCabin(bare, each), road.start)?.profit ?? null : null])), [desk.home, state, cabins, presets, bare, road, found]);
+  const earns = useMemo(() => new Map([null, ...(found ? [found.code] : []), ...had, ...presets.map((each) => each.code), ...cabins.map((each) => each.code)].map((each) => [each, road ? tryOut(desk.home, state, road.to, withCabin(bare, each), road.start)?.profit ?? null : null])), [desk.home, state, cabins, presets, bare, road, found, had]);
   const top = Math.max(...[...earns.values()].map((each) => each ?? -Infinity));
   const tile = (each: string | null, label: string, Icon: LucideIcon): ReactNode => {
     const profit = earns.get(each) ?? null;
     return (
-      <button key={label} type="button" aria-pressed={each === code} onClick={() => setCode(each)}>
-        <Icon aria-hidden /><b>{label}</b><small>{t("fit.seats", { count: modelOf(withCabin(bare, each)).seats })}</small>
+      <button key={`${label} ${each}`} type="button" aria-pressed={each === code} onClick={() => setCode(each)}>
+        <Icon aria-hidden /><b>{label}</b><small>{t("fit.seats", { count: modelOf(withCabin(bare, each)).seats })}{!refit && had.includes(each) && <>, {t("fit.youHave")}</>}</small>
         {profit !== null && <em className={tone(profit)}>{gain(profit)}</em>}
         {profit !== null && profit === top && Icon !== Trophy && <strong>{t("fit.best")}</strong>}
       </button>
@@ -307,14 +326,15 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
           {ready.map((each) => tile(each.code, each.label, each.icon))}
           <button type="button" aria-pressed={!known} onClick={() => setStudio(true)}><SlidersHorizontal aria-hidden /><b>{t(known ? "fit.mix" : "fit.other")}</b><small>{t("fit.mixHint")}</small></button>
         </div>
+        {apart && <p className="check warning" role="status">{t("fit.apart", { name: model.name })}</p>}
         <dl className="comfort">
           <div><dt>{t("fit.shortFlights")}</dt><dd><Stars value={comfortOf(model, SHORT, year)} label={t("fit.shortFlights")} /></dd></div>
           <div><dt>{t("fit.longFlights")}</dt><dd><Stars value={comfortOf(model, LONG, year)} label={t("fit.longFlights")} /></dd></div>
         </dl>
       </section>
 
-      {refit ? <Refit desk={desk} from={start} to={id} code={code} count={count} onCount={setCount} refused={refused} onDone={onDone} />
-        : <Checkout desk={desk} id={id} count={count} onCount={setCount} pay={pay} onPay={setPay} refused={refused} onDone={onDone} />}
+      {refit ? <Refit title={title} desk={desk} from={start} to={id} code={code} count={count} onCount={setCount} refused={refused} onDone={onDone} />
+        : <Checkout title={title} desk={desk} id={id} count={count} onCount={setCount} pay={pay} onPay={setPay} refused={refused} onDone={onDone} />}
     </div>
     </>
   );
@@ -330,7 +350,7 @@ function Count({ value, most, onChange }: { value: number; most: number; onChang
   );
 }
 
-function Checkout({ desk, id, count, onCount, pay, onPay, refused, onDone }: { refused: string | null; desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
+function Checkout({ title, desk, id, count, onCount, pay, onPay, refused, onDone }: { title?: string; refused: string | null; desk: Desk; id: string; count: number; onCount: (count: number) => void; pay: Pay; onPay: (pay: Pay) => void; onDone: () => void }) {
   const { founding, state, home, act } = desk;
   const short = modelOf(id).runway > home.runway;
   const coming = state.orders.reduce((all, each) => all + each.count, 0);
@@ -371,12 +391,12 @@ function Checkout({ desk, id, count, onCount, pay, onPay, refused, onDone }: { r
       {ends !== null && !short && !tooMany && <p className="check warning" role="status">{t("pay.tooFast", { count: ends })}</p>}
       {refused && <p className="check warning" role="alert">{refused}</p>}
       <button type="button" className="save wide" disabled={short || locked || tooMany || count > free || state.cash < way.now}
-        onClick={() => { if (act(pay === "order" ? { do: "order", model: id, count } : { do: pay, model: id, count })) onDone(); }}>{t(`pay.do.${pay}`, { count, sum: sum(way.now) })}</button>
+        onClick={() => { if (act(pay === "order" ? { do: "order", model: id, count, name: title } : { do: pay, model: id, count, name: title })) onDone(); }}>{t(`pay.do.${pay}`, { count, sum: sum(way.now) })}</button>
     </section>
   );
 }
 
-function Refit({ desk: { state, act }, from, to, code, count, onCount, refused, onDone }: { refused: string | null; desk: Desk; from: string; to: string; code: string | null; count: number; onCount: (count: number) => void; onDone: () => void }) {
+function Refit({ title, desk: { state, act }, from, to, code, count, onCount, refused, onDone }: { title?: string; refused: string | null; desk: Desk; from: string; to: string; code: string | null; count: number; onCount: (count: number) => void; onDone: () => void }) {
   const all = countOf(state, from);
   const cost = refitPrice(state, from, code, count);
   const rented = state.fleet.find((each) => each.model === from)?.rented;
@@ -390,23 +410,25 @@ function Refit({ desk: { state, act }, from, to, code, count, onCount, refused, 
       {!!rented && <p className="hint">{t("refit.rented")}</p>}
       {!same && state.cash < cost && <p className="hint down">{t("why.noMoney")}</p>}
       {refused && <p className="check warning" role="alert">{refused}</p>}
-      <button type="button" className="save wide" disabled={same || state.cash < cost} onClick={() => { if (act({ do: "refit", model: from, cabin: code, count })) onDone(); }}>{same ? t("refit.same") : t("refit.do", { sum: sum(cost) })}</button>
+      <button type="button" className="save wide" disabled={same || state.cash < cost} onClick={() => { if (act({ do: "refit", model: from, cabin: code, count, name: title })) onDone(); }}>{same ? t("refit.same") : t("refit.do", { sum: sum(cost) })}</button>
     </section>
   );
 }
 
-interface Road { start: Place; to: Place }
+export interface Road { start: Place; to: Place }
 interface Trying { roads: Road[]; road: Road | undefined; onRoad: (at: number) => void }
 /** The routes an aircraft can be tried on, and the one chosen. */
-function useRoads({ home, state }: Desk, bare: string, reach?: Place): Trying {
+function useRoads({ home, state }: Desk, bare: string, reach?: Place, wanted?: Road): Trying {
   const roads = useMemo(() => {
     const flown = state.routes.map((route) => ({ start: startOf(home, route), to: placeOf(route.to)! }));
     const others = PLACES.filter((to) => to !== reach && to.id !== home.id && !routeTo(home, state, to)).filter((to) => !barred(home, to, bare))
       .sort((one, two) => marketNow(home, state, two).people - marketNow(home, state, one).people).slice(0, 10).map((to) => ({ start: home, to }));
-    return [...(reach && !flown.some(({ to }) => to === reach) ? [{ start: home, to: reach }] : []), ...flown, ...others].filter(({ start, to }) => !barred(home, to, bare, start));
-  }, [home, state, bare, reach]);
+    const same = (one: Road, two: Road): boolean => one.start.id === two.start.id && one.to.id === two.to.id;
+    return [...(wanted && !flown.some((each) => same(each, wanted)) ? [wanted] : []), ...(reach && !flown.some(({ to }) => to === reach) ? [{ start: home, to: reach }] : []), ...flown, ...others.filter((each) => !wanted || !same(each, wanted))].filter(({ start, to }) => !barred(home, to, bare, start));
+  }, [home, state, bare, reach, wanted]);
   // Opens on the city asked for, or else where this aircraft does best.
   const [at, setAt] = useState(() => {
+    if (wanted) return Math.max(0, roads.findIndex(({ start, to }) => start.id === wanted.start.id && to.id === wanted.to.id));
     if (reach) return Math.max(0, roads.findIndex(({ to }) => to === reach));
     const earns = roads.map(({ start, to }) => tryOut(home, state, to, bare, start)?.profit ?? -Infinity);
     return Math.max(0, earns.indexOf(Math.max(...earns)));

@@ -47,6 +47,14 @@ describe("aviation on the server", () => {
     expect((await play(id, 1, [{ do: "pass", months: 1 }], dad)).status).toBe(404);
   });
 
+  it("keeps the name of a cabin that is rented or changed", async () => {
+    await open();
+    const { id, revision } = await start();
+    const done = await play(id, revision, [{ do: "rent", model: "ax180~32-10r-110", name: "Best: London" }, { do: "refit", model: "ax180~32-10r-110", cabin: "32-15r-111", count: 1, name: "Best: Rome" }]);
+    expect(done.status).toBe(200);
+    expect((await call("GET", "")).body.airline.state.cabins).toEqual([{ name: "Best: London", code: "32-10r-110" }, { name: "Best: Rome", code: "32-15r-111" }]);
+  });
+
   it("opens a second base, flies from it and keeps it", async () => {
     await open();
     const { id, revision } = await start();
@@ -234,6 +242,21 @@ describe("aviation on the server", () => {
     expect((await call("GET", "")).body.airline.id).toBe(first.id);
     for (let at = 1; at < 6; at += 1) await start();
     expect((await call("POST", "/airline", mum, WARSAW)).status).toBe(409);
+  });
+
+  it("gives an airline another name and colours, and the game goes on", async () => {
+    await open();
+    const { id } = await start();
+    const look = { name: " Red Kite ", paint: { base: "#f6c928", accent: "#d32f3a", tail: "#22252f", belly: "#f7f9fa" } };
+    expect((await call("PUT", `/airline/${id}/look`, dad, look)).status).toBe(404);
+    expect((await call("PUT", `/airline/${id}/look`, mum, { ...look, name: " " })).status).toBe(400);
+    expect((await call("PUT", `/airline/${id}/look`, mum, { ...look, paint: { ...look.paint, tail: "red" } })).status).toBe(400);
+    expect((await call("PUT", `/airline/${id}/look`, mum, look)).status).toBe(200);
+    // Decisions sent before the answer came still fit.
+    expect((await play(id, 0, months(1))).status).toBe(200);
+    const { airline, airlines } = (await call("GET", "")).body;
+    expect(airline).toMatchObject({ name: "Red Kite", paint: look.paint, revision: 1, state: { month: 1 } });
+    expect(airlines[0]).toMatchObject({ name: "Red Kite", tail: "#22252f", accent: "#d32f3a" });
   });
 
   it("starts an airline over: same name, city and lists, from the first day", async () => {

@@ -5,7 +5,7 @@ import { begin, forecast, openMore, pass, sign, soundState, taxFree, type Route,
 import { supportOf } from "../../src/aviation/airline/events.ts";
 import { BEGIN_MONTHS, CONTRACT_LASTS, MISSED_MOST, isFlown, offersNow } from "../../src/aviation/airline/contracts.ts";
 import { BRANCHES, FIRST_STEPS, MARKS, STEPS, STEP_IDS, buildLock, newMarks, stepOf } from "../../src/aviation/airline/progress.ts";
-import { STANDARD } from "../../src/aviation/airline/market.ts";
+import { STANDARD, modelOf } from "../../src/aviation/airline/market.ts";
 import { TEMPLATES } from "../../src/aviation/design/catalog.ts";
 import { COUNTRIES } from "../../src/aviation/airline/world.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
@@ -71,6 +71,15 @@ test("after its first aircraft a company may build anything", () => {
   const line = { design: TEMPLATES.regional, model: "own-1", part: 2, since: 0, unit: 20, sold: 0 };
   const now = openMore(home, { ...state, lines: [line] });
   assert.deepEqual([made(80), made(180), made(400), made(80, true)].map((each) => buildLock(now, each)), [null, null, null, null]);
+});
+
+test("the state asks only for flights the airline can make, and not for the same ones all the time", () => {
+  const { home, state } = airline("state", "nz", "akl");
+  const places = (model: string): string[] => Array.from({ length: 30 }, (_, at) => offersNow(home, { ...state, tenders: [], month: (at + 1) * 4, fleet: [{ model, owned: 0, rented: 1 }] })).flatMap((each) => each.filter(({ kind }) => kind === "region").map(({ place }) => place));
+  const jet = places("ax180");
+  assert.ok(jet.length > 3 && new Set(jet).size > 1);
+  assert.ok(jet.every((id, at) => placeOf(id)!.runway >= modelOf("ax180").runway && id !== jet[at - 1]), jet.join());
+  assert.ok(state.tenders.every(({ place }) => place !== "nsn"));
 });
 
 test("a contract is paid while it is flown, and lost when it is not", () => {

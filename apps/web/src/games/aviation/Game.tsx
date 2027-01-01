@@ -15,7 +15,7 @@ import { FamilyDialog } from "./FamilyDialog";
 import { Founding } from "./Founding";
 import { Headquarters } from "./Headquarters";
 import { ListsDialog } from "./ListsDialog";
-import { Sender, closeAirline, loadOwn, openAirline, restartAirline, startAirline, useTables as sendTables, type Own } from "./server";
+import { Sender, closeAirline, loadOwn, openAirline, paintAirline, restartAirline, startAirline, useTables as sendTables, type Own } from "./server";
 import { t } from "./text";
 
 const Designer = lazy(() => import("./Designer").then((module) => ({ default: module.Designer })));
@@ -82,6 +82,16 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
   };
   const remove = (id: string): Promise<boolean> => change(async () => { await closeAirline(id); return loadOwn(); });
   const restart = (id: string): Promise<boolean> => change(() => restartAirline(id));
+  /** A new name and colours change nothing in the game, so what is on its way goes on. */
+  const repaint = async (id: string, look: Pick<Airline, "name" | "paint">): Promise<boolean> => {
+    try {
+      await paintAirline(id, look);
+    } catch {
+      return false;
+    }
+    setOwn((now) => ({ ...now, airline: now.airline?.id === id ? { ...now.airline, ...look } : now.airline, airlines: now.airlines.map((each) => (each.id === id ? { ...each, name: look.name, tail: look.paint.tail, accent: look.paint.accent } : each)) }));
+    return true;
+  };
   const orSay = async (done: Promise<boolean>): Promise<void> => { if (!(await done)) setNotice(t("mine.unable")); };
   // What the list says of the open airline is as old as the last answer.
   const airlines = own.airlines.map((each) => (airline && each.id === airline.id
@@ -107,7 +117,7 @@ export function Game({ first, designer, member }: { first: Own; designer: boolea
             onKept={(patch) => setOwn((now) => ({ ...now, ...patch }))} />
         </Suspense>
       ) : airline
-        ? <Headquarters key={airline.id} airline={airline} designs={own.designs} notice={said} onAct={act} onClose={() => void orSay(remove(airline.id))} onRestart={() => void orSay(restart(airline.id))} onAirlines={mine} onLists={lists} onFamily={family} />
+        ? <Headquarters key={airline.id} airline={airline} designs={own.designs} notice={said} onAct={act} onLook={(look) => repaint(airline.id, look)} onClose={() => void orSay(remove(airline.id))} onRestart={() => void orSay(restart(airline.id))} onAirlines={mine} onLists={lists} onFamily={family} />
         : <Founding notice={said} onFound={start} onAirlines={airlines.length > 0 ? mine : undefined} onLists={lists} onFamily={family} />}
       {open === "lists" && <ListsDialog member={member} lists={own.lists} onUse={swap} onClose={() => setOpen(null)} />}
       {open === "airlines" && <AirlinesDialog airlines={airlines} onOpen={(id) => change(() => openAirline(id))} onNew={() => change(() => openAirline(null))} onRestart={restart} onDelete={remove} onClose={() => setOpen(null)} />}
