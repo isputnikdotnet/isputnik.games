@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, Globe, House, Plane, Plus, Save, Trash2, Utensils, type LucideIcon } from "lucide-react";
 import { cabinOf, type Cabin, type CabinClass } from "@isputnik/games-engine/aviation/airline/cabins";
 import { groupOf, onceKnown, sortOfRoute } from "@isputnik/games-engine/aviation/airline/game";
@@ -9,6 +9,7 @@ import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { canFit, isThere } from "@isputnik/games-engine/aviation/airline/times";
 import { RowPicture, ServedPicture } from "./CabinPicture";
 import type { Desk } from "./Headquarters";
+import { LeaveAsk } from "./LeaveAsk";
 import { gain, tone } from "./airline-money";
 import { t } from "./text";
 import { cents, cityName, dollars } from "./words";
@@ -32,6 +33,11 @@ export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) |
   const { plans } = state.service;
   const [picked, setPicked] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [section, setSection] = useState<"plans" | "routes">("plans");
+  const [dirty, setDirty] = useState(false);
+  /** What was clicked while changes weren't saved. It waits for an answer. */
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const leavePlan = (next: () => void): void => { if (dirty) setLeaving(() => next); else next(); };
   const routes = useMemo(() => state.routes.map((route) => ({ route, sort: sortOfRoute(home, route), group: groupOf(home, state, route) })), [home, state]);
   const used = (name: string): number => routes.filter(({ group }) => group === name).length;
   // The group that most routes have is shown first.
@@ -40,6 +46,7 @@ export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) |
 
   return (
     <div className="board">
+      {leaving && <LeaveAsk onStay={() => setLeaving(null)} onLeave={() => { setLeaving(null); setDirty(false); leaving(); }} />}
       {onClose && <button type="button" className="plain back" onClick={onClose}><ArrowLeft aria-hidden />{t("back")}</button>}
       <h1>{t("board.title")}</h1>
       <p className="hint">{t("board.about")}</p>
@@ -54,21 +61,24 @@ export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) |
         </section>
       ) : (
         <>
-        <Apply desk={desk} routes={routes} />
-        <h2>{t("board.offerStep")}</h2>
-        <div className="board-grid">
+        <div className="kinds board-sections" role="group" aria-label={t("board.title")}>
+          <button type="button" aria-pressed={section === "plans"} onClick={() => setSection("plans")}>{t("board.offerStep")}</button>
+          <button type="button" aria-pressed={section === "routes"} onClick={() => { if (open) setPicked(open.name); setSection("routes"); }}>{t("board.applyStep")}</button>
+        </div>
+        {section === "routes" && <Apply desk={desk} routes={routes} />}
+        <div className="board-grid" hidden={section !== "plans"}>
           <section className="board-side">
             <div className="groups" role="group" aria-label={t("board.offerStep")}>
               {plans.map(({ name }) => (
-                <button key={name} type="button" aria-pressed={!adding && open?.name === name} onClick={() => { setPicked(name); setAdding(false); }}>
+                <button key={name} type="button" aria-pressed={!adding && open?.name === name} onClick={() => { if (adding || open?.name !== name) leavePlan(() => { setPicked(name); setAdding(false); }); }}>
                   <b>{name}</b><small>{t("board.routes", { count: used(name) })}</small>
                 </button>
               ))}
-              {plans.length < MOST_PLANS && <button type="button" className="add" aria-pressed={adding} onClick={() => setAdding(true)}><b><Plus aria-hidden />{t("board.add")}</b></button>}
+              {plans.length < MOST_PLANS && <button type="button" className="add" aria-pressed={adding} onClick={() => leavePlan(() => setAdding(true))}><b><Plus aria-hidden />{t("board.add")}</b></button>}
             </div>
           </section>
           {adding ? <section className="card deal"><h2>{t("board.add")}</h2><NewGroup desk={desk} onDone={(name) => { setPicked(name); setAdding(false); }} /></section>
-            : open && <Group key={open.name} desk={desk} plan={open} routes={routes} onRenamed={setPicked} />}
+            : open && <Group key={open.name} desk={desk} plan={open} routes={routes} onRenamed={setPicked} onDirty={setDirty} />}
         </div>
         </>
       )}
@@ -131,8 +141,16 @@ function Apply({ desk: { state, act, paint }, routes }: { desk: Desk; routes: re
   );
 }
 
+/** A price to type. The box may be empty or too high while typing; on leaving it, it is a price again. */
+function PriceBox({ price, most, onPrice }: { price: number; most: number; onPrice: (price: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return <input type="number" inputMode="numeric" min={1} max={most} step={1} value={typed ?? price}
+    onChange={({ target }) => { setTyped(target.value); const value = target.valueAsNumber; if (Number.isInteger(value) && value >= 1 && value <= most) onPrice(value); }}
+    onBlur={({ target }) => { const value = Math.round(target.valueAsNumber); if (Number.isFinite(value)) onPrice(Math.min(most, Math.max(1, value))); setTyped(null); }} />;
+}
+
 type Row = { route: Desk["state"]["routes"][number]; sort: Flight; group: string | null };
-function Group({ desk, plan, routes, onRenamed }: { desk: Desk; plan: ServicePlan; routes: readonly Row[]; onRenamed: (name: string) => void }) {
+function Group({ desk, plan, routes, onRenamed, onDirty }: { desk: Desk; plan: ServicePlan; routes: readonly Row[]; onRenamed: (name: string) => void; onDirty: (dirty: boolean) => void }) {
   const { founding, home, state, act, paint } = desk;
   const [title, setTitle] = useState(plan.name);
   const [menus, setMenus] = useState<Menus>(plan.menus);
@@ -144,6 +162,14 @@ function Group({ desk, plan, routes, onRenamed }: { desk: Desk; plan: ServicePla
   const name = planName(title);
   const taken = name !== plan.name && state.service.plans.some((each) => each.name === name);
   const changed = name !== plan.name || JSON.stringify(plan.menus) !== JSON.stringify(menus);
+  const reportDirty = desk.onServiceDirty;
+  useEffect(() => {
+    onDirty(changed);
+    reportDirty?.(changed);
+    const warn = (event: BeforeUnloadEvent): void => { event.preventDefault(); event.returnValue = ""; };
+    if (changed) window.addEventListener("beforeunload", warn);
+    return () => { reportDirty?.(false); window.removeEventListener("beforeunload", warn); };
+  }, [changed, onDirty, reportDirty]);
 
   const brings = useMemo(() => {
     const plansWith = state.service.plans.map((each) => (each.name === plan.name ? { ...each, menus } : each));
@@ -163,6 +189,7 @@ function Group({ desk, plan, routes, onRenamed }: { desk: Desk; plan: ServicePla
       <form className="board-head" onSubmit={(event) => { event.preventDefault(); if (act({ do: "savePlan", name, menus, was: plan.name })) onRenamed(name); }}>
         <label className="field"><span>{t("board.nameIt")}</span><input type="text" value={title} maxLength={24} onChange={(event) => setTitle(event.target.value)} /></label>
         <button type="submit" className="save" disabled={!name || !changed || taken}><Save aria-hidden />{t(changed ? "board.save" : "board.saved")}</button>
+        {changed && <button type="button" className="plain bordered" onClick={() => { setTitle(plan.name); setMenus(plan.menus); }}>{t("board.discard")}</button>}
         {taken && <p className="hint down">{t("board.taken")}</p>}
       </form>
 
@@ -191,7 +218,7 @@ function Group({ desk, plan, routes, onRenamed }: { desk: Desk; plan: ServicePla
               <button type="button" aria-pressed={price === 0} onClick={() => set(item, 0)}>{t("board.free")}</button>
               <button type="button" aria-pressed={(price ?? 0) > 0} onClick={() => { if (!price) set(item, usual); }}>{t("board.paid")}</button>
             </div>
-            {(price ?? 0) > 0 && <label className="slide"><span>{t("board.price")}<b>{dollars(price!)}</b></span><input className="range" type="range" min={1} max={Math.max(most, price!)} step={1} value={price!} aria-valuetext={dollars(price!)} style={{ "--at": `${((price! - 1) / (Math.max(most, price!) - 1)) * 100}%` } as React.CSSProperties} onChange={(event) => set(item, Number(event.target.value))} /></label>}
+            {(price ?? 0) > 0 && <div className="board-price"><label className="slide"><span>{t("board.price")}<b>{dollars(price!)}</b></span><input className="range" type="range" min={1} max={Math.max(most, price!)} step={1} value={price!} aria-valuetext={dollars(price!)} style={{ "--at": `${((price! - 1) / Math.max(1, Math.max(most, price!) - 1)) * 100}%` } as React.CSSProperties} onChange={(event) => set(item, Number(event.target.value))} /></label><label className="field"><span>{t("board.exactPrice")}</span><PriceBox price={price!} most={Math.max(most, price!)} onPrice={(value) => set(item, value)} /></label></div>}
             {price !== null && <p className="hint">{t(price ? "board.buy" : "board.take", { part: Math.round(part * 100) })} {t(price && price > costOf(item, kind) ? "board.leaves" : "board.costs", { sum: cents(Math.abs(part * (price - costOf(item, kind)))) })}</p>}
             {able < cabins.length && price !== null && (item === "meal" || item === "films" || item === "wifi") && <p className="hint down">{t(able ? `board.some.${item}` : `board.lacks.${item}`)}</p>}
             {others.length > 0 && <p className="others"><span>{t("board.others")}</span>{others.map((each) => <span key={each.name}>{each.name} <b>{priceWords(each.menu![item])}</b></span>)}</p>}

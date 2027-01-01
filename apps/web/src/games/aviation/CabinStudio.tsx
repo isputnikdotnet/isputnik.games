@@ -9,6 +9,7 @@ import { PHONES, canFit, isThere, screensIn } from "@isputnik/games-engine/aviat
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { gain, sum, tone } from "./airline-money";
 import { RowPicture, SeatPicture } from "./CabinPicture";
+import { CabinPreview } from "./CabinPreview";
 import type { Desk } from "./Headquarters";
 import { SeatMap } from "./SeatMap";
 import { Stars } from "./Stars";
@@ -203,6 +204,7 @@ export function CabinStudio({ desk, start, code: first, refit, road, colour, ref
             )}
         </aside>
         <div className="studio-work">
+          <CabinPreview cabin={cabin} classes={here} colour={colour} />
           <div className="studio-tabs" role="tablist" aria-label={t("studio.title")}>
             {shown.map((each) => { const Icon = TAB_ICONS[each]; return <button key={each} type="button" role="tab" id={`studio-tab-${each}`} aria-controls="studio-panel" aria-selected={tab === each} onClick={() => setTab(each)}><Icon aria-hidden />{t(`studio.tab.${each}`)}</button>; })}
           </div>

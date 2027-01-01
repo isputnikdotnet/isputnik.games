@@ -174,21 +174,24 @@ export function materials(colour: string) {
   const tone = { h: 0, s: 0, l: 0 };
   own.getHSL(tone);
   // Cloth is never as bright as paint on a tail, nor quite black.
-  const cloth = new Color().setHSL(tone.h, Math.min(0.62, tone.s * 0.8), Math.min(0.44, Math.max(0.2, tone.l * 0.86)));
-  const leather = new Color().setHSL(tone.h, Math.min(0.34, tone.s * 0.45), Math.min(0.36, Math.max(0.17, tone.l * 0.72)));
+  const cloth = new Color().setHSL(tone.h, Math.min(0.72, tone.s * 0.86), Math.min(0.3, Math.max(0.035, tone.l * 0.72)));
+  const leather = new Color().setHSL(tone.h, Math.min(0.5, tone.s * 0.65), Math.min(0.22, Math.max(0.025, tone.l * 0.6)));
   const [threads, pores, tufts, grain] = [tiled(weave()), tiled(hide()), tiled(pile(), true), tiled(wood(), true)];
   tufts.repeat.set(5, 14);
   grain.repeat.set(1.4, 1.4);
   const plain = (shade: string, roughness: number, metalness = 0): MeshStandardMaterial => new MeshStandardMaterial({ color: shade, roughness, metalness });
   return {
-    cloth: new MeshPhysicalMaterial({ color: cloth, roughness: 0.93, bumpMap: threads, bumpScale: 1.3, sheen: 0.55, sheenRoughness: 0.6, sheenColor: cloth.clone().lerp(new Color("#ffffff"), 0.45) }),
-    leather: new MeshPhysicalMaterial({ color: leather, roughness: 0.5, bumpMap: pores, bumpScale: 0.7, clearcoat: 0.12, clearcoatRoughness: 0.5 }),
-    pale: new MeshPhysicalMaterial({ color: "#c9c4ba", roughness: 0.55, bumpMap: pores, bumpScale: 0.6 }),
-    linen: new MeshPhysicalMaterial({ color: "#f3f1ec", roughness: 0.95, bumpMap: threads, bumpScale: 0.35, sheen: 0.3 }),
-    blanket: new MeshPhysicalMaterial({ color: "#cfc6b6", roughness: 0.97, bumpMap: threads, bumpScale: 1.6, sheen: 0.6 }),
+    // Geometry is in metres: upholstery grain needs submillimetre relief.
+    cloth: new MeshPhysicalMaterial({ color: cloth, roughness: 0.86, bumpMap: threads, bumpScale: 0.0007, sheen: 0.35, sheenRoughness: 0.8, sheenColor: cloth.clone().lerp(new Color("#ffffff"), 0.22) }),
+    leather: new MeshPhysicalMaterial({ color: leather, roughness: 0.44, bumpMap: pores, bumpScale: 0.00045, clearcoat: 0.16, clearcoatRoughness: 0.48 }),
+    pale: new MeshPhysicalMaterial({ color: "#d6cfc2", roughness: 0.55, bumpMap: pores, bumpScale: 0.0004 }),
+    linen: new MeshPhysicalMaterial({ color: "#f3f1ec", roughness: 0.95, bumpMap: threads, bumpScale: 0.0005, sheen: 0.3 }),
+    blanket: new MeshPhysicalMaterial({ color: cloth.clone().lerp(new Color("#cfc6b6"), 0.55), roughness: 0.97, bumpMap: threads, bumpScale: 0.001, sheen: 0.6 }),
+    piping: new MeshStandardMaterial({ color: cloth.clone().lerp(new Color("#d6cfc2"), 0.4), roughness: 0.76 }),
+    belt: plain("#32353a", 0.95),
     shell: plain("#c9ced3", 0.42), dark: plain("#33393f", 0.5), wall: plain("#f6f4ef", 0.62), bin: plain("#fbfaf6", 0.4), seam: plain("#9ba2a6", 0.7),
     metal: plain("#b9bec2", 0.28, 0.9), black: plain("#0b0d10", 0.18), brass: plain("#c39a5c", 0.3, 0.85),
-    carpet: new MeshStandardMaterial({ map: tufts, roughness: 1, bumpMap: tufts, bumpScale: 2 }), wood: new MeshPhysicalMaterial({ map: grain, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.25 }),
+    carpet: new MeshStandardMaterial({ map: tufts, roughness: 1, bumpMap: tufts, bumpScale: 0.0015 }), wood: new MeshPhysicalMaterial({ map: grain, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.25 }),
     china: new MeshPhysicalMaterial({ color: "#fbfbf9", roughness: 0.18, clearcoat: 0.6 }), glass: new MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.04, transparent: true, opacity: 0.24, clearcoat: 1 }),
     wine: new MeshPhysicalMaterial({ color: "#5c0f20", roughness: 0.08, clearcoat: 1 }), day: new MeshBasicMaterial({ map: picture(sky(false)) }), night: new MeshBasicMaterial({ map: picture(sky(true)) }),
     film: new MeshBasicMaterial({ map: picture(film()) }), online: new MeshBasicMaterial({ map: picture(signal(true)) }), offline: new MeshBasicMaterial({ map: picture(signal(false)) }),
@@ -219,6 +222,13 @@ export const rod = (round: number, long: number): BufferGeometry => shaped(`rod$
 
 export interface SeatBack { screens: 0 | 1 | 2 | 3; power: 0 | 1 | 2; tray?: "open" }
 const THICK = { slim: 0.065, usual: 0.105, soft: 0.155 };
+
+/** Tailored seams and a resting lap belt give the seats a human scale. */
+function lapBelt(seat: Group, stuff: Stuff, wide: number, y: number): void {
+  for (const way of [-1, 1]) put(seat, pad(wide * 0.46, 0.008, 0.043, 0.003, 0), stuff.belt, way * wide * 0.24, y, -0.065, [0, way * 0.16, way * -0.035]);
+  put(seat, plate(0.052, 0.04, 0.01, 0.005), stuff.metal, 0, y + 0.009, -0.065, [-Math.PI / 2, 0, 0.12]);
+  put(seat, plate(0.03, 0.023, 0.004, 0.003), stuff.dark, 0, y + 0.015, -0.065, [-Math.PI / 2, 0, 0.12]);
+}
 
 /** The back of a seat as the one behind sees it, in the plane of the back: screen, sockets, pocket. */
 function behind(into: Group, stuff: Stuff, at: number, { screens, power, tray }: SeatBack): void {
@@ -274,7 +284,12 @@ export function economySeat(stuff: Stuff, kind: "slim" | "usual" | "soft", back:
     if (soft) for (const way of [-1, 1]) put(upper, pad(0.085, 0.2, 0.17, 0.035, 0.12), stuff.pale, way * 0.185, 0.62, thick / 2 - 0.055, [0, way * 0.42, 0]);
   }
   behind(upper, stuff, thick + 0.005, back);
+  for (const way of [-1, 1]) {
+    put(upper, pad(0.003, 0.4, 0.003, 0.001, 0), stuff.piping, way * 0.165, 0.29, -0.027);
+    put(seat, pad(0.003, 0.003, 0.32, 0.001, 0), stuff.piping, way * 0.18, 0.476, -0.03);
+  }
   seat.add(upper);
+  lapBelt(seat, stuff, 0.4, 0.486);
   for (const way of [-1, 1]) {
     put(seat, pad(0.042, 0.036, 0.36, 0.016, 0.05), stuff.dark, way * 0.242, 0.655, 0.03);
     put(seat, plate(0.3, 0.2, 0.024, 0.04), stuff.shell, way * 0.242, 0.555, 0.06, [0, Math.PI / 2, 0]);
@@ -301,6 +316,12 @@ export function armchair(stuff: Stuff, screen: boolean): Group {
   for (const way of [-1, 1]) put(upper, pad(0.07, 0.56, 0.2, 0.034, 0.1), stuff.leather, way * 0.285, 0.29, 0.03);
   if (screen) { put(upper, plate(0.4, 0.245, 0.026, 0.018), stuff.black, 0, 0.52, 0.202); put(upper, shaped("large", () => new PlaneGeometry(0.37, 0.215)), stuff.film, 0, 0.52, 0.2165, [0, 0, 0], false); }
   seat.add(upper);
+  for (const way of [-1, 1]) {
+    put(seat, pad(0.075, 0.2, 0.56, 0.025, 0.04), stuff.shell, way * 0.325, 0.49, -0.015);
+    put(seat, pad(0.085, 0.04, 0.53, 0.018, 0.04), stuff.leather, way * 0.325, 0.61, -0.015);
+    put(upper, pad(0.003, 0.5, 0.003, 0.001, 0), stuff.piping, way * 0.21, 0.29, -0.048);
+  }
+  lapBelt(seat, stuff, 0.5, 0.52);
   return seat;
 }
 export function sideTable(stuff: Stuff, wide = 0.2, long = 0.72): Group {

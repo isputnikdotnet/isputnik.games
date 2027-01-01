@@ -9,23 +9,23 @@ import { served } from "./served";
 // pictures are laid over each other, which gives the soft light and shadows of a photo.
 
 export type CabinView = "rows" | "screens" | "power" | "food" | "wifi" | "light";
-export interface Shot { cabin: Cabin; view: CabinView; kind: CabinClass; colour: string; /** One screen for all, before phones could do it. */ shared: boolean; /** What is brought to a passenger, instead of a view of the cabin. */ served?: { item: Item; to: Class } }
+export interface Shot { cabin: Cabin; view: CabinView; kind: CabinClass; colour: string; /** Horizontal inspection angle, in degrees, for seat views. */ angle?: number; /** One screen for all, before phones could do it. */ shared: boolean; /** What is brought to a passenger, instead of a view of the cabin. */ served?: { item: Item; to: Class } }
 
-const WIDE = 720;
-const HIGH = 405;
+const WIDE = 960;
+const HIGH = 540;
 const INCH = 0.0254;
 /** Where people sit from the window to the aisle. */
 const PLACES = [1.5, 1.01, 0.52];
 /** How often a picture is taken with the light from another side. */
-const TAKES = 28;
+const TAKES = 20;
 
 /** What is in a picture, and nothing else, so that the same one isn't taken twice. */
-export function shotKey({ cabin, view, kind, colour, shared, served: brought }: Shot): string {
+export function shotKey({ cabin, view, kind, colour, shared, served: brought, angle = 0 }: Shot): string {
   if (brought) return JSON.stringify([brought.item, brought.to, colour, cabin.screens > 1]);
   const { legroom, seat, screens, power, light, beds, doors, wifi, food } = cabin;
   const seats = [kind, screens > 1, seat, kind === "economy" && legroom, kind === "business" && [beds, doors]];
   const seen = { rows: [seats], light: [seats], screens: [seat, screens, power, shared], power: [seat, screens > 1, power], food: [seat, food, screens > 1], wifi: [seat, wifi, screens] }[view];
-  return JSON.stringify([view, colour, light, seen]);
+  return JSON.stringify([view, colour, light, seen, view === "rows" ? angle : 0]);
 }
 
 class Studio {
@@ -61,6 +61,12 @@ class Studio {
     if (!stuff) this.stuffs.set(colour, (stuff = materials(colour)));
     const world = new Group();
     const target = this.build(world, stuff, shot);
+    if (shot.view === "rows" && shot.angle) {
+      const offset = this.camera.position.clone().sub(target);
+      offset.applyAxisAngle(new Vector3(0, 1, 0), Math.max(-25, Math.min(25, shot.angle)) * Math.PI / 180);
+      this.camera.position.copy(target).add(offset);
+      this.camera.lookAt(target);
+    }
     this.scene.clear();
     this.scene.add(world, this.lamp, this.lamp.target, this.air);
     this.mood(stuff, light, shot.view);
@@ -95,7 +101,7 @@ class Studio {
     this.scene.environmentIntensity = [0.34, 0.25, 0.1][light]!;
     this.air.color.set(["#ffffff", "#ffc489", "#7a58e8"][light]!);
     this.air.groundColor.set(["#a5a19a", "#6f86bd", "#24346e"][light]!);
-    this.air.intensity = [0.95, 0.85, 0.62][light]!;
+    this.air.intensity = [0.62, 0.65, 0.5][light]!;
     stuff.strip.color.set(["#ffffff", "#ff9d3f", "#b56bff"][light]!);
     stuff.lamp.color.set(light === 2 ? "#ffd99a" : "#fff0d4");
     this.renderer.toneMappingExposure = view === "light" || view === "rows" ? [1.08, 1.05, 1.15][light]! : [1.0, 1.0, 1.2][light]!;

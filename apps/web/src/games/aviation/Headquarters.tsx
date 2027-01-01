@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, CalendarDays, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Menu as MenuIcon, Plane, PlaneTakeoff, Plus, RotateCcw, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Swords, X, Utensils } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
@@ -41,10 +41,11 @@ import { seatWords } from "./CabinStudio";
 import { Showroom, type Visit } from "./Showroom";
 import { cabinNameOf } from "./cabin-words";
 import { tens, whole, cityName, unit, fixed, countryName, cents, dollars } from "./words";
+import { LeaveAsk } from "./LeaveAsk";
 import { type Saved } from "./server";
 import { t } from "./text";
 
-export interface Desk { paint: Airline["paint"]; onBoard?: () => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
+export interface Desk { paint: Airline["paint"]; onBoard?: () => void; onServiceDirty?: (dirty: boolean) => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
 
 export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLists, onFamily, onRestart, onClose }: {
   airline: Airline & { id: string }; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
@@ -78,6 +79,11 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
   const maiden = newest && newest.since === state.month && newest.model !== flew && !sawFlight(airline.id, newest.model) ? newest : null;
 
   const page = useRef<HTMLElement>(null);
+  const serviceDirty = useRef(false);
+  const onServiceDirty = useCallback((dirty: boolean) => { serviceDirty.current = dirty; }, []);
+  /** What was clicked while the service had changes that weren't saved. It waits for an answer. */
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const leave = (next: () => void): void => { if (serviceDirty.current) setLeaving(() => next); else next(); };
   // Another page starts at its top.
   useEffect(() => { page.current?.scrollTo(0, 0); if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0); }, [visits, tab, place, shown]);
   const act = (decision: Decision): boolean => {
@@ -85,23 +91,27 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
     setRefused(no && t(`why.${no}`));
     return no === null;
   };
-  const go = (next: Tab): void => { leaveFrom(null); setVisiting({}); setVisits(visits + 1); setTab(next); setPlace(null); setShown(null); setRefused(null); setBack(null); setMenu(false); setStep(null); };
-  const visit = (to: Place | null, from?: Place): void => {
+  const go = (next: Tab, then?: () => void): void => {
+    if (next === "board" && tab === "board") { setMenu(false); return; }
+    leave(() => {
+      leaveFrom(null); setVisiting({}); setVisits(visits + 1); setTab(next); setPlace(null); setShown(null); setRefused(null); setBack(null); setMenu(false); setStep(null);
+      then?.();
+    });
+  };
+  const visit = (to: Place | null, from?: Place): void => leave(() => {
     if (to) setStart(from ?? startFor(state, home.id, start.id, to.id));
     // The map stays when a city was picked on it.
     if (tab !== "map") setTab("routes");
     setPlace(to); setShown(null); setRefused(null);
-  };
-  const desk: Desk = { paint: airline.paint, founding, home, state, designs, act, onStep: (next) => { go("progress"); setStep(next); }, onBoard: () => { const from = { tab, place }; go("board"); setBack(from); } };
+  });
+  const desk: Desk = { paint: airline.paint, founding, home, state, designs, act, onServiceDirty, onStep: (next) => go("progress", () => setStep(next)), onBoard: () => go("board", () => setBack({ tab, place })) };
 
   // The month a whole year was played from, until the next one is played.
   const [before, setBefore] = useState<number | null>(null);
   const passMonths = (months: number): void => { setBefore(null); act({ do: "pass", months }); };
-  const passYear = (): void => {
-    if (!act({ do: "pass", months: YEAR, through: true })) return;
-    go("office");
-    setBefore(state.month);
-  };
+  const passYear = (): void => leave(() => {
+    if (act({ do: "pass", months: YEAR, through: true })) go("office", () => setBefore(state.month));
+  });
   // What opens by itself is said at once, also in the month in which the airline begins.
   const latest = state.news.filter(({ month, kind }) => month === state.month && (month > 0 || kind === "opened"));
   const fresh = seen.month === state.month ? latest.slice(seen.count) : latest;
@@ -133,7 +143,7 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
   const left = useMemo(() => (state.closed ? null : lasts(founding, home, state)), [founding, home, state]);
   const buying = !state.closed && (tab === "buy" || visiting.refit === true);
   const mapped = !state.closed && (tab === "map" || (tab === "routes" && place !== null));
-  const shop = (visit: Visit): void => { go(visit.refit ? "fleet" : "buy"); setVisiting(visit); };
+  const shop = (visit: Visit): void => go(visit.refit ? "fleet" : "buy", () => setVisiting(visit));
 
   const notes = (
     <>
@@ -154,9 +164,10 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
 
   return (
     <div className="hq">
+      {leaving && <LeaveAsk onStay={() => setLeaving(null)} onLeave={() => { serviceDirty.current = false; setLeaving(null); leaving(); }} />}
       {maiden && <FirstFlight key={maiden.model} airline={airline} state={state} line={maiden} home={home} onClose={() => { storeFlight(airline.id, state.lines.map(({ model: each }) => each)); setFlew(maiden.model); }} />}
       <Menu name={airline.name} city={cityName(home.id)} paint={airline.paint} tab={state.closed ? null : tab} factory={state.factory !== null} counts={{ contracts: state.tenders.length, fleet: state.fleet.reduce((all, { owned, rented }) => all + owned + rented, 0), routes: state.routes.length }} open={menu}
-        onTab={go} onClose={() => setMenu(false)} onAirlines={() => { setMenu(false); onAirlines(); }} onFamily={() => { setMenu(false); onFamily(); }} onLists={() => { setMenu(false); onLists(); }} />
+        onTab={go} onClose={() => setMenu(false)} onAirlines={() => leave(() => { setMenu(false); onAirlines(); })} onFamily={() => leave(() => { setMenu(false); onFamily(); })} onLists={() => leave(() => { setMenu(false); onLists(); })} />
       <header className="bar">
         <button type="button" className="plain square menu-open" aria-label={t("menu.open")} aria-expanded={menu} aria-controls="airline-menu" onClick={() => setMenu(true)}><MenuIcon aria-hidden /></button>
         <p><small>{t("hq.inBank")}</small><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
@@ -189,7 +200,7 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
               {buying && <Showroom key={visits} desk={desk} name={airline.name} paint={airline.paint} first={visiting} refused={refused} onDone={() => go("fleet")} onClose={() => go("fleet")} />}
               {tab === "fleet" && !buying && model && <div className="look-view"><PaintedAircraft name={airline.name} paint={airline.paint} design={model.design} /><div className="views"><button type="button" onClick={() => setShown(null)}><X aria-hidden />{t("fleet.hide", { model: model.name })}</button></div></div>}
               {tab === "fleet" && !buying && <Fleet desk={desk} paint={airline.paint} shown={shown} onShow={setShown} onShop={shop} />}
-              {tab === "board" && <OnBoard desk={desk} onClose={back && (() => { const to = back; go(to.tab); setPlace(to.place); })} />}
+              {tab === "board" && <OnBoard desk={desk} onClose={back && (() => go(back.tab, () => setPlace(back.place)))} />}
               {tab === "progress" && <Progress key={visits} desk={desk} first={step} onTab={go} />}
               {tab === "contracts" && <Contracts desk={desk} onVisit={visit} />}
               {tab === "name" && <Reputation desk={desk} />}

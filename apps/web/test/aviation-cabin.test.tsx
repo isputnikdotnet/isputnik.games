@@ -31,7 +31,7 @@ test("every tab changes the cabin, and the aircraft gets what was chosen", () =>
   fireEvent.click(screen.getByRole("button", { name: /^Soft seat/ }));
   fireEvent.click(screen.getByRole("button", { name: /^Bed with a door/ }));
   fireEvent.click(screen.getByRole("group", { name: "Seats: Economy plus" }).querySelectorAll("button")[1]!);
-  for (const [tab, choice] of [["Screens", /^Large sharp screen/], ["USB and Wi-Fi", /^USB and a socket/], ["USB and Wi-Fi", /^Wi-Fi for all seats/], ["Lighting", /^Night sky/], ["Food", /^Snacks and drinks/]] as const) {
+  for (const [tab, choice] of [["Screens", /^Large sharp screen/], ["Power & connectivity", /^USB and a socket/], ["Power & connectivity", /^Wi-Fi for all seats/], ["Lighting", /^Night sky/], ["Food", /^Snacks and drinks/]] as const) {
     fireEvent.click(screen.getByRole("tab", { name: tab }));
     fireEvent.click(screen.getByRole("button", { name: choice }));
     assert.equal(screen.getByRole("button", { name: choice }).getAttribute("aria-pressed"), "true");

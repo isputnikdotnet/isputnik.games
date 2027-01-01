@@ -1596,7 +1596,7 @@
       "ready": "Ready-made",
       "seats": "Seats",
       "screens": "Screens",
-      "power": "USB and Wi-Fi",
+      "power": "Power & connectivity",
       "light": "Lighting",
       "food": "Food"
     },
@@ -1689,7 +1689,18 @@
     "costs_other": "Work on {{count}} aircraft",
     "price": "Price of one",
     "rent": "Rent of one a month",
-    "moneyHint": "One aircraft on this route, in a month. You choose the route on the page before."
+    "moneyHint": "One aircraft on this route, in a month. You choose the route on the page before.",
+    "preview": {
+      "title": "Cabin preview",
+      "live": "Seats and lighting in your airline's colors",
+      "view": "Preview view",
+      "seats": "Seat detail",
+      "aisle": "Along the aisle",
+      "turn": "Turn view",
+      "reset": "Reset view",
+      "updating": "Updating preview…",
+      "unavailable": "3D preview unavailable"
+    }
   },
   "try": {
     "title": "Try it on a route",
@@ -1836,24 +1847,24 @@
   },
   "board": {
     "title": "On board",
-    "open": "Groups on board",
+    "open": "Service plans",
     "about": "Food, drinks, films and internet: decide what is free and what costs money. Local flights and long ones can be different.",
     "none": "Everything in the cabin is free",
     "flight": {
-      "home": "All flights inside a country",
-      "short": "All short flights abroad",
-      "long": "All long flights, 5 hours or more"
+      "home": "Domestic flights",
+      "short": "Short international flights",
+      "long": "Long international flights · 5+ hours"
     },
     "start": "Begin with:",
     "ready": {
-      "usual": "Basics free",
-      "far": "Meals free too",
-      "free": "Everything free",
-      "paid": "Everything for money"
+      "usual": "Essentials included",
+      "far": "Meals included",
+      "free": "All inclusive",
+      "paid": "Buy on board"
     },
-    "nameIt": "Name of the group",
+    "nameIt": "Plan name",
     "saved": "Saved",
-    "forget": "Delete the group {{name}}",
+    "forget": "Delete the plan {{name}}",
     "class": "Class",
     "classes": {
       "economy": "Economy",
@@ -1868,8 +1879,8 @@
     "noOthers": "No other airline here has this class on such flights.",
     "others": "Others:",
     "not": "Not offered",
-    "free": "Free",
-    "paid": "For money",
+    "free": "Included",
+    "paid": "Paid",
     "price": "Price",
     "buy": "About {{part}} of 100 passengers buy it.",
     "take": "About {{part}} of 100 passengers take it.",
@@ -1903,31 +1914,36 @@
     "local": "Local",
     "abroad": "International",
     "first": "Different flights, different service",
-    "firstAbout": "On a short flight a drink and a snack are enough. On a long one people want a meal and films. Make a group for each.",
+    "firstAbout": "On a short flight a drink and a snack are enough. On a long one people want a meal and films. Make a plan for each.",
     "makeTwo": "Make {{local}} and {{abroad}} for me",
-    "add": "New group",
-    "create": "Create the group",
+    "add": "New plan",
+    "create": "Create plan",
     "routes_one": "{{count}} route",
     "routes_other": "{{count}} routes",
     "example": "Night flights",
-    "taken": "You have a group with that name.",
+    "taken": "You have a plan with that name.",
     "save": "Save changes",
     "pair": "{{from}} – {{to}}",
     "brings": "a month, against giving everything for free.",
     "forgetAsk": "Delete {{name}}? Its routes go back to everything free.",
-    "forgetIt": "Delete the group",
-    "group": "Group on board",
+    "forgetIt": "Delete the plan",
+    "group": "Service plan",
     "orOwn": "Or make one yourself",
-    "numbered": "Group {{number}}",
-    "applyStep": "1. Choose a group for your flights",
-    "applyAbout": "New routes follow the choice for their kind of flight.",
-    "offerStep": "2. Choose what each group offers",
+    "numbered": "Plan {{number}}",
+    "applyStep": "Route assignments",
+    "applyAbout": "Choose the default service plan for each flight type. Individual routes can override it.",
+    "offerStep": "Service plans",
     "single": "Choose for single routes",
     "asKind": "Like all such flights ({{name}})",
     "useOn": "Use it on:",
     "onRoutes_one": "Used on {{count}} route. It brings",
     "onRoutes_other": "Used on {{count}} routes. It brings",
-    "unused": "No route has this group yet. Choose it for your flights in step 1 above."
+    "unused": "No routes use this plan yet. Assign it in Route assignments.",
+    "unsaved": "Discard changes?",
+    "unsavedText": "You changed this service plan and didn't save it.",
+    "stay": "Keep editing",
+    "discard": "Discard changes",
+    "exactPrice": "Price ($)"
   },
   "yearGone": {
     "title": "The year that went by",
@@ -2117,7 +2133,7 @@
     "step": {
       "board": {
         "title": "Service on board",
-        "text": "Make groups for your flights and choose what is free aboard and what costs money."
+        "text": "Make plans for your flights and choose what is free aboard and what costs money."
       },
       "best": {
         "title": "The best of everything",
