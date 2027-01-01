@@ -324,6 +324,8 @@ export interface ReviewItem {
 }
 
 export interface ReviewRecord extends ReviewItem {
+  /** Chess against the computer: the strength it played at, 0-100. */
+  strength?: number | null;
   /** Chess moves for chess; the game's own moves for the other board games. */
   moves: ChessMove[];
   /** The game's options (null for chess) and a deal's seed (Dominoes). */

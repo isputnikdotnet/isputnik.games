@@ -8,7 +8,7 @@ import { ChessPage } from "../src/games/chess/ChessPage";
 import { ChessMatchPage } from "../src/games/chess/ChessMatchPage";
 import { LobbyPage } from "../src/pages/LobbyPage";
 import { loadChessGame } from "../src/games/chess/storage";
-import { COMPUTER_DELAY } from "../src/games/chess/useChessGame";
+import { COMPUTER_PACE } from "../src/games/chess/useChessGame";
 import { localSan } from "../src/games/chess/comms";
 
 vi.mock("../src/api", async () => {
@@ -28,14 +28,14 @@ function saved(moves: string[], mode: "local" | "computer" = "local") {
 }
 
 describe("ChessPage", () => {
-  const delay = COMPUTER_DELAY.ms;
+  const pace = COMPUTER_PACE.scale;
   beforeEach(() => {
     localStorage.clear();
     window.history.replaceState(null, "", "/games/chess");
-    COMPUTER_DELAY.ms = 0;
+    COMPUTER_PACE.scale = 0;
   });
   afterEach(() => {
-    COMPUTER_DELAY.ms = delay;
+    COMPUTER_PACE.scale = pace;
   });
 
   it("starts a two-player game, marks where a piece may go, and keeps the move", async () => {
@@ -204,22 +204,55 @@ describe("ChessPage", () => {
     expect(loadChessGame()?.state.moves).toHaveLength(0);
   });
 
+  it("offers ten numbered levels, and starts at the one picked", async () => {
+    const user = userEvent.setup();
+    render(<ChessPage />);
+    const level = screen.getByRole("group", { name: "Level" });
+    expect(within(level).getAllByRole("button").map((button) => button.textContent)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Custom", "Adaptive"]);
+    await user.click(within(level).getByRole("button", { name: "8" }));
+    expect(screen.getByText("Level 8 of 10 — plays like about 1408")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Start game" }));
+    expect(screen.getByText("Against the computer · level 8")).toBeInTheDocument();
+    expect(loadChessGame()?.setup).toMatchObject({ levelMode: "level", strength: 72 });
+  });
+
+  it("shows the computer thinking for a moment, then slides its piece over", () => {
+    COMPUTER_PACE.scale = 1;
+    vi.useFakeTimers();
+    try {
+      saved(["e2e4"], "computer");
+      const { container } = render(<ChessPage />);
+      expect(screen.getByRole("status")).toHaveTextContent("The computer is thinking…");
+      expect(container.querySelector(".chess-player.is-black .chess-thinking")).not.toBeNull();
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(loadChessGame()?.state.moves).toHaveLength(1);
+      act(() => { vi.advanceTimersByTime(1000); });
+      const moves = loadChessGame()!.state.moves;
+      expect(moves).toHaveLength(2);
+      expect(container.querySelector(".chess-thinking")).toBeNull();
+      expect(square(moves[1].to)).toHaveClass("is-arriving");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("changes the computer's level during the game, in Settings", async () => {
     saved(["e2e4", "e7e5"], "computer");
     const user = userEvent.setup();
     render(<ChessPage />);
-    expect(screen.getByText("Against the computer · Easy")).toBeInTheDocument();
+    // Saved before the numbered levels: Easy is level 1 now.
+    expect(screen.getByText("Against the computer · level 1")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Settings" }));
     const level = screen.getByRole("group", { name: "Level" });
-    expect(within(level).getByRole("button", { name: "Easy" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(within(level).getByRole("button", { name: "Hard" }));
-    expect(within(level).getByRole("button", { name: "Hard" })).toHaveAttribute("aria-pressed", "true");
-    expect(loadChessGame()?.setup.level).toBe("hard");
-    // The moves stay; the next new game starts at Hard too.
+    expect(within(level).getByRole("button", { name: "1" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(level).getByRole("button", { name: "9" }));
+    expect(within(level).getByRole("button", { name: "9" })).toHaveAttribute("aria-pressed", "true");
+    expect(loadChessGame()?.setup).toMatchObject({ level: "hard", levelMode: "level", strength: 84 });
+    // The moves stay; the next new game starts at level 9 too.
     expect(loadChessGame()?.state.moves).toHaveLength(2);
-    expect(JSON.parse(localStorage.getItem("isputnik-games.chess.setup")!).level).toBe("hard");
+    expect(JSON.parse(localStorage.getItem("isputnik-games.chess.setup")!).strength).toBe(84);
     await user.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.getByText("Against the computer · Hard")).toBeInTheDocument();
+    expect(screen.getByText("Against the computer · level 9")).toBeInTheDocument();
   });
 
   it("exits to the lobby after asking, and leaves no game behind", async () => {

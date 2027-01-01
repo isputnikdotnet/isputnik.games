@@ -3,6 +3,16 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.42.1 — Security update
+
+- **Libraries with known security flaws updated.** Three small libraries that match file names (glob, minimatch and nonrecursive-glob-match) move to fixed versions. Their flaws could use up memory or hold up a server that accepts search patterns from strangers. This app only uses them to list its own files when it starts, so it was never open to attack.
+
+## 0.42.0 — Chess: ten levels, and a computer that thinks
+
+- **Ten levels.** Against the computer you now pick a level from 1 to 10 instead of Easy, Normal or Hard, and see about what rating it plays at. Custom and Adaptive are still there, and the level can be changed during a game in Settings. Saved games carry over: Easy is now level 1, Normal level 7 and Hard level 10.
+- **The computer takes its time.** It used to answer almost before you had let go of your piece. Now it thinks for a moment, one to three and a half seconds, with dots moving beside its name, and then its piece slides to its new square so you can see what it played. In a game on the clock it thinks faster, so it does not run out of time.
+- **The level in your history.** New chess games against the computer show the level they were played at in the game history and in the review.
+
 ## 0.41.0 — Football Dynasty: player swaps
 
 - **Player swaps.** Offer one of your players as part of a deal. In the talks with a club, choose him under Your player in the deal: you see what he counts for there, or why they won't take him, and add cash if it's needed. He stays with you until the new player signs, and Call off the deal frees him. A swap works even when your squad is full.

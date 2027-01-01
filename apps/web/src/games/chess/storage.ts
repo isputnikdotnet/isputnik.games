@@ -23,12 +23,12 @@ export interface ChessSetup {
   level: AiLevel;
   /** A clock (blitz), or null for a game at leisure. */
   clock: TimeControl | null;
-  /** How the computer's strength was chosen: a named level, a strength picked
-   *  on the 0-100 scale, or adaptive (the player's own rating, asked when the
-   *  game starts). `level` stays the nearest named level, for results. */
+  /** How the computer's strength was chosen: a numbered level (1-10), a
+   *  strength picked on the 0-100 scale, or adaptive (the player's own rating,
+   *  asked when the game starts). `level` stays the nearest named level, for results. */
   levelMode: LevelMode;
-  /** The strength, 0-100, for custom and adaptive; null for a named level. */
-  strength: number | null;
+  /** The strength the computer plays at, 0-100. */
+  strength: number;
 }
 
 export type LevelMode = "level" | "custom" | "adaptive";
@@ -62,7 +62,15 @@ export interface LoadedChessGame {
   turnStartedAt: number;
 }
 
-export const DEFAULT_SETUP: ChessSetup = { mode: "computer", computerPlays: 1, level: "normal", clock: null, levelMode: "level", strength: null };
+export const DEFAULT_SETUP: ChessSetup = { mode: "computer", computerPlays: 1, level: "normal", clock: null, levelMode: "level", strength: Chess.strengthOfNumber(5) };
+
+/** A setup from before the numbered levels names one of three: the numbered
+ *  level that plays the same. */
+const NAMED_STRENGTH: Record<AiLevel, number> = {
+  easy: Chess.strengthOfNumber(1),
+  normal: Chess.strengthOfNumber(7),
+  hard: Chess.strengthOfNumber(10)
+};
 
 /** A stored setup, checked; one from before the clock gets none. */
 function setupOf(value: unknown): ChessSetup | null {
@@ -78,15 +86,16 @@ function setupOf(value: unknown): ChessSetup | null {
   } catch {
     clock = null;
   }
-  const strength = typeof s.strength === "number" && Number.isFinite(s.strength) ? Chess.clampStrength(s.strength) : null;
-  const levelMode: LevelMode = (s.levelMode === "custom" || s.levelMode === "adaptive") && strength !== null ? s.levelMode : "level";
+  const stored = typeof s.strength === "number" && Number.isFinite(s.strength) ? Chess.clampStrength(s.strength) : null;
+  const levelMode: LevelMode = (s.levelMode === "custom" || s.levelMode === "adaptive") && stored !== null ? s.levelMode : "level";
+  const strength = stored !== null && (levelMode !== "level" || Chess.numberOfStrength(stored) !== null) ? stored : NAMED_STRENGTH[s.level as AiLevel];
   return {
     mode: s.mode as ChessSetup["mode"],
     computerPlays: s.computerPlays as PlayerIndex,
-    level: levelMode === "level" ? (s.level as AiLevel) : Chess.levelOfStrength(strength!),
+    level: Chess.levelOfStrength(strength),
     clock,
     levelMode,
-    strength: levelMode === "level" ? null : strength
+    strength
   };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Chess, type ChessMove, type ChessState, type PlayerIndex, type Promotion } from "@isputnik/games-engine";
@@ -24,7 +24,8 @@ export function ChessBoard({
   movable,
   onMove,
   hint,
-  unmarked = 0
+  unmarked = 0,
+  slides = null
 }: {
   state: ChessState;
   orientation: PlayerIndex;
@@ -37,6 +38,8 @@ export function ChessBoard({
   /** How many of the first moves are never marked as the last one — a
    *  puzzle's setup move, so the position opens clean. */
   unmarked?: number;
+  /** The seat whose moves slide across the board: the computer's. */
+  slides?: PlayerIndex | null;
 }) {
   const { t } = useTranslation();
   // A selection belongs to the position it was made in: once a move is played
@@ -57,6 +60,7 @@ export function ChessBoard({
   const targets = useMemo(() => (selected ? Chess.targetsFrom(state, selected) : []), [state, selected]);
 
   const last = state.moves.length > unmarked ? state.moves[state.moves.length - 1] : null;
+  const sliding = last && slides !== null && (state.moves.length - 1) % 2 === slides ? last : null;
   const checked = state.check ? kingSquare(state, state.toMove) : null;
 
   const pieceName = (letter: string) => t(`chess.pieces.${Chess.ownerOf(letter) === 0 ? "white" : "black"}.${letter.toLowerCase() as "p" | "n" | "b" | "r" | "q" | "k"}`);
@@ -180,6 +184,7 @@ export function ChessBoard({
               light ? "is-light" : "is-dark",
               square === selected && "is-selected",
               last && (square === last.from || square === last.to) && "is-last",
+              sliding && square === sliding.to && "is-arriving",
               square === checked && "is-check",
               hint && (square === hint.from || square === hint.to) && "is-hint",
               target && (piece ? "is-capture" : "is-target"),
@@ -192,6 +197,7 @@ export function ChessBoard({
                 key={square}
                 variant="bare"
                 className={classes}
+                style={sliding && square === sliding.to ? slideFrom(sliding, orientation) : undefined}
                 aria-label={piece ? t("chess.squareWith", { square, piece: pieceName(piece) }) : square}
                 aria-pressed={square === selected}
                 onClick={() => choose(square)}
@@ -249,6 +255,14 @@ function PromotionDialog({ white, onPick, onClose }: { white: boolean; onPick: (
       </div>
     </Dialog>
   );
+}
+
+/** How many squares away, on the screen, a move began: where its slide starts. */
+function slideFrom(move: ChessMove, orientation: PlayerIndex): CSSProperties {
+  const way = orientation === 0 ? 1 : -1;
+  const files = (FILES.indexOf(move.from[0]) - FILES.indexOf(move.to[0])) * way;
+  const ranks = (Number(move.to[1]) - Number(move.from[1])) * way;
+  return { "--slide-x": files, "--slide-y": ranks } as CSSProperties;
 }
 
 function kingSquare(state: ChessState, seat: PlayerIndex): string | null {

@@ -37,8 +37,16 @@ Family games for isputnik.home, in a container of their own. Board games: Dots, 
 This is an add-on for isputnik.home and does nothing on its own: it has no sign-in and no pages of its own. Install it beside the isputnik container; the family signs in once, in isputnik.home, and finds Games in its menu, at /games on the same address. Set it up from isputnik.home, on Control panel, Settings, Apps, Games. Before installing, press Generate secret there and copy it (it is shown once); paste it into the Gateway Secret field below, which is required. Once the container runs, enter its address on the same page (http://[your Unraid IP]:4200 as installed here) and press Test connection, which then says Paired. Who may play, and from where (home network only, or anywhere), is chosen on Security, App access. Needs isputnik.home 4.38 or newer.
   </Overview>
 
-  <Date>1798372800</Date>
+  <Date>1798804800</Date>
   <Changes>
+### 2027.01.01 — 0.42.1 Security update
+- **Libraries with known security flaws updated.** Three small libraries that match file names (glob, minimatch and nonrecursive-glob-match) move to fixed versions. Their flaws could use up memory or hold up a server that accepts search patterns from strangers. This app only uses them to list its own files when it starts, so it was never open to attack.
+
+### 2026.12.28 — 0.42.0 Chess: ten levels, and a computer that thinks
+- **Ten levels.** Against the computer you now pick a level from 1 to 10 instead of Easy, Normal or Hard, and see about what rating it plays at. Custom and Adaptive are still there, and the level can be changed during a game in Settings. Saved games carry over: Easy is now level 1, Normal level 7 and Hard level 10.
+- **The computer takes its time.** It used to answer almost before you had let go of your piece. Now it thinks for a moment, one to three and a half seconds, with dots moving beside its name, and then its piece slides to its new square so you can see what it played. In a game on the clock it thinks faster, so it does not run out of time.
+- **The level in your history.** New chess games against the computer show the level they were played at in the game history and in the review.
+
 ### 2026.12.27 — 0.41.0 Football Dynasty: player swaps
 - **Player swaps.** Offer one of your players as part of a deal. In the talks with a club, choose him under Your player in the deal: you see what he counts for there, or why they won't take him, and add cash if it's needed. He stays with you until the new player signs, and Call off the deal frees him. A swap works even when your squad is full.
 - **Swaps between members.** In a shared world, a bid for another member's player can include one of yours, with cash paid by either side. They see both sides of the deal before they accept or decline.
@@ -54,17 +62,6 @@ This is an add-on for isputnik.home and does nothing on its own: it has no sign-
 
 ### 2026.12.17 — 0.39.1 Security update
 - **Security update.** A library the server uses to compare version numbers (semver) is updated to fix a flaw that let a crafted version range tie the server up (CVE-2026-137201). Nothing changes in how the games look or play.
-
-### 2026.12.17 — 0.39.0 My stats
-- **My stats.** A My stats button on the Games page opens a page of your own numbers: this month or all time, games played, won, lost and drawn, your current and best run of wins, your chess and puzzle ratings, a chart of the days you played over the last 13 weeks, and a table of every game you play. Choose a game in the table to see just its games in your history below, each one ready to step through.
-- **Your month counts every game.** The card beside the leaderboard used to count online matches only. It now counts games against the computer and two at one screen too, and leads to My stats. The old Game history addresses open the new page.
-- **Faces in Football Dynasty.** Every player now has a drawn face of his own, which greys with age, on the squad list, the player window, the transfer list and the line-up pitch. A roster file can name a photo for any player: pick the pictures with the roster when you import it, and they take the drawn face's place. Imported players also keep any of the 160 FIFA nationalities.
-
-### 2026.12.16 — 0.38.0 Football Dynasty: shared worlds
-- **Shared worlds.** Play one world together: ask members of the family in from the new Members window, and each takes a club of their own. Invitations wait on the Football Dynasty page, with Join and Decline.
-- **Ready, or on a schedule.** In a shared world a date plays once everyone with a club has pressed Ready, when the world's owner plays it, or at a time of day the owner sets. The page shows who is ready and tells you when the date has played. Matches play straight through, so nobody waits on anyone, and each of you watches your own match afterwards.
-- **Deals between members.** Bid for another member's player and they accept or decline, just as they would a bid from another club. Players another member puts up for sale appear on the transfer list.
-- **Leaving.** A member can leave a shared world, and the owner can remove one: their club goes back to a manager of the game's. Careers played alone are unchanged.
   </Changes>
 
   <Requires>Needs the isputnik (isputnik.home) container, version 4.38 or newer, installed on the same server. The games are reached only through it.</Requires>

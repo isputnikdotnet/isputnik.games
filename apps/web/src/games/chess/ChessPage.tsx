@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Flag, Handshake, History, List, LogOut, Repeat2, RotateCcw, Save, Settings2, Undo2 } from "lucide-react";
-import { Chess, chess, type AiLevel, type ChessMove, type PlayerIndex } from "@isputnik/games-engine";
+import { Chess, chess, type ChessMove, type PlayerIndex } from "@isputnik/games-engine";
 import { Comms } from "../../shared/Comms";
 import { useFeed } from "../../shared/useFeed";
 import { localSound, useGameSounds } from "../../shared/useGameSounds";
@@ -18,6 +18,7 @@ import { chessReason } from "./ending";
 import { clockLabel } from "./clockText";
 import { ChessNewGameForm } from "./NewGameForm";
 import { ChessTable } from "./ChessTable";
+import { numberedLevelOptions, strengthText } from "./levelText";
 import { ChessSettingsDialog } from "./SettingsDialog";
 import { humanSeat, isComputerSeat, useChessGame } from "./useChessGame";
 import { useChessRecord } from "./useChessRecord";
@@ -25,8 +26,6 @@ import { ChessRatingLine } from "./RatingLine";
 import { ReplayControls, ReplayNote, useReplay } from "./replay";
 import { ShelvedGames } from "./ShelvedGames";
 import type { ChessSetup } from "./storage";
-
-const LEVEL_LABEL = { easy: "chess.setup.levelEasy", normal: "chess.setup.levelNormal", hard: "chess.setup.levelHard" } as const;
 
 type Pending = "draw" | "resign" | "new" | "exit" | null;
 
@@ -53,7 +52,7 @@ export function ChessPage() {
   const replay = useReplay(moves.length);
   const earlier = useMemo(() => (replay.atEnd ? null : Chess.replay(moves.slice(0, replay.ply))), [moves, replay.atEnd, replay.ply]);
   const chessRating = useComputerResult(game && me !== null && game.state.status.kind === "finished"
-    ? { game: "chess", key: game.key, level: game.setup.level, human: me, winner: game.state.status.winner, strength: game.setup.levelMode === "level" ? null : game.setup.strength }
+    ? { game: "chess", key: game.key, level: game.setup.level, human: me, winner: game.state.status.winner, strength: game.setup.strength }
     : null);
 
   const seatName = (setup: ChessSetup, seat: PlayerIndex) =>
@@ -129,7 +128,7 @@ export function ChessPage() {
       <GameStage
         className="chess-stage"
         title={t("games.chess.name")}
-        board={<ChessTable state={earlier ?? state} orientation={orientation} movable={earlier ? null : controller.humanToMove} onMove={controller.move} names={names} clock={controller.clock} />}
+        board={<ChessTable state={earlier ?? state} orientation={orientation} movable={earlier ? null : controller.humanToMove} onMove={controller.move} names={names} clock={controller.clock} computer={setup.mode === "computer" ? setup.computerPlays : null} thinking={controller.thinking} />}
         score={
           <div className="chess-status">
             <p className={`chess-status-line${finished ? " is-finished" : ""}`} role="status">{statusLine}</p>
@@ -137,8 +136,8 @@ export function ChessPage() {
             <ReplayNote replay={replay} />
             {finished && chessRating && <ChessRatingLine rating={chessRating} />}
             {setup.mode === "computer" && !finished && (
-              <p className="muted chess-reason">{setup.levelMode === "level" || setup.strength === null
-                ? t("chess.levelLine", { level: t(LEVEL_LABEL[setup.level]) })
+              <p className="muted chess-reason">{setup.levelMode === "level"
+                ? t("chess.levelLine", { level: strengthText(setup, t) })
                 : t(setup.levelMode === "adaptive" ? "chess.strength.lineAdaptive" : "chess.strength.lineCustom", { strength: setup.strength, elo: Chess.strengthElo(setup.strength) })}</p>
             )}
             {setup.clock && !finished && <p className="muted chess-reason">{t("chess.clock.line", { clock: clockLabel(setup.clock, t) })}</p>}
@@ -202,11 +201,12 @@ export function ChessPage() {
       />
 
       {settingsOpen && (
-        <ChessSettingsDialog<AiLevel>
+        <ChessSettingsDialog<number>
           level={setup.mode === "computer" && !finished ? {
             label: t("chess.setup.level"),
-            value: setup.level,
-            options: (["easy", "normal", "hard"] as const).map((value) => ({ value, label: t(LEVEL_LABEL[value]) })),
+            // None is lit while the strength is custom or adaptive.
+            value: setup.levelMode === "level" ? Chess.numberOfStrength(setup.strength) ?? 0 : 0,
+            options: numberedLevelOptions(),
             onChange: controller.setLevel
           } : undefined}
           onClose={() => setSettingsOpen(false)}

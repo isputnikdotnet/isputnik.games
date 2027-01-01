@@ -48,10 +48,13 @@ export {
   evaluate,
   LEVELS as CHESS_LEVELS,
   levelOfStrength,
+  NUMBERED_LEVELS,
+  numberOfStrength,
   STRENGTH_MAX,
   STRENGTH_MIN,
   strengthElo,
   strengthFor,
+  strengthOfNumber,
   strengthSpec,
   type MoveVerdict
 } from "./ai.js";

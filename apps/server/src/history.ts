@@ -89,17 +89,20 @@ export function historyFor(db: Db, memberId: string, options: { game?: string; o
 
   const keptKeys = new Set<string>();
   const records = db.prepare(`
-    SELECT id, game, game_key, mode, level, seat, moves, finish_reason, winner, finished_at FROM game_records
+    SELECT id, game, game_key, mode, level, seat, moves, finish_reason, winner, finished_at,
+      (SELECT strength FROM computer_results r
+      WHERE r.member_id = game_records.member_id AND r.game = game_records.game AND r.game_key = game_records.game_key) AS strength
+    FROM game_records
     WHERE member_id = ? AND (? IS NULL OR game = ?)
     ORDER BY finished_at DESC LIMIT ?
   `).all(memberId, game, game, limit) as {
     id: string; game: string; game_key: string; mode: "computer" | "local"; level: AiLevel | null; seat: PlayerIndex | null;
-    moves: string; finish_reason: string; winner: PlayerIndex | null; finished_at: string;
+    strength: number | null; moves: string; finish_reason: string; winner: PlayerIndex | null; finished_at: string;
   }[];
   for (const row of records) {
     keptKeys.add(`${row.game}:${row.game_key}`);
     items.push({
-      source: "record", id: row.id, game: row.game, mode: row.mode, level: row.level, strength: null,
+      source: "record", id: row.id, game: row.game, mode: row.mode, level: row.level, strength: row.strength,
       opponent: null, opponentGuest: false, seat: row.seat,
       result: resultOf(row.seat, row.winner), winner: row.winner, reason: row.finish_reason,
       moveCount: (JSON.parse(row.moves) as unknown[]).length, finishedAt: row.finished_at,

@@ -201,6 +201,24 @@ export function strengthSpec(strength: number): LevelSpec {
   return { depth, budget, blur, wild };
 }
 
+// ── The ten numbered levels ─────────────────────────────────────────────────
+// What a player picks from: ten stops on the strength scale, 1 the easiest.
+// They are not evenly spaced — each was put where it beats the one before it
+// in self-play, and 9 stays a move shallower than 10 so the last step counts.
+
+export const NUMBERED_LEVELS: readonly number[] = [0, 10, 20, 30, 40, 50, 60, 72, 84, 100];
+
+/** The strength a numbered level (1-10) plays at. */
+export function strengthOfNumber(level: number): number {
+  return NUMBERED_LEVELS[Math.max(1, Math.min(NUMBERED_LEVELS.length, Math.round(level))) - 1];
+}
+
+/** The numbered level (1-10) at exactly this strength, or null between two. */
+export function numberOfStrength(strength: number): number | null {
+  const index = NUMBERED_LEVELS.indexOf(strength);
+  return index < 0 ? null : index + 1;
+}
+
 class Search {
   nodes = 0;
   stopped = false;

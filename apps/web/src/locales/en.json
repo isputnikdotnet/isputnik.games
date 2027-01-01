@@ -15,6 +15,7 @@
     "vsGuest": "vs {{name}} (guest)",
     "computer": "Computer ({{level}})",
     "computerStrength": "Computer (strength {{strength}})",
+    "computerLevel": "Computer (level {{level}})",
     "local": "Two at one screen",
     "moves_one": "{{count}} move",
     "moves_other": "{{count}} moves",
@@ -753,6 +754,10 @@
       "custom": "Custom",
       "adaptive": "Adaptive",
       "label": "Strength",
+      "levelNote": "Level {{level}} of {{of}} — plays like about {{elo}}",
+      "shortLevel": "level {{level}}",
+      "shortCustom": "strength {{strength}}",
+      "shortAdaptive": "adaptive",
       "valueText": "{{strength}} of 100 — plays like about {{elo}}",
       "from": {
         "games": "Plays at your level: about {{elo}}, from your chess rating ({{target}}). Win and it gets harder; lose and it eases off.",

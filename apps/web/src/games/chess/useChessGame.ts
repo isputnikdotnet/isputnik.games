@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { newGameKey } from "../../shared/gameKey";
-import { Chess, clockRunning, flagged, timeLeft, type AiLevel, type ChessMove, type PlayerIndex, type TimeControl } from "@isputnik/games-engine";
+import { Chess, clockRunning, flagged, timeLeft, type ChessMove, type PlayerIndex, type TimeControl } from "@isputnik/games-engine";
 import { clearChessGame, loadChessGame, loadChessSetup, saveChessGame, saveChessSetup, shelveChessGame, takeShelvedGame, type ChessSetup, type LoadedChessGame } from "./storage";
+import { thinkTime } from "./thinkTime";
 
 // One local game of chess: the position, the setup it was started with, and
 // the moves on it. Every change goes through the engine and is saved at once;
-// the computer takes its turn from an effect, after a pause, so the board
-// paints the human's move before the search holds the page for its answer.
-export const COMPUTER_DELAY = { ms: 350 };
+// the computer takes its turn from an effect, after thinking it over for a
+// moment (thinkTime.ts) while the table shows that it does.
+export const COMPUTER_PACE = { scale: 1 };
 
 /** How often a running clock is redrawn and checked for a fallen flag. */
 const TICK_MS = 200;
@@ -29,9 +30,9 @@ export interface ChessGameController {
   agreeDraw(): void;
   /** The person at the screen gives up; with two, the side to move does. */
   resign(): void;
-  /** Changes how well the computer plays, from its next move on; the next
-   *  new game starts at this level too. */
-  setLevel(level: AiLevel): void;
+  /** Changes how well the computer plays (a numbered level, 1-10), from its
+   *  next move on; the next new game starts at this level too. */
+  setLevel(level: number): void;
   abandon(): void;
   /** Puts the game in progress aside on this device (Save and leave). */
   shelve(): void;
@@ -123,11 +124,13 @@ export function useChessGame(): ChessGameController {
     });
   }, [change]);
 
-  const setLevel = useCallback((level: AiLevel) => {
-    saveChessSetup({ ...loadChessSetup(), level, levelMode: "level", strength: null });
-    change((current) => (current.setup.level === level && current.setup.levelMode === "level"
+  const setLevel = useCallback((number: number) => {
+    const strength = Chess.strengthOfNumber(number);
+    const chosen = { level: Chess.levelOfStrength(strength), levelMode: "level", strength } as const;
+    saveChessSetup({ ...loadChessSetup(), ...chosen });
+    change((current) => (current.setup.strength === strength && current.setup.levelMode === "level"
       ? null
-      : { ...current, setup: { ...current.setup, level, levelMode: "level", strength: null } }));
+      : { ...current, setup: { ...current.setup, ...chosen } }));
   }, [change]);
 
   const abandon = useCallback(() => {
@@ -177,14 +180,14 @@ export function useChessGame(): ChessGameController {
       return;
     }
     setThinking(true);
-    const { level } = game.setup;
-    const strength = game.setup.levelMode === "level" ? null : game.setup.strength;
+    const { strength, clock } = game.setup;
     const state = game.state;
+    const left = clock ? timeLeft(clock, game.spent, 0)[state.toMove] : null;
     const timer = window.setTimeout(() => {
-      const answer = strength === null ? Chess.chooseChessMove(state, level, Math.random) : Chess.chooseChessMoveAt(state, strength, Math.random);
+      const answer = Chess.chooseChessMoveAt(state, strength, Math.random);
       setThinking(false);
       if (answer) move(answer);
-    }, COMPUTER_DELAY.ms);
+    }, thinkTime(state, left, Math.random) * COMPUTER_PACE.scale);
     return () => window.clearTimeout(timer);
   }, [computerTurn, game, move]);
 

@@ -58,6 +58,8 @@ export interface ReviewItem {
 }
 
 export interface ReviewRecord extends ReviewItem {
+  /** Chess against the computer: the strength it played at, 0-100, from the game's result. */
+  strength: number | null;
   /** Chess moves for a chess game; the game's own moves for the others. */
   moves: ChessMove[];
   options: unknown;
@@ -130,6 +132,7 @@ interface RecordRow {
   finished_at: string;
   options: string | null;
   seed: number | null;
+  strength?: number | null;
 }
 
 function recordItem(row: RecordRow): ReviewRecord {
@@ -137,7 +140,8 @@ function recordItem(row: RecordRow): ReviewRecord {
   return {
     source: "record", id: row.id, game: row.game, mode: row.mode, level: row.level, seat: row.seat,
     opponent: null, winner: row.winner, reason: row.finish_reason, moveCount: moves.length, finishedAt: row.finished_at, moves,
-    options: row.options === null ? null : JSON.parse(row.options), seed: row.seed
+    options: row.options === null ? null : JSON.parse(row.options), seed: row.seed,
+    strength: row.strength ?? null
   };
 }
 
@@ -159,7 +163,7 @@ export function listReviews(db: Db, memberId: string, game: string, limit = 50):
   const records = (db.prepare(
     "SELECT * FROM game_records WHERE member_id = ? AND game = ? ORDER BY finished_at DESC LIMIT ?"
   ).all(memberId, game, limit) as RecordRow[]).map((row): ReviewItem => {
-    const { moves: _moves, ...item } = recordItem(row);
+    const { moves: _moves, strength: _strength, ...item } = recordItem(row);
     return item;
   });
   const matches = (db.prepare(`
@@ -180,6 +184,10 @@ export function listReviews(db: Db, memberId: string, game: string, limit = 50):
 
 /** One of the member's own local games, moves and all; null for anyone else's. */
 export function getRecord(db: Db, memberId: string, id: string): ReviewRecord | null {
-  const row = db.prepare("SELECT * FROM game_records WHERE id = ? AND member_id = ?").get(id, memberId) as RecordRow | undefined;
+  const row = db.prepare(`
+    SELECT *, (SELECT strength FROM computer_results r
+      WHERE r.member_id = game_records.member_id AND r.game = game_records.game AND r.game_key = game_records.game_key) AS strength
+    FROM game_records WHERE id = ? AND member_id = ?
+  `).get(id, memberId) as RecordRow | undefined;
   return row ? recordItem(row) : null;
 }

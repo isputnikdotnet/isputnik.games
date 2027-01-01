@@ -11,14 +11,14 @@ import { CHESS_THEMES, setChessTheme, useChessTheme, type ChessTheme } from "./t
 // the board style — each
 // theme as a corner of its own board with a White and a Black piece, chosen
 // by looking rather than by name. Every change shows on the board at once.
-export interface LevelChoice<T extends string> {
+export interface LevelChoice<T extends string | number> {
   label: string;
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }
 
-export function ChessSettingsDialog<T extends string, K extends string = string>({
+export function ChessSettingsDialog<T extends string | number, K extends string = string>({
   level,
   kind,
   onClose

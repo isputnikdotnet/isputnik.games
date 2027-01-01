@@ -10,6 +10,7 @@ import { follow, href } from "../../router";
 import { chessReason } from "./ending";
 import { localSan } from "./comms";
 import { ChessSettingsDialog } from "./SettingsDialog";
+import { computerAt } from "./levelText";
 import { ChessTable } from "./ChessTable";
 import { ReplayControls, useReplay } from "./replay";
 import { MARK_SIGN, markOf, useCoach, type Coaching, type Mark } from "./coach";
@@ -52,7 +53,7 @@ export function ChessReviewPage({ source, id }: { source: "record" | "match"; id
         const you = t("chess.puzzle.you");
         let names: [string, string];
         if (record.mode === "computer" && record.seat !== null) {
-          const computer = record.level ? t("chess.review.computerAt", { level: t(LEVEL_LABEL[record.level]) }) : t("chess.players.computer");
+          const computer = typeof record.strength === "number" ? computerAt(record.strength, t) : record.level ? t("chess.review.computerAt", { level: t(LEVEL_LABEL[record.level]) }) : t("chess.players.computer");
           names = record.seat === 0 ? [you, computer] : [computer, you];
         } else {
           names = [t("chess.players.white"), t("chess.players.black")];

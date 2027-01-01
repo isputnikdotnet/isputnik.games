@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../src/random.js";
-import { analyseMove, chooseMove, chooseMoveAt, evaluate, levelOfStrength, strengthElo, strengthFor, strengthSpec } from "../src/chess/ai.js";
+import { NUMBERED_LEVELS, numberOfStrength, strengthOfNumber, analyseMove, chooseMove, chooseMoveAt, evaluate, levelOfStrength, strengthElo, strengthFor, strengthSpec } from "../src/chess/ai.js";
 import { Position, START_FEN } from "../src/chess/board.js";
 import { applyMove, createGame, fromFen } from "../src/chess/rules.js";
 
@@ -70,6 +70,25 @@ describe("the coach", () => {
   it("has nothing to say once the game is over", () => {
     const mated = fromFen("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3");
     expect(analyseMove(mated, { from: "e2", to: "e3" })).toBeNull();
+  });
+});
+
+describe("the numbered levels", () => {
+  it("has ten, each playing deeper or less loosely than the one before", () => {
+    expect(NUMBERED_LEVELS).toHaveLength(10);
+    for (let level = 2; level <= 10; level++) {
+      const below = strengthSpec(strengthOfNumber(level - 1));
+      const spec = strengthSpec(strengthOfNumber(level));
+      expect(spec.depth).toBeGreaterThanOrEqual(below.depth);
+      expect(spec.blur).toBeLessThan(below.blur);
+    }
+    expect(strengthSpec(strengthOfNumber(9)).depth).toBeLessThan(strengthSpec(strengthOfNumber(10)).depth);
+  });
+
+  it("goes from a level to its strength and back", () => {
+    for (let level = 1; level <= 10; level++) expect(numberOfStrength(strengthOfNumber(level))).toBe(level);
+    expect(numberOfStrength(47)).toBeNull();
+    expect(strengthOfNumber(99)).toBe(100);
   });
 });
 
