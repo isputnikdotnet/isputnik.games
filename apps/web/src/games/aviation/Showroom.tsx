@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { GraduationCap, ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, MapPin, Minus, Moon, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Trophy, Users, type LucideIcon } from "lucide-react";
+import { roomFor, rushAhead } from "@isputnik/games-engine/aviation/airline/rush";
 import { newModelCost } from "@isputnik/games-engine/aviation/airline/variety";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
@@ -118,11 +119,12 @@ function Catalogue({ desk, paint, filter, onFilter, onPick, onFleet }: { desk: D
           <h2 id="good-now">{t(state.fleet.length ? "shop.good.next" : "shop.good.first")}</h2>
           <div className="catalogue">
             {good.map((hint) => (
-              <button key={`${hint.from} ${hint.model}`} type="button" className="card plane" onClick={() => onPick(hint.model, { start: placeOf(hint.from)!, to: placeOf(hint.to[0]!)! })}>
+              <button key={`${hint.from} ${hint.model}`} type="button" className="card plane" onClick={() => onPick(hint.model, { start: placeOf(hint.from)!, to: placeOf(hint.to.find((city) => !hint.signed.includes(city)) ?? hint.to[0]!)! })}>
                 <span className="plane-name"><b>{modelOf(hint.model).name}</b><em>{gain(hint.profit)} {t("routes.aMonth")}</em></span>
                 <SideView model={modelOf(hint.model)} paint={paint} />
                 {state.base && <span className="hint">{t("base.fromCity", { city: cityName(hint.from) })}</span>}
                 <span className="hint">{t("shop.good.flying", { cities: flightWords(hint) })}</span>
+                {hint.signed.length > 0 && <span className="hint up">{t("shop.good.signed", { cities: hint.signed.map(cityName).join(", ") })}</span>}
                 <span className="hint">{t("shop.good.cabin", { name: cabinNameOf(state.cabins, hint.model) })}</span>
                 <span className="hint">{t("shop.good.back", { sum: money(hint.start), count: Math.max(1, Math.round(hint.start / hint.profit)) })}</span>
                 {hint.risky && <span className="hint down">{t("shop.good.risky", { needs: money(hint.needs) })}</span>}
@@ -383,6 +385,8 @@ function Checkout({ title, desk, id, count, onCount, pay, onPay, refused, onDone
     const now = then === null ? null : lasts(founding, home, state);
     return then !== null && (now === null || then < now) ? then : null;
   }, [founding, home, state, id, count, pay]);
+  // Crews for many aircraft at once must be hired for a lot of money.
+  const hurry = rushAhead(state, count);
   const locked = pay === "order" && !has(state, "order");
   const tooMany = pay === "order" && coming + count > MOST_ORDERED;
   // Its own factory builds only so many: the airline gets the first of them.
@@ -403,6 +407,7 @@ function Checkout({ title, desk, id, count, onCount, pay, onPay, refused, onDone
       {tooMany && <p className="hint down">{t("why.enough")}</p>}
       {short && <p className="hint down">{t("fleet.short", { city: cityName(home.id) })}</p>}
       {state.cash < way.now && <p className="hint down">{t("why.noMoney")}</p>}
+      {pay !== "order" && !short && (hurry.cost > 0.0005 ? <p className="check warning" role="status">{t("rush.ahead", { count: hurry.months, sum: sum(hurry.cost), room: roomFor(state) })}</p> : <p className="hint">{t("rush.ready", { count: roomFor(state) })}</p>)}
       {ends !== null && !short && !tooMany && <p className="check warning" role="status">{t("pay.tooFast", { count: ends })}</p>}
       {refused && <p className="check warning" role="alert">{refused}</p>}
       <button type="button" className="save wide" disabled={short || locked || tooMany || count > free || state.cash < way.now}

@@ -2,6 +2,7 @@ import { bareOf, comfortOf } from "./cabins.js";
 import type { State } from "./game.js";
 import { modelOf } from "./market.js";
 import type { Place } from "./places.js";
+import { latePoints } from "./rush.js";
 import { ownersPoints, schoolPoints } from "./staff.js";
 import { yearNow } from "./years.js";
 import { COUNTRIES, type RegionId } from "./world.js";
@@ -50,7 +51,7 @@ export function cabinPoints({ fleet, ...time }: Pick<State, "fleet" | "began" | 
 export const pointsOf = (kind: StyleKind, level: number): number => WORTH[kind][level as 0 | 1 | 2];
 export const LOUNGE_POINTS = 3;
 /** Where the name is going if nothing changes. */
-export const nameAhead = (state: State): number => clamp(NEUTRAL + STYLES.reduce((sum, kind) => sum + pointsOf(kind, state.style[kind]), 0) + cabinPoints(state) + LOUNGE_POINTS * state.lounges.length + schoolPoints(state) + ownersPoints(state), 0, 100);
+export const nameAhead = (state: State): number => clamp(NEUTRAL + STYLES.reduce((sum, kind) => sum + pointsOf(kind, state.style[kind]), 0) + cabinPoints(state) + LOUNGE_POINTS * state.lounges.length + schoolPoints(state) + ownersPoints(state) - latePoints(state), 0, 100);
 export const nameNext = (state: State): number => { const to = nameAhead(state); return state.regard + clamp(to - state.regard, -NAME_STEP, NAME_STEP); };
 /** How many more people want to fly with it, against an airline nobody minds. */
 export const drawOf = ({ regard }: Pick<State, "regard">): number => 1 + (regard - NEUTRAL) * EVERY_POINT;

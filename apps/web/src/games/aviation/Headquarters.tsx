@@ -30,6 +30,7 @@ import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { Adverts, Crews, Lounges, OtherAirlines, Partners, Schools, Shares, Terminals } from "./AirlinePages";
+import { roomFor, rushAhead, rushed } from "@isputnik/games-engine/aviation/airline/rush";
 import { modelCost, modelsIn, varietyCost } from "@isputnik/games-engine/aviation/airline/variety";
 import { noStrikes, ownedPart, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { contractPay } from "@isputnik/games-engine/aviation/airline/contracts";
@@ -420,6 +421,7 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
         <div><dt>{t("office.desk")}</dt><dd>{sum(-next.office)}</dd></div>
         {next.brand > 0 && <div><dt>{t("office.brand")}</dt><dd>{sum(-next.brand)}</dd></div>}
         {next.models > 0.0005 && <div><dt>{t("office.models")}</dt><dd>{sum(-next.models)}</dd></div>}
+        {next.rush > 0.0005 && <div><dt>{t("office.rush")}</dt><dd>{sum(-next.rush)}</dd></div>}
         {next.staff > 0.0005 && <div><dt>{t("office.staff")}</dt><dd>{sum(-next.staff)}</dd></div>}
         {paid > 0 && <div><dt>{t("office.contracts")}</dt><dd>{sum(paid)}</dd></div>}
         {next.aid - paid > 0.0005 && <div><dt>{t("office.aid")}</dt><dd>{sum(next.aid - paid)}</dd></div>}
@@ -553,6 +555,13 @@ function Fleet({ desk, paint, shown, onShow, onShop }: { desk: Desk; paint: Airl
   );
 }
 
+/** Whether the crews can take more aircraft, or still learn to fly those there are. */
+function Learning({ state }: { state: State }) {
+  if (rushed(state) < 1e-9) return <p className="hint">{t("rush.ready", { count: roomFor(state) })}</p>;
+  const { cost, months } = rushAhead(state, 0);
+  return <p className="hint down">{t("rush.now", { count: months, sum: sum(cost) })}</p>;
+}
+
 /** What it costs to fly several models, and which one is hardly worth it. */
 function Variety({ state }: { state: State }) {
   const models = modelsIn(state);
@@ -562,6 +571,7 @@ function Variety({ state }: { state: State }) {
     <section className="card variety">
       <p><b>{t("fleet.models", { count: models.length })}</b> {models.length > 1 && t("fleet.modelsCost", { sum: sum(varietyCost(state)) })}</p>
       <p className="hint">{t("fleet.modelsAbout", { sum: sum(modelCost(state)) })} {few && t("fleet.modelsFew", { count: few.count, model: modelOf(few.id).name })}</p>
+      <Learning state={state} />
     </section>
   );
 }

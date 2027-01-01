@@ -872,7 +872,8 @@
     "desk": "Office",
     "staff": "Schools and staff shares",
     "crewsPart": "Your crews' part, {{percent}}%",
-    "models": "Pilots and parts for more models"
+    "models": "Pilots and parts for more models",
+    "rush": "Crews hired in a hurry"
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -1599,7 +1600,8 @@
       "third": "There is little left to earn from your two cities. A third base would give you room to grow.",
       "look": "Have a look at {{city}}",
       "until": "Until then contracts and better service on board can bring more from the routes you have.",
-      "base": "There is little left to earn from home. A second base would give you room to grow."
+      "base": "There is little left to earn from home. A second base would give you room to grow.",
+      "signed": "For your contract: {{cities}}."
     },
     "idle": {
       "title": "These aircraft stand idle",
@@ -2353,7 +2355,8 @@
     "wait": "No money yet. Begin before {{date}}.",
     "missed_one": "Not enough flights for {{count}} month. After {{most}} you lose the contract.",
     "missed_other": "Not enough flights for {{count}} months. After {{most}} you lose the contract.",
-    "finished": "Contracts flown to their end: {{count}}. Each one makes your reputation better."
+    "finished": "Contracts flown to their end: {{count}}. Each one makes your reputation better.",
+    "noTime": "None of your aircraft has time for these flights. You would need one more for them."
   },
   "factory": {
     "open": "Go to the factory",
@@ -2791,5 +2794,14 @@
     "drag": "Drag to turn",
     "left": "Turn left",
     "right": "Turn right"
+  },
+  "rush": {
+    "ready_one": "Your crews are ready for {{count}} more aircraft this month.",
+    "ready_other": "Your crews are ready for {{count}} more aircraft this month.",
+    "now_one": "Your aircraft came faster than your crews could learn. Hired crews will cost about {{sum}} more over {{count}} month, and late flights hurt your reputation.",
+    "now_other": "Your aircraft came faster than your crews could learn. Hired crews will cost about {{sum}} more over {{count}} months, and late flights hurt your reputation.",
+    "ahead_one": "Your crews can't take that many at once: they are ready for {{room}} more now. Hired crews would cost about {{sum}} over {{count}} month, and late flights would hurt your reputation.",
+    "ahead_other": "Your crews can't take that many at once: they are ready for {{room}} more now. Hired crews would cost about {{sum}} over {{count}} months, and late flights would hurt your reputation.",
+    "late": "Late flights"
   }
 }

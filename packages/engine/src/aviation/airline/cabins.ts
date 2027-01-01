@@ -82,7 +82,7 @@ export const cabinIn = (id: string): string | null => (id.includes(MARK) ? id.sl
 export const withCabin = (id: string, code: string | null): string => (code === null ? bareOf(id) : bareOf(id) + MARK + code);
 
 /** Economy seats that would fit in the place of one business seat. */
-const ROOM = { recliner: 2.4, bed: 3.4, suite: 3.9, first: 6.5 };
+const ROOM = { recliner: 2.4, bed: 3.4, suite: 3.6, first: 6.5 };
 /** Inches from one row to the next that a seat saves or needs. */
 const DEEP = { slim: -1, soft: 1 };
 const deep = ({ seat }: Cabin): number => (seat ? DEEP[seat] : 0);
@@ -140,7 +140,7 @@ export function fit(bare: Model, code: string, cabin: Cabin): Model {
 
 const POINTS: Record<number, number> = { 28: -1.1, 29: -0.5, 30: 0, 31: 0.4, 32: 0.75, 34: 1.2 };
 /** What people make of the seat itself, whatever the room in front of it. */
-const SOFT = { slim: -0.35, soft: 0.5 };
+const SOFT = { slim: -0.35, soft: 0.55 };
 /** Nothing to eat or drink: on a short hop few mind. */
 const HUNGRY = -0.6;
 const treats = ({ screens, wifi, food, power, light }: Pick<Cabin, "screens" | "wifi" | "food" | "power" | "light">): number => [0, 0.4, 1, 1.25][screens]! + (wifi ? 0.4 : 0) + [HUNGRY, 0.3, 0.9][food]! + [0, 0.18, 0.3][power ?? 0]! + [0, 0.12, 0.28][light ?? 0]!;
@@ -149,7 +149,7 @@ const longing = (hours: number): number => Math.min(1, hours / 7);
 const pleasure = (cabin: Cabin, hours: number): number => (POINTS[cabin.legroom]! + (cabin.seat ? SOFT[cabin.seat] : 0)) * (0.2 + 0.8 * longing(hours)) + treats(cabin) * longing(hours);
 const between = (low: number, value: number, high: number): number => Math.min(high, Math.max(low, value));
 /** What a business traveller makes of the seat. */
-const rest = ({ beds, doors }: Cabin, hours: number): number => (beds ? 1 + (doors ? 0.42 : 0.25) * between(0, (hours - 2) / 5, 1) : 1 - 0.55 * between(0, (hours - 3) / 5, 1));
+const rest = ({ beds, doors }: Cabin, hours: number): number => (beds ? 1 + (doors ? 0.55 : 0.25) * between(0, (hours - 2) / 5, 1) : 1 - 0.55 * between(0, (hours - 3) / 5, 1));
 
 /** Every extra on top of the maker's cabin counts for less than the one before, so a few
  *  good ones do nearly as much as all of them. What is missing is felt in full. */
@@ -160,7 +160,7 @@ const felt = (more: number): number => (more > 0 ? ENOUGH * (1 - Math.exp(-more 
 const SCREEN_CARE = [0, 0.02, 0.35, 0.6] as const;
 const POWER_CARE = [0, 0.05, 0.12] as const;
 const LIGHT_CARE = [0, 0.05, 0.15] as const;
-const SOFT_CARE = 0.15;
+const SOFT_CARE = 0.12;
 const WIFI_CARE = 60;
 const careOf = ({ screens, power, light, seat }: Cabin): number => SCREEN_CARE[screens] + POWER_CARE[power ?? 0] + LIGHT_CARE[light ?? 0] + (seat === "soft" ? SOFT_CARE : 0);
 /** And to look after one more seat in business class. */

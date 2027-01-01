@@ -3,6 +3,7 @@ import { LOUNGE_POINTS, NAME_STEP, NEUTRAL, PARTNER_NAME, HURT, STYLES, cabinPoi
 import { CONTRACT_NAME } from "@isputnik/games-engine/aviation/airline/contracts";
 import { basesOf } from "@isputnik/games-engine/aviation/airline/game";
 import { has, stepOf } from "@isputnik/games-engine/aviation/airline/progress";
+import { latePoints } from "@isputnik/games-engine/aviation/airline/rush";
 import { SCHOOLS, SCHOOL_POINTS, TAKEN_BACK, ownersPoints, schoolPoints } from "@isputnik/games-engine/aviation/airline/staff";
 import type { Desk } from "./Headquarters";
 import type { Tab } from "./Menu";
@@ -25,7 +26,8 @@ export function Reputation({ desk, onTab }: { desk: Desk; onTab: (tab: Tab) => v
     { id: "schools", label: t("tab.schools"), points: schoolPoints(state), most: SCHOOLS.reduce((all, kind) => all + SCHOOL_POINTS[kind], 0), to: "schools" },
     { id: "shares", label: t("tab.shares"), points: ownersPoints(state), most: MOST_OWNERS, to: "shares" },
     { id: "lounges", label: t("tab.lounges"), points: LOUNGE_POINTS * state.lounges.length, most: LOUNGE_POINTS * (1 + basesOf(state).length), to: "lounges" },
-    { id: "cabins", label: t("name.cabin"), points: cabinPoints(state), most: MOST_CABINS, to: "fleet" }
+    { id: "cabins", label: t("name.cabin"), points: cabinPoints(state), most: MOST_CABINS, to: "fleet" },
+    ...(latePoints(state) > 0.05 ? [{ id: "late", label: t("rush.late"), points: -latePoints(state), most: 0, to: "fleet" as const }] : [])
   ];
   const best = stepOf("best")!.want!.count;
   const opens: { id: string; label: string; met: boolean; to: Tab }[] = [
@@ -46,7 +48,7 @@ export function Reputation({ desk, onTab }: { desk: Desk; onTab: (tab: Tab) => v
             {sources.map(({ id, label, points, most, to }) => (
               <li key={id}>
                 <button type="button" className={`fame-node${points > 0.05 ? " is-on" : points < -0.05 ? " is-bad" : ""}`} onClick={() => onTab(to)}>
-                  <span>{label}</span><b>{Math.abs(points) < 0.05 ? "0" : signed(points)}</b><small>{t("name.most", { points: most })}</small>
+                  <span>{label}</span><b>{Math.abs(points) < 0.05 ? "0" : signed(points)}</b>{most > 0 && <small>{t("name.most", { points: most })}</small>}
                   <i className="use" aria-hidden><i style={{ width: `${Math.min(100, Math.max(0, (points / most) * 100))}%` }} /></i>
                 </button>
               </li>

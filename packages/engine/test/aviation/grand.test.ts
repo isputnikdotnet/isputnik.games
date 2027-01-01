@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, TAX, WRITTEN_OFF, bestBase, loungeCost, untaxedOf, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
-import { FACTORY, planned } from "./all-open.ts";
+import { FACTORY, OPEN, planned } from "./all-open.ts";
 import { MOST_BOUGHT, TERMINAL_MONTHS, terminalAt, terminalCost } from "../../src/aviation/airline/grand.ts";
 import { spentOn, study, type Line, type Study } from "../../src/aviation/airline/makers.ts";
 import { conditionsOf } from "../../src/aviation/airline/events.ts";
@@ -12,7 +12,7 @@ import { suggest } from "../../src/aviation/design/suggest.ts";
 // What a rich airline can buy, and how patient the bank is.
 
 const { founding, home, state: bare } = begin({ country: "pl", city: "waw", backer: "own", extras: [] }, 5)!;
-const first: State = { ...bare, factory: FACTORY };
+const first: State = { ...bare, factory: FACTORY, steps: OPEN };
 function flying(cash: number): State {
   let state = rent({ ...first, cash: 500 }, "ax180", 6).state!;
   for (const to of ["lhr", "par", "mad", "fco", "ber"]) state = plan(home, state, { to, model: "ax180", flights: 14, price: 1 }).state!;

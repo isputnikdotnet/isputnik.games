@@ -22,7 +22,7 @@ export function Idle({ desk: { home, state, act }, onFleet }: { desk: Desk; onFl
         const fresh = could ? could.now.filter((each) => each === 0).length : 0;
         return (
           <div key={model}>
-            <span>{count} × {modelOf(model).name}, {cabinNameOf(state.cabins, model)}. {could ? t("shop.idle.could", { cities: flightWords(could, could.to.length), sum: sum(could.profit) }) : t("shop.idle.nothing")}</span>
+            <span>{count} × {modelOf(model).name}, {cabinNameOf(state.cabins, model)}. {could ? t("shop.idle.could", { cities: flightWords(could, could.to.length), sum: sum(could.profit) }) : t("shop.idle.nothing")} {!!could?.signed.length && <b>{t("shop.good.signed", { cities: could.signed.map(cityName).join(", ") })}</b>}</span>
             {could && <button type="button" className="save" disabled={fresh > 0 && state.cash < OPENING} onClick={() => act({ do: "fillIdle", model })}><RouteIcon aria-hidden />{fresh ? t("shop.idle.open", { count: fresh, sum: money(fresh * OPENING) }) : t("shop.idle.add")}</button>}
           </div>
         );
