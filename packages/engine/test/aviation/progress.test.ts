@@ -134,7 +134,7 @@ test("less tax and an airline from before", () => {
   const plain = soundState(home, JSON.parse(JSON.stringify(before)))!;
   assert.deepEqual([plain.steps, plain.marks], [FIRST_STEPS, []]);
   const large = soundState(home, JSON.parse(JSON.stringify({ ...before, month: 23, fleet: [{ model: "ax180", owned: 0, rented: 12 }], base: "krk", partners: ["asia"], routes: Array.from({ length: 9 }, (_x, at) => route(["lhr", "par", "ber", "fco", "mad", "bcn", "ams", "vie", "prg"][at]!)) })))!;
-  assert.deepEqual(large.steps, ["board", "lounge", "partner", "terminal", "base", "manager", "region", "business", "order", "company"]);
+  assert.deepEqual(large.steps, ["board", "lounge", "partner", "terminal", "base", "manager", "schools", "region", "business", "order", "company"]);
   assert.ok(large.marks.includes("routes-3"));
   // Kept and read again it stays the same, and nonsense is thrown out. Points from before are gone.
   assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(large))), large);

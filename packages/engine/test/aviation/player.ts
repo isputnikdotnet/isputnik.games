@@ -1,4 +1,5 @@
 import { DESK, fightOf, baseCost, BASE_ROUTES, openBase, routeTo, startOf, prospects, buy, develop, order, answer, begin, drop, openMore, marketNow, part, resultOf, busy, countOf, forecast, most, pass, plan, rent, barred, yearOf, sizeOf, worth, progress, type State } from "../../src/aviation/airline/game.ts";
+import { newModelCost } from "../../src/aviation/airline/variety.ts";
 import { HOURS, fly, hoursOf, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
 import { modelOf, soldIn, soldNow, type Model } from "../../src/aviation/airline/market.ts";
 import { TODAY, yearNow } from "../../src/aviation/airline/years.ts";
@@ -51,6 +52,8 @@ export function keen(home: Place, year = TODAY): readonly Model[] {
 function ideas(home: Place, state: State, from: Place = home): Idea[] {
   const models = [...keen(from, yearNow(state)), ...state.lines.map(({ model }) => modelOf(model))];
   const out: Idea[] = [];
+  // A model it doesn't fly yet needs pilots and parts of its own: the shop says so.
+  const fresh = new Map(models.map(({ id }) => [id, newModelCost(state, id)]));
   for (const to of PLACES) {
     if (to.id === home.id || to === from || routeTo(home, state, to, from) || !mayFly(home.country, to.country)) continue;
     const market = marketNow(home, usual(state), to, from);
@@ -64,7 +67,7 @@ function ideas(home: Place, state: State, from: Place = home): Idea[] {
         for (const price of [0.8, 1, 1.25]) {
           const made = fly(from, to, market, { model, flights, price }, 1, { fuel: fuelIn(yearNow(state)), crew: state.wages }).profit / 1e6;
           // Free hours cost nothing more; new ones their share of the rent and office.
-          const share = flights <= spare ? 0 : (leaseOf(state, model.id) + 0.045) * Math.max(0.5, (flights * hours) / HOURS);
+          const share = flights <= spare ? 0 : (leaseOf(state, model.id) + 0.045) * Math.max(0.5, (flights * hours) / HOURS) + fresh.get(model.id)!;
           out.push({ from, to, model: model.id, flights, price, gain: made - DESK - share });
         }
       }
@@ -218,7 +221,7 @@ export function sensible(choice: Choice, years: number, seed?: number, way: Way 
       const all = [...ideas(home, state), ...(from ? ideas(home, state, from) : [])].map((idea) => ({ ...idea, score: idea.gain / Math.max(0.4, idea.flights * hoursOf(modelOf(idea.model), marketOf(idea.from, idea.to).distance) / HOURS) + (wanted(idea.to) ? 0.5 : 0) }));
       const burn = Math.max(0, -forecast(founding, home, state).profit);
       const pays = ({ model, flights, to, from }: Idea): boolean => flights <= most(home, state, to, model, from) || state.cash >= leaseOf(state, model) * 9 + burn * 8 + 1.5;
-      const best = all.filter(pays).filter(({ gain, to }) => gain > (wanted(to) ? -0.5 : 0.06)).sort((one, two) => two.score - one.score)[0];
+      const best = all.filter(pays).filter(({ gain, to, model }) => gain > (wanted(to) ? -0.5 - newModelCost(state, model) : 0.06)).sort((one, two) => two.score - one.score)[0];
       if (!best) break;
       let next = state;
       if (best.flights > most(home, state, best.to, best.model, best.from)) {

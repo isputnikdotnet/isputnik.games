@@ -68,6 +68,8 @@ export function newsWords(home: string, news: News): Words {
     case "fuelUp": return told(t("news.fuelUp.title", { percent: values.count }), t("news.fuelUp.text", { percent: values.count }), "bad");
     case "fuelDown": return told(t("news.fuelDown.title", { percent: values.count }), t("news.fuelDown.text", { percent: values.count }), "good");
     case "marketOpen": return told(t("news.marketOpen.title"), t("news.marketOpen.text"), "good");
+    case "schoolReady": return told(t(`news.schoolReady.${news.school!}`), t("news.schoolReady.text"), "good");
+    case "noStrikes": return told(t("news.noStrikes.title"), t("news.noStrikes.text"), "good");
     case "terminal": return told(t("news.terminal.title", values), t("news.terminal.text"), "good");
     case "halted": return told(t("news.halted.title", values), t("news.halted.text"), "bad");
     case "soldOff": return told(t("news.soldOff.title", values), t("news.soldOff.text", values), "bad");

@@ -8,7 +8,7 @@ import type { News, State } from "./game.js";
 
 export const BRANCHES = ["name", "network", "state", "makers"] as const;
 export type Branch = (typeof BRANCHES)[number];
-export const STEP_IDS = ["board", "best", "lounge", "partner", "terminal", "alliance", "base", "local", "takeOver", "third", "manager", "crews", "region", "business", "official", "taxes", "order", "company", "future"] as const;
+export const STEP_IDS = ["board", "best", "lounge", "partner", "terminal", "alliance", "base", "local", "takeOver", "third", "manager", "crews", "schools", "owners", "region", "business", "official", "taxes", "order", "company", "future"] as const;
 export type StepId = (typeof STEP_IDS)[number];
 /** How far an airline must have come. */
 export interface Want { kind: MarkKind; count: number }
@@ -35,6 +35,8 @@ export const STEPS: readonly Step[] = [
   { id: "third", branch: "network", col: 2, row: 1, needs: ["local"], want: { kind: "fleet", count: 20 }, after: 24 },
   { id: "manager", branch: "network", col: 0, row: 1, needs: [], want: { kind: "routes", count: 5 }, after: 3 },
   { id: "crews", branch: "network", col: 1, row: 1, needs: ["manager"], want: { kind: "fleet", count: 15 }, after: 18 },
+  { id: "schools", branch: "network", col: 1, row: 2, needs: ["manager"], want: { kind: "fleet", count: 6 }, after: 14 },
+  { id: "owners", branch: "network", col: 2, row: 2, needs: ["schools"], want: { kind: "fleet", count: 10 }, after: 36 },
   { id: "region", branch: "state", col: 0, row: 0, needs: [] },
   { id: "business", branch: "state", col: 1, row: 0, needs: ["region"], want: { kind: "routes", count: 8 }, after: 8 },
   { id: "official", branch: "state", col: 1, row: 1, needs: ["region"], want: { kind: "contracts", count: 1 } },
@@ -50,7 +52,7 @@ export const FIRST_STEPS: readonly StepId[] = STEPS.filter(({ needs, want }) => 
 
 /** Seats of the largest aircraft that a company may build before it has finished one. */
 export const SMALL_SEATS = 110;
-/** What a school of its own takes off the crews' pay. */
+/** What better rosters take off the crews' pay. */
 export const CREWS_SAVE = 0.04;
 /** The state asks for tax only from so many times the usual profit. */
 export const TAX_EASE = 2;
@@ -128,6 +130,8 @@ function usedSteps(state: Omit<State, "steps" | "marks">): StepId[] {
   if (state.third) use("third");
   if (state.bought.length) use("takeOver");
   if (state.manager) use("manager");
+  if (state.schools.length) use("schools");
+  if (state.owners) use("owners");
   if (state.orders.length) use("order");
   if (state.lines.length || state.project) use("future");
   return STEP_IDS.filter((id) => used.has(id));

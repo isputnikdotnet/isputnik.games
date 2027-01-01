@@ -508,6 +508,60 @@
   .levels { display: grid; gap: 4px; margin: 0; font-size: 14px; }
   .levels div { display: grid; grid-template-columns: 1fr auto minmax(82px, auto); gap: 8px; }
   .levels dt { font-weight: 600; }
+  .levels dt small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); }
+  .works > .card { padding: 14px; background: var(--panel); }
+  .school h2 { display: flex; align-items: center; gap: 10px; }
+  .school h2 svg { color: var(--cyan); }
+  .gives { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+  .gives li { display: flex; gap: 9px; color: var(--soft); }
+  .gives li.is-met { color: inherit; }
+  .gives svg { flex: none; width: 17px; height: 17px; margin-top: 2px; opacity: 0.35; }
+  .gives .is-met svg { color: #7fd6a8; opacity: 1; }
+  .page > .narrow { max-width: 760px; }
+  .share-levels button { display: grid; align-content: start; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); text-align: left; font-size: 14px; }
+  .share-levels button > b { font-size: 17px; }
+  .share-levels button:hover:not(:disabled) { background: var(--raise); }
+  .share-levels [aria-pressed="true"] { border-color: var(--cyan); background: var(--deep); }
+  .share-levels .up { color: #7fd6a8; }
+  .share-levels .down { color: #f2a08f; }
+  /* Where a good name comes from, and what it brings: from left to right, on a phone downwards. */
+  .fame { display: grid; grid-template-columns: minmax(0, 1.1fr) auto minmax(190px, 0.7fr) auto minmax(0, 1fr); gap: 14px; align-items: center; max-width: 1240px; }
+  .fame section { display: grid; gap: 10px; }
+  .fame ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+  .fame-from > ul { padding-right: 14px; border-right: 2px solid #35566a; }
+  .fame-to > ul { padding-left: 14px; border-left: 2px solid #35566a; }
+  .fame-node { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; width: 100%; min-height: 46px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); text-align: left; }
+  button.fame-node:hover { background: var(--raise); }
+  .fame-from .fame-node::after, .fame-to .fame-node::before { content: ""; position: absolute; top: 50%; width: 14px; border-top: 2px solid #35566a; }
+  .fame-from .fame-node::after { left: 100%; }
+  .fame-to .fame-node::before { right: 100%; }
+  .fame-node b { font-variant-numeric: tabular-nums; }
+  .fame-node small { min-width: 42px; font-size: 13px; color: var(--soft); }
+  .fame-node .use { grid-column: 1 / -1; height: 4px; }
+  .fame-node svg { width: 18px; height: 18px; color: var(--soft); }
+  .fame-node.is-on { border-color: #2f7d62; }
+  .fame-node.is-on :is(b, svg) { color: #7fd6a8; }
+  .fame-node.is-bad b { color: #f2a08f; }
+  .fame-arrow { display: grid; color: #6f93a8; }
+  .fame-arrow svg { width: 30px; height: 30px; }
+  .fame-arrow svg:last-child { display: none; }
+  .fame-now { justify-items: center; text-align: center; }
+  .fame-now p { margin: 0; }
+  .fame-now strong { font-size: 18px; }
+  .fame-ring { display: grid; place-content: center; width: 168px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--bg) 80%, transparent 81%), conic-gradient(var(--cyan) calc(var(--now) * 1%), #2f7d62 0 calc(max(var(--now), var(--to)) * 1%), #2d4757 0); }
+  .fame-ring b { font-size: 46px; line-height: 1; }
+  .fame-ring small { color: var(--soft); }
+  .fame-once { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+  .fame-once li { display: flex; gap: 10px; }
+  .fame-once b { min-width: 26px; }
+  @media (max-width: 900px) {
+    .fame { grid-template-columns: minmax(0, 1fr); }
+    .fame-from > ul, .fame-to > ul { padding: 0; border: 0; }
+    .fame-from .fame-node::after, .fame-to .fame-node::before { display: none; }
+    .fame-arrow { justify-content: center; }
+    .fame-arrow svg:first-child { display: none; }
+    .fame-arrow svg:last-child { display: block; }
+  }
   .levels dd { margin: 0; text-align: right; white-space: nowrap; color: var(--soft); font-variant-numeric: tabular-nums; }
   .levels .up { color: #7fd6a8; }
   .levels .down { color: #f2a08f; }
@@ -815,6 +869,10 @@
   .menu nav :is(button, a) { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; text-align: left; text-decoration: none; }
   .menu nav :is(button, a):hover { background: var(--raise); }
   .menu nav svg { color: var(--soft); }
+  /* The pages of the airline itself, under its own. */
+  .menu nav button.under { min-height: 34px; margin-left: 19px; padding-left: 12px; border-radius: 0 6px 6px 0; border-left: 1px solid var(--line); font-size: 15px; }
+  .menu nav button.under svg { width: 17px; height: 17px; }
+  .menu nav button.under[aria-current]::before { left: -2px; }
   .menu nav span { flex: 1; }
   .menu nav small { font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
   .menu nav [aria-current] { background: var(--deep); font-weight: 600; }
@@ -848,6 +906,10 @@
   .block .figures .sum dd { font-size: 18px; }
   .group { display: grid; gap: 10px; }
   .columns > .card { padding: 14px; background: var(--panel); }
+  .variety p { margin: 0; }
+  .variety .hint { margin-top: 4px; }
+  .new-model { display: flex; align-items: center; gap: 7px; }
+  .new-model svg { flex: none; width: 17px; height: 17px; }
   .planes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 14px; }
   .planes:empty { display: none; }
   .planes .card { align-content: start; background: var(--panel); }
@@ -1032,7 +1094,7 @@
     .hq { --foot: 0px; display: flex; flex-direction: column; height: auto; min-height: var(--room); }
     .menu { position: fixed; z-index: 30; left: 0; top: 0; bottom: 0; width: min(300px, 86vw); visibility: hidden; transform: translateX(-100%); transition: transform 0.18s, visibility 0.18s; }
     .menu.is-open { visibility: visible; transform: none; }
-    .menu nav :is(button, a) { min-height: 44px; }
+    .menu nav :is(button, a), .menu nav button.under { min-height: 44px; }
     .menu nav { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
     .menu-veil { position: fixed; inset: 0; z-index: 29; background: rgb(3 9 14 / 0.6); }
     .menu-close, .menu-open { display: inline-flex; }

@@ -7,6 +7,7 @@ import { LOUNGE_RICH, PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./bra
 import { contractPay } from "./contracts.js";
 import { fameOf } from "./goals.js";
 import { CREWS_SAVE, has } from "./progress.js";
+import { WEATHER_SAVED, modest, patience, schoolOpen, staffSaves } from "./staff.js";
 import { BOUGHT_DRAW, TERMINAL_DRAW, TERMINAL_SAVES, terminalAt } from "./grand.js";
 import { rivalOf } from "./rivals.js";
 import { isOwn } from "./makers.js";
@@ -81,7 +82,7 @@ export const conditionsOf = (state: State, from?: string): Conditions => {
   const on = (kind: EventKind): boolean => state.events.some((each) => each.kind === kind);
   // A contract keeps the price of the year it was signed in.
   const price = fuelIn(yearNow(state.contract > state.month ? { began: state.began, month: state.contract - CONTRACT_MONTHS } : state));
-  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? DEAR_FUEL : on("cheapFuel") ? CHEAP_FUEL : 1), crew: state.wages * (has(state, "crews") ? 1 - CREWS_SAVE : 1), rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, fees: from && terminalAt(state, from) ? 1 - TERMINAL_SAVES : 1, service: state.service };
+  return { fuel: price * (state.contract > state.month ? CONTRACT : on("dearFuel") ? DEAR_FUEL : on("cheapFuel") ? CHEAP_FUEL : 1), crew: state.wages * (has(state, "crews") ? 1 - CREWS_SAVE : 1) * (1 - staffSaves(state)), rich: from && state.lounges.includes(from) ? LOUNGE_RICH : 1, fees: from && terminalAt(state, from) ? 1 - TERMINAL_SAVES : 1, service: state.service };
 };
 /** What the world does to every airline: enough to feel, not so much that luck decides more than the player. */
 const [DEAR_FUEL, CHEAP_FUEL, SLUMP, BOOM] = [1.2, 0.88, 0.93, 1.07];
@@ -119,7 +120,7 @@ export function wish(home: Place, state: State, to: Place, from: Place = home): 
 export function flying(state: State, to: string, model: string): number {
   let part = state.strike > state.month ? 0.5 : 1;
   for (const { kind, place, model: which } of state.events) {
-    if (kind === "weather") part *= 0.75;
+    if (kind === "weather") part *= 1 - 0.25 * (schoolOpen(state, "pilots") ? WEATHER_SAVED : 1);
     else if (kind === "strike" && place === to) part *= 0.25;
     else if (kind === "grounded" && which === bareOf(model)) part *= 0.6;
   }
@@ -241,14 +242,16 @@ export function offer(state: State, free: (model: string) => number): Ask | null
 
 /** A question for the player, about twice in three years. */
 export function question(state: State, crew: number): Ask | null {
-  const asked = state.crews + CREWS_WAIT > state.month;
+  const asked = state.crews + CREWS_WAIT * patience(state) > state.month;
   const { seed, month } = state;
   if (month < 8 || state.routes.length < 3 || chance(seed, month, 7) > 0.06) return null;
   const at = chance(seed, month, 8);
   if (at < 0.4 && asked) return null;
   if (at < 0.4) {
     // Strict rules on how they look have a price: every second time those crews ask for a step more.
-    const raise = pick([...RAISES], Math.min(0.99, chance(seed, month, 15) + (state.style.looks === 2 ? 0.5 / RAISES.length : 0)))!;
+    const strict = state.style.looks === 2 ? 0.5 / RAISES.length : 0;
+    // Those who own a part of the company ask for a step less.
+    const raise = pick([...RAISES], Math.min(0.99, Math.max(0, chance(seed, month, 15) + strict - (modest(state) ? 1 / RAISES.length : 0))))!;
     return { kind: "pay", sum: crew * raise, raise };
   }
   if (at < 0.7) return state.contract > month || state.events.some(({ kind }) => kind === "dearFuel" || kind === "cheapFuel") ? null : { kind: "fuel", sum: 0 };

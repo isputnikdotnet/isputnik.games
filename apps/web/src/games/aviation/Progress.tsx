@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Armchair, BadgePercent, Briefcase, Building, Check, ClipboardList, Factory, GraduationCap, Handshake, Landmark, Lock, MapPin, MapPinned, Network, PlaneTakeoff, Rocket, Sparkles, Star, Store, Trophy, UserCog, Users, Utensils, type LucideIcon } from "lucide-react";
+import { ArrowRight, Armchair, BadgePercent, Briefcase, Building, CalendarClock, Check, ClipboardList, Factory, GraduationCap, Handshake, HeartHandshake, Landmark, Lock, MapPin, MapPinned, Network, PlaneTakeoff, Rocket, Sparkles, Star, Store, Trophy, UserCog, Users, Utensils, type LucideIcon } from "lucide-react";
 import { BRANCHES, MARKS, STEPS, has, markNow, stepOf, type Branch, type MarkKind, type Step, type StepId, type Want } from "@isputnik/games-engine/aviation/airline/progress";
 import type { State } from "@isputnik/games-engine/aviation/airline/game";
 import type { Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -13,13 +13,13 @@ import { t } from "./text";
 const BRANCH_ICONS: Record<Branch, LucideIcon> = { name: Star, network: Network, state: Landmark, makers: Factory };
 const ICONS: Record<StepId, LucideIcon> = {
   board: Utensils, best: Star, lounge: Armchair, partner: Handshake, terminal: Building, alliance: Users,
-  base: MapPin, local: MapPinned, takeOver: Store, third: Network, manager: UserCog, crews: GraduationCap,
+  base: MapPin, local: MapPinned, takeOver: Store, third: Network, manager: UserCog, crews: CalendarClock, schools: GraduationCap, owners: HeartHandshake,
   region: PlaneTakeoff, business: Briefcase, official: Landmark, taxes: BadgePercent,
   order: ClipboardList, company: Rocket, future: Sparkles
 };
 /** Where a step is used once it is open. */
 export const PLACES_OF: Partial<Record<StepId, Tab>> = {
-  board: "board", best: "name", lounge: "name", partner: "name", terminal: "name", alliance: "name", takeOver: "name", base: "routes", third: "routes", manager: "routes",
+  board: "board", best: "crew", lounge: "lounges", partner: "partners", terminal: "terminals", alliance: "partners", takeOver: "airlines", schools: "schools", owners: "shares", base: "routes", third: "routes", manager: "routes",
   region: "contracts", business: "contracts", official: "contracts", order: "buy", company: "makers", future: "makers"
 };
 /** What a step waits for, in a few words. */

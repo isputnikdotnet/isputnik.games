@@ -1,6 +1,7 @@
 import { bareOf, cabinIn, couldHave, withCabin } from "./cabins.js";
 import { HOURS, hoursOf, marketOf } from "./economy.js";
 import { CHARTER_HOURS, FEWEST_FLIGHTS } from "./events.js";
+import { varietyCost } from "./variety.js";
 import { NO_WORK, ageOf, answer, barred, busy, countOf, drop, ordinary, part, rent, resultOf, staffEach, startOf, type Fleet, type Manager, type Route, type State } from "./game.js";
 import { nextFactory } from "./factory.js";
 import { leaseOf, lineNow, nothingTaken } from "./makers.js";
@@ -31,7 +32,7 @@ const LONGEST = 40;
 const leaves = (state: State, { mine, foe, price, opened }: Route): boolean => mine === true || (foe !== undefined && (price <= LOW || foe.weary > 0)) || state.month - opened < TURN;
 
 /** What the aircraft cost a month: rent, and people in the office. */
-const keeping = (state: State, each: number): number => state.fleet.reduce((sum, { model, owned, rented }) => sum + rented * leaseOf(state, model) + (owned + rented) * each, 0);
+const keeping = (state: State, each: number): number => state.fleet.reduce((sum, { model, owned, rented }) => sum + rented * leaseOf(state, model) + (owned + rented) * each, 0) + varietyCost(state);
 const hoursFor = (home: Place, { to, from, flights }: Route, id: string): number => flights * hoursOf(modelOf(id), marketOf(startOf(home, { from }), placeOf(to)!).distance);
 const rentAll = (state: State): number => state.fleet.reduce((sum, { model, rented }) => sum + rented * leaseOf(state, model), 0);
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, MapPin, Minus, Moon, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Trophy, Users, type LucideIcon } from "lucide-react";
+import { GraduationCap, ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, MapPin, Minus, Moon, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Trophy, Users, type LucideIcon } from "lucide-react";
+import { newModelCost } from "@isputnik/games-engine/aviation/airline/variety";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
@@ -156,6 +157,7 @@ function Catalogue({ desk, paint, filter, onFilter, onPick, onFleet }: { desk: D
                 <span><Fuel aria-hidden /><span>{unit("L", fixed(model.fuel, 1))}<small>{t("fact.fuel")}</small></span></span>
               </span>
               {saleWords(state, model)}
+              {!short && <NewModel state={state} id={model.id} />}
               {short ? <span className="down">{t("fleet.short", { city: cityName(home.id) })}</span>
                 : <span className="prices"><span><KeyRound aria-hidden />{t("fleet.rent", { sum: sum(leaseOf(state, model.id)) })}</span><span><Banknote aria-hidden />{t("fleet.buy", { sum: money(priceOf(state, model.id)) })}</span></span>}
             </button>
@@ -185,6 +187,7 @@ function UsedList({ desk: { home, state }, paint, onPick }: { desk: Desk; paint:
                 <span><RouteIcon aria-hidden /><span>{unit("km", tens(model.range))}<small>{t("fact.flies")}</small></span></span>
                 <span><CalendarDays aria-hidden /><span>{t("used.years", { count: age })}<small>{t("used.age")}</small></span></span>
               </span>
+              <NewModel state={state} id={id} />
               <span className="prices"><span><Banknote aria-hidden />{t("fleet.buy", { sum: sum(price) })}</span><span className="hint">{t("used.wasNew", { sum: money(model.price) })}</span></span>
             </button>
           );
@@ -226,6 +229,7 @@ function UsedDesk({ desk, name, paint, offer: { key, model: id, age, price, coun
           {sold && <div><dt>{t("used.newRent")}</dt><dd>{sum(leaseOf(state, id))}</dd></div>}
         </dl>
         <p className="hint">{t(more > 0 ? "used.repairs" : "used.likeNew", { percent: more })} {t("used.later")}</p>
+        <NewModel state={state} id={id} />
         {!sold && <p className="hint">{t("used.gone")}</p>}
         {!!had && <p className="hint">{t("used.mixed", { count: Math.round((ageOf(state, id) * had + age) / (had + 1)) })}</p>}
         {state.cash < price && <p className="hint down">{t("why.noMoney")}</p>}
@@ -235,6 +239,12 @@ function UsedDesk({ desk, name, paint, offer: { key, model: id, age, price, coun
       </section>
     </div>
   );
+}
+
+/** A model the airline doesn't fly yet needs pilots and parts of its own. */
+function NewModel({ state, id }: { state: Desk["state"]; id: string }) {
+  const cost = newModelCost(state, id);
+  return cost > 0 ? <span className="hint new-model"><GraduationCap aria-hidden />{t("shop.newModel", { sum: sum(cost) })}</span> : null;
 }
 
 /** That it is new, or leaves the shop when the year is over. */
@@ -299,6 +309,7 @@ function Fitting({ desk, name, paint, start, refit, reach, wanted, exact, refuse
       <section className="look">
         <h1>{model.name}</h1>
         {saleWords(state, modelOf(bare))}
+        {!refit && <NewModel state={state} id={bare} />}
         <div className="look-view">
           {view === "inside" ? <SeatMap model={model} /> : <PaintedAircraft name={name} paint={paint} design={model.design} />}
           <div className="views">

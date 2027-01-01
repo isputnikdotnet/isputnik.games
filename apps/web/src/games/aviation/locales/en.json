@@ -533,6 +533,15 @@
       "title": "Your factory is bigger now",
       "text_one": "It builds {{count}} aircraft a month.",
       "text_other": "It builds {{count}} aircraft a month."
+    },
+    "schoolReady": {
+      "pilots": "Your pilot school is open",
+      "cabin": "Your flight attendant school is open",
+      "text": "The first class has begun."
+    },
+    "noStrikes": {
+      "title": "No more strikes",
+      "text": "Your crews own so much of the company that they won't strike any more."
     }
   },
   "ask": {
@@ -543,7 +552,10 @@
       "no": "Refuse",
       "paying": "Raise their pay: {{sum}} a month today, and more as you grow.",
       "refusing_one": "Refuse: about {{strike}} once, and {{sour}} a month for {{count}} month.",
-      "refusing_other": "Refuse: about {{strike}} once, and {{sour}} a month for {{count}} months."
+      "refusing_other": "Refuse: about {{strike}} once, and {{sour}} a month for {{count}} months.",
+      "textOwners": "They want {{percent}}% more, for good. They own a part of the company, so they won't strike. If you refuse they work without joy for a year and a half.",
+      "refusingOwners_one": "Refuse: {{sour}} a month for {{count}} month.",
+      "refusingOwners_other": "Refuse: {{sour}} a month for {{count}} months."
     },
     "fuel": {
       "title": "A fixed price for fuel?",
@@ -566,7 +578,7 @@
       "yes": "Hire it out"
     },
     "school": {
-      "title": "A school of your own for crews?",
+      "title": "A training course for your crews?",
       "text": "It costs {{sum}} once and takes {{percent}}% off what crews cost you, for good. It saves little now, and more as you grow.",
       "yes": "Pay {{sum}}"
     },
@@ -713,7 +725,7 @@
     "lilac": "Lilac"
   },
   "tab": {
-    "office": "Office",
+    "office": "Airline",
     "look": "Name and colours",
     "fleet": "Fleet",
     "routes": "Routes",
@@ -724,7 +736,15 @@
     "board": "On board",
     "progress": "Progress",
     "contracts": "Contracts",
-    "factory": "Factory"
+    "factory": "Factory",
+    "crew": "Crews",
+    "schools": "Schools",
+    "shares": "Staff shares",
+    "adverts": "Adverts",
+    "lounges": "Lounges",
+    "terminals": "Terminals",
+    "partners": "Partners",
+    "airlines": "Buy an airline"
   },
   "why": {
     "noMoney": "There isn't enough money in the bank.",
@@ -820,7 +840,7 @@
     "nextGoal": "You choose your next goal when {{year}} is over.",
     "settled_one": "A new city counts once you have flown there for {{count}} month.",
     "settled_other": "A new city counts once you have flown there for {{count}} months.",
-    "brand": "Reputation, lounges and partners",
+    "brand": "Crews' looks, adverts, lounges and partners",
     "tax": "Profit tax: {{percent}}% of what is over {{sum}}",
     "litre": "One litre of fuel",
     "uses": {
@@ -843,10 +863,15 @@
       "left": "Leaves {{sum}} in the bank. What you own grows old, but you can sell it.",
       "yes": "Buy",
       "base": "A second base in {{what}}",
-      "baseBrings": "{{cost}}, its first five routes bring about {{sum}} a month, and there is room for more"
+      "baseBrings": "{{cost}}, its first five routes bring about {{sum}} a month, and there is room for more",
+      "school": "{{what}}"
     },
     "money": "Your airline's money",
-    "contracts": "Contracts"
+    "contracts": "Contracts",
+    "desk": "Office",
+    "staff": "Schools and staff shares",
+    "crewsPart": "Your crews' part, {{percent}}%",
+    "models": "Pilots and parts for more models"
   },
   "seeAircraft": "See the aircraft",
   "routes": {
@@ -920,7 +945,13 @@
     "hiredAge_one": "The rented ones get old too, as nobody builds new ones: {{count}} year now.",
     "hiredAge_other": "The rented ones get old too, as nobody builds new ones: {{count}} years now.",
     "dearer": "Repairs cost {{sum}} a month more than for new ones.",
-    "hide": "Close {{model}}"
+    "hide": "Close {{model}}",
+    "models_one": "You fly {{count}} model.",
+    "models_other": "You fly {{count}} models.",
+    "modelsCost": "That costs {{sum}} a month.",
+    "modelsAbout": "Pilots are trained for each model, and each has its own spare parts: every model after the first costs {{sum}} a month. Different cabins are still one model.",
+    "modelsFew_one": "You have only {{count}} {{model}}: without it you would save that money.",
+    "modelsFew_other": "You have only {{count}} {{model}}: without them you would save that money."
   },
   "seats": "Seats",
   "fact": {
@@ -979,7 +1010,7 @@
     "firstMonth": "In the first month",
     "filled": "Seats filled",
     "only": "Only {{percent}}% of the flights can go this month.",
-    "asNow": "As things are now: see the Office for what is going on.",
+    "asNow": "As things are now: see the Airline page for what is going on.",
     "after": "Aircraft rent is counted for the time this route takes. The office is not.",
     "rent": "Aircraft rent",
     "who": {
@@ -1578,7 +1609,8 @@
       "nothing": "No route would pay for it now. You can give it back or sell it."
     },
     "lastYear": "Last year on sale",
-    "newYear": "New this year"
+    "newYear": "New this year",
+    "newModel": "A new model for you: {{sum}} a month more for pilot training and parts"
   },
   "fit": {
     "title": "Cabin",
@@ -1824,16 +1856,9 @@
       "good": "People like you",
       "great": "People choose you first"
     },
-    "more": "{{percent}}% more people want to fly with you.",
-    "fewer": "{{percent}}% fewer people want to fly with you.",
     "rising": "It rises a little every month, to {{to}} as things stand.",
     "falling": "It falls a little every month, to {{to}} as things stand.",
     "stays": "It stays there as things stand.",
-    "cabins": {
-      "good": "Your cabins help it: legroom, food and extras.",
-      "poor": "Your cabins hurt it: legroom, food and extras.",
-      "plain": "Better cabins help too: legroom, food and extras. Choose them for each aircraft."
-    },
     "costs": "costs {{sum}}",
     "brings": "The last number of each choice is what it adds to your profit every month, its cost already taken off. It takes months to get there: until then it mostly costs money.",
     "wouldBring": "Once people know it:",
@@ -1875,22 +1900,43 @@
     },
     "see": "See partner airlines",
     "pace": {
-      "add": "Add one thing at a time.",
-      "wait": "Wait before you add more.",
       "why": "Your reputation can't rise by more than {{points}} a month, but you pay for everything from the first day."
+    },
+    "points": "{{points}} reputation",
+    "cabin": "Cabins: legroom, food, extras",
+    "help": "This picture shows where your reputation comes from and what it does for you. Click a box to go to its page.",
+    "from": "What makes it",
+    "to": "What it brings",
+    "start": "Everybody starts with",
+    "most": "of {{points}}",
+    "outOf": "of 100",
+    "passengers": "People who want to fly with you",
+    "opens": {
+      "best": "The best uniforms, service and adverts, from {{points}}",
+      "partner0": "A first partner, from {{points}}",
+      "partner1": "A second partner, from {{points}}",
+      "partner2": "A third partner, from {{points}}"
+    },
+    "once": {
+      "title": "What changes it at once",
+      "done": "A contract flown to its end",
+      "lost": "A contract you lost",
+      "strike": "A strike of your crews",
+      "broken": "A promise you didn't keep",
+      "back": "Taking shares back from your crews"
     }
   },
   "lounge": {
-    "title": "Airport lounges",
     "about": "More business passengers choose flights that start where you have a lounge. The more aircraft you have there, the larger the lounge must be, and the more it costs.",
     "costs": "It costs {{sum}} a month.",
     "at": "A lounge in {{city}}",
     "open": "Your lounge in {{city}}",
     "build": "Build it: {{sum}}",
-    "close": "Close it"
+    "close": "Close it",
+    "points": "Each one adds {{points}} to your reputation.",
+    "more": "You fly only from {{city}} now. With another base you can build one there too."
   },
   "partner": {
-    "title": "Partner airlines",
     "about": "A partner sends you its passengers: 10% more people on your flights to its part of the world. It keeps 3% of those tickets, and costs {{sum}} a month.",
     "unknown": "The next partner wants a reputation of {{name}}.",
     "fewRoutes": "Partners want an airline with {{count}} routes or more.",
@@ -2049,7 +2095,6 @@
     "tryHint": "At its best price and number of flights, once people know the route. Its repairs are counted, and there is no rent."
   },
   "terminal": {
-    "title": "A terminal of your own",
     "brings": "It brings",
     "about": "{{percent}}% more people choose flights that start at your own terminal, and landing there costs {{saves}}% less. Building it takes {{count}} months. It pays for a large airline.",
     "at": "A terminal in {{city}}",
@@ -2058,7 +2103,6 @@
     "build": "Build it: {{sum}}"
   },
   "takeOver": {
-    "title": "Buy another airline",
     "about": "Those who flew with it then fly with you, on every route, and it leaves you alone. After a year or two a new airline may take its place. You can buy {{count}} airlines, no more. The more it would bring you, the more its owners ask.",
     "large": "A large airline: {{percent}}% more passengers.",
     "strong": "The strongest airline of the country: {{percent}}% more passengers.",
@@ -2149,7 +2193,7 @@
     "branches": "Part of the airline",
     "done": "{{done}} of {{all}}",
     "branch": {
-      "name": "Reputation",
+      "name": "Airline",
       "network": "Routes and staff",
       "state": "Contracts",
       "makers": "New aircraft"
@@ -2242,8 +2286,8 @@
         "text": "Hire somebody who looks after flights, ticket prices and rented aircraft."
       },
       "crews": {
-        "title": "A school for crews",
-        "text": "You train your own crews, and they cost {{percent}}% less for good."
+        "title": "Better rosters",
+        "text": "Your crews' days are planned better, and they cost {{percent}}% less for good."
       },
       "region": {
         "title": "Flights for small cities",
@@ -2272,6 +2316,14 @@
       "company": {
         "title": "Your own aircraft company",
         "text": "Start a company, build its factory and make your first aircraft, with up to {{seats}} seats. The state helps with money."
+      },
+      "schools": {
+        "title": "Schools",
+        "text": "Build a pilot school and a flight attendant school: crews cost less, and people like you more."
+      },
+      "owners": {
+        "title": "Staff shares",
+        "text": "Give your crews a part of the company. They work better, ask for less, and stop striking."
       }
     },
     "wantBuilt_one": "{{count}} aircraft of your own finished",
@@ -2636,5 +2688,50 @@
     "yours_other": "Your airline comes first: you can take {{count}} now, for what they cost to build.",
     "routes_one": "It would earn you more on {{count}} of your routes. The Factory page shows where.",
     "routes_other": "It would earn you more on {{count}} of your routes. The Factory page shows where."
+  },
+  "school": {
+    "about": "Train your own people. It costs money first, and pays back more as you grow.",
+    "pilots": {
+      "title": "Pilot school",
+      "text": "Young people learn to fly with you, and stay."
+    },
+    "cabin": {
+      "title": "Flight attendant school",
+      "text": "Your crews learn safety, languages and how to look after people."
+    },
+    "saves": "Crews cost {{percent}}% less",
+    "weather": "Bad weather stops only half as many flights",
+    "name": "A better name:",
+    "building": "It is being built. It opens in {{date}}.",
+    "build_one": "Build it: {{sum}}, {{count}} month",
+    "build_other": "Build it: {{sum}}, {{count}} months",
+    "close": "Close the school",
+    "sure": "Close it? The money it cost is gone, and a new one must be paid again."
+  },
+  "shares": {
+    "about": "People who work for you for {{count}} years get a part of the company, a little more every month. The company pays for it. They look after what is theirs.",
+    "level": {
+      "0": "None",
+      "1": "Some",
+      "2": "A lot"
+    },
+    "noneText": "Crews get their pay and nothing more.",
+    "upTo": "Up to {{percent}}% of the company in {{count}} years",
+    "pays": "The company pays {{sum}} a month",
+    "endsStrikes": "Strikes end",
+    "someStrikes": "Crews may still strike",
+    "now": "Your crews own {{percent}}% now",
+    "growing": "It grows every month, up to {{percent}}%.",
+    "better": "They work better, and crews cost less: the more they own, the better.",
+    "modest": "From {{percent}}% they ask for smaller raises, and not so often.",
+    "noStrikes": "From {{percent}}% there are no more strikes.",
+    "yours": "Your own part of the company becomes a little smaller, but the company is worth more.",
+    "stopAsk": "Take all shares back?",
+    "lessAsk": "Give them less?",
+    "buyBack": "The company buys their shares for {{sum}}.",
+    "stopText": "Your crews will be unhappy for {{count}} months, and your reputation falls by {{points}}.",
+    "stop": "Take them back",
+    "less": "Give less",
+    "brings": "Once they own it all:"
   }
 }

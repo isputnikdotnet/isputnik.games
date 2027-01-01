@@ -487,6 +487,6 @@ export const COUNTRIES: Country[] = [
       city("vtb", "Vitebsk", "VTB", 55.13, 30.35, 0.36, 2620, 1, 1, 1),
       city("mvq", "Mogilev", "MVQ", 53.95, 30.1, 0.35, 2570, 1, 1, 1)
     ],
-    backers: [own(16, 8, 12), investors(35, 45, 3), state(80, 75, [{ kind: "abroad", count: 18, year: 4, early: 5 }], [extra("abroad", 24, 6, 35, 10), extra("homeCities", 4, 3, 15)], 110)]
+    backers: [own(20, 10, 12), investors(35, 45, 3), state(80, 75, [{ kind: "abroad", count: 18, year: 4, early: 5 }], [extra("abroad", 24, 6, 35, 10), extra("homeCities", 4, 3, 15)], 110)]
   }
 ];

@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { MOST_BASES, basesOf, isBack, groupOf, TAX, taxFree, usesOf, type Use, lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { MOST_BASES, basesOf, isBack, groupOf, TAX, taxFree, usesOf, type Use, lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, sizeOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -16,7 +16,7 @@ import { FRIENDS, UNION_FROM, cheapFuel, mayBase } from "@isputnik/games-engine/
 import type { Look, Pin, Way } from "./scene/map";
 import { dateFirst, dateOf, gain, sum, tone, until, dateGen, yearName } from "./airline-money";
 import { FAME, GIVEN, fameOf, keepsOf, nextGoalYear, openGoal } from "@isputnik/games-engine/aviation/airline/goals";
-import { KNOWN, SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
+import { KNOWN, RAISES, SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
 import { amountOf, pledgeWords } from "./airline-words";
 import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words";
 import { PaintedAircraft } from "./Hangar";
@@ -29,6 +29,9 @@ import { Makers } from "./Makers";
 import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
+import { Adverts, Crews, Lounges, OtherAirlines, Partners, Schools, Shares, Terminals } from "./AirlinePages";
+import { modelCost, modelsIn, varietyCost } from "@isputnik/games-engine/aviation/airline/variety";
+import { noStrikes, ownedPart, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { contractPay } from "@isputnik/games-engine/aviation/airline/contracts";
 import { has, type StepId } from "@isputnik/games-engine/aviation/airline/progress";
 import { FirstFlight } from "./FirstFlight";
@@ -158,7 +161,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
       {fresh.length > 0 && (
         <section className="news fresh" aria-label={t("hq.news")} aria-live="polite">
           <header><h2>{t("hq.news")}</h2><button type="button" className="plain square" aria-label={t("hq.newsAway")} title={t("hq.newsAway")} onClick={() => setSeen({ month: state.month, count: latest.length })}><X aria-hidden /></button></header>
-          <div className="items">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.kind === "mark" ? () => go("progress") : each.kind === "factoryReady" || each.kind === "factoryBigger" ? () => go("factory") : each.kind === "opened" ? () => { const to = PLACES_OF[each.step!]; if (to) go(to); else desk.onStep(each.step!); } : each.kind === "tender" ? () => go("contracts") : each.place ? () => visit(placeOf(each.place!)!) : each.kind === "partnerReady" ? () => go("name") : each.kind === "nowSold" ? () => shop({ model: each.model }) : each.kind === "aged" ? () => go("fleet") : undefined} see={each.kind === "mark" ? t("news.mark.see") : each.kind === "opened" || each.kind === "factoryReady" || each.kind === "factoryBigger" ? t("progress.go") : each.kind === "tender" ? t("news.tender.see") : each.kind === "partnerReady" ? t("name.see") : each.kind === "nowSold" ? t("seeAircraft") : each.kind === "aged" ? t("fleet.see") : undefined} />)}</div>
+          <div className="items">{fresh.map((each, at) => <Item key={at} words={newsWords(home.country, each)} onSee={each.kind === "mark" ? () => go("progress") : each.kind === "factoryReady" || each.kind === "factoryBigger" ? () => go("factory") : each.kind === "opened" ? () => { const to = PLACES_OF[each.step!]; if (to) go(to); else desk.onStep(each.step!); } : each.kind === "tender" ? () => go("contracts") : each.place ? () => visit(placeOf(each.place!)!) : each.kind === "partnerReady" ? () => go("partners") : each.kind === "schoolReady" ? () => go("schools") : each.kind === "noStrikes" ? () => go("shares") : each.kind === "nowSold" ? () => shop({ model: each.model }) : each.kind === "aged" ? () => go("fleet") : undefined} see={each.kind === "mark" ? t("news.mark.see") : each.kind === "opened" || each.kind === "schoolReady" || each.kind === "noStrikes" || each.kind === "factoryReady" || each.kind === "factoryBigger" ? t("progress.go") : each.kind === "tender" ? t("news.tender.see") : each.kind === "partnerReady" ? t("name.see") : each.kind === "nowSold" ? t("seeAircraft") : each.kind === "aged" ? t("fleet.see") : undefined} />)}</div>
         </section>
       )}
       {(left !== null || state.cash < 0) && <Warning desk={desk} left={left} onMakers={tab === "factory" ? undefined : () => go("factory")} />}
@@ -209,7 +212,15 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
               {tab === "progress" && <Progress key={visits} desk={desk} first={step} onTab={go} />}
               {tab === "contracts" && <Contracts desk={desk} onVisit={visit} />}
               {tab === "look" && <LookPage name={airline.name} paint={airline.paint} onSave={onLook} onDirty={onServiceDirty} />}
-              {tab === "name" && <Reputation desk={desk} />}
+              {tab === "name" && <Reputation desk={desk} onTab={go} />}
+              {tab === "crew" && <Crews desk={desk} />}
+              {tab === "schools" && <Schools desk={desk} />}
+              {tab === "shares" && <Shares desk={desk} />}
+              {tab === "adverts" && <Adverts desk={desk} />}
+              {tab === "lounges" && <Lounges desk={desk} />}
+              {tab === "terminals" && <Terminals desk={desk} />}
+              {tab === "partners" && <Partners desk={desk} />}
+              {tab === "airlines" && <OtherAirlines desk={desk} />}
               {tab === "makers" && <Makers desk={desk} name={airline.name} paint={airline.paint} onFactory={() => go("factory")} />}
               {tab === "factory" && state.factory && <FactoryPage desk={desk} factory={state.factory} name={airline.name} paint={airline.paint} onFleet={() => shop({ kind: "own" })} />}
               {tab === "routes" && <Idle desk={desk} />}
@@ -311,14 +322,14 @@ function Question({ desk: { founding, home, state }, ask, onAnswer }: { desk: De
   return (
     <section className="check warning" aria-label={t("hq.question")}>
       <p><b>{title}</b></p>
-      <p className="hint">{text}</p>
+      <p className="hint">{ask.kind === "pay" && noStrikes(state) ? t("ask.pay.textOwners", { percent: Math.round((ask.raise ?? RAISES[1]) * 100) }) : text}</p>
       {route && fight && <ul className="hint ways-out">
         <li>{t("ask.share.sharing", { sum: sum(sharingOf(home, state, route)) })}</li>
         <li>{t(fighting ? "ask.share.fightOn" : "ask.share.driveOut", { count: fight.months, cost: sum(fight.cost), gain: sum(fight.gain) })}</li>
       </ul>}
       {ways && <ul className="hint ways-out">
         <li>{t("ask.pay.paying", { sum: sum(ways.pay) })}</li>
-        <li>{t("ask.pay.refusing", { strike: sum(ways.strike), sour: sum(ways.sour), count: SOUR_MONTHS })}</li>
+        <li>{t(noStrikes(state) ? "ask.pay.refusingOwners" : "ask.pay.refusing", { strike: sum(ways.strike), sour: sum(ways.sour), count: SOUR_MONTHS })}</li>
       </ul>}
       <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{fighting ? t("ask.share.keepFighting") : no}</button><button type="button" className="save" disabled={!["pay", "fuel", "charter", "share"].includes(ask.kind) && state.cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
     </section>
@@ -336,10 +347,12 @@ function Closed({ state, onRestart, onClose }: { state: State; onRestart: () => 
   );
 }
 
-const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : what);
+const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : kind === "school" ? t(`school.${what as SchoolKind}.title`) : what);
+/** Where the money can be spent on it. */
+const USE_TABS = { base: "routes", terminal: "terminals", lounge: "lounges", takeOver: "airlines", partner: "partners", school: "schools", buyOut: "fleet" } as const satisfies Record<Use["kind"], Tab>;
 /** What must be opened before the money can be spent on it. */
 function stepFor(state: State, kind: Use["kind"]): StepId | null {
-  const step: StepId | null = kind === "base" && state.base ? "third" : kind === "buyOut" ? null : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
+  const step: StepId | null = kind === "base" && state.base ? "third" : kind === "buyOut" ? null : kind === "school" ? "schools" : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
   return step && !has(state, step) ? step : null;
 }
 /** What spare money could do, the quickest to pay back first. */
@@ -359,7 +372,7 @@ function Uses({ desk: { state, act, onStep, onBase }, uses, onTab }: { desk: Des
               <small>{t(own ? "office.uses.saves" : kind === "base" ? "office.uses.baseBrings" : "office.uses.brings", { cost: sum(cost), sum: sum(brings) })}. {years < 0.95 ? t("office.uses.soon") : t("office.uses.years", { count: Math.round(years) })}</small>
               {short > 0 ? <small className="down">{t("office.uses.short", { sum: sum(short) })}</small>
                 : own && asking ? <div className="go"><span>{t("office.uses.left", { sum: sum(state.cash - cost) })}</span><button type="button" className="plain" onClick={() => setAsking(false)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "buyOut", model: what, count }); setAsking(false); }}>{t("office.uses.yes")}</button></div>
-                : <button type="button" className="link" onClick={() => (own ? setAsking(true) : stepFor(state, kind) ? onStep(stepFor(state, kind)!) : kind === "base" && onBase ? onBase(what) : onTab("name"))}>{t("office.uses.see")}</button>}
+                : <button type="button" className="link" onClick={() => (own ? setAsking(true) : stepFor(state, kind) ? onStep(stepFor(state, kind)!) : kind === "base" && onBase ? onBase(what) : onTab(USE_TABS[kind]))}>{t("office.uses.see")}</button>}
             </li>
           );
         })}
@@ -383,6 +396,8 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
   const high = Math.max(0.1, ...last.map(({ profit }) => Math.abs(profit)));
   const year = state.history.slice(-12).reduce((all, { profit }) => all + profit, 0);
   const value = worth(state, home.country);
+  // What the crews own is no longer the backers' or yours.
+  const yours = keepsOf(founding, state) * (1 - ownedPart(state));
   const large = state.routes.length >= PLENTY;
   // When the money runs out anyway, another warning says so.
   const warned = state.cash < 0 || lasts(founding, home, state) !== null;
@@ -402,8 +417,10 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
         {next.sales > 0.0005 && <div><dt>{t("board.sales")}</dt><dd>{sum(next.sales)}</dd></div>}
         <div><dt>{t("office.flying")}</dt><dd>{sum(-next.flying)}</dd></div>
         <div><dt>{t("office.rent")}</dt><dd>{sum(-next.rent)}</dd></div>
-        <div><dt>{t("tab.office")}</dt><dd>{sum(-next.office)}</dd></div>
+        <div><dt>{t("office.desk")}</dt><dd>{sum(-next.office)}</dd></div>
         {next.brand > 0 && <div><dt>{t("office.brand")}</dt><dd>{sum(-next.brand)}</dd></div>}
+        {next.models > 0.0005 && <div><dt>{t("office.models")}</dt><dd>{sum(-next.models)}</dd></div>}
+        {next.staff > 0.0005 && <div><dt>{t("office.staff")}</dt><dd>{sum(-next.staff)}</dd></div>}
         {paid > 0 && <div><dt>{t("office.contracts")}</dt><dd>{sum(paid)}</dd></div>}
         {next.aid - paid > 0.0005 && <div><dt>{t("office.aid")}</dt><dd>{sum(next.aid - paid)}</dd></div>}
         {next.makers > 0 && <div><dt>{t("office.makers")}</dt><dd>{sum(next.makers)}</dd></div>}
@@ -439,7 +456,8 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
       <h2>{t("office.money")}</h2>
       <dl className="figures">
         <div><dt>{t("office.worth")}</dt><dd>{sum(value)}</dd></div>
-        <div><dt>{t("office.yourPart", { percent: keepsOf(founding, state) })}</dt><dd>{sum((value * keepsOf(founding, state)) / 100)}</dd></div>
+        <div><dt>{t("office.yourPart", { percent: rounded(yours) })}</dt><dd>{sum((value * yours) / 100)}</dd></div>
+        {ownedPart(state) > 0 && <div><dt>{t("office.crewsPart", { percent: rounded(ownedPart(state) * 100) })}</dt><dd>{sum(Math.max(0, value) * ownedPart(state))}</dd></div>}
         {yearNow(state) < TODAY && <div><dt>{t("office.litre")}</dt><dd>{cents(FUEL * conditionsOf(state).fuel)}</dd></div>}
         {state.loan > 0 && <div><dt>{t("office.loan", { percent: rounded(rateOf(founding, state)) })}</dt><dd>{sum(state.loan)}</dd></div>}
       </dl>
@@ -502,6 +520,7 @@ function Fleet({ desk, paint, shown, onShow, onShop }: { desk: Desk; paint: Airl
           <div><CalendarDays aria-hidden /><dd>{sum(state.fleet.reduce((all, { model, rented }) => all + rented * leaseOf(state, model), 0))}</dd><dt>{t("fleet.rentMonth")}</dt></div>
         </dl>
       )}
+      {state.fleet.length > 0 && <Variety state={state} />}
       <div className="planes">
       {state.fleet.map(({ model: id, owned, rented }) => {
         const count = owned + rented;
@@ -531,6 +550,19 @@ function Fleet({ desk, paint, shown, onShow, onShop }: { desk: Desk; paint: Airl
       </div>
       {state.orders.length > 0 && <><h2>{t("fleet.onTheWay")}</h2><ul className="promises">{state.orders.map((each, at) => <li key={at}><b>{each.count} ×</b><span>{modelOf(each.model).name}<small>{cabinNameOf(state.cabins, each.model)}. {t(each.late ? "fleet.due" : "fleet.dueAbout", { date: dateOf(each.due) })} {t("fleet.thenPay", { sum: sum(each.price * each.count - each.paid) })}</small></span></li>)}</ul></>}
     </>
+  );
+}
+
+/** What it costs to fly several models, and which one is hardly worth it. */
+function Variety({ state }: { state: State }) {
+  const models = modelsIn(state);
+  const [rare] = models;
+  const few = rare && models.length > 1 && rare.count <= Math.max(1, sizeOf(state) * 0.15) ? rare : null;
+  return (
+    <section className="card variety">
+      <p><b>{t("fleet.models", { count: models.length })}</b> {models.length > 1 && t("fleet.modelsCost", { sum: sum(varietyCost(state)) })}</p>
+      <p className="hint">{t("fleet.modelsAbout", { sum: sum(modelCost(state)) })} {few && t("fleet.modelsFew", { count: few.count, model: modelOf(few.id).name })}</p>
+    </section>
   );
 }
 

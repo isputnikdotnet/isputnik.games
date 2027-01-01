@@ -1,14 +1,15 @@
-import { Building2, ChevronsUpDown, Factory, FileText, Lightbulb, Milestone, Map as MapIcon, Palette, Plane, PlaneTakeoff, Route as RouteIcon, ShoppingCart, Star, Table2, Trophy, Utensils, X, type LucideIcon } from "lucide-react";
+import { Armchair, Building, Building2, ChevronsUpDown, Factory, GraduationCap, Handshake, HeartHandshake, Megaphone, Shirt, Store, FileText, Lightbulb, Milestone, Map as MapIcon, Palette, Plane, PlaneTakeoff, Route as RouteIcon, ShoppingCart, Star, Table2, Trophy, Utensils, X, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { t } from "./text";
 import { whole } from "./words";
 
-export type Tab = "office" | "map" | "fleet" | "buy" | "routes" | "board" | "contracts" | "name" | "makers" | "factory" | "progress" | "look";
-const GROUPS: { id: "airline" | "aircraft" | "flights" | "growth"; pages: { id: Tab; icon: LucideIcon }[] }[] = [
-  { id: "airline", pages: [{ id: "office", icon: Building2 }, { id: "map", icon: MapIcon }, { id: "look", icon: Palette }] },
+export type Tab = "office" | "map" | "fleet" | "buy" | "routes" | "board" | "contracts" | "name" | "makers" | "factory" | "progress" | "look" | "crew" | "schools" | "shares" | "adverts" | "lounges" | "terminals" | "partners" | "airlines";
+const GROUPS: { id: "airline" | "aircraft" | "flights" | "growth"; pages: { id: Tab; icon: LucideIcon; /** Belongs to the page that begins the group. */ under?: boolean }[] }[] = [
+  { id: "airline", pages: [{ id: "office", icon: Building2 }, { id: "look", icon: Palette, under: true }, { id: "crew", icon: Shirt, under: true }, { id: "schools", icon: GraduationCap, under: true }, { id: "shares", icon: HeartHandshake, under: true }, { id: "adverts", icon: Megaphone, under: true },
+    { id: "lounges", icon: Armchair, under: true }, { id: "terminals", icon: Building, under: true }, { id: "partners", icon: Handshake, under: true }, { id: "airlines", icon: Store, under: true }, { id: "name", icon: Star, under: true }] },
   { id: "aircraft", pages: [{ id: "fleet", icon: Plane }, { id: "buy", icon: ShoppingCart }] },
-  { id: "flights", pages: [{ id: "routes", icon: RouteIcon }, { id: "board", icon: Utensils }, { id: "contracts", icon: FileText }] },
-  { id: "growth", pages: [{ id: "progress", icon: Milestone }, { id: "name", icon: Star }, { id: "makers", icon: Lightbulb }, { id: "factory", icon: Factory }] }
+  { id: "flights", pages: [{ id: "map", icon: MapIcon }, { id: "routes", icon: RouteIcon }, { id: "board", icon: Utensils }, { id: "contracts", icon: FileText }] },
+  { id: "growth", pages: [{ id: "progress", icon: Milestone }, { id: "makers", icon: Lightbulb }, { id: "factory", icon: Factory }] }
 ];
 
 /** The game's menu down the left side; on a phone it slides in over the page. */
@@ -26,10 +27,10 @@ export function Menu({ name, city, paint, tab, factory, counts, open, onTab, onC
         </div>
         <nav aria-label={t("hq.airline")}>
           {tab && GROUPS.map((group) => (
-            <section key={group.id} aria-labelledby={`menu-${group.id}`}>
-              <h2 id={`menu-${group.id}`}>{t(`menu.${group.id}`)}</h2>
-              {group.pages.filter(({ id }) => id !== "factory" || factory).map(({ id, icon: Icon }) => (
-                <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => onTab(id)}><Icon aria-hidden /><span>{t(`tab.${id}`)}</span>{counts[id] ? <small>{whole(counts[id])}</small> : null}</button>
+            <section key={group.id} aria-label={t(`menu.${group.id}`)}>
+              {group.id !== "airline" && <h2>{t(`menu.${group.id}`)}</h2>}
+              {group.pages.filter(({ id }) => id !== "factory" || factory).map(({ id, icon: Icon, under }) => (
+                <button key={id} type="button" className={under ? "under" : undefined} aria-current={tab === id ? "page" : undefined} onClick={() => onTab(id)}><Icon aria-hidden /><span>{t(`tab.${id}`)}</span>{counts[id] ? <small>{whole(counts[id])}</small> : null}</button>
               ))}
             </section>
           ))}

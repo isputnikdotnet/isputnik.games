@@ -76,6 +76,13 @@ describe("aviation on the server", () => {
     expect((await call("GET", "")).body.airline.state).toMatchObject({ base: null });
   });
 
+  it("knows schools and shares for crews, and which of them exist", async () => {
+    await open();
+    const { id, revision } = (await call("POST", "/airline", mum, WARSAW)).body;
+    for (const decision of [{ do: "school", kind: "magic", open: true }, { do: "owners", level: 3 }]) expect((await play(id, revision, [decision])).status).toBe(400);
+    for (const decision of [{ do: "school", kind: "pilots", open: true }, { do: "owners", level: 2 }]) expect((await play(id, revision, [decision])).status).toBe(409);
+  });
+
   it("starts an airline in 1960 with the aircraft of 1960, and in no other year", async () => {
     await open();
     expect((await call("POST", "/airline", mum, { ...WARSAW, choice: { ...WARSAW.choice, year: 1961 } })).status).toBe(400);
