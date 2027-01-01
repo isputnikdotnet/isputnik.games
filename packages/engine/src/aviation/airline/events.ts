@@ -133,14 +133,18 @@ export const supportOf = (state: State): number => contractPay(state) + state.ev
   .reduce((all, { sum }) => all + (sum ?? 0), 0);
 
 /** At a second base people know the airline less, and more of them choose another. */
-export const STRANGER = 0.85;
-/** After so many months they know it there as well as at home. */
+export const STRANGER = 0.6;
+/** After so many months they know it there as well as they ever will; sooner once the airline is well known. */
 export const LOCAL_MONTHS = 24;
-export const familiar = ({ month, since, steps, third }: Pick<State, "month" | "since" | "steps" | "third">, city: string): number => steps.includes("local") ? 1 : STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - (third?.city === city ? third.since : since)) / LOCAL_MONTHS);
+export const SOONER_MONTHS = 12;
+/** In another country its own airlines always keep a part of the passengers. */
+export const ABROAD = 0.85;
+export const familiar = ({ month, since, steps, third }: Pick<State, "month" | "since" | "steps" | "third">, city: string, home: string): number =>
+  (STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - (third?.city === city ? third.since : since)) / (steps.includes("local") ? SOONER_MONTHS : LOCAL_MONTHS))) * (placeOf(city)?.country === home ? 1 : ABROAD);
 
 export const worldNow = (home: Place, state: State, to: Place, from: Place = home): Market => {
   const market = marketIn(from, to, yearNow(state));
-  const times = wish(home, state, to, from) * (from === home ? 1 : familiar(state, from.id));
+  const times = wish(home, state, to, from) * (from === home ? 1 : familiar(state, from.id, home.country));
   // A partner sends its own passengers on, and keeps a part of the tickets.
   return partnerTo(home, state, to) ? { ...market, people: market.people * times * PARTNER_DRAW, fare: market.fare * (1 - PARTNER_CUT) } : { ...market, people: market.people * times };
 };

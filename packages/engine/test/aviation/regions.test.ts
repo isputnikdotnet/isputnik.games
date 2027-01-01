@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
-import { worldNow } from "../../src/aviation/airline/events.ts";
+import { STRANGER, worldNow } from "../../src/aviation/airline/events.ts";
 import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, basesOf, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { begin } from "./all-open.ts";
 import { HELPED, costFor, leaseOf, salesOf, study, type Study } from "../../src/aviation/airline/makers.ts";
@@ -74,11 +74,11 @@ test("the same city can be flown to from both bases, each a route of its own", (
   assert.notEqual(resultOf(home, both, near!).income, resultOf(home, both, far!).income);
   assert.equal(drop(both, "lhr", "bcn").routes.filter(({ to }) => to === "lhr")[0]!.from, undefined);
   assert.equal(drop(both, "lhr").routes.filter(({ to }) => to === "lhr")[0]!.from, "bcn");
-  // Fewer people know the airline there at first, after two years as many as at home.
+  // Fewer people know the airline there at first, after two years as many as ever will.
   const strange = { ...both, steps: both.steps.filter((id) => id !== "local") };
   const later = { ...strange, month: both.month + 24 };
   const people = (state: typeof both): number => worldNow(home, state, at("lhr"), at("bcn")).people / marketIn(at("bcn"), at("lhr"), yearNow(state)).people;
-  assert.ok(Math.abs(people(later) / people(strange) - 1 / 0.85) < 1e-9);
+  assert.ok(Math.abs(people(later) / people(strange) - 1 / STRANGER) < 1e-9);
   // Its office is its own, and a city counts once for a promise.
   assert.ok(aircraftAt(both) > 0 && aircraftAt(open) === 0);
   assert.ok(worldNow(home, strange, at("lhr"), at("bcn")).people < marketOf(at("bcn"), at("lhr")).people);

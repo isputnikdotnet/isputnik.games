@@ -2,7 +2,7 @@ import { distance } from "./places.js";
 import { OFFERED_AGE, TOLD, rentedAge, usedNow, valueAt, wearAt, type Used } from "./ageing.js";
 import { cabinIn, couldHave, MOST_SAVED, bareOf, cabinOf, cabinTitle, codeOf, presetsIn, readCabin, refitCost, withCabin, FIRST_SEATS, LEGROOM, PLUS_SHARES, RENTED_PART, SEATS, SHARES, type Cabin, type SavedCabin } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
-import { ASKS, LOCAL_MONTHS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISES, SCHOOL, SOUR_MONTHS, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
+import { ASKS, LOCAL_MONTHS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISES, SCHOOL, SOUR_MONTHS, SPONSOR_MONTHS, ABROAD, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
 import { FLIGHTS, MOST_PLANS, NO_SERVICE, flightOf, planName, planOf, readyMenus, soundMenus, soundService, type Flight, type Service } from "./service.js";
 import { HURT, ZONES, LOUNGE_COST, LOUNGE_MONTHLY, MOST_PARTNERS, NEUTRAL, PARTNER_COST, PARTNER_NAME, PARTNER_ROUTES, PARTNER_SLACK, PLAIN_STYLE, brandCost, isStyle, isZone, nameAhead, nameNext, soundStyle, styleEach, LEVELS, type Style, type StyleKind, type Zone } from "./brand.js";
@@ -275,7 +275,7 @@ export function penaltyOf({ backer, cash, extras }: Founding, pledge: Pledge): n
 export const startOf = (home: Place, { from }: Pick<Route, "from">): Place => (from ? placeOf(from)! : home);
 /** The route between two places, if it is flown. */
 export const routeTo = (home: Place, state: State, to: Place, from: Place = home): Route | undefined => state.routes.find((route) => route.to === to.id && startOf(home, route) === from);
-const lengthOf = (home: Place, route: Route): number => marketOf(startOf(home, route), placeOf(route.to)!).distance;
+export const lengthOf = (home: Place, route: Route): number => marketOf(startOf(home, route), placeOf(route.to)!).distance;
 
 /** A route's market as it is now: the world's events, and the rival on the route. */
 export function marketNow(home: Place, state: State, to: Place, from: Place = home, price = 1): Market {
@@ -522,6 +522,8 @@ const HINT_BACK = 12;
 /** One that flies what a contract asks for may take as long as the contract lasts. */
 const SIGNED_BACK = 24;
 const SLOW_MONTHS = 3;
+/** At a new base people get to know the airline slowly: what an aircraft earns there is looked at a year on. */
+const soonKnown = (state: State): State => ({ ...state, trained: Math.max(state.trained, sizeOf(state)), since: state.since - 12, ...(state.third ? { third: { ...state.third, since: state.third.since - 12 } } : {}) });
 /** Times what the best safe one earns before a risky one is worth a word. */
 const HINT_WORTH = 1.25;
 /** Flights a week a hint looks at, those it adds to a route that is flown, and tickets. */
@@ -533,15 +535,20 @@ const settled = (state: State): State => ({ ...state, trained: Math.max(state.tr
 /** A cabin the airline already has is kept unless another brings so many times as much: only
  *  aircraft with the same cabin can share a route. */
 const HINT_OTHER = 1.15;
+/** An airline with fewer aircraft is young: it hears first of what soon earns back its money, if that earns
+ *  at least so large a part of the most, and of three ideas that don't fly to the same cities. */
+const YOUNG = 3;
+const YOUNG_PART = 0.5;
 /** Up to three aircraft that would earn the most from home or the second base, each with the ready cabin that
  *  suits it, or one the airline has: it fills its week with as many flights to each city as it is worth, to
  *  new ones and to those the model flies to now. None of a sort that stands idle: that one should fly first. */
 export function hints(home: Place, given: State): Hint[] {
-  const state = settled(ordinary(given));
+  const state = soonKnown(ordinary(given));
   const idle = new Set(idleNow(home, state).map(({ model }) => bareOf(model)));
   const sold = soldNow(state).filter(({ id }) => !idle.has(id));
-  const all = startsOf(home, state).flatMap((from) => {
-    const look = looking(home, state, from);
+  const young = sizeOf(state) < YOUNG;
+  const found = (taken: readonly string[]): Hint[] => startsOf(home, state).flatMap((from) => {
+    const look = looking(home, state, from, false, taken);
     return sold.flatMap(({ id }): Hint[] => {
       const had = look(cabinsHad(state, id).map((code) => withCabin(id, code)));
       const other = look([null, ...presetsIn(yearNow(state)).map(({ code }) => code)].map((code) => withCabin(id, code)));
@@ -549,11 +556,28 @@ export function hints(home: Place, given: State): Hint[] {
       return best ? [best] : [];
     });
   }).sort((one, two) => two.signed.length - one.signed.length || two.profit - one.profit);
+  if (young) return ideas(found);
+  const all = found([]);
   // Three that differ: not the same size again from the same city.
   const picked: Hint[] = [];
   // One that takes much of the money is shown when it earns clearly more than the safe ones.
   const safe = all.find(({ risky }) => !risky)?.profit ?? 0;
   for (const each of all) if (picked.length < 3 && (!each.risky || (each.profit > safe * HINT_WORTH && !picked.some(({ risky }) => risky))) && picked.every((other) => other.from !== each.from || Math.abs(modelOf(bareOf(other.model)).seats / modelOf(bareOf(each.model)).seats - 1) > 0.12)) picked.push(each);
+  return picked;
+}
+
+/** Three first steps, each to other cities and with another aircraft. */
+function ideas(found: (taken: readonly string[]) => Hint[]): Hint[] {
+  const picked: Hint[] = [];
+  for (let at = 0; at < 3; at += 1) {
+    const all = found(picked.flatMap(({ to }) => to)).filter(({ model }) => picked.every((other) => bareOf(other.model) !== bareOf(model)));
+    const safe = all.filter(({ risky }) => !risky);
+    const some = safe.length ? safe : picked.length ? [] : all;
+    const most = Math.max(0, ...some.map(({ profit }) => profit));
+    const next = some.filter(({ profit }) => profit >= most * YOUNG_PART).sort((one, two) => two.signed.length - one.signed.length || one.start / one.profit - two.start / two.profit)[0];
+    if (!next) break;
+    picked.push(next);
+  }
   return picked;
 }
 
@@ -569,7 +593,7 @@ export function idleNow(home: Place, state: State): { model: string; count: numb
 }
 /** Where one that stands idle could fly, and what that would bring: its rent is paid anyway. */
 export function idleHint(home: Place, given: State, model: string): Hint | null {
-  const state = settled(ordinary(given));
+  const state = soonKnown(ordinary(given));
   return startsOf(home, state).map((from) => looking(home, state, from, true)([model])).reduce((one, two) => (two && (!one || two.signed.length > one.signed.length || (two.signed.length === one.signed.length && two.profit > one.profit)) ? two : one));
 }
 
@@ -585,12 +609,12 @@ function withContract(ways: Way[], { flights, sum }: { flights: number; sum: num
 }
 
 /** Looks at aircraft from one city: of those given, the one that would earn the most, if any would. */
-function looking(home: Place, state: State, from: Place, had = false): (ids: string[]) => Hint | null {
+function looking(home: Place, state: State, from: Place, had = false, taken: readonly string[] = []): (ids: string[]) => Hint | null {
   // A large airline needs ever more people in the office for one more aircraft.
   const has = from === home ? sizeOf(state) - aircraftAt(state) : aircraftAt(state, from.id);
   const more = staff(has + 1) - staff(has) + styleEach(state);
   const now = conditionsOf(state, from.id);
-  const open = PLACES.filter((to) => !isBack(home, state, from.id, to.id) && !routeTo(home, state, to, from));
+  const open = PLACES.filter((to) => !taken.includes(to.id) && !isBack(home, state, from.id, to.id) && !routeTo(home, state, to, from));
   const markets = new Map<string, Market>();
   // Contracts that are signed and not flown yet.
   const waiting = state.contracts.filter((each) => each.until > state.month && !isFlown(each, state.routes));
@@ -621,21 +645,21 @@ function looking(home: Place, state: State, from: Place, had = false): (ids: str
       else if (ways.some((way) => way.profit > (lease * way.hours) / HOURS)) roads.push({ to: route.to, had: route.flights, ways });
     }
     // Hour by hour to the city where the next flights bring the most.
-    const taken = new Map<string, { flights: number; hours: number; profit: number }>();
+    const chosen = new Map<string, { flights: number; hours: number; profit: number }>();
     // What was promised comes first: a contract that isn't flown costs money and the good name.
     let free = HOURS;
     const kept: string[] = [];
     if (first) for (const { to, ways, signed } of roads) {
       const way = signed ? ways.find(({ flights }) => flights === signed) : undefined;
       if (!way || way.hours > free || way.profit < WORST_CONTRACT) continue;
-      taken.set(to, way);
+      chosen.set(to, way);
       kept.push(to);
       free -= way.hours;
     }
     for (;;) {
       let best: { to: string; flights: number; hours: number; profit: number; more: number; rate: number } | null = null;
       for (const { to, ways } of roads) {
-        const had = taken.get(to) ?? { hours: 0, profit: 0 };
+        const had = chosen.get(to) ?? { hours: 0, profit: 0 };
         for (const way of ways) {
           const more = way.hours - had.hours;
           const rate = (way.profit - had.profit) / more;
@@ -644,10 +668,10 @@ function looking(home: Place, state: State, from: Place, had = false): (ids: str
       }
       if (!best) break;
       free -= best.more;
-      taken.set(best.to, best);
+      chosen.set(best.to, best);
     }
-    const fresh = [...taken.keys()].filter((id) => !roads.find(({ to }) => to === id)!.had).length;
-    return { model: model.id, from: from.id, profit: [...taken.values()].reduce((sum, each) => sum + each.profit, 0) + (fresh * OPENING) / HINT_BACK - lease - (had ? 0 : more + newModelCost(state, model.id)), start: fresh * OPENING + lease * (DEPOSIT + SLOW_MONTHS), to: [...taken.keys()], flights: [...taken.values()].map(({ flights }) => flights), now: [...taken.keys()].map((id) => roads.find(({ to }) => to === id)!.had), pays: roads.length, needs: lease * (DEPOSIT + 9), risky: lease * (DEPOSIT + 9) > state.cash * HINT_COSTS, signed: kept };
+    const fresh = [...chosen.keys()].filter((id) => !roads.find(({ to }) => to === id)!.had).length;
+    return { model: model.id, from: from.id, profit: [...chosen.values()].reduce((sum, each) => sum + each.profit, 0) + (fresh * OPENING) / HINT_BACK - lease - (had ? 0 : more + newModelCost(state, model.id)), start: fresh * OPENING + lease * (DEPOSIT + SLOW_MONTHS), to: [...chosen.keys()], flights: [...chosen.values()].map(({ flights }) => flights), now: [...chosen.keys()].map((id) => roads.find(({ to }) => to === id)!.had), pays: roads.length, needs: lease * (DEPOSIT + 9), risky: lease * (DEPOSIT + 9) > state.cash * HINT_COSTS, signed: kept };
   };
   return (ids) => ids.map(modelOf).filter(({ id, runway }) => runway <= from.runway && (had || leaseOf(state, id) * (DEPOSIT + 9) <= state.cash * HINT_RISK)).flatMap((model) => (waiting.length ? [look(model, true), look(model, false)] : [look(model, false)])).filter(({ profit, start, signed }) => profit * (signed.length ? SIGNED_BACK : HINT_BACK) >= start)
     .reduce<Hint | null>((best, each) => (each.profit > 0 && (!best || each.signed.length > best.signed.length || (each.signed.length === best.signed.length && each.profit > best.profit)) ? each : best), null);
@@ -1006,7 +1030,12 @@ export function pass(founding: Founding, home: Place, state: State): State {
   next = build(home, next, tell);
   next = judge(founding, home, next, tell);
   next = aim(founding, home, next, tell);
-  next = compete(home, next, tell);
+  const said: Omit<News, "month">[] = [];
+  next = compete(home, next, (item) => { said.push(item); });
+  // Of an airline that went bankrupt nothing else is told, and what it asked for is forgotten.
+  const broke = said.flatMap(({ kind, rival }) => (kind === "bankrupt" && rival ? [rival] : []));
+  for (const item of said) if (item.kind === "bankrupt" || !item.rival || !broke.includes(item.rival)) tell(item);
+  if (next.ask?.rival && broke.includes(next.ask.rival)) next = { ...next, ask: null };
   next = partnersNow(next, tell);
   const wants = PARTNER_NAME[next.partners.length];
   if (wants !== undefined && next.routes.length >= PARTNER_ROUTES && state.regard < wants && next.regard >= wants) tell({ kind: "partnerReady" });
@@ -1193,18 +1222,20 @@ export interface Use { kind: "base" | "terminal" | "takeOver" | "lounge" | "part
   what: string; count?: number; cost: number;
   /** Millions a month once people know it. */
   brings: number; years: number;
+  /** For a base: what its first five routes cost to start, on top. */
+  start?: number;
   /** Millions to save first, so that enough is left for hard times; 0 when it can be done now. */
   short: number }
 /** The best of the largest cities where the next base may be, and what its five best routes would bring. */
 const LOOKED_AT = 10;
-const bases = new Map<string, { at: Place; gain: number } | null>();
-export function bestBase(home: Place, state: Pick<State, "began" | "month" | "base">): { at: Place; gain: number } | null {
+const bases = new Map<string, { at: Place; gain: number; start: number } | null>();
+export function bestBase(home: Place, state: Pick<State, "began" | "month" | "base">): { at: Place; gain: number; start: number } | null {
   const year = Math.min(yearNow(state), TODAY);
   const key = `${home.id} ${state.base} ${year}`;
   let best = bases.get(key);
   if (best === undefined) {
     best = PLACES.filter((at) => at.id !== home.id && at.id !== state.base && mayBase(home.country, at.country, year)).sort((one, two) => two.travellers - one.travellers || two.people - one.people).slice(0, LOOKED_AT)
-      .map((at) => ({ at, gain: prospects(at, year) })).sort((one, two) => two.gain - one.gain)[0] ?? null;
+      .map((at) => ({ at, ...bestRoutes(at, year, at.country === home.country ? 1 : ABROAD) })).sort((one, two) => two.gain - one.gain)[0] ?? null;
     bases.set(key, best);
   }
   return best;
@@ -1215,17 +1246,21 @@ const LONGEST = 20;
 const WORTH_WAITING = 24;
 /** What spare money could do today, of all that is open to the airline. Millions a month: less is no news for anybody. */
 const LEAST = 0.1;
+/** Whatever it is spent on, so many months of rent and office work stay in the bank. */
+const LEFT_MONTHS = 2;
 export function usesOf(founding: Founding, home: Place, state: State): Use[] {
   if (state.closed) return [];
   const now = onceKnown(founding, home, state);
   const more = (change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change }) - now;
-  const keep = hardLoss(founding, home, state) * HARD_MONTHS;
+  const coming = forecast(founding, home, state);
+  // Rent and the office are paid even when nobody flies.
+  const keep = Math.max(hardLoss(founding, home, state) * HARD_MONTHS, (coming.rent + coming.office) * LEFT_MONTHS);
   const uses: Omit<Use, "years" | "short">[] = [];
   const second = basesOf(state).length >= MOST_BASES || !has(state, state.base ? "third" : "base") || state.routes.length < BASE_ROUTES ? null : bestBase(home, state);
   if (second) {
     // Five routes need about as many aircraft, and an office.
     const gain = second.gain - BASE_MONTHLY - 5 * BASE_EACH - staff(5);
-    uses.push({ kind: "base", what: second.at.id, cost: baseCost(state), brings: gain * (now > taxFree(state) ? 1 - TAX : 1) });
+    uses.push({ kind: "base", what: second.at.id, cost: baseCost(state), start: second.start, brings: gain * (now > taxFree(state) ? 1 - TAX : 1) });
   }
   for (const city of [home.id, ...basesOf(state)]) {
     if (has(state, "terminal") && !state.terminals.some((each) => each.city === city)) uses.push({ kind: "terminal", what: city, cost: terminalCost(state), brings: more({ terminals: [...state.terminals, { city, ready: 0, paid: 0 }] }) });
@@ -1238,7 +1273,7 @@ export function usesOf(founding: Founding, home: Place, state: State): Use[] {
   const own = buyOutOf(state);
   if (own) uses.push({ kind: "buyOut", what: own.model, count: own.count, cost: own.cost, brings: more({ fleet: change(state, own.model, own.count, -own.count, own.cost) }) });
   const all = uses.filter(({ cost, brings }) => brings >= LEAST && cost / brings / 12 <= LONGEST)
-    .map((use) => ({ ...use, years: use.cost / use.brings / 12, short: Math.max(0, use.cost + keep - state.cash) })).sort((one, two) => one.years - two.years);
+    .map((use) => ({ ...use, years: (use.cost + (use.start ?? 0)) / use.brings / 12, short: Math.max(0, use.cost + (use.start ?? 0) + keep - state.cash) })).sort((one, two) => one.years - two.years);
   const saving = all.some(({ kind, short }) => kind !== "buyOut" && short > 0 && short <= Math.max(0, now) * WORTH_WAITING);
   return saving ? all.filter(({ kind }) => kind !== "buyOut") : all;
 }
@@ -1527,19 +1562,26 @@ const GOOD = 1;
 const POOR = 0.3;
 /** Whether a home city has routes that pay: its five best, each with a rented
  *  aircraft that has nothing else to do. Millions a month. */
-export function prospects(home: Place, year = TODAY): number {
+export const prospects = (home: Place, year = TODAY): number => bestRoutes(home, year).gain;
+/** The same, with what it costs to start them, where so large a part of the people would come. */
+function bestRoutes(home: Place, year: number, part = 1): { gain: number; start: number } {
   const gains = PLACES.flatMap((to) => {
     if (to.id === home.id || !mayFly(home.country, to.country)) return [];
-    const market = marketIn(home, to, year);
-    let best = -Infinity;
+    const whole = marketIn(home, to, year);
+    const market = part === 1 ? whole : { ...whole, people: whole.people * part };
+    let best = { gain: -Infinity, start: 0 };
     for (const model of soldIn(year)) {
       if (barred(home, to, model.id)) continue;
       const full = Math.floor(HOURS / hoursOf(model, market.distance));
-      for (const flights of [Math.ceil(full / 2), full]) for (const price of [0.85, 1, 1.15]) best = Math.max(best, fly(home, to, market, { model, flights, price }, 1, { fuel: fuelIn(year), crew: 1 }).profit / 1e6 - (model.lease * flights) / full);
+      for (const flights of [Math.ceil(full / 2), full]) for (const price of [0.85, 1, 1.15]) {
+        const rent = (model.lease * flights) / full;
+        const gain = fly(home, to, market, { model, flights, price }, 1, { fuel: fuelIn(year), crew: 1 }).profit / 1e6 - rent;
+        if (gain > best.gain) best = { gain, start: OPENING + rent * (DEPOSIT + SLOW_MONTHS) };
+      }
     }
-    return best === -Infinity ? [] : [best];
-  }).sort((one, two) => two - one).slice(0, 5);
-  return gains.reduce((sum, each) => sum + each, 0);
+    return best.gain === -Infinity ? [] : [best];
+  }).sort((one, two) => two.gain - one.gain).slice(0, 5);
+  return { gain: gains.reduce((sum, each) => sum + each.gain, 0), start: gains.reduce((sum, each) => sum + each.start, 0) };
 }
 export const outlook = (home: Place, year = TODAY): Outlook => { const gain = prospects(home, year); return gain > GOOD ? "good" : gain > POOR ? "thin" : "poor"; };
 

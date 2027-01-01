@@ -402,6 +402,11 @@
   .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
   .use { height: 7px; border-radius: 3px; background: #2d4757; overflow: hidden; }
   .use i { display: block; height: 100%; background: var(--cyan); }
+  .week { margin: 8px 0; } .week summary { cursor: pointer; font-weight: 600; } .week summary span { margin-left: 8px; color: var(--soft); font-weight: 400; }
+  .week-days { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 8px; color: var(--soft); font-size: 11px; }
+  .week-row { position: relative; height: 18px; margin-top: 3px; border-radius: 3px; overflow: hidden; background: repeating-linear-gradient(90deg, #2d4757 0 calc(100% / 7 - 1px), var(--line) calc(100% / 7 - 1px) calc(100% / 7)); }
+  .week-row i { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; box-shadow: inset -1px 0 rgb(0 0 0 / 45%); }
+  .week ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; } .week li { display: flex; align-items: center; gap: 8px; } .week li i { flex: none; width: 10px; height: 10px; border-radius: 2px; } .week li span { margin-left: auto; color: var(--soft); white-space: nowrap; }
   .rows { display: grid; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .rows:empty { display: none; }
   .rows button { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 9px 12px; border: 0; background: var(--raise); text-align: left; }
@@ -434,6 +439,9 @@
   .about .unlikely svg.lucide { color: inherit; }
   .views button { display: inline-flex; align-items: center; gap: 7px; }
   .news { display: grid; gap: 7px; }
+  .news.is-line { grid-template-columns: minmax(0, 1fr); min-width: 0; margin-bottom: 14px; padding: 4px 6px 4px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .news.is-line header { display: flex; align-items: center; gap: 4px 10px; margin: 0; } .news.is-line span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .news.is-line small { flex: none; color: var(--soft); } .news.is-line .link { flex: none; } .news.is-line .square { margin-left: auto; flex: none; }
+  @media (max-width: 640px) { .news.is-line header { flex-wrap: wrap; } .news.is-line header b { display: none; } .news.is-line span { flex: 1 1 calc(100% - 50px); order: -2; white-space: normal; } .news.is-line .square { order: -1; } }
   .item { padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--soft); border-radius: 6px; background: var(--raise); font-size: 14px; }
   /* Other games colour these words too: keep the text as light as the rest. */
   .item.is-good, .item.is-bad { color: inherit; }

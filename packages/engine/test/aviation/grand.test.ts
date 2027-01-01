@@ -121,7 +121,7 @@ test("spare money goes first to what pays back quickest, and only when enough is
   const uses = usesOf(founding, home, large);
   assert.ok(uses.length > 0);
   uses.forEach((use, at) => {
-    assert.ok(use.brings > 0 && Math.abs(use.years - use.cost / use.brings / 12) < 1e-9);
+    assert.ok(use.brings > 0 && Math.abs(use.years - (use.cost + (use.start ?? 0)) / use.brings / 12) < 1e-9);
     assert.ok(at === 0 || uses[at - 1]!.years <= use.years);
     assert.equal(use.short, 0, use.kind);
   });

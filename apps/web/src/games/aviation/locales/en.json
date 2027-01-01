@@ -497,7 +497,9 @@
     },
     "mark": {
       "title": "Milestone reached",
-      "see": "See your progress"
+      "see": "See your progress",
+      "many_one": "{{count}} milestone reached",
+      "many_other": "{{count}} milestones reached"
     },
     "opened": {
       "title": "New for you: {{step}}"
@@ -787,7 +789,10 @@
     "year": "A year",
     "yearStops": "Stops only when you are needed",
     "date": "Date",
-    "newsAway": "Put the news away"
+    "newsAway": "Put the news away",
+    "newsMore_one": "and {{count}} more",
+    "newsMore_other": "and {{count}} more",
+    "newsShow": "Show"
   },
   "office": {
     "first": "First, rent an aircraft",
@@ -847,7 +852,7 @@
     "uses": {
       "title": "What your spare money could do",
       "third": "A third base in {{what}}",
-      "text": "The quickest to pay back comes first. Enough stays in the bank for hard times.",
+      "text": "The quickest to pay back comes first. Two months of rent and office work stay in the bank, or more where hard times would cost more.",
       "terminal": "A terminal of your own in {{what}}",
       "lounge": "A lounge in {{what}}",
       "takeOver": "Buy {{what}}",
@@ -864,7 +869,7 @@
       "left": "Leaves {{sum}} in the bank. What you own grows old, but you can sell it.",
       "yes": "Buy",
       "base": "A second base in {{what}}",
-      "baseBrings": "{{cost}}, its first five routes bring about {{sum}} a month, and there is room for more",
+      "baseBrings": "{{cost}}, and about {{start}} more for its first aircraft. Its first five routes bring about {{sum}} a month once people know you",
       "school": "{{what}}"
     },
     "money": "Your airline's money",
@@ -1033,7 +1038,8 @@
     },
     "seldom": "With less than one flight a day, some people choose another airline. On long routes they mind less.",
     "partner": "{{partner}} is your partner here: it brings 10% more people and keeps 3% of the tickets.",
-    "lounge": "Your lounge in {{city}} brings more business passengers."
+    "lounge": "Your lounge in {{city}} brings more business passengers.",
+    "week": "One return flight takes {{each}} hours, with the time on the ground. With this plan your {{model}} is busy {{used}} of {{all}} hours a week."
   },
   "seatsCount_one": "{{count}} seat",
   "seatsCount_other": "{{count}} seats",
@@ -1542,10 +1548,10 @@
   "base": {
     "title": "A second base",
     "yours": "Your second base: {{city}}",
-    "costs": "It costs {{sum}} a month. After two years people know you there as well as at home.",
-    "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
-    "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
-    "aboutNear": "Fly from a second city, at home or in a friendly country nearby: {{countries}}. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
+    "costs": "It costs {{sum}} a month. It takes up to two years until people know you there.",
+    "aboutUnion": "Fly from a second city, anywhere in the European market. It costs {{sum}} a month, and more for every aircraft that flies from there. At first far fewer people know you there, and it takes up to two years until they do. In another country its own airlines always keep a part of the passengers.",
+    "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month, and more for every aircraft that flies from there. At first far fewer people know you there, and it takes up to two years until they do.",
+    "aboutNear": "Fly from a second city, at home or in a friendly country nearby: {{countries}}. It costs {{sum}} a month, and more for every aircraft that flies from there. At first far fewer people know you there, and it takes up to two years until they do. In another country its own airlines always keep a part of the passengers.",
     "first_one": "Open {{count}} more route first.",
     "third": "A third base",
     "yoursThird": "Your third base: {{city}}",
@@ -2263,8 +2269,8 @@
         "text": "Fly from one more city."
       },
       "local": {
-        "title": "Known at once",
-        "text": "People at a new base know you from the first day. Without this it takes years."
+        "title": "Known sooner",
+        "text": "People at a new base get to know you within a year. Without this it takes two."
       },
       "takeOver": {
         "title": "Buy other airlines",
@@ -2804,5 +2810,20 @@
     "ahead_one": "Your crews can't take that many at once: they are ready for {{room}} more now. Hired crews would cost about {{sum}} over {{count}} month, and late flights would hurt your reputation.",
     "ahead_other": "Your crews can't take that many at once: they are ready for {{room}} more now. Hired crews would cost about {{sum}} over {{count}} months, and late flights would hurt your reputation.",
     "late": "Late flights"
+  },
+  "week": {
+    "title": "Its week",
+    "used": "{{used}} of {{all}} hours",
+    "task": "{{flights}} × {{each}} h = {{all}} h",
+    "hours": "{{all}} h",
+    "charter": "Charter flights",
+    "others_one": "One more aircraft flies in the same way.",
+    "others_other": "{{count}} more aircraft fly in the same way.",
+    "free": "Free: {{free}} hours a week. That is time for {{cities}}.",
+    "more": "{{count}} more to {{city}}",
+    "or": ", or ",
+    "full": "Free: {{free}} hours a week. Too little for one more flight on these routes.",
+    "empty": "Nothing to fly yet: {{free}} hours a week are free.",
+    "about": "One aircraft can be in use 112 hours a week, 16 a day. The rest is for the night, cleaning and checks. This is one way to fly it; the game never lets you plan more than fits."
   }
 }

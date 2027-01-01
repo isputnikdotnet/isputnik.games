@@ -63,9 +63,11 @@ test("an airline kept before there were offers opens as it was", () => {
 
 test("an aircraft that takes much of the money is suggested only with a warning, and when it earns clearly more", () => {
   const start = begin({ country: "by", city: "msq", backer: "own", extras: [] }, 5)!;
+  // A new airline hears of cheap first steps; one with a few aircraft also of a bold one.
+  const few = rent({ ...start.state, cash: 500 }, "ax145", 3).state!;
   let warned = 0;
   for (const cash of [10, 16, 22, 30, 45, 5000]) {
-    const list = hints(start.home, { ...start.state, cash });
+    const list = hints(start.home, { ...few, cash });
     const safe = Math.max(0, ...list.filter(({ risky }) => !risky).map(({ profit }) => profit));
     const bold = list.filter(({ risky }) => risky);
     warned += bold.length;
