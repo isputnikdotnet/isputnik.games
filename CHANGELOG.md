@@ -3,6 +3,10 @@
 Every release, newest first. Generated from `changelog.json` by `npm run changelog` —
 edit that file, not this one.
 
+## 0.42.1 — Security update
+
+- **Libraries with known security flaws updated.** Three small libraries that match file names (glob, minimatch and nonrecursive-glob-match) move to fixed versions. Their flaws could use up memory or hold up a server that accepts search patterns from strangers. This app only uses them to list its own files when it starts, so it was never open to attack.
+
 ## 0.42.0 — Chess: ten levels, and a computer that thinks
 
 - **Ten levels.** Against the computer you now pick a level from 1 to 10 instead of Easy, Normal or Hard, and see about what rating it plays at. Custom and Adaptive are still there, and the level can be changed during a game in Settings. Saved games carry over: Easy is now level 1, Normal level 7 and Hard level 10.

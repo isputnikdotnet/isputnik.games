@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.42.1",
+    "label": "Security update",
+    "changes": [
+      "**Libraries with known security flaws updated.** Three small libraries that match file names (glob, minimatch and nonrecursive-glob-match) move to fixed versions. Their flaws could use up memory or hold up a server that accepts search patterns from strangers. This app only uses them to list its own files when it starts, so it was never open to attack."
+    ]
+  },
+  {
     "version": "0.42.0",
     "label": "Chess: ten levels, and a computer that thinks",
     "changes": [
