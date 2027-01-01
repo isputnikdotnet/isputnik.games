@@ -51,6 +51,8 @@ export interface Spec {
 
 export interface Model extends Spec {
   economy: number;
+  /** Seats in economy plus. */
+  plus?: number;
   aisles: number;
   /** Millions of dollars a month. */
   lease: number;

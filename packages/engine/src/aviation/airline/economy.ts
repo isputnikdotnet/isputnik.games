@@ -185,16 +185,20 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   // First class is for long flights to cities where people have to go; half of them would else sit in business.
   const suites = model.first ? Math.min(model.first * flights * 0.7, wanting * 0.014 * each * Math.max(0.4, 1.8 - 0.8 * thrift) * lush * draws(nose, dearest, 1)) : 0;
   const rich = Math.min(model.business * flights * 0.85, Math.max(0, wanting * (0.05 + 0.07 * each) * liked.rich * lush * draws(front, dear, 1) - suites / 2));
-  const rest = Math.min(model.economy * flights * FULL, wanting - rich - suites);
+  // Some pay a third more for legroom, and more of them the longer it takes. Seats that are left
+  // over there go to people with a usual ticket, so they don't fly empty.
+  const roomy = 1.2 + each * 0.4;
+  const wider = model.plus ? Math.min(model.plus * flights * FULL, Math.max(0, (wanting - rich - suites) * (0.04 + 0.13 * each) * (1.8 - 0.8 * thrift))) : 0;
+  const rest = Math.min((model.economy + (model.plus ?? 0)) * flights * FULL - wider, wanting - rich - suites - wider);
   const months = 2 * WEEKS;
-  const passengers = (rich + rest + suites) * months;
+  const passengers = (rich + rest + suites + wider) * months;
   const seats = model.seats * flights * months;
   const trips = flights * months;
   const wages = 0.68 + 0.11 * landOf(home.country).costs;
   const landingAt = (rating: Rating): number => 0.52 + 0.16 * rating;
   const landing = (landingAt(home.fees) * (now.fees ?? 1) + landingAt(to.fees)) / 2;
-  const tickets = (rich * dear + rest + suites * dearest) * months * fare * price;
-  const total = (of: "sales" | "cost"): number => (behind && front && nose ? (rest * behind[of] + rich * front[of] + suites * nose[of]) * months : 0);
+  const tickets = (rich * dear + rest + wider * roomy + suites * dearest) * months * fare * price;
+  const total = (of: "sales" | "cost"): number => (behind && front && nose ? ((rest + wider) * behind[of] + rich * front[of] + suites * nose[of]) * months : 0);
   const sales = total("sales");
   const income = tickets + sales;
   // Half of the fuel is bought at home.

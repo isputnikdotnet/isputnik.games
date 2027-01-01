@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { appealOf } from "../../src/aviation/airline/cabins.ts";
-import { BUILDING, GROWING, INVESTORS, growth, factoryCost, factoryNow, freeName, grantOf, levelOf, newWork, offerOf, stagesOf, tooEarly } from "../../src/aviation/airline/factory.ts";
+import { BUILDING, GROWING, INVESTORS, growth, growthPays, factoryCost, factoryNow, freeName, grantOf, levelOf, newWork, offerOf, stagesOf, tooEarly } from "../../src/aviation/airline/factory.ts";
 import { fitsOf } from "../../src/aviation/airline/manager.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
 import { sensible } from "./player.ts";
@@ -174,9 +174,15 @@ test("a bigger factory costs money and time, and sells more", () => {
   const { all, part, cost } = growth(state, "us")!;
   // Partners pay as much of it as they own of what it builds.
   const line = state.lines[0]!;
-  assert.ok(part === Math.max(5, line.part) && Math.abs(cost - (all * part) / 100) < 1e-9);
+  assert.ok(part === line.part && Math.abs(cost - (all * part) / 100) < 1e-9);
   assert.equal(growth({ ...state, lines: [{ ...line, part: 40 }] }, "us")!.part, 40);
-  assert.equal(growth({ ...state, lines: [{ ...line, part: 2 }] }, "us")!.part, 5);
+  assert.equal(growth({ ...state, lines: [{ ...line, part: 2 }] }, "us")!.part, 2);
+  // Both the price and the sales go by the same part, so it pays back as fast for a small one.
+  const back = (part: number, asks?: "low" | "high", size = 1): number => growthPays({ ...state, factory: { ...state.factory!, size }, lines: [{ ...line, part, ...(asks ? { asks } : {}) }] }, "us")!.months;
+  assert.ok(Math.abs(back(2) / back(5) - 1) < 0.01, `${back(2)} ${back(5)}`);
+  // A large one is of use as long as a low price brings buyers for it; a high one sends them away.
+  assert.ok(back(5, "high", 3) > back(5, "low", 3), `${back(5, "high", 3)} ${back(5, "low", 3)}`);
+  assert.equal(back(5, "high", 5), Infinity);
   const begun = go(state, { do: "grow" });
   assert.ok(Math.abs(state.cash - begun.cash - cost) < 1e-9 && Math.abs(worth(begun, "us") - worth(state, "us")) < 0.01);
   assert.equal(decide(founding, home, begun, { do: "grow" }).refused, "busy");

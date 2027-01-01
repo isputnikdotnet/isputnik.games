@@ -1,6 +1,6 @@
 import { EXTRA, EXTRA_IDS, PIECE, PIECES, POWER, POWER_KINDS, extrasOf, ownPieces, type Extra, type Piece, type PowerKind, type Source } from "../design/pieces.js";
 import type { Design } from "../design/types.js";
-import { BUILDS, lineNow, builtOf, nothingTaken, partOf, type Project } from "./makers.js";
+import { BUILDS, KNOWN, lineNow, builtOf, nothingTaken, partOf, type Project } from "./makers.js";
 import { sizeThen } from "./grand.js";
 import { COUNTRIES } from "./world.js";
 import type { State } from "./game.js";
@@ -64,18 +64,38 @@ export function buildFactory(state: State, country: string, investors: boolean, 
 
 /** What it costs to make the factory one size bigger, from each size. */
 const GROWS = [300, 700, 1600, 3200, 6000] as const;
-/** The airline pays at least this part of it, percent. */
-const LEAST_PART = 5;
 /** All of it, the airline's part of it in percent, and what the airline pays; the partners pay the rest.
+ *  The part is what it owns of its aircraft, so that both sides get out what they put in.
  *  Null when the factory is as big as can be. */
 export function growth(state: State, country: string): { all: number; part: number; cost: number } | null {
   const sum = GROWS[(state.factory?.size ?? 0) - 1];
   if (sum === undefined) return null;
-  const [all, part] = [then(state, sum), Math.round(Math.max(LEAST_PART, partOf(state, country)))];
+  const [all, part] = [then(state, sum), Math.max(1, Math.round(partOf(state, country)))];
   return { all, part, cost: (all * part) / 100 };
 }
 export const growCost = (state: State, country: string): number | null => growth(state, country)?.cost ?? null;
 export const GROWING = 6;
+/** What the airline would earn more a month in a bigger factory, at the prices it asks now, and
+ *  in how many months that brings back what it pays. It looks at a usual month, once everybody
+ *  knows the aircraft: months differ by luck, and a new aircraft sells little at first. */
+export function growthPays(state: State, country: string): { more: number; months: number } | null {
+  const grows = growth(state, country);
+  if (!grows || !state.factory) return null;
+  const known = nothingTaken({ ...state, lines: state.lines.map((line) => ({ ...line, since: Math.min(line.since, state.month - KNOWN) })) });
+  const brings = (size: number): number => {
+    let sum = 0;
+    for (let at = 0; at < LOOKED; at++) {
+      const now = { ...known, seed: state.seed + at, factory: { ...known.factory!, size } };
+      sum += now.lines.reduce((all, line) => all + lineNow(now, line, country).income, 0);
+    }
+    return sum / LOOKED;
+  };
+  const more = brings(state.factory.size + 1) - brings(state.factory.size);
+  return { more, months: more > 0 ? grows.cost / more : Infinity };
+}
+const LOOKED = 12;
+/** A bigger factory is worth it when the money is back in so many months. */
+export const PAYS_WELL = 36;
 export function growFactory(state: State, country: string): Answer | "noFactory" | "busy" {
   const { factory } = state;
   if (!factory || state.month < factory.ready) return "noFactory";

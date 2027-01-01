@@ -26,6 +26,9 @@ export const GIVEN = 5;
  *  growth slows down once the best routes are flown. */
 const STEP = 1.3;
 const SPEED = 0.3;
+/** Passengers grow more slowly than money: they need aircraft and new routes, not only better ones. */
+const CARRY_STEP = 1.16;
+const CARRY_SPEED = 0.2;
 /** An airline first finds its feet; then it may choose a goal beside its promises. */
 const FIRST_GOAL = 24;
 
@@ -43,17 +46,20 @@ export const readyForGoal = (state: State): boolean => state.month >= FIRST_GOAL
 
 /** A good step up from what a month usually brings: more for an airline that is growing fast,
  *  and always more than the last twelve months or the last one did. */
-function stepUp({ history }: State, usual: number, has: number, of: (month: Month) => number): number {
+function stepUp({ history }: State, usual: number, has: number, of: (month: Month) => number, step = STEP, speed = SPEED): number {
   const mean = (months: Month[]): number => months.reduce((sum, each) => sum + of(each), 0) / Math.max(1, months.length);
   // Hard times a year ago don't make it a fast grower: its best year before that counts too.
   const before = Math.max(mean(history.slice(-15, -12)), ...history.slice(0, -12).map((_, at) => (at >= 11 ? mean(history.slice(at - 11, at + 1)) : 0)));
   const grown = before > 0 ? Math.min(1, Math.max(0, usual / before - 1)) : 1;
-  return Math.max(usual * (STEP + SPEED * grown), has * 1.1);
+  return Math.max(usual * (step + speed * grown), has * 1.1);
 }
 
-/** Aircraft sold: so many more than it would sell anyway, and never fewer than some. */
-const SELLS = 1.5;
+/** Aircraft sold: what it would sell in a good month, all the time, and never fewer than some. Fewer
+ *  want an aircraft as it gets older, and the airline takes some itself, so that is a goal too. */
+const SELLS = 1;
 const LEAST_SOLD = 40;
+/** Aircraft of its own it flies: this part more. */
+const OWN_MORE = 0.25;
 const OWN_KINDS: readonly PromiseKind[] = ["sold", "ownFlown"];
 
 /** Half as many places again, at least `some`; fewer, but no less than `least`, when not that many are left. */
@@ -83,12 +89,12 @@ export function goalsFor(home: Place, state: State, now: (goal: Pledge) => numbe
   const count: Record<(typeof GOAL_KINDS)[number], (has: number) => number | null> = {
     abroad: (has) => more(has, 8, 4, abroad),
     homeCities: (has) => more(has, 4, 3, cities),
-    carried: (has) => tens(stepUp(state, usual.passengers, has, ({ passengers }) => passengers) / 1000) * 1000,
+    carried: (has) => tens(stepUp(state, usual.passengers, has, ({ passengers }) => passengers, CARRY_STEP, CARRY_SPEED) / 1000) * 1000,
     // All it has in the bank and a good part of what it will earn: money in hand isn't enough.
     bought: (has) => tens(has + Math.max(60, state.cash + earned * GOAL_YEARS * SPENT)),
     earned: () => earned,
     sold: (has) => (state.lines.length ? tens(has + Math.max(LEAST_SOLD, sells * 12 * GOAL_YEARS * SELLS)) : null),
-    ownFlown: (has) => (state.lines.length ? has + Math.max(10, Math.ceil(has * 0.5)) : null)
+    ownFlown: (has) => (state.lines.length ? has + Math.max(10, Math.ceil(has * OWN_MORE)) : null)
   };
   // Another kind than last time, when there are enough of them.
   const last = state.goals.at(-1)?.kind;

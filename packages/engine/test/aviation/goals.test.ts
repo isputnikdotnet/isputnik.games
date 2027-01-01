@@ -56,11 +56,11 @@ test("a goal is offered after two years, beside the promises", () => {
     }
     return undefined;
   };
-  assert.equal(wants(100000), 130000);
-  assert.equal(wants(50000), 160000);
+  assert.equal(wants(100000), 120000);
+  assert.equal(wants(50000), 140000);
   // A boom or a slump on the day doesn't change what is asked.
-  assert.equal(wants(100000, 115000), 130000);
-  assert.equal(wants(100000, 60000), 130000);
+  assert.equal(wants(100000, 109000), 120000);
+  assert.equal(wants(100000, 60000), 120000);
 });
 
 test("an airline with a factory is offered goals for it", () => {

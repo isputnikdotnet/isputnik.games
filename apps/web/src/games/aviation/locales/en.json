@@ -974,7 +974,8 @@
   "makers": {
     "sold": "Sold so far",
     "thisMonth": "Sold this month",
-    "earns": "Your {{percent}}% earns",
+    "earns": "Your {{percent}}% of sales",
+    "lead": "You paid {{part}}% of it and get {{percent}}% of what sales bring, because it is your drawing.",
     "youPay": "You pay {{sum}} for one, what it costs to build. Others pay {{price}}.",
     "rentBuy": "Rent or buy it",
     "ready": "Ready in {{date}}.",
@@ -1505,7 +1506,6 @@
       "fuel": "Least fuel"
     },
     "have": "you have {{count}}",
-    "seats": "{{business}} business, {{economy}} economy",
     "same": "More like this",
     "howMany": "How many",
     "fewer": "One fewer",
@@ -1521,7 +1521,6 @@
       "none": "One more aircraft that you can pay for would not earn more now, once its rent and the office are paid.",
       "base": "There is little left to earn from home. A second base would give you room to grow: look under Routes."
     },
-    "seatsFirst": "{{first}} first, {{business}} business, {{economy}} economy",
     "lastYear": "Last year on sale",
     "newYear": "New this year"
   },
@@ -1550,28 +1549,11 @@
       "32": "Roomy",
       "34": "Very roomy"
     },
-    "share": "Business class",
-    "shareOf": "{{percent}}% of the floor, {{seats}} seats",
     "none": "None",
-    "seat": "Business seats",
-    "recliner": "Armchairs",
-    "bed": "Beds",
-    "screens": "Films and music",
     "screen": {
-      "0": "None",
-      "1": "On their phones",
-      "2": "Own screen",
       "shared": "One big screen"
     },
-    "food": "Food",
-    "meal": {
-      "0": "None",
-      "1": "Snacks",
-      "2": "Hot meals"
-    },
     "wifi": "Wi-Fi",
-    "yes": "Yes",
-    "no": "No",
     "shortFlights": "Comfort on short flights",
     "longFlights": "Comfort on long flights",
     "stars": "{{label}}: {{value}} of 5",
@@ -1581,15 +1563,133 @@
     "replaces": "This changes your saved cabin {{name}}.",
     "forget": "Delete the saved cabin {{name}}",
     "first": "First class",
-    "firstOf": "{{seats}} seats",
-    "firstHint": "It pays on long flights to big cities. On short ones it stays empty.",
-    "firstLess": "This aircraft has room for fewer of them.",
     "seats_one": "{{count}} seat",
     "seats_other": "{{count}} seats",
     "best": "Earns most",
     "mix": "Make your own",
     "mixHint": "Choose everything",
     "earns": "What each would earn a month with one aircraft on {{from}} – {{to}}."
+  },
+  "studio": {
+    "open": "Set up the cabin",
+    "openHint": "Seats, classes, screens, USB, lighting and food, on the whole screen",
+    "title": "Cabin setup",
+    "leave": "Back",
+    "again": "Undo changes",
+    "use": "Use this cabin",
+    "fit_one": "Fit it in {{count}} aircraft: {{sum}}",
+    "fit_other": "Fit it in {{count}} aircraft: {{sum}}",
+    "some": "Change only some of them",
+    "plan": "Seats from above",
+    "total": "{{seats}} seats, at most {{most}}",
+    "galley": "Kitchen",
+    "toilet": "Toilet",
+    "door": "Door",
+    "chosen": "Chosen",
+    "nothing": "No change in profit",
+    "month": "{{sum}} a month",
+    "howMany": "Seats: {{name}}",
+    "frontToBack": "Your classes from front to back. The plan and the numbers change with every choice.",
+    "empty": "No seats here",
+    "room": "Small room",
+    "tab": {
+      "ready": "Ready-made",
+      "seats": "Seats",
+      "screens": "Screens",
+      "power": "USB and Wi-Fi",
+      "light": "Lighting",
+      "food": "Food"
+    },
+    "class": {
+      "first": "First class",
+      "business": "Business",
+      "plus": "Economy plus",
+      "economy": "Economy"
+    },
+    "short": {
+      "first": "{{seats}} first",
+      "business": "{{seats}} business",
+      "plus": "{{seats}} economy plus",
+      "economy": "{{seats}} economy"
+    },
+    "about": {
+      "first": "A small room for each. It pays on long flights to big cities.",
+      "business": "For people who fly to work. They pay two to four times as much.",
+      "plus": "The same seats with a lot more legroom, for a dearer ticket. Spare seats go to economy passengers.",
+      "economy": "Most of your passengers sit here. More legroom means fewer seats."
+    },
+    "seat": {
+      "slim": "Slim seat",
+      "slimAbout": "Thin and light. More rows fit in, but it gets hard on long flights.",
+      "usual": "Usual seat",
+      "usualAbout": "What people know from most airlines.",
+      "soft": "Soft seat",
+      "softAbout": "Thick cushions and a headrest. It takes a little more room."
+    },
+    "bed": {
+      "chair": "Armchair",
+      "chairAbout": "Wide, and leans back. Best on short flights.",
+      "bed": "Flat bed",
+      "bedAbout": "People sleep on long flights. It takes more room.",
+      "doors": "Bed with a door",
+      "doorsAbout": "A place of one's own. The dearest, and the best on long flights."
+    },
+    "screen": {
+      "0": "No films",
+      "1": "On their phones",
+      "2": "Screen at every seat",
+      "3": "Large sharp screen",
+      "0About": "The cheapest and the lightest.",
+      "1About": "Films over the aircraft's own network. No screens to carry.",
+      "2About": "Films, music and the map. A little more weight and upkeep.",
+      "3About": "A big picture and wireless headphones. People remember it.",
+      "sharedAbout": "One screen for the whole cabin, and the same film for all."
+    },
+    "power": {
+      "0": "None",
+      "1": "USB at every seat",
+      "2": "USB and a socket",
+      "title": "Charging",
+      "0About": "Phones run out of power on a long flight.",
+      "1About": "Enough for a phone or a tablet.",
+      "2About": "For laptops too. Business travellers like it."
+    },
+    "wifi": {
+      "no": "No Wi-Fi",
+      "noAbout": "Nothing to buy, and no aerial on the roof.",
+      "yes": "Wi-Fi for all seats",
+      "yesAbout": "You choose under On board what it costs people."
+    },
+    "light": {
+      "0": "White light",
+      "1": "Soft colours",
+      "2": "Night sky",
+      "0About": "Plain lamps, as in older aircraft.",
+      "1About": "Warm at dinner, blue towards the morning.",
+      "2About": "Light that follows the day, with stars on the ceiling. It helps people sleep."
+    },
+    "food": {
+      "0": "No kitchen",
+      "1": "Snacks and drinks",
+      "2": "Hot meals",
+      "0About": "Nothing to eat, and nothing to sell.",
+      "1About": "A small kitchen, good for short flights.",
+      "2About": "Ovens on board. People expect it on long flights."
+    },
+    "rating": {
+      "title": "How passengers rate it",
+      "of": "From 1 to 10",
+      "seat": "Seat",
+      "fun": "Extras",
+      "sleep": "Sleep"
+    },
+    "money": "What it brings",
+    "against": "Against the cabin before",
+    "costs_one": "Work on {{count}} aircraft",
+    "costs_other": "Work on {{count}} aircraft",
+    "price": "Price of one",
+    "rent": "Rent of one a month",
+    "moneyHint": "One aircraft on this route, in a month. You choose the route on the page before."
   },
   "try": {
     "title": "Try it on a route",
@@ -2212,7 +2312,15 @@
     "forYou": "For you, this month",
     "forOthers": "Left for other airlines",
     "wanted": "Others want this month",
-    "wait": "More airlines want your aircraft than you can build.",
+    "wait": "Others want more than your factory can build now, so some have to wait.",
+    "places": "Places they take",
+    "pays": "At the prices you ask now, a bigger one would bring about {{sum}} a month.",
+    "backMonths_one": "Your money is back in about {{count}} month.",
+    "backMonths_other": "Your money is back in about {{count}} months.",
+    "backYears_one": "Your money is back in about {{count}} year.",
+    "backYears_other": "Your money is back in about {{count}} years.",
+    "paysNot": "A bigger one would bring you almost nothing now: others don't want that many.",
+    "askLess": "A lower price brings more buyers.",
     "enough": "You can build all that others want for now.",
     "grow": "Build {{number}} a month: {{sum}}",
     "takes_one": "The bigger factory is ready in {{count}} month.",

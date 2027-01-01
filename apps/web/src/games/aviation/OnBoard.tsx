@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Globe, House, Plane, Plus, Save, Trash2, Utensils, type LucideIcon } from "lucide-react";
-import { cabinOf } from "@isputnik/games-engine/aviation/airline/cabins";
+import { cabinOf, type Cabin, type CabinClass } from "@isputnik/games-engine/aviation/airline/cabins";
 import { groupOf, onceKnown, sortOfRoute } from "@isputnik/games-engine/aviation/airline/game";
 import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { rivalsNow } from "@isputnik/games-engine/aviation/airline/rivals";
 import { CLASSES, FLIGHTS, MOST_PLANS, READY_PLANS, askedFor, costOf, itemsIn, planName, possible, readyMenus, rivalMenus, takers, type Class, type Flight, type Item, type Menus, type ServicePlan } from "@isputnik/games-engine/aviation/airline/service";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
+import { canFit, isThere } from "@isputnik/games-engine/aviation/airline/times";
+import { RowPicture, ServedPicture } from "./CabinPicture";
 import type { Desk } from "./Headquarters";
 import { gain, tone } from "./airline-money";
 import { t } from "./text";
@@ -15,6 +17,12 @@ import { cents, cityName, dollars } from "./words";
 const USUAL: Record<Flight, number> = { home: 1.2, short: 2.5, long: 8 };
 
 const FLIGHT_ICONS: Record<Flight, LucideIcon> = { home: House, short: Plane, long: Globe };
+/** A cabin for the picture of each sort of flight. */
+const flightCabin = (flight: Flight, year: number): { cabin: Cabin; kind: CabinClass } => {
+  const light = canFit("light", year) ? ({ home: undefined, short: 1, long: 2 } as const)[flight] : undefined;
+  const plain = { legroom: 31, share: 0, beds: false, screens: 0, wifi: false, food: 1, ...(light ? { light } : {}) } as Cabin;
+  return flight === "home" ? { cabin: plain, kind: "economy" } : flight === "short" ? { cabin: plain, kind: "business" } : isThere("beds", year) ? { cabin: { ...plain, beds: true }, kind: "business" } : { cabin: { ...plain, legroom: 34 }, kind: "economy" };
+};
 /** A route that has what all flights of its kind have. No group can have this name. */
 const AS_KIND = " =";
 
@@ -39,6 +47,7 @@ export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) |
         <section className="card deal board-start">
           <h2><Utensils aria-hidden />{t("board.first")}</h2>
           <p>{t("board.firstAbout")}</p>
+          <div className="board-two" aria-hidden><ServedPicture item="snack" to="economy" colour={desk.paint.tail} year={yearNow(state)} /><ServedPicture item="meal" to="economy" colour={desk.paint.tail} year={yearNow(state)} /></div>
           <div className="go"><button type="button" className="save" onClick={start}>{t("board.makeTwo", { local: t("board.local"), abroad: t("board.abroad") })}</button></div>
           <h3>{t("board.orOwn")}</h3>
           <NewGroup desk={desk} onDone={setPicked} />
@@ -87,7 +96,7 @@ function NewGroup({ desk: { state, act }, onDone }: { desk: Desk; onDone: (name:
 }
 
 /** Which group flies where: a choice for each kind of flights, and for single routes. */
-function Apply({ desk: { state, act }, routes }: { desk: Desk; routes: readonly Row[] }) {
+function Apply({ desk: { state, act, paint }, routes }: { desk: Desk; routes: readonly Row[] }) {
   const { plans, use } = state.service;
   const names = plans.map(({ name }) => <option key={name} value={name}>{name}</option>);
   return (
@@ -98,7 +107,7 @@ function Apply({ desk: { state, act }, routes }: { desk: Desk; routes: readonly 
         {FLIGHTS.map((flight) => {
           const Icon = FLIGHT_ICONS[flight];
           return (
-            <label key={flight} className="field"><span><Icon aria-hidden />{t(`board.flight.${flight}`)}<small>{t("board.routes", { count: routes.filter(({ sort }) => sort === flight).length })}</small></span>
+            <label key={flight} className="field"><RowPicture {...flightCabin(flight, yearNow(state))} colour={paint.tail} light /><span><Icon aria-hidden />{t(`board.flight.${flight}`)}<small>{t("board.routes", { count: routes.filter(({ sort }) => sort === flight).length })}</small></span>
               <select value={use[flight] ?? ""} onChange={({ target: { value } }) => act({ do: "usePlan", flight, name: value || null })}><option value="">{t("board.none")}</option>{names}</select>
             </label>
           );
@@ -124,7 +133,7 @@ function Apply({ desk: { state, act }, routes }: { desk: Desk; routes: readonly 
 
 type Row = { route: Desk["state"]["routes"][number]; sort: Flight; group: string | null };
 function Group({ desk, plan, routes, onRenamed }: { desk: Desk; plan: ServicePlan; routes: readonly Row[]; onRenamed: (name: string) => void }) {
-  const { founding, home, state, act } = desk;
+  const { founding, home, state, act, paint } = desk;
   const [title, setTitle] = useState(plan.name);
   const [menus, setMenus] = useState<Menus>(plan.menus);
   const [kind, setKind] = useState<Class>("economy");
@@ -174,6 +183,8 @@ function Group({ desk, plan, routes, onRenamed }: { desk: Desk; plan: ServicePla
         const able = cabins.filter((cabin) => possible(item, cabin)).length;
         return (
           <div key={item} className="card board-item" role="group" aria-labelledby={`board-${item}`}>
+            <div className={price === null ? "board-look is-off" : "board-look"}><ServedPicture item={item} to={kind} colour={paint.tail} year={year} /></div>
+            <div className="board-words">
             <h3 id={`board-${item}`}>{t(`board.item.${item}`)}</h3>
             <div className="kinds">
               <button type="button" aria-pressed={price === null} onClick={() => set(item, null)}>{t("board.not")}</button>
@@ -184,6 +195,7 @@ function Group({ desk, plan, routes, onRenamed }: { desk: Desk; plan: ServicePla
             {price !== null && <p className="hint">{t(price ? "board.buy" : "board.take", { part: Math.round(part * 100) })} {t(price && price > costOf(item, kind) ? "board.leaves" : "board.costs", { sum: cents(Math.abs(part * (price - costOf(item, kind)))) })}</p>}
             {able < cabins.length && price !== null && (item === "meal" || item === "films" || item === "wifi") && <p className="hint down">{t(able ? `board.some.${item}` : `board.lacks.${item}`)}</p>}
             {others.length > 0 && <p className="others"><span>{t("board.others")}</span>{others.map((each) => <span key={each.name}>{each.name} <b>{priceWords(each.menu![item])}</b></span>)}</p>}
+            </div>
           </div>
         );
       })}

@@ -656,11 +656,13 @@ A new airline can't do everything. It opens the rest step by step.
   one's own end 1.1 to 2.6 times richer than without, in six countries: it is meant to be the easier way.
 - **Its size** (`BUILDS` in `makers.ts`): a new factory builds 2 aircraft a month, and money makes it
   bigger (4, 8, 14, 22, 32; six months each). The airline pays as much of it as it owns of the
-  aircraft that are built (5% or more), and its partners pay the rest. A large aircraft takes the place of three. The airline's own come
+  aircraft that are built, and its partners pay the rest. The page says what a bigger one would bring and
+  when the money is back (`growthPays`), or that it would bring nothing. A large aircraft takes the place of three. The airline's own come
   first: it can take what is built in 3 months at once (`mayTake`), at the price of building them.
   Others get what is left, and wait. The Factory page shows how many are built for whom.
 - **Others pay more for a better aircraft**: half as much more as it is cheaper to fly than the best like it
-  (`Study.more`). The player asks a low, usual or high price (`ASKED`): low brings more buyers, which is
+  (`Study.more`). The player asks a low, usual or high price (`ASKED`): low is 12% less for 1.9 times the
+  buyers, high is 20% more for about half of them. Low is
   good when the factory has room; high is good when it is full.
 - **On its own routes** (`fitsOf` in `manager.ts`): the Factory page shows where the new aircraft would earn
   more than what flies there now, and puts it there with one click, on as many routes as pay.
@@ -887,6 +889,19 @@ world, content packs.
 - Everything is in the games database, so it is in the games backup.
 
 ## Buying aircraft and cabins
+
+- **The cabin studio** (`CabinStudio.tsx`, 2026-12-31) takes the whole screen: the plan of the seats on top,
+  tabs for ready-made cabins, seats, screens, USB and Wi-Fi, lighting and food below, and at the side how
+  passengers rate each class and what the cabin brings on a route. Every answer is a card with a picture
+  taken of the cabin itself: it is built in 3D (`scene/cabin-parts.ts`) and photographed with the light from 28
+  sides, one picture after the other (`scene/cabin.ts`), and says what it changes in a month.
+- **On board has such pictures too** (`scene/served.ts`): every service is laid on a table, in three kinds:
+  plastic in economy, china in business, the best in first class. What is not offered is faded. Before
+  screens at the seats, films are on one for all.
+- **New in a cabin:** slim or soft economy seats, economy plus (more legroom, a dearer ticket on long
+  flights, and its spare seats go to economy), beds with a door, large screens, USB and sockets, coloured
+  light. They stand at the end of the code (`-xsu2l1dp3`), and only when they are there, so older codes stay
+  as they are. Each has its first year (`FITTED_SINCE` in `times.ts`).
 
 - **The showroom** takes the whole screen: a catalogue with pictures (filter by kind and
   by a city it must reach, four ways to sort), then one aircraft with its cabin.

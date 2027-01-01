@@ -84,7 +84,7 @@ const soldFor = (better: number): number => Math.min(MOST_SOLD, better <= 1 ? SO
 /** Airlines pay more for an aircraft that saves them money: this part of how much better it is. */
 const PAID_BETTER = 0.5;
 /** What others are asked for one, against its usual price, and how many more or fewer then want it. */
-export const ASKED = { low: { price: 0.9, buyers: 1.5 }, usual: { price: 1, buyers: 1 }, high: { price: 1.15, buyers: 0.6 } } as const;
+export const ASKED = { low: { price: 0.88, buyers: 1.9 }, usual: { price: 1, buyers: 1 }, high: { price: 1.2, buyers: 0.55 } } as const;
 export type Asked = keyof typeof ASKED;
 export const ASKING = Object.keys(ASKED) as Asked[];
 export const askedFor = ({ asks }: Pick<Line, "asks">): (typeof ASKED)[Asked] => ASKED[asks ?? "usual"];
@@ -188,12 +188,14 @@ function work(given: Design, country: string, sold: readonly Model[], year: numb
 /** The part of its price that is not needed to build one. */
 export const marginOf = ({ model, unit }: Study, asks: Asked = "usual"): number => model.price * ASKED[asks].price - unit;
 const FIRST_YEARS = 24;
+/** Months until everybody knows a new aircraft. */
+export const KNOWN = 10;
 const OLD = 96;
 /** What the airline and its partners pay between them. */
 export const costFor = ({ cost, helped }: Study): number => cost * (1 - helped);
 /** How many others buy in a month. */
 export function salesOf({ rate, first, state }: Study, age: number, seed: number, month: number): number {
-  const known = Math.min(1, (age + 2) / 12);
+  const known = Math.min(1, (age + 2) / (KNOWN + 2));
   const aged = age > OLD ? 0.98 ** (age - OLD) : 1;
   return (rate * known * aged + (age < FIRST_YEARS ? (first + state) / FIRST_YEARS : 0)) * (0.75 + 0.5 * chance(seed, month, 31));
 }

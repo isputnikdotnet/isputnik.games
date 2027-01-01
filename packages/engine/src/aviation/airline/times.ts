@@ -25,13 +25,19 @@ export const SINCE = { films: 1965, screens: 1990, beds: 1998, wifi: 2008 } as c
 export type Novelty = keyof typeof SINCE;
 export const NOVELTIES = Object.keys(SINCE) as Novelty[];
 export const PHONES = 2012;
+/** Smaller news in cabins: more legroom for a dearer ticket, coloured light, USB and sockets, business seats with a door, and large screens. */
+export const FITTED_SINCE = { plus: 1992, light: 2007, power: 2010, doors: 2017, large: 2018 } as const;
+export const canFit = (what: keyof typeof FITTED_SINCE, year: number): boolean => year >= FITTED_SINCE[what];
 export const isThere = (what: Novelty, year: number): boolean => year >= SINCE[what];
 /** The best films there are: 0 for none. */
-export const screensIn = (year: number): Cabin["screens"] => (isThere("screens", year) ? 2 : isThere("films", year) ? 1 : 0);
+export const screensIn = (year: number): Cabin["screens"] => (canFit("large", year) ? 3 : isThere("screens", year) ? 2 : isThere("films", year) ? 1 : 0);
 /** The same cabin with only what there was. */
-export const timely = (cabin: Cabin, year: number): Cabin => ({
-  ...cabin, screens: Math.min(cabin.screens, screensIn(year)) as Cabin["screens"], beds: cabin.beds && isThere("beds", year), wifi: cabin.wifi && isThere("wifi", year)
-});
+export function timely({ power, light, doors, plus, ...cabin }: Cabin, year: number): Cabin {
+  return {
+    ...cabin, screens: Math.min(cabin.screens, screensIn(year)) as Cabin["screens"], beds: cabin.beds && isThere("beds", year), wifi: cabin.wifi && isThere("wifi", year),
+    ...(power && canFit("power", year) ? { power } : {}), ...(light && canFit("light", year) ? { light } : {}), ...(doors && canFit("doors", year) ? { doors } : {}), ...(plus && canFit("plus", year) ? { plus } : {})
+  };
+}
 
 /** Until then tickets had fixed prices, and there were no cheap airlines. */
 const CHEAP_FROM: Record<string, number> = {

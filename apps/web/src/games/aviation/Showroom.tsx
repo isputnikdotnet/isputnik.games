@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Banknote, BedDouble, Briefcase, CalendarDays, CalendarClock, Coins, Cookie, Crown, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Projector, Smartphone, Sofa, Star, Trash2, Tv, UtensilsCrossed, Users, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Users, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
-import { FIRST_SEATS, LEGROOM, MOST_SAVED, PRESETS, presetsIn, SHARES, cabinIn, bareOf, cabinOf, codeOf, comfortOf, refitCost, withCabin, type Cabin } from "@isputnik/games-engine/aviation/airline/cabins";
+import { PRESETS, presetsIn, cabinIn, bareOf, cabinOf, comfortOf, refitCost, withCabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
 import { baseCost, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
@@ -11,9 +11,11 @@ import { FIRST, MOST_ORDERED, buildsNow, mayTake, cheaper, isOwn, leaseOf, order
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import { gain, sum, tone } from "./airline-money";
-import { PHONES, isThere, screensIn } from "@isputnik/games-engine/aviation/airline/times";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
 import { cabinName, cabinNameOf } from "./cabin-words";
+import { RowPicture } from "./CabinPicture";
+import { CabinStudio } from "./CabinStudio";
+import { Stars } from "./Stars";
 import { PaintedAircraft } from "./Hangar";
 import type { Desk } from "./Headquarters";
 import { has } from "@isputnik/games-engine/aviation/airline/progress";
@@ -50,11 +52,6 @@ function Pick<Item extends string | number>({ name, says, value, items, onPick }
       <div className={items.some(({ icon }) => icon) ? "kinds with-icons" : "kinds"} role="group" aria-labelledby={`fit-${name}`}>{items.map(({ id, label, icon: Icon, size }) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)}>{Icon && <i><Icon aria-hidden style={{ width: size ?? 18, height: size ?? 18 }} /></i>}{label}</button>)}</div>
     </div>
   );
-}
-
-export function Stars({ value, label }: { value: number; label: string }) {
-  const on = Math.round(value);
-  return <span className="stars" role="img" aria-label={t("fit.stars", { label, value: on })}>{[1, 2, 3, 4, 5].map((each) => <Star key={each} className={each <= on ? "on" : undefined} aria-hidden />)}</span>;
 }
 
 export function Showroom({ desk, name, paint, first, refused, onDone, onClose }: { desk: Desk; name: string; paint: Airline["paint"]; first: Visit; refused: string | null; onDone: () => void; onClose: () => void }) {
@@ -235,13 +232,14 @@ function saleWords(state: Desk["state"], model: Model): ReactNode {
 type Pay = "rent" | "buy" | "order";
 
 function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { refused: string | null; desk: Desk; name: string; paint: Airline["paint"]; start: string; refit: boolean; reach?: Place; onDone: () => void }) {
-  const { state, act } = desk;
+  const { state } = desk;
   const [code, setCode] = useState(cabinIn(start));
   const [view, setView] = useState<"inside" | "outside">("inside");
   // A new cabin for all of them: some alone may be needed for the present flights.
   const [count, setCount] = useState(refit ? countOf(state, start) : 1);
   const [pay, setPay] = useState<Pay>("rent");
-  const [title, setTitle] = useState("");
+  // Whoever comes to change a cabin sees all there is at once.
+  const [studio, setStudio] = useState(refit);
   const bare = bareOf(start);
   const id = withCabin(start, code);
   const model = modelOf(id);
@@ -249,12 +247,7 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
   const { cabins } = state;
   const year = yearNow(state);
   const presets = useMemo(() => presetsIn(year), [year]);
-  // The maker's own cabin may give business a part that is not on the scale.
-  const share = SHARES.reduce<number>((best, each) => (Math.abs(each - cabin.share) < Math.abs(best - cabin.share) ? each : best), 0);
-  const change = (patch: Partial<Cabin>): void => setCode(codeOf({ ...cabin, share, ...patch }));
-  const saved = cabins.find((each) => each.code === code);
-  const known = code === null || presets.some((each) => each.code === code) || saved !== undefined;
-  const [mixing, setMixing] = useState(!known);
+  const known = code === null || presets.some((each) => each.code === code) || cabins.some((each) => each.code === code);
   const trying = useRoads(desk, bare, reach);
   const { road } = trying;
   const ready: { code: string | null; label: string; icon: LucideIcon }[] = [
@@ -268,7 +261,7 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
   const tile = (each: string | null, label: string, Icon: LucideIcon): ReactNode => {
     const profit = earns.get(each) ?? null;
     return (
-      <button key={label} type="button" aria-pressed={each === code && !mixing} onClick={() => { setCode(each); setMixing(false); }}>
+      <button key={label} type="button" aria-pressed={each === code} onClick={() => setCode(each)}>
         <Icon aria-hidden /><b>{label}</b><small>{t("fit.seats", { count: modelOf(withCabin(bare, each)).seats })}</small>
         {profit !== null && <em className={tone(profit)}>{gain(profit)}</em>}
         {profit !== null && profit === top && <strong>{t("fit.best")}</strong>}
@@ -276,6 +269,8 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
     );
   };
   return (
+    <>
+      {studio && <CabinStudio desk={desk} start={start} code={code} refit={refit} road={road} colour={paint.tail} refused={refused} onUse={(next) => { setCode(next); setStudio(false); }} onDone={onDone} onClose={() => setStudio(false)} />}
     <div className="fitting">
       <section className="look">
         <h1>{model.name}</h1>
@@ -289,6 +284,7 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
         <dl className="facts">
           {!!model.first && <div><dt><i className="dot first" />{t("fit.first")}</dt><dd>{model.first}</dd></div>}
           <div><dt><i className="dot business" />{t("fit.business")}</dt><dd>{model.business}</dd></div>
+          {!!model.plus && <div><dt><i className="dot plus" />{t("studio.class.plus")}</dt><dd>{model.plus}</dd></div>}
           <div><dt><i className="dot economy" />{t("fit.economy")}</dt><dd>{model.economy}</dd></div>
           <div><dt><RouteIcon aria-hidden />{t("fact.flies")}</dt><dd>{unit("km", tens(model.range))}</dd></div>
           <div><dt><PlaneTakeoff aria-hidden />{t("fact.runway")}</dt><dd>{unit("m", tens(model.runway))}</dd></div>
@@ -300,40 +296,25 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
 
       <section className="fit">
         <h2><Armchair aria-hidden />{t("fit.title")}</h2>
+        <button type="button" className="studio-door" onClick={() => setStudio(true)}>
+          <RowPicture cabin={cabin} kind={model.business ? "business" : "economy"} colour={paint.tail} />
+          <span><b>{t("studio.open")}</b><small>{t("studio.openHint")}</small></span>
+        </button>
         {road && <p className="hint">{t("fit.earns", { from: cityName(road.start.id), to: cityName(road.to.id) })}</p>}
         <div className="ready" role="group" aria-label={t("fit.ready")}>
           {ready.map((each) => tile(each.code, each.label, each.icon))}
-          <button type="button" aria-pressed={mixing} onClick={() => setMixing(true)}><SlidersHorizontal aria-hidden /><b>{t("fit.mix")}</b><small>{t("fit.mixHint")}</small></button>
+          <button type="button" aria-pressed={!known} onClick={() => setStudio(true)}><SlidersHorizontal aria-hidden /><b>{t(known ? "fit.mix" : "fit.other")}</b><small>{t("fit.mixHint")}</small></button>
         </div>
-        {mixing && (
-          <div className="mix">
-            <Pick name={t("fit.legroom")} says={`${t(`fit.room.${cabin.legroom as 28}`)}, ${unit("in", cabin.legroom)}`} value={cabin.legroom} items={LEGROOM.map((each) => ({ id: each as number, label: String(each) }))} onPick={(legroom) => change({ legroom })} />
-            <Pick name={t("fit.share")} says={share || model.business ? t("fit.shareOf", { percent: cabin.share, seats: model.business }) : t("fit.none")} value={share} items={SHARES.map((each) => ({ id: each as number, label: String(each) }))} onPick={(next) => change({ share: next })} />
-            {cabin.share > 0 && isThere("beds", year) && <Pick name={t("fit.seat")} value={cabin.beds ? 1 : 0} items={[{ id: 0, label: t("fit.recliner"), icon: Armchair }, { id: 1, label: t("fit.bed"), icon: BedDouble }]} onPick={(beds) => change({ beds: beds === 1 })} />}
-            <Pick name={t("fit.first")} says={model.first ? t("fit.firstOf", { seats: model.first }) : t("fit.none")} value={cabin.first ?? 0} items={FIRST_SEATS.map((each) => ({ id: each as number, label: each ? String(each) : t("fit.none"), icon: each ? Crown : X }))} onPick={(seats) => change({ first: seats })} />
-            {!!cabin.first && <p className="hint">{t(cabin.first > (model.first ?? 0) ? "fit.firstLess" : "fit.firstHint")}</p>}
-            {screensIn(year) > 0 && <Pick name={t("fit.screens")} value={cabin.screens} items={([0, 1, 2] as const).filter((each) => each <= screensIn(year)).map((each) => ({ id: each, label: t(each === 1 && year < PHONES ? "fit.screen.shared" : `fit.screen.${each}`), icon: [X, year < PHONES ? Projector : Smartphone, Tv][each] }))} onPick={(screens) => change({ screens })} />}
-            <Pick name={t("fit.food")} value={cabin.food} items={([0, 1, 2] as const).map((each) => ({ id: each, label: t(`fit.meal.${each}`), icon: [X, Cookie, UtensilsCrossed][each] }))} onPick={(food) => change({ food })} />
-            {isThere("wifi", year) && <Pick name={t("fit.wifi")} value={cabin.wifi ? 1 : 0} items={[{ id: 0, label: t("fit.no"), icon: WifiOff }, { id: 1, label: t("fit.yes"), icon: Wifi }]} onPick={(wifi) => change({ wifi: wifi === 1 })} />}
-          </div>
-        )}
         <dl className="comfort">
           <div><dt>{t("fit.shortFlights")}</dt><dd><Stars value={comfortOf(model, SHORT, year)} label={t("fit.shortFlights")} /></dd></div>
           <div><dt>{t("fit.longFlights")}</dt><dd><Stars value={comfortOf(model, LONG, year)} label={t("fit.longFlights")} /></dd></div>
         </dl>
-        {saved ? <button type="button" className="link" onClick={() => act({ do: "dropCabin", name: saved.name })}><Trash2 aria-hidden />{t("fit.forget", { name: saved.name })}</button>
-          : mixing && code !== null && !presets.some((each) => each.code === code) && (
-            <form className="keep" onSubmit={(event) => { event.preventDefault(); if (act({ do: "saveCabin", name: title.trim(), code })) setTitle(""); }}>
-              <input value={title} maxLength={24} aria-label={t("fit.nameIt")} placeholder={t("fit.nameIt")} onChange={(event) => setTitle(event.target.value)} />
-              <button type="submit" className="plain bordered" disabled={!title.trim() || (cabins.length >= MOST_SAVED && !cabins.some((each) => each.name === title.trim()))}><Save aria-hidden />{t("fit.keep")}</button>
-              <p className="hint">{cabins.some((each) => each.name === title.trim()) ? t("fit.replaces", { name: title.trim() }) : t("fit.keepHint")}</p>
-            </form>
-          )}
       </section>
 
       {refit ? <Refit desk={desk} from={start} to={id} code={code} count={count} onCount={setCount} refused={refused} onDone={onDone} />
         : <Checkout desk={desk} id={id} count={count} onCount={setCount} pay={pay} onPay={setPay} refused={refused} onDone={onDone} />}
     </div>
+    </>
   );
 }
 

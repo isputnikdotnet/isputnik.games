@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { LEGROOM, MOST_SAVED, PRESETS, SHARES, bareOf, cabinIn, cabinOf, codeOf, comfortOf, mostSeats, readCabin, refitCost, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
+import { LEGROOM, MOST_SAVED, PRESETS, SHARES, CABIN_CLASSES, appealOf, ratingOf, bareOf, couldHave, cabinIn, cabinOf, codeOf, comfortOf, mostSeats, readCabin, refitCost, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { flying } from "../../src/aviation/airline/events.ts";
@@ -19,10 +19,41 @@ const all = (): Cabin[] => LEGROOM.flatMap((legroom) => SHARES.flatMap((share) =
 
 test("a cabin is written as a code and read again; nonsense is not", () => {
   for (const cabin of all()) assert.deepEqual(readCabin(codeOf(cabin)), cabin);
-  for (const code of ["", "30-10r-11", "33-10r-111", "30-11r-111", "30-05r-111", "30-10x-111", "30-10r-311", null, 7]) assert.equal(readCabin(code), null, String(code));
+  for (const code of ["", "30-10r-11", "33-10r-111", "30-11r-111", "30-05r-111", "30-10x-111", "30-10r-411", null, 7]) assert.equal(readCabin(code), null, String(code));
   assert.deepEqual([bareOf(HOLIDAY), cabinIn(HOLIDAY), cabinIn("ax180"), withCabin(HOLIDAY, null)], ["ax180", PRESETS[0].code, null, "ax180"]);
   assert.ok(isModel(HOLIDAY) && !isModel("ax180~") && !isModel("ax180~x") && !isModel(`nothing~${PRESETS[0].code}`));
   assert.equal(modelOf(HOLIDAY), modelOf(HOLIDAY));
+});
+
+test("seat types, power, light and doors are kept in the code, cost money and are liked", () => {
+  const plain = readCabin("31-20b-211")!;
+  const with_ = (patch: Partial<Cabin>) => modelOf(withCabin("ax325", codeOf({ ...plain, ...patch })));
+  const usual = with_({});
+  for (const patch of [{ seat: "soft" }, { power: 1 }, { power: 2 }, { light: 1 }, { light: 2 }, { doors: true }, { screens: 3 }, { seat: "slim", power: 2, light: 1, doors: true, first: 4 }] as Partial<Cabin>[]) {
+    assert.deepEqual(readCabin(codeOf({ ...plain, ...patch })), { ...plain, ...patch });
+    if (!patch.seat) assert.ok(refitCost(with_(patch)) > refitCost(usual), JSON.stringify(patch));
+    if (!patch.doors) assert.ok(comfortOf(with_(patch), 8) > comfortOf(usual, 8), JSON.stringify(patch));
+  }
+  // A slim seat gives more seats and less comfort, a soft one the other way round.
+  assert.ok(with_({ seat: "slim" }).economy > usual.economy && usual.economy > with_({ seat: "soft" }).economy);
+  assert.ok(comfortOf(with_({ seat: "slim" }), 8) < comfortOf(usual, 8));
+  // A door takes room; people pay for it on a long flight only.
+  assert.ok(with_({ doors: true }).business < usual.business);
+  assert.ok(appealOf(with_({ doors: true }), 9, 7000).rich > appealOf(usual, 9, 7000).rich && appealOf(with_({ doors: true }), 1, 500).rich === appealOf(usual, 1, 500).rich);
+  // Economy plus: fewer seats, dearer tickets. On a long flight it pays, and its spare seats aren't lost.
+  const roomy = with_({ plus: 20 });
+  assert.ok(roomy.plus! > 10 && roomy.seats < usual.seats && roomy.seats === roomy.economy + roomy.plus! + roomy.business);
+  const [from, to] = [placeOf("fra")!, placeOf("nyc")!];
+  const flown = (model: typeof usual, people: number) => fly(from, to, { ...marketOf(from, to), people }, { model, flights: 14, price: 1 });
+  assert.ok(flown(roomy, 20000).profit > flown(usual, 20000).profit && flown(roomy, 900).passengers > flown(usual, 900).passengers * 0.95);
+  assert.deepEqual(readCabin("31-20b-211-xsu2l1dp3"), { ...plain, seat: "slim", power: 2, light: 1, doors: true, plus: 30 });
+  for (const cabin of [plain, { ...plain, seat: "soft", power: 2, light: 2, doors: true, screens: 3 } as Cabin]) for (const key of ["seat", "sleep"] as const) {
+    const rated = CABIN_CLASSES.map((kind) => ratingOf(cabin, kind)[key]);
+    assert.ok(rated.every((value, at) => value >= 1 && value <= 10 && (!at || value < rated[at - 1]!)), `${key} ${rated.join(" ")}`);
+  }
+  // Only beds have doors, and empty or mixed-up endings are no cabins.
+  for (const code of ["31-20r-211-xd", "31-20b-211-x", "31-20b-211-xl1u1", "31-20b-211-xu3", "31-20b-411"]) assert.equal(readCabin(code), null, code);
+  assert.ok(couldHave("31-20b-211-xu1l1", 2012) && !couldHave("31-20b-211-xd", 2012) && !couldHave("31-20b-311", 2012) && !couldHave("31-20b-201-xl1", 2000));
 });
 
 test("every cabin fits every aircraft: seats within the limit, prices and fuel in reason", () => {

@@ -37,13 +37,14 @@ import { OnBoard } from "./OnBoard";
 import { SideView } from "./SideView";
 import { World } from "./World";
 import { FIRST_CHOICE, SHOWN, SORTS, choicesOf, rowsOf, sorted, type Choice, type Row } from "./route-list";
+import { seatWords } from "./CabinStudio";
 import { Showroom, type Visit } from "./Showroom";
 import { cabinNameOf } from "./cabin-words";
 import { tens, whole, cityName, unit, fixed, countryName, cents, dollars } from "./words";
 import { type Saved } from "./server";
 import { t } from "./text";
 
-export interface Desk { onBoard?: () => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
+export interface Desk { paint: Airline["paint"]; onBoard?: () => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
 
 export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLists, onFamily, onRestart, onClose }: {
   airline: Airline & { id: string }; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
@@ -91,7 +92,7 @@ export function Headquarters({ airline, designs, notice, onAct, onAirlines, onLi
     if (tab !== "map") setTab("routes");
     setPlace(to); setShown(null); setRefused(null);
   };
-  const desk: Desk = { founding, home, state, designs, act, onStep: (next) => { go("progress"); setStep(next); }, onBoard: () => { const from = { tab, place }; go("board"); setBack(from); } };
+  const desk: Desk = { paint: airline.paint, founding, home, state, designs, act, onStep: (next) => { go("progress"); setStep(next); }, onBoard: () => { const from = { tab, place }; go("board"); setBack(from); } };
 
   // The month a whole year was played from, until the next one is played.
   const [before, setBefore] = useState<number | null>(null);
@@ -492,7 +493,7 @@ function Fleet({ desk: { home, state, act }, paint, shown, onShow, onShop }: { d
         return (
           <section key={id} className={shown === id ? "card chosen" : "card"}>
             <button type="button" className="title" onClick={() => onShow(id)} title={t("fleet.seeColours")}><b>{count} × {model.name}</b><small>{t("fleet.seeIt")}</small><SideView model={model} paint={paint} /></button>
-            <p className="cabin-line"><b>{cabinNameOf(state.cabins, id)}</b> {model.first ? t("shop.seatsFirst", { first: model.first, business: model.business, economy: model.economy }) : t("shop.seats", { business: model.business, economy: model.economy })}</p>
+            <p className="cabin-line"><b>{cabinNameOf(state.cabins, id)}</b> {seatWords(model)}</p>
             <p className="hint">{[rented && t("fleet.rented", { count: rented, sum: sum(rented * leaseOf(state, id)) }), owned && t("fleet.owned", { count: owned })].filter(Boolean).join("; ")}</p>
             <div className="use"><i style={{ width: `${Math.min(100, used * 100)}%` }} /></div>
             <p className="hint">{t("fleet.busy", { percent: Math.round(used * 100) })}</p>

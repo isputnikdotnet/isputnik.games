@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Factory as Works, Hammer, PlaneTakeoff, Rocket, Route as RouteIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
-import { GROWING, INVESTORS, growth, stagesOf, type Factory } from "@isputnik/games-engine/aviation/airline/factory";
+import { GROWING, INVESTORS, PAYS_WELL, growth, growthPays, stagesOf, type Factory } from "@isputnik/games-engine/aviation/airline/factory";
 import { GOES_ON, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { ASKED, ASKING, BUILDS, LARGE_PLACES, askFor, askedFor, buildsNow, builtOf, getsOf, lineNow, lineStudy, mayTake, nothingTaken, placesOf, spentOn, type Line, type Project } from "@isputnik/games-engine/aviation/airline/makers";
 import { fitsOf } from "@isputnik/games-engine/aviation/airline/manager";
@@ -82,6 +82,7 @@ function Built({ desk, line, paint, onBetter, onFleet }: { desk: Desk; line: Lin
         <div><dt>{t("makers.thisMonth")}</dt><dd>{whole(Math.round(sold))}</dd></div>
         <div><dt>{t("makers.earns", { percent: fixed(getsOf(line.part), line.part % 2) })}</dt><dd>{sum(income)}</dd></div>
       </dl>
+      {getsOf(line.part) > line.part && <p className="hint">{t("makers.lead", { part: line.part, percent: fixed(getsOf(line.part), line.part % 2) })}</p>}
       <h4>{t("factory.price.ask")}</h4>
       <div className="sources across" role="group" aria-label={t("factory.price.ask")}>
         {ASKING.map((asks) => {
@@ -125,26 +126,37 @@ function OnRoutes({ desk: { home, state, act }, line }: { desk: Desk; line: Line
 }
 
 /** How many the factory builds a month, for whom, and what it takes to build more. */
+/** Months after which a bigger factory is of no use to say a date for. */
+const LONG = 120;
 function Size({ desk: { home, state, act }, factory }: { desk: Desk; factory: Factory }) {
   const builds = buildsNow(state);
   const grows = growth(state, home.country);
-  const wanted = state.lines.reduce((all, line) => all + lineNow(state, line, home.country).wanted, 0);
-  // A large aircraft takes the place of several.
-  const full = state.lines.reduce((all, line) => all + lineNow(state, line, home.country).wanted * placesOf(line.model), 0) > builds;
+  const pays = useMemo(() => growthPays(state, home.country), [state, home.country]);
   const mine = Math.min(builds, factory.queue);
+  const wants = state.lines.map((line) => ({ wanted: lineNow(state, line, home.country).wanted, places: placesOf(line.model) }));
+  const wanted = Math.round(wants.reduce((all, each) => all + each.wanted, 0));
+  // A large aircraft takes the place of several, so a few can fill the factory.
+  const places = Math.round(wants.reduce((all, each) => all + each.wanted * each.places, 0));
+  const free = Math.round(builds - mine);
+  const full = places > free;
+  const worth = !!pays && pays.months <= PAYS_WELL;
   return (
     <section className="card deal next-one">
       <h2><Works aria-hidden />{t("factory.builds", { count: builds })}</h2>
       <p>{t("factory.first")} {state.lines.some(({ model }) => placesOf(model) > 1) && t("factory.large", { count: LARGE_PLACES })}</p>
       <dl className="figures">
         <div><dt>{t("factory.forYou")}</dt><dd>{whole(Math.round(mine))}</dd></div>
-        <div><dt>{t("factory.forOthers")}</dt><dd>{whole(Math.round(builds - mine))}</dd></div>
-        <div><dt>{t("factory.wanted")}</dt><dd>{whole(Math.round(wanted))}</dd></div>
+        <div><dt>{t("factory.forOthers")}</dt><dd>{whole(free)}</dd></div>
+        <div><dt>{t("factory.wanted")}</dt><dd>{whole(wanted)}</dd></div>
+        {places > wanted && <div><dt>{t("factory.places")}</dt><dd>{whole(places)}</dd></div>}
       </dl>
       {factory.bigger ? <p className="hint up">{t("factory.growing", { date: dateOf(factory.bigger), number: BUILDS[factory.size] })}</p> : grows === null ? <p className="hint">{t("factory.largest")}</p> : (
         <>
           <p className="hint">{t(full ? "factory.wait" : "factory.enough")}</p>
-          <div className="go"><button type="button" className={full ? "save" : "plain bordered"} disabled={state.cash < grows.cost || state.closed} onClick={() => act({ do: "grow" })}><Hammer aria-hidden />{t("factory.grow", { number: BUILDS[factory.size], sum: sum(grows.cost) })}</button></div>
+          <div className="go"><button type="button" className={worth ? "save" : "plain bordered"} disabled={state.cash < grows.cost || state.closed} onClick={() => act({ do: "grow" })}><Hammer aria-hidden />{t("factory.grow", { number: BUILDS[factory.size], sum: sum(grows.cost) })}</button></div>
+          {pays && (pays.months <= LONG
+            ? <p className={worth ? "hint up" : "hint"}>{t("factory.pays", { sum: gain(pays.more) })} {pays.months < 24 ? t("factory.backMonths", { count: Math.max(1, Math.round(pays.months)) }) : t("factory.backYears", { count: Math.round(pays.months / 12) })}</p>
+            : <p className="hint">{t("factory.paysNot")} {state.lines.some(({ asks }) => asks !== "low") && t("factory.askLess")}</p>)}
           {grows.part < 100 && <p className="hint">{t("factory.partners", { all: sum(grows.all), percent: grows.part })}</p>}
           <p className="hint">{state.cash < grows.cost ? t("why.noMoney") : t("factory.takes", { count: GROWING })}</p>
         </>
