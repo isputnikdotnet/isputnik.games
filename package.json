@@ -35,5 +35,10 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "typescript-eslint": "^8.73.0"
+  },
+  "overrides": {
+    "@fastify/static": {
+      "glob": "^15.0.21"
+    }
   }
 }
