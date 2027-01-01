@@ -402,6 +402,14 @@
   .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
   .use { height: 7px; border-radius: 3px; background: #2d4757; overflow: hidden; }
   .use i { display: block; height: 100%; background: var(--cyan); }
+  .forecast { display: grid; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--cyan); border-radius: 8px; } .forecast h3, .forecast p { margin: 0; } .forecast .figures small { display: block; color: var(--soft); font-weight: 400; } .forecast > button { justify-self: start; }
+  .schedule { display: grid; gap: 10px; max-width: 860px; } .schedule > * { min-width: 0; margin: 0; } .schedule > h2:not(.big) { margin-top: 10px; } .schedule > .back { justify-self: start; }
+  .plan-rows { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 8px; } .plan-rows:empty { display: none; }
+  .plan-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto 110px; align-items: center; gap: 6px 14px; padding: 9px 12px; } .plan-rows li + li { border-top: 1px solid var(--line); }
+  .plan-rows .of-route .link { padding: 0; text-align: left; } .plan-rows small { display: block; color: var(--soft); font-size: 13px; } .plan-rows .earns { text-align: right; font-variant-numeric: tabular-nums; }
+  .plan-rows .foe { display: inline-flex; align-items: center; gap: 4px; margin-left: 9px; color: #f2a08f; } .plan-rows .foe svg { width: 13px; height: 13px; }
+  .plan-rows .per-week { display: flex; align-items: center; gap: 8px; text-align: center; } .plan-rows .per-week span { min-width: 52px; }
+  @media (max-width: 640px) { .plan-rows li { grid-template-columns: minmax(0, 1fr) auto; } .plan-rows .of-route { grid-column: 1 / -1; } }
   .week { margin: 8px 0; } .week summary { cursor: pointer; font-weight: 600; } .week summary span { margin-left: 8px; color: var(--soft); font-weight: 400; }
   .week-days { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 8px; color: var(--soft); font-size: 11px; }
   .week-row { position: relative; height: 18px; margin-top: 3px; border-radius: 3px; overflow: hidden; background: repeating-linear-gradient(90deg, #2d4757 0 calc(100% / 7 - 1px), var(--line) calc(100% / 7 - 1px) calc(100% / 7)); }

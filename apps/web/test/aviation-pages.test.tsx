@@ -41,12 +41,29 @@ test("news is told in full on the airline's page, and in one line elsewhere", ()
   expect(document.querySelector(".fresh .items")).not.toBeNull();
 });
 
-test("the fleet shows an aircraft's week, with both its routes", () => {
-  show([]);
+test("the flights of an aircraft can be planned from the fleet, with its week and what each route makes", () => {
+  const did: Decision[] = [];
+  show([], did);
   go("Fleet");
+  fireEvent.click(screen.getByRole("button", { name: "Schedule flights" }));
   const week = document.querySelector(".week")!;
   expect(week).toHaveAttribute("open");
   expect(week.textContent).toMatch(/of 112 hours/);
   expect(week.querySelectorAll("li")).toHaveLength(2);
   expect(week.querySelectorAll(".week-row i")).toHaveLength(10);
+  expect(screen.getAllByText(/passengers a month, \d+% full/)).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "One flight less, Helsinki – London" }));
+  expect(did).toMatchObject([{ do: "plan", to: "lhr", model: "ax180", flights: 4 }]);
+  fireEvent.click(screen.getByRole("button", { name: "Back to the fleet" }));
+  expect(document.querySelector(".week")).toBeNull();
+});
+
+test("a route says what it could bring before it is opened", () => {
+  show([]);
+  go("Routes");
+  fireEvent.click(document.querySelector<HTMLButtonElement>(".split > :last-child .rows button")!);
+  const card = document.querySelector(".forecast")!;
+  for (const words of ["Each month", "Passengers a month", "Other airlines", "In the first month"]) expect(card.textContent).toContain(words);
+  fireEvent.click(screen.getByRole("button", { name: "Use this plan" }));
+  expect(card.textContent).toMatch(/Best plan/);
 });

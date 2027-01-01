@@ -3,6 +3,7 @@ import { BEGIN_MONTHS, BUSINESS_SEATS, CONTRACT_KINDS, CONTRACT_LASTS, MISSED_MO
 import { hasTimeFor } from "@isputnik/games-engine/aviation/airline/game";
 import { distance, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { has } from "@isputnik/games-engine/aviation/airline/progress";
+import { Forecast } from "./Forecast";
 import type { Desk } from "./Headquarters";
 import { Locked } from "./Progress";
 import { dateGen, dateOf, sum } from "./airline-money";
@@ -45,7 +46,7 @@ export function Contracts({ desk, onVisit }: { desk: Desk; onVisit: (to: Place) 
           {state.tenders.map((each) => (
             <Contract key={each.place} home={home} each={each} lasts={`${t("contracts.lasts")}: ${t("contracts.months", { count: CONTRACT_LASTS[each.kind] })}`}>
               <p className="hint">{t(each.kind === "region" && placeOf(each.place)!.country !== home.country ? "contracts.text.regionAbroad" : `contracts.text.${each.kind}`, { seats: BUSINESS_SEATS })} {isFlown(each, state.routes) ? <b className="up"><Check aria-hidden />{t("contracts.already")}</b> : t("contracts.begin", { count: BEGIN_MONTHS })} {t("contracts.until", { date: dateGen(each.until) })}</p>
-              {!isFlown(each, state.routes) && !hasTimeFor(home, state, each) && <p className="check warning">{t("contracts.noTime")}</p>}
+              <Forecast desk={desk} to={placeOf(each.place)!} need={{ flights: each.flights, business: each.kind === "business" }} paid={{ sum: each.sum, months: CONTRACT_LASTS[each.kind], flown: state.routes.some(({ to, from }) => to === each.place && !from) }} />
               <div className="go">
                 <button type="button" className="plain bordered" onClick={() => onVisit(placeOf(each.place)!)}>{t("contracts.see")}</button>
                 <button type="button" className="save" disabled={full} onClick={() => act({ do: "sign", place: each.place })}><PenLine aria-hidden />{t("contracts.sign")}</button>

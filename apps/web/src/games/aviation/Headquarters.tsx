@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, CalendarDays, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Menu as MenuIcon, Plane, PlaneTakeoff, Plus, RotateCcw, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Swords, X, Utensils } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarClock, CalendarDays, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Menu as MenuIcon, Plane, PlaneTakeoff, Plus, RotateCcw, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Swords, X, Utensils } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
@@ -20,7 +20,8 @@ import { KNOWN, RAISES, SOUR_MONTHS } from "@isputnik/games-engine/aviation/airl
 import { amountOf, pledgeWords } from "./airline-words";
 import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words";
 import { markWords } from "./progress-words";
-import { WeekOf } from "./Week";
+import { Forecast } from "./Forecast";
+import { Schedule } from "./Schedule";
 import { PaintedAircraft } from "./Hangar";
 import { PARTNERS, partnerTo, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { FactoryPage } from "./FactoryPage";
@@ -229,7 +230,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
               {tab === "office" && <Office desk={desk} onAirlines={onAirlines} onTab={go} onVisit={visit} />}
               {buying && <Showroom key={visits} desk={desk} name={airline.name} paint={airline.paint} first={visiting} refused={refused} onDone={() => go("fleet")} onClose={() => go("fleet")} />}
               {tab === "fleet" && !buying && model && <div className="look-view"><PaintedAircraft name={airline.name} paint={airline.paint} design={model.design} /><div className="views"><button type="button" onClick={() => setShown(null)}><X aria-hidden />{t("fleet.hide", { model: model.name })}</button></div></div>}
-              {tab === "fleet" && !buying && <Fleet desk={desk} paint={airline.paint} shown={shown} onShow={setShown} onShop={shop} />}
+              {tab === "fleet" && !buying && <Fleet desk={desk} paint={airline.paint} shown={shown} onShow={setShown} onShop={shop} onVisit={visit} />}
               {tab === "board" && <OnBoard desk={desk} onClose={back && (() => go(back.tab, () => setPlace(back.place)))} />}
               {tab === "progress" && <Progress key={visits} desk={desk} first={step} onTab={go} />}
               {tab === "contracts" && <Contracts desk={desk} onVisit={visit} />}
@@ -531,8 +532,11 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
 }
 
 /** The aircraft the airline has: what they do, and selling or giving them back. */
-function Fleet({ desk, paint, shown, onShow, onShop }: { desk: Desk; paint: Airline["paint"]; shown: string | null; onShow: (id: string) => void; onShop: (visit: Visit) => void }) {
+function Fleet({ desk, paint, shown, onShow, onShop, onVisit }: { onVisit: (to: Place, from?: Place) => void; desk: Desk; paint: Airline["paint"]; shown: string | null; onShow: (id: string) => void; onShop: (visit: Visit) => void }) {
   const { home, state, act } = desk;
+  /** The model whose flights are being planned. */
+  const [planned, setPlanned] = useState<string | null>(null);
+  if (planned && state.fleet.some(({ model }) => model === planned)) return <Schedule desk={desk} model={planned} onBack={() => setPlanned(null)} onVisit={onVisit} />;
   return (
     <>
       <Idle desk={desk} />
@@ -561,7 +565,7 @@ function Fleet({ desk, paint, shown, onShow, onShop }: { desk: Desk; paint: Airl
             <p className="hint">{[rented && t("fleet.rented", { count: rented, sum: sum(rented * leaseOf(state, id)) }), owned && t("fleet.owned", { count: owned })].filter(Boolean).join("; ")}</p>
             <div className="use"><i style={{ width: `${Math.min(100, used * 100)}%` }} /></div>
             <p className="hint">{t("fleet.busy", { percent: Math.round(used * 100) })}</p>
-            <WeekOf home={home} state={state} model={id} open={state.fleet.length === 1} />
+            <button type="button" className="plain bordered wide" onClick={() => setPlanned(id)}><CalendarClock aria-hidden />{t("schedule.open")}</button>
             {ages && <p className="hint">{ages}</p>}
             {!onSale(state, id) && <p className="hint">{t("fleet.notSold")}</p>}
             <div className="deeds">
@@ -764,6 +768,8 @@ function RouteDesk({ desk: { home, state, act, onBoard }, from, to, onBack, onFl
   const rival = now?.foe && rivalOf(home.country, now.foe.rival);
   const helper = partnerTo(home, state, to);
   const shut = !mayFly(home.country, to.country);
+  /** A contract that is signed for flights from home. */
+  const deal = from === home ? state.contracts.find(({ place }) => place === to.id) : undefined;
   const own = state.fleet.map(({ model }) => modelOf(model));
   const able = own.filter(({ id }) => !barred(home, to, id, from));
   const [picked, setPicked] = useState(now?.model ?? (able.find(({ id }) => most(home, state, to, id, from) > 0) ?? able[0])?.id ?? null);
@@ -831,6 +837,7 @@ function RouteDesk({ desk: { home, state, act, onBoard }, from, to, onBack, onFl
           {reach.length > 0 && <button type="button" className="save" onClick={onFleet}><Plane aria-hidden />{t("seeAircraft")}</button>}
         </div>
       )}
+      {!shut && !now && (model || able.length === 0) && <Forecast desk={{ home, state }} to={to} from={from} need={deal && { flights: deal.flights, business: deal.kind === "business" }} paid={deal && { sum: deal.sum, months: deal.until - state.month, flown: false }} onUse={able.length ? (plan) => { setPicked(plan.model); setFlights(plan.flights); setPrice(plan.price); } : undefined} />}
       {model && (
         <>
           <label className="field">{t("route.aircraft")}
@@ -862,6 +869,7 @@ function RouteDesk({ desk: { home, state, act, onBoard }, from, to, onBack, onFl
               {made && first && (
                 <dl className="figures">
                   {knownAt(age) < 1 && <div><dt>{now ? t("route.thisMonth") : t("route.firstMonth")}</dt><dd className={tone(first.profit / 1e6 - rent)}>{gain(first.profit / 1e6 - rent)}</dd></div>}
+                  <div><dt>{t("forecast.people")}</dt><dd>{tens(made.passengers)}</dd></div>
                   <div><dt>{t("tickets")}</dt><dd>{sum((made.income - made.sales) / 1e6)}</dd></div>
                   {made.sales > 0 && <div><dt>{t("board.sales")}</dt><dd>{sum(made.sales / 1e6)}</dd></div>}
                   {costs.map(([name, cost]) => <div key={name}><dt>{name}</dt><dd>{sum(-cost / 1e6)}</dd></div>)}
