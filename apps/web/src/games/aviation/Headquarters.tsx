@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { groupOf, TAX, taxFree, usesOf, type Use, lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { MOST_BASES, basesOf, isBack, groupOf, TAX, taxFree, usesOf, type Use, lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -48,7 +48,7 @@ import { LeaveAsk } from "./LeaveAsk";
 import { type Saved } from "./server";
 import { t } from "./text";
 
-export interface Desk { paint: Airline["paint"]; onBoard?: () => void; onServiceDirty?: (dirty: boolean) => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
+export interface Desk { paint: Airline["paint"]; /** Shows the card of a new base, with a city chosen. */ onBase?: (city: string) => void; onBoard?: () => void; onServiceDirty?: (dirty: boolean) => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
 
 export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlines, onLists, onFamily, onRestart, onClose }: {
   airline: Airline & { id: string }; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; /** Whether the new name and colours were kept. */ onLook: (look: Pick<Airline, "name" | "paint">) => Promise<boolean>; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
@@ -58,10 +58,12 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
   const home = placeOf(founding.city.id)!;
   const [tab, setTab] = useState<Tab>(() => cameFrom() ?? "office");
   const [place, setPlace] = useState<Place | null>(null);
-  const base = state.base ? placeOf(state.base)! : null;
+  const bases = useMemo(() => basesOf(state).map((city) => placeOf(city)!), [state]);
   const [wish, setStart] = useState<Place>(home);
   // Where a new route starts; a base that was closed is no start any more.
-  const start = wish === base ? base : home;
+  const start = bases.includes(wish) ? wish : home;
+  /** The city that the card of a new base opens with. */
+  const [aim, setAim] = useState<string | null>(null);
   const [visiting, setVisiting] = useState<Visit>({});
   // Each visit opens the buying menu anew.
   const [visits, setVisits] = useState(0);
@@ -97,7 +99,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
   const go = (next: Tab, then?: () => void): void => {
     if (next === "board" && tab === "board") { setMenu(false); return; }
     leave(() => {
-      leaveFrom(null); setVisiting({}); setVisits(visits + 1); setTab(next); setPlace(null); setShown(null); setRefused(null); setBack(null); setMenu(false); setStep(null);
+      leaveFrom(null); setVisiting({}); setVisits(visits + 1); setTab(next); setPlace(null); setShown(null); setRefused(null); setBack(null); setMenu(false); setStep(null); setAim(null);
       then?.();
     });
   };
@@ -105,9 +107,9 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
     if (to) setStart(from ?? startFor(state, home.id, start.id, to.id));
     // The map stays when a city was picked on it.
     if (tab !== "map") setTab("routes");
-    setPlace(to); setShown(null); setRefused(null);
+    setPlace(to); setShown(null); setRefused(null); setAim(null);
   });
-  const desk: Desk = { paint: airline.paint, founding, home, state, designs, act, onServiceDirty, onStep: (next) => go("progress", () => setStep(next)), onBoard: () => go("board", () => setBack({ tab, place })) };
+  const desk: Desk = { paint: airline.paint, founding, home, state, designs, act, onServiceDirty, onStep: (next) => go("progress", () => setStep(next)), onBoard: () => go("board", () => setBack({ tab, place })), onBase: (city) => go("routes", () => setAim(city)) };
 
   // The month a whole year was played from, until the next one is played.
   const [before, setBefore] = useState<number | null>(null);
@@ -123,9 +125,9 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
   const pins = useMemo<Pin[]>(() => {
     const fought = new Set(state.routes.filter(({ foe }) => foe).map(({ to }) => to));
     const ids = new Set(flown.map(({ id }) => id));
-    const others = PLACES.filter((each) => each.id !== home.id && each !== base && !ids.has(each.id) && each !== place && mayFly(home.country, each.country)).map((each) => ({ ...pinOf(each.id), tone: "faint" as const }));
-    return [{ ...pinOf(home.id), chosen: true }, ...(base ? [{ ...pinOf(base.id), chosen: true }] : []), ...flown.filter((each, at) => each !== base && flown.indexOf(each) === at).map((each) => ({ ...pinOf(each.id), tone: fought.has(each.id) ? "fought" as const : "flown" as const })), ...others, ...(place && place !== base && !ids.has(place.id) ? [{ ...pinOf(place.id), tone: "flown" as const }] : [])];
-  }, [flown, state.routes, place, home, base]);
+    const others = PLACES.filter((each) => each.id !== home.id && !bases.includes(each) && !ids.has(each.id) && each !== place && mayFly(home.country, each.country)).map((each) => ({ ...pinOf(each.id), tone: "faint" as const }));
+    return [{ ...pinOf(home.id), chosen: true }, ...bases.map(({ id }) => ({ ...pinOf(id), chosen: true })), ...flown.filter((each, at) => !bases.includes(each) && flown.indexOf(each) === at).map((each) => ({ ...pinOf(each.id), tone: fought.has(each.id) ? "fought" as const : "flown" as const })), ...others, ...(place && !bases.includes(place) && !ids.has(place.id) ? [{ ...pinOf(place.id), tone: "flown" as const }] : [])];
+  }, [flown, state.routes, place, home, bases]);
   const rows = useMemo(() => rowsOf(home, state), [home, state]);
   // A choice that has no routes any more, like "at a loss", is all of them again.
   const choice = choicesOf(rows).some(({ show }) => show === chosen.show) ? chosen : { ...chosen, show: "all" as const };
@@ -187,7 +189,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
         <main className={place ? "mapped with-route" : "mapped"}>
           <div className="stage">
             <World pins={pins} lines={lines} look={look} onPick={(id) => { if (id !== home.id) visit(placeOf(id)!); }} />
-            {!place && <MapTools home={home} base={base} rows={rows} choice={choice} onChoose={setChosen} onPick={visit} />}
+            {!place && <MapTools home={home} rows={rows} choice={choice} onChoose={setChosen} onPick={visit} />}
             {!place && !quiet && <div className="notes">{notes}</div>}
             <ul className="legend" aria-label={t("map.legend")}><li><i className="flown" />{t("map.yours")}</li><li><i className="fought" />{t("map.fought")}</li><li><i className="faint" />{t("map.others")}</li></ul>
           </div>
@@ -211,7 +213,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
               {tab === "makers" && <Makers desk={desk} name={airline.name} paint={airline.paint} onFactory={() => go("factory")} />}
               {tab === "factory" && state.factory && <FactoryPage desk={desk} factory={state.factory} name={airline.name} paint={airline.paint} onFleet={() => shop({ kind: "own" })} />}
               {tab === "routes" && <Idle desk={desk} />}
-              {tab === "routes" && <Routes desk={desk} rows={rows} list={list} choice={choice} onChoose={setChosen} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} />}
+              {tab === "routes" && <Routes desk={desk} rows={rows} list={list} choice={choice} onChoose={setChosen} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} aim={aim} />}
             </>
           )}
         </main>
@@ -223,8 +225,8 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
 /** An event names only the city: show the route that is flown there. */
 function startFor(state: State, homeId: string, startId: string, toId: string): Place {
   const [home, start, to] = [placeOf(homeId)!, placeOf(startId)!, placeOf(toId)!];
-  const other = start === home ? (state.base ? placeOf(state.base)! : null) : home;
-  return to === start || (!routeTo(home, state, to, start) && other && routeTo(home, state, to, other)) ? other ?? home : start;
+  const able = [start, home, ...basesOf(state).map((city) => placeOf(city)!)].filter((from) => !isBack(home, state, from.id, to.id) || (from === home && to !== home));
+  return able.find((from) => routeTo(home, state, to, from)) ?? able[0] ?? home;
 }
 /** From how far all the routes are seen. */
 const farOf = (id: string, routes: State["routes"]): number => Math.min(3, 1.35 + Math.max(0, ...routes.map(({ to }) => distance(placeOf(id)!, placeOf(to)!))) / 5200);
@@ -337,11 +339,11 @@ function Closed({ state, onRestart, onClose }: { state: State; onRestart: () => 
 const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : what);
 /** What must be opened before the money can be spent on it. */
 function stepFor(state: State, kind: Use["kind"]): StepId | null {
-  const step: StepId | null = kind === "buyOut" ? null : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
+  const step: StepId | null = kind === "base" && state.base ? "third" : kind === "buyOut" ? null : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
   return step && !has(state, step) ? step : null;
 }
 /** What spare money could do, the quickest to pay back first. */
-function Uses({ desk: { state, act, onStep }, uses, onTab }: { desk: Desk; uses: Use[]; onTab: (tab: Tab) => void }) {
+function Uses({ desk: { state, act, onStep, onBase }, uses, onTab }: { desk: Desk; uses: Use[]; onTab: (tab: Tab) => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <section className="check uses" aria-labelledby="uses">
@@ -353,11 +355,11 @@ function Uses({ desk: { state, act, onStep }, uses, onTab }: { desk: Desk; uses:
           const own = kind === "buyOut";
           return (
             <li key={`${kind}${what}`}>
-              <b>{own ? t("office.uses.buyOut", { count, what: nameOf(use) }) : t(`office.uses.${kind}`, { what: nameOf(use) })}</b>
+              <b>{own ? t("office.uses.buyOut", { count, what: nameOf(use) }) : t(kind === "base" && state.base ? "office.uses.third" : `office.uses.${kind}`, { what: nameOf(use) })}</b>
               <small>{t(own ? "office.uses.saves" : kind === "base" ? "office.uses.baseBrings" : "office.uses.brings", { cost: sum(cost), sum: sum(brings) })}. {years < 0.95 ? t("office.uses.soon") : t("office.uses.years", { count: Math.round(years) })}</small>
               {short > 0 ? <small className="down">{t("office.uses.short", { sum: sum(short) })}</small>
                 : own && asking ? <div className="go"><span>{t("office.uses.left", { sum: sum(state.cash - cost) })}</span><button type="button" className="plain" onClick={() => setAsking(false)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "buyOut", model: what, count }); setAsking(false); }}>{t("office.uses.yes")}</button></div>
-                : <button type="button" className="link" onClick={() => (own ? setAsking(true) : stepFor(state, kind) ? onStep(stepFor(state, kind)!) : onTab(kind === "base" ? "routes" : "name"))}>{t("office.uses.see")}</button>}
+                : <button type="button" className="link" onClick={() => (own ? setAsking(true) : stepFor(state, kind) ? onStep(stepFor(state, kind)!) : kind === "base" && onBase ? onBase(what) : onTab("name"))}>{t("office.uses.see")}</button>}
             </li>
           );
         })}
@@ -535,34 +537,46 @@ function Fleet({ desk, paint, shown, onShow, onShop }: { desk: Desk; paint: Airl
 /** With so many routes a list wants sorting, and a manager is worth the money. */
 const MANY = 8;
 
-/** A second city to fly from. */
-function Base({ desk }: { desk: Desk }) {
-  const { home, state, act } = desk;
-  const [id, setId] = useState("");
+/** A base the airline has. */
+function OwnBase({ desk: { state, act }, city }: { desk: Desk; city: string }) {
   const [closing, setClosing] = useState(false);
+  return (
+    <section className="card">
+      <h3>{t(city === state.base ? "base.yours" : "base.yoursThird", { city: cityName(city) })}</h3>
+      <p className="hint">{t("base.costs", { sum: sum(baseMonthly(state, city)) })}</p>
+      {closing
+        ? <div className="go"><span>{t("base.closeAsk")}</span><button type="button" className="plain" onClick={() => setClosing(false)}>{t("keepIt")}</button><button type="button" className="danger" onClick={() => { act({ do: "leaveBase", city }); setClosing(false); }}>{t("base.close")}</button></div>
+        : <div className="go"><button type="button" className="plain bordered" onClick={() => setClosing(true)}>{t("base.close")}</button></div>}
+    </section>
+  );
+}
+
+/** One more city to fly from; `aim` is the one somebody came for. */
+function Base({ desk, aim }: { desk: Desk; aim: string | null }) {
+  const { home, state, act } = desk;
+  const [id, setId] = useState(aim ?? "");
+  const card = useRef<HTMLElement>(null);
+  // After the page went to its top.
+  useEffect(() => {
+    if (!aim) return;
+    const wait = setTimeout(() => card.current?.scrollIntoView({ block: "center" }));
+    return () => clearTimeout(wait);
+  }, [aim]);
+  const step = state.base ? "third" : "base";
   const year = yearNow(state);
   const cost = baseCost(state);
   const chosen = placeOf(id);
   const hope = useMemo(() => (chosen ? outlook(chosen, yearNow(state)) : null), [chosen, state]);
   const countries = useMemo(() => {
-    const all = PLACES.filter((each) => each.id !== home.id && mayBase(home.country, each.country, year)).sort((one, two) => cityName(one.id).localeCompare(cityName(two.id)));
+    const all = PLACES.filter((each) => each.id !== home.id && each.id !== state.base && mayBase(home.country, each.country, year)).sort((one, two) => cityName(one.id).localeCompare(cityName(two.id)));
     return [...new Set(all.map(({ country }) => country))].sort((one, two) => countryName(one).localeCompare(countryName(two))).map((country) => ({ country, cities: all.filter((each) => each.country === country) }));
-  }, [home, year]);
-  if (state.base) return (
-    <section className="card">
-      <h3>{t("base.yours", { city: cityName(state.base) })}</h3>
-      <p className="hint">{t("base.costs", { sum: sum(baseMonthly(state)) })}</p>
-      {closing
-        ? <div className="go"><span>{t("base.closeAsk")}</span><button type="button" className="plain" onClick={() => setClosing(false)}>{t("keepIt")}</button><button type="button" className="danger" onClick={() => { act({ do: "leaveBase" }); setClosing(false); }}>{t("base.close")}</button></div>
-        : <div className="go"><button type="button" className="plain bordered" onClick={() => setClosing(true)}>{t("base.close")}</button></div>}
-    </section>
-  );
+  }, [home, year, state.base]);
   const missing = BASE_ROUTES - state.routes.length;
   return (
-    <section className="card">
-      <h3>{t("base.title")}</h3>
-      <p className="hint">{FRIENDS[home.country] ? t("base.aboutNear", { sum: sum(BASE_MONTHLY), countries: FRIENDS[home.country]!.map(countryName).join(", ") }) : t(mayBase(home.country, "Italy", year) ? "base.aboutUnion" : "base.aboutHome", { sum: sum(BASE_MONTHLY) })}{!mayBase(home.country, "Italy", year) && mayBase(home.country, "Italy") && ` ${t("base.later", { year: UNION_FROM })}`} {t("base.large")}</p>
-      {!has(state, "base") ? <Locked desk={desk} step="base" /> : missing > 0 ? <p className="hint">{t("base.first", { count: missing })}</p> : (
+    <section ref={card} className="card">
+      <h3>{t(state.base ? "base.third" : "base.title")}</h3>
+      <p className="hint">{state.base ? t("base.aboutThird", { sum: sum(BASE_MONTHLY) }) : FRIENDS[home.country] ? t("base.aboutNear", { sum: sum(BASE_MONTHLY), countries: FRIENDS[home.country]!.map(countryName).join(", ") }) : t(mayBase(home.country, "Italy", year) ? "base.aboutUnion" : "base.aboutHome", { sum: sum(BASE_MONTHLY) })}{!mayBase(home.country, "Italy", year) && mayBase(home.country, "Italy") && ` ${t("base.later", { year: UNION_FROM })}`} {t("base.large")}</p>
+      {!has(state, step) ? <Locked desk={desk} step={step} /> : missing > 0 ? <p className="hint">{t("base.first", { count: missing })}</p> : (
         <>
           <label className="field"><span>{t("base.where")}</span>
             <select value={id} onChange={(event) => setId(event.target.value)}>
@@ -602,17 +616,17 @@ function Manager({ desk }: { desk: Desk }) {
   );
 }
 
-function Routes({ desk, rows, list, choice, onChoose, start, onStart, onPick, onFleet }: { desk: Desk; rows: Row[]; list: Row[]; choice: Choice; onChoose: (choice: Choice) => void; start: Place; onStart: (start: Place) => void; onPick: (to: Place, from?: Place) => void; onFleet: () => void }) {
+function Routes({ desk, rows, list, choice, onChoose, start, onStart, onPick, onFleet, aim }: { desk: Desk; aim: string | null; rows: Row[]; list: Row[]; choice: Choice; onChoose: (choice: Choice) => void; start: Place; onStart: (start: Place) => void; onPick: (to: Place, from?: Place) => void; onFleet: () => void }) {
   const { home, state } = desk;
   const [text, setText] = useState("");
-  const base = state.base ? placeOf(state.base)! : null;
+  const bases = basesOf(state).map((city) => placeOf(city)!);
   const choices = choicesOf(rows);
   const shown = choice.whole ? list : list.slice(0, SHOWN);
   const idle = idleRent(home, state);
   const wanted = text.trim().toLowerCase();
   const own = state.fleet.map(({ model }) => model);
   // What the player's own aircraft can reach, the busiest first.
-  const found = PLACES.filter((to) => to.id !== home.id && to !== start && !routeTo(home, state, to, start) && mayFly(home.country, to.country)
+  const found = PLACES.filter((to) => !isBack(home, state, start.id, to.id) && !routeTo(home, state, to, start) && mayFly(home.country, to.country)
     && (wanted ? `${to.name} ${to.countryName} ${to.airport} ${cityName(to.id)} ${countryName(to.country)}`.toLowerCase().includes(wanted) : own.some((id) => !barred(home, to, id, start))))
     .map((to) => ({ to, market: worldNow(home, state, to, start) })).sort((one, two) => two.market.people - one.market.people).slice(0, 12);
   return (
@@ -624,7 +638,7 @@ function Routes({ desk, rows, list, choice, onChoose, start, onStart, onPick, on
             <>
               {choices.length > 1 && (
                 <div className="kinds chips" role="group" aria-label={t("routes.show")}>
-                  {choices.map(({ show, count }) => <button key={show} type="button" aria-pressed={show === choice.show} onClick={() => onChoose({ ...choice, show })}>{show === "home" || show === "base" ? t("base.fromCity", { city: cityName(show === "home" ? home.id : base!.id) }) : t(`routes.shows.${show}`)} <small>{count}</small></button>)}
+                  {choices.map(({ show, count }) => <button key={show} type="button" aria-pressed={show === choice.show} onClick={() => onChoose({ ...choice, show })}>{show === "home" || show.startsWith("from:") ? t("base.fromCity", { city: cityName(show === "home" ? home.id : show.slice(5)) }) : t(`routes.shows.${show as "all" | "losing" | "rival" | "mine"}`)} <small>{count}</small></button>)}
                 </div>
               )}
               <label className="field across">{t("routes.sort")}
@@ -651,9 +665,9 @@ function Routes({ desk, rows, list, choice, onChoose, start, onStart, onPick, on
       <div>
       {(rows.length >= MANY || state.manager) && <Manager desk={desk} />}
       <h2><Plus aria-hidden />{t("routes.open")}</h2>
-      {base && (
+      {bases.length > 0 && (
         <div className="kinds" role="group" aria-label={t("base.from")}>
-          {[home, base].map((each) => <button key={each.id} type="button" aria-pressed={each === start} onClick={() => onStart(each)}>{t("base.fromCity", { city: cityName(each.id) })}</button>)}
+          {[home, ...bases].map((each) => <button key={each.id} type="button" aria-pressed={each === start} onClick={() => onStart(each)}>{t("base.fromCity", { city: cityName(each.id) })}</button>)}
         </div>
       )}
       <label className="search"><Search aria-hidden /><input type="search" value={text} placeholder={t("routes.placeholder")} aria-label={t("routes.search")} onChange={(event) => setText(event.target.value)} /></label>
@@ -669,7 +683,8 @@ function Routes({ desk, rows, list, choice, onChoose, start, onStart, onPick, on
         ))}
       </div>
       {wanted && found.length === 0 && <p className="hint">{t("routes.noCity")}</p>}
-      <Base desk={desk} />
+      {bases.map(({ id }) => <OwnBase key={id} desk={desk} city={id} />)}
+      {bases.length < MOST_BASES && <Base key={`${state.base} ${aim}`} desk={desk} aim={aim} />}
       </div>
     </div>
   );

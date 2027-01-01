@@ -169,7 +169,7 @@ test("what aircraft of its own cost is not taxed, a part each month for ten year
   assert.ok(tax > 0 && Math.abs(tax - TAX * (profit + tax - 5 - taxFree(state))) < 1e-9, `${profit} ${tax}`);
 });
 
-test("the second base is advised with what it costs and brings, until there is one", () => {
+test("the next base is advised with what it costs and brings, until there are two", () => {
   const state = flying(2000);
   const best = bestBase(home, state)!;
   assert.ok(best.at.id !== home.id && mayBase(home.country, best.at.country) && best.gain > 0);
@@ -177,7 +177,11 @@ test("the second base is advised with what it costs and brings, until there is o
   assert.equal(use.what, best.at.id);
   assert.equal(use.cost, baseCost(state));
   assert.ok(use.brings < best.gain);
-  assert.ok(!usesOf(founding, home, openBase(home, state, best.at.id).state!).some(({ kind }) => kind === "base"));
+  const second = openBase(home, { ...state, cash: 900 }, best.at.id).state!;
+  const next = usesOf(founding, home, second).find(({ kind }) => kind === "base")!;
+  assert.notEqual(next.what, best.at.id);
+  assert.equal(next.cost, baseCost(second));
+  assert.ok(!usesOf(founding, home, openBase(home, second, next.what).state!).some(({ kind }) => kind === "base"));
   assert.ok(!usesOf(founding, home, { ...state, routes: state.routes.slice(0, 2) }).some(({ kind }) => kind === "base"));
 });
 

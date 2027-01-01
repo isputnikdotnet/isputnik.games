@@ -9,7 +9,7 @@ import { cityName, countryName } from "./words";
 const MOST = 7;
 
 /** Over the map: find a city, and choose which routes stand out. */
-export function MapTools({ home, base, rows, choice, onChoose, onPick }: { home: Place; base: Place | null; rows: Row[]; choice: Choice; onChoose: (choice: Choice) => void; onPick: (to: Place) => void }) {
+export function MapTools({ home, rows, choice, onChoose, onPick }: { home: Place; rows: Row[]; choice: Choice; onChoose: (choice: Choice) => void; onPick: (to: Place) => void }) {
   const [text, setText] = useState("");
   const wanted = text.trim().toLowerCase();
   const found = wanted ? PLACES.filter((to) => to.id !== home.id && mayFly(home.country, to.country) && `${to.name} ${to.countryName} ${to.airport} ${cityName(to.id)} ${countryName(to.country)}`.toLowerCase().includes(wanted)).sort((one, two) => two.travellers - one.travellers).slice(0, MOST) : [];
@@ -24,7 +24,7 @@ export function MapTools({ home, base, rows, choice, onChoose, onPick }: { home:
       </form>
       {rows.length > 0 && (
         <div className="chips" role="group" aria-label={t("routes.show")}>
-          {choices.map(({ show, count }) => <button key={show} type="button" aria-pressed={show === choice.show} onClick={() => onChoose({ ...choice, show })}>{show === "home" || show === "base" ? t("base.fromCity", { city: cityName(show === "home" ? home.id : base!.id) }) : t(show === "all" ? "map.all" : `routes.shows.${show}`)} <small>{count}</small></button>)}
+          {choices.map(({ show, count }) => <button key={show} type="button" aria-pressed={show === choice.show} onClick={() => onChoose({ ...choice, show })}>{show === "home" || show.startsWith("from:") ? t("base.fromCity", { city: cityName(show === "home" ? home.id : show.slice(5)) }) : t(show === "all" ? "map.all" : `routes.shows.${show as "losing" | "rival" | "mine"}`)} <small>{count}</small></button>)}
         </div>
       )}
     </div>

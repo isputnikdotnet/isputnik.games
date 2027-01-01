@@ -71,7 +71,7 @@ export function offersNow(home: Place, state: State): Offered[] {
   if (!open.length || state.closed || state.contracts.length >= MOST_CONTRACTS) return [];
   const taken = new Set([...state.contracts, ...state.tenders].map(({ place }) => place));
   const flown = new Set(state.routes.map(({ to }) => to));
-  const near = PLACES.filter((to) => to.id !== home.id && to.id !== state.base && !taken.has(to.id) && mayFly(home.country, to.country) && distance(home, to) > 200);
+  const near = PLACES.filter((to) => to.id !== home.id && to.id !== state.base && to.id !== state.third?.city && !taken.has(to.id) && mayFly(home.country, to.country) && distance(home, to) > 200);
   return open.flatMap((kind, at): Offered[] => {
     // Another offer of the same sort still waits.
     if (state.tenders.some((each) => each.kind === kind)) return [];

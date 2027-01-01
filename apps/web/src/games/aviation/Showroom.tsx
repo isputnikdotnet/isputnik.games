@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Minus, Moon, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Trophy, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, MapPin, Minus, Moon, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Trophy, Users, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
 import { PRESETS, presetsIn, cabinIn, bareOf, cabinOf, comfortOf, withCabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { baseCost, BASE_ROUTES, bestCabin, refitPrice, barred, buy, cabinsHad, countOf, hints, idleNow, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { MOST_BASES, baseCost, BASE_ROUTES, basesOf, bestBase, bestCabin, refitPrice, barred, buy, cabinsHad, countOf, hints, idleNow, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, buildsNow, mayTake, cheaper, isOwn, leaseOf, orderPrice, priceOf, WAITS } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -86,7 +86,7 @@ export function Showroom({ desk, name, paint, first, refused, onDone, onClose }:
 /** Millions a month: when the best new aircraft earns less, a second base is worth a word. */
 const LITTLE = 0.3;
 function Catalogue({ desk, paint, filter, onFilter, onPick, onFleet }: { desk: Desk; onFleet: () => void; paint: Airline["paint"]; filter: { kind: Kind; sort: Sort; to: string }; onFilter: (filter: { kind: Kind; sort: Sort; to: string }) => void; onPick: (id: string, road?: Road) => void }) {
-  const { home, state } = desk;
+  const { home, state, onBase } = desk;
   const { kind, sort, to } = filter;
   const cities = useMemo(() => PLACES.filter((each) => each.id !== home.id && mayFly(home.country, each.country)).sort((one, two) => cityName(one.id).localeCompare(cityName(two.id))), [home]);
   const place = placeOf(to);
@@ -95,13 +95,22 @@ function Catalogue({ desk, paint, filter, onFilter, onPick, onFleet }: { desk: D
   const good = useMemo(() => hints(home, state), [home, state]);
   const idle = useMemo(() => idleNow(home, state), [home, state]);
   // Home gives little more: a second city would.
-  const roomElsewhere = !state.base && state.routes.length >= BASE_ROUTES && state.cash > baseCost(state) * 2 && (good[0]?.profit ?? 0) < LITTLE && PLACES.some(({ id, country }) => id !== home.id && mayBase(home.country, country, yearNow(state)));
+  const roomElsewhere = basesOf(state).length < MOST_BASES && state.routes.length >= BASE_ROUTES && state.cash > baseCost(state) * 2 && (good[0]?.profit ?? 0) < LITTLE && PLACES.some(({ id, country }) => id !== home.id && id !== state.base && mayBase(home.country, country, yearNow(state)));
+  const next = state.base ? "third" : "base";
+  const city = roomElsewhere && has(state, next) ? bestBase(home, state)?.at.id : undefined;
   const have = (id: string): number => state.fleet.filter((each) => bareOf(each.model) === id).reduce((count, { model }) => count + countOf(state, model), 0);
   return (
     <>
       {!place && <Idle desk={desk} onFleet={onFleet} />}
       {good.length === 0 && idle.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none")}</p>}
-      {roomElsewhere && !place && kind === "all" && <p className="hint">{t("shop.good.base")}</p>}
+      {roomElsewhere && !place && kind === "all" && (
+        <section className="card room">
+          <p>{t(state.base ? "shop.good.third" : "shop.good.base")}</p>
+          {has(state, next)
+            ? city && onBase && <div className="go"><button type="button" className="save" onClick={() => onBase(city)}><MapPin aria-hidden />{t("shop.good.look", { city: cityName(city) })}</button></div>
+            : <><p className="hint">{t("shop.good.until")}</p><Locked desk={desk} step={next} named /></>}
+        </section>
+      )}
       {good.length > 0 && !place && kind === "all" && (
         <section className="good" aria-labelledby="good-now">
           <h2 id="good-now">{t(state.fleet.length ? "shop.good.next" : "shop.good.first")}</h2>

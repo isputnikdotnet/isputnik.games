@@ -71,7 +71,7 @@ describe("aviation on the server", () => {
     const { airline } = (await call("GET", "")).body;
     expect(airline.state.base).toBe("bcn");
     expect(airline.state.routes.map(({ to, from }: { to: string; from?: string }) => [to, from ?? null])).toContainEqual(["lhr", "bcn"]);
-    const closed = await play(id, airline.revision, [{ do: "drop", to: "lhr", from: "bcn" }, { do: "leaveBase" }]);
+    const closed = await play(id, airline.revision, [{ do: "drop", to: "lhr", from: "bcn" }, { do: "leaveBase", city: "bcn" }]);
     expect(closed.status).toBe(200);
     expect((await call("GET", "")).body.airline.state).toMatchObject({ base: null });
   });

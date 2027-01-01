@@ -135,11 +135,11 @@ export const supportOf = (state: State): number => contractPay(state) + state.ev
 export const STRANGER = 0.85;
 /** After so many months they know it there as well as at home. */
 export const LOCAL_MONTHS = 24;
-export const familiar = ({ month, since, steps }: Pick<State, "month" | "since" | "steps">): number => steps.includes("local") ? 1 : STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - since) / LOCAL_MONTHS);
+export const familiar = ({ month, since, steps, third }: Pick<State, "month" | "since" | "steps" | "third">, city: string): number => steps.includes("local") ? 1 : STRANGER + (1 - STRANGER) * Math.min(1, Math.max(0, month - (third?.city === city ? third.since : since)) / LOCAL_MONTHS);
 
 export const worldNow = (home: Place, state: State, to: Place, from: Place = home): Market => {
   const market = marketIn(from, to, yearNow(state));
-  const times = wish(home, state, to, from) * (from === home ? 1 : familiar(state));
+  const times = wish(home, state, to, from) * (from === home ? 1 : familiar(state, from.id));
   // A partner sends its own passengers on, and keeps a part of the tickets.
   return partnerTo(home, state, to) ? { ...market, people: market.people * times * PARTNER_DRAW, fare: market.fare * (1 - PARTNER_CUT) } : { ...market, people: market.people * times };
 };

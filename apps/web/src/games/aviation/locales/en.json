@@ -825,6 +825,7 @@
     "litre": "One litre of fuel",
     "uses": {
       "title": "What your spare money could do",
+      "third": "A third base in {{what}}",
       "text": "The quickest to pay back comes first. Enough stays in the bank for hard times.",
       "terminal": "A terminal of your own in {{what}}",
       "lounge": "A lounge in {{what}}",
@@ -1513,6 +1514,9 @@
     "aboutHome": "Fly from a second city of the country. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
     "aboutNear": "Fly from a second city, at home or in a friendly country nearby: {{countries}}. It costs {{sum}} a month, and more for every aircraft that flies from there. At first fewer people know you there; after two years as many as at home.",
     "first_one": "Open {{count}} more route first.",
+    "third": "A third base",
+    "yoursThird": "Your third base: {{city}}",
+    "aboutThird": "Fly from one more city. It costs half as much again to open as a second one, then {{sum}} a month, and more for every aircraft that flies from there.",
     "first_other": "Open {{count}} more routes first.",
     "where": "Where",
     "choose": "Choose a city",
@@ -1560,7 +1564,10 @@
       "city": "{{city}} {{flights}}",
       "more": "{{city}} {{flights}} more",
       "none": "No aircraft you can pay for would soon earn back what it costs to start. Money kept in the bank helps in bad times.",
-      "base": "There is little left to earn from home. A second base would give you room to grow: look under Routes."
+      "third": "There is little left to earn from your two cities. A third base would give you room to grow.",
+      "look": "Have a look at {{city}}",
+      "until": "Until then contracts and better service on board can bring more from the routes you have.",
+      "base": "There is little left to earn from home. A second base would give you room to grow."
     },
     "idle": {
       "title": "These aircraft stand idle",
@@ -2217,6 +2224,10 @@
       "base": {
         "title": "A second base",
         "text": "Fly from a second city as well."
+      },
+      "third": {
+        "title": "A third base",
+        "text": "Fly from one more city."
       },
       "local": {
         "title": "Known at once",

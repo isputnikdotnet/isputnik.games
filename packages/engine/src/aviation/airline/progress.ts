@@ -8,7 +8,7 @@ import type { News, State } from "./game.js";
 
 export const BRANCHES = ["name", "network", "state", "makers"] as const;
 export type Branch = (typeof BRANCHES)[number];
-export const STEP_IDS = ["board", "best", "lounge", "partner", "terminal", "alliance", "base", "local", "takeOver", "manager", "crews", "region", "business", "official", "taxes", "order", "company", "future"] as const;
+export const STEP_IDS = ["board", "best", "lounge", "partner", "terminal", "alliance", "base", "local", "takeOver", "third", "manager", "crews", "region", "business", "official", "taxes", "order", "company", "future"] as const;
 export type StepId = (typeof STEP_IDS)[number];
 /** How far an airline must have come. */
 export interface Want { kind: MarkKind; count: number }
@@ -32,6 +32,7 @@ export const STEPS: readonly Step[] = [
   { id: "base", branch: "network", col: 0, row: 0, needs: [], want: { kind: "routes", count: 5 }, after: 12 },
   { id: "local", branch: "network", col: 1, row: 0, needs: ["base"], want: { kind: "routes", count: 12 }, after: 20 },
   { id: "takeOver", branch: "network", col: 2, row: 0, needs: ["local"], want: { kind: "routes", count: 30 }, after: 36 },
+  { id: "third", branch: "network", col: 2, row: 1, needs: ["local"], want: { kind: "fleet", count: 20 }, after: 24 },
   { id: "manager", branch: "network", col: 0, row: 1, needs: [], want: { kind: "routes", count: 5 }, after: 3 },
   { id: "crews", branch: "network", col: 1, row: 1, needs: ["manager"], want: { kind: "fleet", count: 15 }, after: 18 },
   { id: "region", branch: "state", col: 0, row: 0, needs: [] },
@@ -124,6 +125,7 @@ function usedSteps(state: Omit<State, "steps" | "marks">): StepId[] {
   if (state.partners.length) use(state.partners.length > 1 ? "alliance" : "partner");
   if (state.terminals.length) use("terminal");
   if (state.base) use("base");
+  if (state.third) use("third");
   if (state.bought.length) use("takeOver");
   if (state.manager) use("manager");
   if (state.orders.length) use("order");

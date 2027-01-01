@@ -13,13 +13,13 @@ import { t } from "./text";
 const BRANCH_ICONS: Record<Branch, LucideIcon> = { name: Star, network: Network, state: Landmark, makers: Factory };
 const ICONS: Record<StepId, LucideIcon> = {
   board: Utensils, best: Star, lounge: Armchair, partner: Handshake, terminal: Building, alliance: Users,
-  base: MapPin, local: MapPinned, takeOver: Store, manager: UserCog, crews: GraduationCap,
+  base: MapPin, local: MapPinned, takeOver: Store, third: Network, manager: UserCog, crews: GraduationCap,
   region: PlaneTakeoff, business: Briefcase, official: Landmark, taxes: BadgePercent,
   order: ClipboardList, company: Rocket, future: Sparkles
 };
 /** Where a step is used once it is open. */
 export const PLACES_OF: Partial<Record<StepId, Tab>> = {
-  board: "board", best: "name", lounge: "name", partner: "name", terminal: "name", alliance: "name", takeOver: "name", base: "routes", manager: "routes",
+  board: "board", best: "name", lounge: "name", partner: "name", terminal: "name", alliance: "name", takeOver: "name", base: "routes", third: "routes", manager: "routes",
   region: "contracts", business: "contracts", official: "contracts", order: "buy", company: "makers", future: "makers"
 };
 /** What a step waits for, in a few words. */

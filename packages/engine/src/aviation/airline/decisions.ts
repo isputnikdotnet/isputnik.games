@@ -3,7 +3,7 @@ import { bareOf, cabinIn, cabinTitle, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, basesOf, borrow, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
 import { fitsOf, manage, reply } from "./manager.js";
 import { askFor, study, type Asked } from "./makers.js";
 import { buildLock, has, type StepId } from "./progress.js";
@@ -41,7 +41,8 @@ export type Decision =
   | { do: "plan"; to: string; model: string; flights: number; price: number; from?: string }
   | { do: "drop"; to: string; from?: string }
   | { do: "base"; city: string }
-  | { do: "leaveBase" }
+  /** Without a city, the second base. */
+  | { do: "leaveBase"; city?: string }
   | { do: "style"; kind: StyleKind; level: number }
   | { do: "lounge"; city: string; open: boolean }
   | { do: "partner"; zone: Zone; join: boolean }
@@ -90,7 +91,7 @@ export function lockOf(home: Place, state: State, decision: Decision): StepId | 
     case "lounge": return decision.open ? needs("lounge") : null;
     case "terminal": return needs("terminal");
     case "partner": return decision.join ? needs("partner") ?? (state.partners.length ? needs("alliance") : null) : null;
-    case "base": return needs("base");
+    case "base": return needs(state.base ? "third" : "base");
     case "takeOver": return needs("takeOver");
     case "manager": return decision.on ? needs("manager") : null;
     case "order": return needs("order");
@@ -170,7 +171,7 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "fillIdle": return fillIdle(home, state, decision.model);
     case "drop": return state.closed ? { refused: "closed" } : { state: drop(state, decision.to, decision.from) };
     case "base": return openBase(home, state, decision.city);
-    case "leaveBase": return state.base && !state.closed ? { state: leaveBase(state) } : { refused: "nothing" };
+    case "leaveBase": return state.closed || !basesOf(state).includes(decision.city ?? state.base ?? "") ? { refused: "nothing" } : { state: leaveBase(state, decision.city) };
     case "style": return setStyle(state, decision.kind, decision.level);
     case "lounge": return lounge(home, state, decision.city, decision.open);
     case "partner": return partner(state, decision.zone, decision.join);

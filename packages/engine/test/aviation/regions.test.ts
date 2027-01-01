@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketIn, marketOf } from "../../src/aviation/airline/economy.ts";
 import { worldNow } from "../../src/aviation/airline/events.ts";
-import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
+import { aircraftAt, BASE_COST, BASE_MONTHLY, BASE_ROUTES, basesOf, busy, develop, drop, forecast, leaveBase, most, office, openBase, plan, progress, rent, resultOf, soundState, type State } from "../../src/aviation/airline/game.ts";
 import { begin } from "./all-open.ts";
 import { HELPED, costFor, leaseOf, salesOf, study, type Study } from "../../src/aviation/airline/makers.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
@@ -55,7 +55,7 @@ test("a second base opens after some routes, costs money, and closes with its ro
   const open = openBase(home, state, "bcn").state!;
   assert.ok(Math.abs(state.cash - open.cash - BASE_COST) < 1e-9);
   assert.ok(Math.abs(office(open) - office(state) - BASE_MONTHLY) < 1e-9);
-  assert.equal(openBase(home, open, "mad").refused, "enough");
+  assert.equal(openBase(home, open, "bcn").refused, "nothing");
   const flown = plan(home, open, { to: "lhr", from: "bcn", model: "ax180", flights: 5, price: 1 }).state!;
   assert.equal(flown.routes.length, state.routes.length + 1);
   assert.equal(leaveBase(flown).routes.length, state.routes.length);
@@ -89,6 +89,30 @@ test("the same city can be flown to from both bases, each a route of its own", (
   // A base the airline may not have goes, and its routes with it.
   const wrong = soundState(home, { ...both, base: "nyc" })!;
   assert.deepEqual([wrong.base, wrong.routes.length], [null, open.routes.length]);
+});
+
+test("a third base costs half as much again, has its own office and routes, and can become the second", () => {
+  const open = openBase(home, { ...ready(), cash: 900 }, "bcn").state!;
+  const third = openBase(home, open, "mad").state!;
+  assert.deepEqual(basesOf(third), ["bcn", "mad"]);
+  assert.ok(Math.abs(open.cash - third.cash - 1.5 * BASE_COST) < 1e-9);
+  assert.ok(Math.abs(office(third) - office(open) - BASE_MONTHLY) < 1e-9);
+  assert.equal(openBase(home, third, "lis").refused, "enough");
+  const go = (to: string, from: string) => ({ to, from, model: "ax180", flights: 2, price: 1 });
+  // From the older base to the new one, never the same way back.
+  for (const to of ["bcn", "mad", home.id]) assert.equal(plan(home, third, go(to, "mad")).refused, "nothing", to);
+  const both = plan(home, plan(home, third, go("mad", "bcn")).state!, go("lhr", "mad")).state!;
+  assert.ok(aircraftAt(both, "mad") > 0 && Math.abs(aircraftAt(both) - aircraftAt(both, "mad") - aircraftAt(both, "bcn")) < 1e-9);
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(both))), both);
+  assert.equal(soundState(home, { ...both, third: { city: "nyc", since: 1 } })!.third, undefined);
+  const lost = leaveBase(both, "mad");
+  assert.deepEqual([basesOf(lost), lost.routes.at(-1)!.from], [["bcn"], "bcn"]);
+  const moved = leaveBase(both, "bcn");
+  assert.deepEqual([basesOf(moved), moved.routes.at(-1)!.from, moved.since], [["mad"], "mad", both.month]);
+  // It opens later than the second one.
+  const shut = { ...open, steps: open.steps.filter((id) => id !== "third") };
+  assert.equal(decide(founding, home, shut, { do: "base", city: "mad" }).refused, "locked");
+  assert.equal(decide(founding, home, both, { do: "leaveBase", city: "lis" }).refused, "nothing");
 });
 
 test("a base is a decision like any other", () => {

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Utensils } from "lucide-react";
 import { BRAND_BEST, LEVELS, NAME_STEP, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, STYLES, ZONES, cabinPoints, drawOf, nameAhead, styleCost, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { BOUGHT_DRAW, MOST_BOUGHT, TERMINAL_DRAW, TERMINAL_MONTHS, TERMINAL_SAVES, terminalAt, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
-import { forSale, loungeCost, loungeMonthly, onceKnown, partnerBar, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { basesOf, forSale, loungeCost, loungeMonthly, onceKnown, partnerBar, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import type { Desk } from "./Headquarters";
 import { Locked } from "./Progress";
@@ -75,7 +75,7 @@ export function Reputation({ desk }: { desk: Desk }) {
       <h2>{t("lounge.title")}</h2>
       <p className="hint">{t("lounge.about")}</p>
       {!opened(state, "lounge") && <Locked desk={desk} step="lounge" />}
-      {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
+      {[home.id, ...basesOf(state)].map((city) => {
         const open = state.lounges.includes(city);
         const worth = brings.lounge(city);
         return (
@@ -93,7 +93,7 @@ export function Reputation({ desk }: { desk: Desk }) {
       <h2>{t("terminal.title")}</h2>
       <p className="hint">{t("terminal.about", { percent: Math.round(TERMINAL_DRAW * 100), saves: Math.round(TERMINAL_SAVES * 100), count: TERMINAL_MONTHS })}</p>
       {!opened(state, "terminal") && <Locked desk={desk} step="terminal" />}
-      {[home.id, ...(state.base ? [state.base] : [])].map((city) => {
+      {[home.id, ...basesOf(state)].map((city) => {
         const has = state.terminals.find((each) => each.city === city);
         const worth = brings.terminal(city);
         return (

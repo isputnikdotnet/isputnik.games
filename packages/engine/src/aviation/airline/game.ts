@@ -92,6 +92,8 @@ export interface State {
   base: string | null;
   /** The month it opened: people there get to know the airline with time. */
   since: number;
+  /** A third one, and the month it opened. */
+  third?: { city: string; since: number };
   /** What people think of the airline, 0 to 100; 50 is one nobody minds. */
   regard: number;
   style: Style;
@@ -211,8 +213,15 @@ export const BASE_MONTHLY = 0.45;
 const BASE_LARGE = 2;
 const BASE_SMALL = 10;
 const BASE_EACH = 0.08;
-export const baseCost = (state: State): number => BASE_COST + BASE_LARGE * Math.max(0, sizeOf(state) - BASE_SMALL);
-export const baseMonthly = (state: State): number => BASE_MONTHLY + BASE_EACH * aircraftAt(state);
+/** A third one costs so many times as much to open. */
+const BASE_THIRD = 1.5;
+export const MOST_BASES = 2;
+export const baseCost = (state: State): number => (BASE_COST + BASE_LARGE * Math.max(0, sizeOf(state) - BASE_SMALL)) * (state.base ? BASE_THIRD : 1);
+export const baseMonthly = (state: State, city: string): number => BASE_MONTHLY + BASE_EACH * aircraftAt(state, city);
+/** The cities beside home where routes start, the second base first. */
+export const basesOf = ({ base, third }: Pick<State, "base" | "third">): string[] => [...(base ? [base] : []), ...(base && third ? [third.city] : [])];
+/** No route goes back to home or to a base that is older: the one that starts there is the same. */
+export const isBack = (home: Place, state: Pick<State, "base" | "third">, from: string, to: string): boolean => to === home.id || to === from || (from === state.third?.city && to === state.base);
 export const BASE_ROUTES = 5;
 
 export type Refusal = "tooSoon" | "noMoney" | "noHours" | "tooFar" | "runway" | "shut" | "already" | "nothing" | "inUse" | "closed" | "enough" | "unfit" | "busy" | "unknown" | "fewRoutes" | "locked" | "noFactory" | "notYet" | "noneLeft";
@@ -497,7 +506,7 @@ const HINT_FLIGHTS = [3, 5, 7, 10, 14, 21];
 const HINT_MORE = [2, 4, 7, 11, 14];
 const HINT_PRICES = [0.8, 0.9, 1, 1.15, 1.3];
 /** The airline once people know its second base as well as they ever will. */
-const settled = (state: State): State => ({ ...state, since: Math.min(state.since, state.month - LOCAL_MONTHS) });
+const settled = (state: State): State => ({ ...state, since: Math.min(state.since, state.month - LOCAL_MONTHS), ...(state.third ? { third: { ...state.third, since: Math.min(state.third.since, state.month - LOCAL_MONTHS) } } : {}) });
 /** A cabin the airline already has is kept unless another brings so many times as much: only
  *  aircraft with the same cabin can share a route. */
 const HINT_OTHER = 1.15;
@@ -506,10 +515,9 @@ const HINT_OTHER = 1.15;
  *  new ones and to those the model flies to now. None of a sort that stands idle: that one should fly first. */
 export function hints(home: Place, given: State): Hint[] {
   const state = settled(ordinary(given));
-  const second = placeOf(state.base ?? "");
   const idle = new Set(idleNow(home, state).map(({ model }) => bareOf(model)));
   const sold = soldNow(state).filter(({ id }) => !idle.has(id));
-  const all = [home, ...(second ? [second] : [])].flatMap((from) => {
+  const all = startsOf(home, state).flatMap((from) => {
     const look = looking(home, state, from);
     return sold.flatMap(({ id }): Hint[] => {
       const had = look(cabinsHad(state, id).map((code) => withCabin(id, code)));
@@ -530,6 +538,8 @@ export function hints(home: Place, given: State): Hint[] {
 export const cabinsHad = (state: State, id: string): (string | null)[] =>
   state.fleet.filter(({ model }) => bareOf(model) === bareOf(id)).sort((one, two) => two.owned + two.rented - one.owned - one.rented).map(({ model }) => cabinIn(model));
 
+const startsOf = (home: Place, state: State): Place[] => [home, ...basesOf(state).map((city) => placeOf(city)!)];
+
 /** Aircraft with nothing at all to do. */
 export function idleNow(home: Place, state: State): { model: string; count: number }[] {
   return state.fleet.map(({ model, owned, rented }) => ({ model, count: Math.floor(owned + rented - busy(home, state, model) / HOURS + 1e-6) })).filter(({ count }) => count > 0);
@@ -537,18 +547,16 @@ export function idleNow(home: Place, state: State): { model: string; count: numb
 /** Where one that stands idle could fly, and what that would bring: its rent is paid anyway. */
 export function idleHint(home: Place, given: State, model: string): Hint | null {
   const state = settled(ordinary(given));
-  const second = placeOf(state.base ?? "");
-  return [home, ...(second ? [second] : [])].map((from) => looking(home, state, from, true)([model])).reduce((one, two) => (two && (!one || two.profit > one.profit) ? two : one));
+  return startsOf(home, state).map((from) => looking(home, state, from, true)([model])).reduce((one, two) => (two && (!one || two.profit > one.profit) ? two : one));
 }
 
 /** Looks at aircraft from one city: of those given, the one that would earn the most, if any would. */
 function looking(home: Place, state: State, from: Place, had = false): (ids: string[]) => Hint | null {
   // A large airline needs ever more people in the office for one more aircraft.
-  const there = aircraftAt(state);
-  const has = from === home ? sizeOf(state) - there : there;
+  const has = from === home ? sizeOf(state) - aircraftAt(state) : aircraftAt(state, from.id);
   const more = staff(has + 1) - staff(has) + styleEach(state);
   const now = conditionsOf(state, from.id);
-  const open = PLACES.filter((to) => to.id !== home.id && to !== from && !routeTo(home, state, to, from));
+  const open = PLACES.filter((to) => !isBack(home, state, from.id, to.id) && !routeTo(home, state, to, from));
   const markets = new Map<string, Market>();
   const marketTo = (to: Place): Market => { const known = markets.get(to.id) ?? marketNow(home, state, to, from); markets.set(to.id, known); return known; };
   const look = (model: Model): Hint => {
@@ -681,7 +689,7 @@ const TICKETS = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3];
 export function plan(home: Place, state: State, route: Pick<Route, "to" | "from" | "model" | "flights" | "price">): Outcome {
   const to = placeOf(route.to);
   if (state.closed) return { refused: "closed" };
-  if (!to || to.id === home.id || route.flights < 1 || (route.from && (route.from !== state.base || route.from === to.id))) return { refused: "nothing" };
+  if (!to || route.flights < 1 || (route.from ? !basesOf(state).includes(route.from) || isBack(home, state, route.from, to.id) : to.id === home.id)) return { refused: "nothing" };
   const from = startOf(home, route);
   const bar = barred(home, to, route.model, from);
   if (bar) return { refused: bar };
@@ -695,15 +703,15 @@ export function plan(home: Place, state: State, route: Pick<Route, "to" | "from"
 
 export const drop = (state: State, to: string, from?: string): State => ({ ...state, routes: state.routes.filter((route) => route.to !== to || route.from !== from) });
 
-/** Opens a second base: routes can start there as well as at home. */
+/** Opens a second base, or a third: routes can start there as well as at home. */
 export function openBase(home: Place, state: State, id: string): Outcome {
   const at = placeOf(id);
   if (state.closed) return { refused: "closed" };
-  if (state.base) return { refused: "enough" };
-  if (!at || at.id === home.id || !mayBase(home.country, at.country, yearNow(state))) return { refused: "nothing" };
+  if (basesOf(state).length >= MOST_BASES) return { refused: "enough" };
+  if (!at || at.id === home.id || at.id === state.base || !mayBase(home.country, at.country, yearNow(state))) return { refused: "nothing" };
   if (state.routes.length < BASE_ROUTES) return { refused: "tooSoon" };
   const cost = baseCost(state);
-  return state.cash < cost ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - cost, base: id, since: state.month } };
+  return state.cash < cost ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - cost, ...(state.base ? { third: { city: id, since: state.month } } : { base: id, since: state.month }) } };
 }
 /** Tells the route manager to leave a route alone, or to look after it again. */
 export function keepRoute(state: State, to: string, from: string | undefined, mine: boolean): Outcome {
@@ -714,8 +722,11 @@ export function keepRoute(state: State, to: string, from: string | undefined, mi
   return { state: { ...state, routes: state.routes.map((each) => (each === route ? { ...rest, ...(mine ? { mine } : {}) } : each)) } };
 }
 
-/** Closes it, and the routes that start there. */
-export const leaveBase = (state: State): State => ({ ...state, base: null, lounges: state.lounges.filter((city) => city !== state.base), terminals: state.terminals.filter(({ city }) => city !== state.base), routes: state.routes.filter(({ from }) => !from) });
+/** Closes a base, and the routes that start there. The third one becomes the second. */
+export function leaveBase({ third, ...state }: State, city = state.base): State {
+  const left = { ...state, lounges: state.lounges.filter((each) => each !== city), terminals: state.terminals.filter((each) => each.city !== city), routes: state.routes.filter(({ from }) => !from || from !== city) };
+  return city !== state.base ? left : { ...left, base: third?.city ?? null, ...(third ? { since: third.since } : {}) };
+}
 
 export const resultOf = (home: Place, state: State, route: Route, known = knownAt(state.month - route.opened)): RouteResult => {
   const to = placeOf(route.to)!;
@@ -783,11 +794,11 @@ export function sharingOf(home: Place, state: State, route: Route): number {
 /** A very large airline has offices that look after other offices. */
 const [HUGE, HUGE_EACH] = [40, 0.004];
 const staff = (aircraft: number): number => 0.05 * aircraft + 0.0018 * aircraft ** 2 + HUGE_EACH * Math.max(0, aircraft - HUGE) ** 2;
-/** The aircraft that the routes from the second base keep busy. */
-export const aircraftAt = (state: State): number => Math.min(sizeOf(state), state.routes.reduce((sum, { from, to, model, flights }) => sum + (from ? (flights * hoursOf(modelOf(model), marketOf(placeOf(from)!, placeOf(to)!).distance)) / HOURS : 0), 0));
+/** The aircraft that the routes from a base keep busy, or from all of them. */
+export const aircraftAt = (state: State, city?: string): number => Math.min(sizeOf(state), state.routes.reduce((sum, { from, to, model, flights }) => sum + (from && (!city || from === city) ? (flights * hoursOf(modelOf(model), marketOf(placeOf(from)!, placeOf(to)!).distance)) / HOURS : 0), 0));
 /** The lounge at a city is as large as the airline is there. */
 const [LOUNGE_SMALL, LOUNGE_LARGE, LOUNGE_EACH] = [10, 2, 0.05];
-const crowd = (state: State, city: string): number => Math.max(0, (city === state.base ? aircraftAt(state) : sizeOf(state) - aircraftAt(state)) - LOUNGE_SMALL);
+const crowd = (state: State, city: string): number => Math.max(0, (basesOf(state).includes(city) ? aircraftAt(state, city) : sizeOf(state) - aircraftAt(state)) - LOUNGE_SMALL);
 export const loungeCost = (state: State, city: string): number => Math.round(LOUNGE_COST + LOUNGE_LARGE * crowd(state, city));
 export const loungeMonthly = (state: State, city: string): number => LOUNGE_MONTHLY + LOUNGE_EACH * crowd(state, city);
 /** What the state takes of the profit over so many millions a month: a small airline pays nothing. */
@@ -799,7 +810,7 @@ export const untaxedOf = (state: Pick<State, "fleet" | "month">): number => stat
 export const taxFree = (state: Pick<State, "began" | "month" | "steps">): number => TAX_FREE * sizeThen(state) * (has(state, "taxes") ? TAX_EASE : 1);
 /** Desks, managers and computers, millions a month: they grow with the airline. A second
  *  base has an office of its own, and two small ones cost less than a large one. */
-export const office = (state: State): number => 0.18 + staff(sizeOf(state) - aircraftAt(state)) + staff(aircraftAt(state)) + DESK * state.routes.length + (state.base ? baseMonthly(state) : 0) + (state.manager ? managerCost(state) : 0);
+export const office = (state: State): number => 0.18 + staff(sizeOf(state) - aircraftAt(state)) + basesOf(state).reduce((sum, city) => sum + staff(aircraftAt(state, city)) + baseMonthly(state, city), 0) + DESK * state.routes.length + (state.manager ? managerCost(state) : 0);
 /** What one aircraft more costs the office and the name, millions a month. */
 export const staffEach = (state: State): number => staff(sizeOf(state) + 1) - staff(sizeOf(state)) + styleEach(state);
 
@@ -1068,19 +1079,19 @@ export function setStyle(state: State, kind: StyleKind, level: number): Outcome 
   if (state.closed) return { refused: "closed" };
   return isStyle(kind) && (LEVELS as readonly number[]).includes(level) ? { state: { ...state, style: { ...state.style, [kind]: level } } } : { refused: "nothing" };
 }
-/** Opens a lounge at home or at the second base, or closes it. */
+/** Opens a lounge at home or at a base, or closes it. */
 export function lounge(home: Place, state: State, city: string, open: boolean): Outcome {
   if (state.closed) return { refused: "closed" };
   const has = state.lounges.includes(city);
-  if (has === open || (city !== home.id && city !== state.base)) return { refused: "nothing" };
+  if (has === open || (city !== home.id && !basesOf(state).includes(city))) return { refused: "nothing" };
   if (!open) return { state: { ...state, lounges: state.lounges.filter((each) => each !== city) } };
   const cost = loungeCost(state, city);
   return state.cash < cost ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - cost, lounges: [...state.lounges, city] } };
 }
-/** Starts to build a terminal of its own at home or at the second base. */
+/** Starts to build a terminal of its own at home or at a base. */
 export function buildTerminal(home: Place, state: State, city: string): Outcome {
   if (state.closed) return { refused: "closed" };
-  if ((city !== home.id && city !== state.base) || state.terminals.some((each) => each.city === city)) return { refused: "nothing" };
+  if ((city !== home.id && !basesOf(state).includes(city)) || state.terminals.some((each) => each.city === city)) return { refused: "nothing" };
   const paid = terminalCost(state);
   return state.cash < paid ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - paid, terminals: [...state.terminals, { city, ready: state.month + TERMINAL_MONTHS, paid }] } };
 }
@@ -1101,15 +1112,15 @@ export interface Use { kind: "base" | "terminal" | "takeOver" | "lounge" | "part
   brings: number; years: number;
   /** Millions to save first, so that enough is left for hard times; 0 when it can be done now. */
   short: number }
-/** The best of the largest cities where a second base may be, and what its five best routes would bring. */
+/** The best of the largest cities where the next base may be, and what its five best routes would bring. */
 const LOOKED_AT = 10;
 const bases = new Map<string, { at: Place; gain: number } | null>();
-export function bestBase(home: Place, state: Pick<State, "began" | "month">): { at: Place; gain: number } | null {
+export function bestBase(home: Place, state: Pick<State, "began" | "month" | "base">): { at: Place; gain: number } | null {
   const year = Math.min(yearNow(state), TODAY);
-  const key = `${home.id} ${year}`;
+  const key = `${home.id} ${state.base} ${year}`;
   let best = bases.get(key);
   if (best === undefined) {
-    best = PLACES.filter((at) => at.id !== home.id && mayBase(home.country, at.country, year)).sort((one, two) => two.travellers - one.travellers || two.people - one.people).slice(0, LOOKED_AT)
+    best = PLACES.filter((at) => at.id !== home.id && at.id !== state.base && mayBase(home.country, at.country, year)).sort((one, two) => two.travellers - one.travellers || two.people - one.people).slice(0, LOOKED_AT)
       .map((at) => ({ at, gain: prospects(at, year) })).sort((one, two) => two.gain - one.gain)[0] ?? null;
     bases.set(key, best);
   }
@@ -1127,13 +1138,13 @@ export function usesOf(founding: Founding, home: Place, state: State): Use[] {
   const more = (change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change }) - now;
   const keep = hardLoss(founding, home, state) * HARD_MONTHS;
   const uses: Omit<Use, "years" | "short">[] = [];
-  const second = state.base || state.routes.length < BASE_ROUTES ? null : bestBase(home, state);
+  const second = basesOf(state).length >= MOST_BASES || state.routes.length < BASE_ROUTES ? null : bestBase(home, state);
   if (second) {
     // Five routes need about as many aircraft, and an office.
     const gain = second.gain - BASE_MONTHLY - 5 * BASE_EACH - staff(5);
     uses.push({ kind: "base", what: second.at.id, cost: baseCost(state), brings: gain * (now > taxFree(state) ? 1 - TAX : 1) });
   }
-  for (const city of [home.id, ...(state.base ? [state.base] : [])]) {
+  for (const city of [home.id, ...basesOf(state)]) {
     if (!state.terminals.some((each) => each.city === city)) uses.push({ kind: "terminal", what: city, cost: terminalCost(state), brings: more({ terminals: [...state.terminals, { city, ready: 0, paid: 0 }] }) });
     if (!state.lounges.includes(city)) uses.push({ kind: "lounge", what: city, cost: loungeCost(state, city), brings: more({ lounges: [...state.lounges, city] }) });
   }
@@ -1477,6 +1488,10 @@ export function soundState(home: Place, value: unknown): State | null {
   const back = Array.isArray(stakes) ? stakes.reduce((sum: number, each) => sum + (each && fine(each.part) && fine(each.base) && each.part > 0 && each.part <= 30 ? (each.part * each.base) / 100 : 0), 0) : 0;
   const at = typeof second === "string" ? placeOf(second) : undefined;
   const base = at && at.id !== home.id && mayBase(home.country, at.country) ? at.id : null;
+  const other = (value as Partial<State>).third;
+  const last = placeOf(typeof other?.city === "string" ? other.city : "");
+  const third = base && last && last.id !== home.id && last.id !== base && mayBase(home.country, last.country) && fine(other!.since) ? { city: last.id, since: other!.since } : undefined;
+  const all = basesOf({ base, third });
   // Its own aircraft first: the fleet may fly them.
   const built = soundLines(home, lines);
   const now = <Item extends { model: string }>(each: Item): Item => (each && typeof each.model === "string" ? { ...each, model: followed(each.model) } : each);
@@ -1484,17 +1499,17 @@ export function soundState(home: Place, value: unknown): State | null {
   const routes = opened.map(now);
   if (!fleet.every((each) => isModel(each?.model) && fine(each.owned) && fine(each.rented))) return null;
   if (!history.every((each) => each && Object.values(each).every(fine))) return null;
-  const flown = routes.filter((each) => each && fine(each.flights) && fine(each.price) && fine(each.opened) && isModel(each.model) && placeOf(each.to) && each.to !== home.id && (!each.from || (each.from === base && each.to !== base)));
+  const flown = routes.filter((each) => each && fine(each.flights) && fine(each.price) && fine(each.opened) && isModel(each.model) && placeOf(each.to) && (each.from ? all.includes(each.from) && !isBack(home, { base, third }, each.from, each.to) : each.to !== home.id));
   // Airlines kept before there were rivals and events have none of the rest yet.
   const more = value as Partial<State>;
   const number = (each: unknown, or: number): number => (fine(each) ? each : or);
   const ask = more.ask && ASKS.includes(more.ask.kind) && fine(more.ask.sum) && (!["charter", "used"].includes(more.ask.kind) || isModel(followed(more.ask.model ?? ""))) && (more.ask.kind !== "share" || flown.some((route) => sharedIn(more.ask!, route))) && (more.ask.kind !== "goal" || (Array.isArray(more.ask.goals) && more.ask.goals.length > 0 && more.ask.goals.every(soundGoal))) ? { ...more.ask, ...(more.ask.model ? { model: followed(more.ask.model) } : {}) } : null;
   const sound = {
-    ...(fine(more.rate) && more.rate! >= 0 && more.rate! <= 40 ? { rate: more.rate } : {}), month: month!, began: isStart(more.began) ? more.began : TODAY, cash: cash! + back, loan: loan!, fleet, base, since: number(more.since, base ? Math.min(month!, ...flown.filter(({ from }) => from).map(({ opened }) => opened)) : 0), red: red!, closed: closed === true,
+    ...(fine(more.rate) && more.rate! >= 0 && more.rate! <= 40 ? { rate: more.rate } : {}), month: month!, began: isStart(more.began) ? more.began : TODAY, cash: cash! + back, loan: loan!, fleet, base, since: number(more.since, base ? Math.min(month!, ...flown.filter(({ from }) => from).map(({ opened }) => opened)) : 0), ...(third ? { third } : {}), red: red!, closed: closed === true,
     regard: Math.min(100, Math.max(0, number(more.regard, NEUTRAL))), style: soundStyle(more.style),
     service: soundService(more.service),
-    lounges: Array.isArray(more.lounges) ? [...new Set(more.lounges)].filter((city) => city === home.id || (base !== null && city === base)) : [],
-    terminals: Array.isArray(more.terminals) ? more.terminals.filter((each, at, all) => each && (each.city === home.id || (base !== null && each.city === base)) && fine(each.ready) && fine(each.paid) && all.findIndex((other) => other?.city === each.city) === at).map(({ city, ready, paid }) => ({ city, ready, paid })) : [],
+    lounges: Array.isArray(more.lounges) ? [...new Set(more.lounges)].filter((city) => city === home.id || all.includes(city)) : [],
+    terminals: Array.isArray(more.terminals) ? more.terminals.filter((each, at, every) => each && (each.city === home.id || all.includes(each.city)) && fine(each.ready) && fine(each.paid) && every.findIndex((other) => other?.city === each.city) === at).map(({ city, ready, paid }) => ({ city, ready, paid })) : [],
     bought: Array.isArray(more.bought) ? more.bought.filter((each) => each && typeof each.name === "string" && fine(each.paid)).slice(0, MOST_BOUGHT).map(({ name, paid }) => ({ name, paid })) : [],
     partners: Array.isArray(more.partners) ? [...new Set(more.partners)].filter(isZone).slice(0, MOST_PARTNERS) : [],
     routes: flown.map(({ foe, safe, service, mine, ...route }) => ({ ...route, ...(mine === true ? { mine } : {}), ...(service === null || soundService(more.service).plans.some(({ name }) => name === service) ? { service } : {}), ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) && fine(foe.size ?? 1) && fine(foe.push ?? 0) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),
