@@ -27,6 +27,9 @@ const flightCabin = (flight: Flight, year: number): { cabin: Cabin; kind: CabinC
 /** A route that has what all flights of its kind have. No group can have this name. */
 const AS_KIND = " =";
 
+/** What an aircraft must have to offer it. */
+const needs = (item: Exclude<Item, "gifts">): "meal" | "films" | "wifi" | "kitchen" => (item === "snack" || item === "drinks" || item === "alcohol" ? "kitchen" : item);
+
 /** Groups of routes. What passengers get aboard, and what they pay for, is set for each group. */
 export function OnBoard({ desk, onClose }: { desk: Desk; onClose: (() => void) | null }) {
   const { home, state, act } = desk;
@@ -220,7 +223,7 @@ function Group({ desk, plan, routes, onRenamed, onDirty }: { desk: Desk; plan: S
             </div>
             {(price ?? 0) > 0 && <div className="board-price"><label className="slide"><span>{t("board.price")}<b>{dollars(price!)}</b></span><input className="range" type="range" min={1} max={Math.max(most, price!)} step={1} value={price!} aria-valuetext={dollars(price!)} style={{ "--at": `${((price! - 1) / Math.max(1, Math.max(most, price!) - 1)) * 100}%` } as React.CSSProperties} onChange={(event) => set(item, Number(event.target.value))} /></label><label className="field"><span>{t("board.exactPrice")}</span><PriceBox price={price!} most={Math.max(most, price!)} onPrice={(value) => set(item, value)} /></label></div>}
             {price !== null && <p className="hint">{t(price ? "board.buy" : "board.take", { part: Math.round(part * 100) })} {t(price && price > costOf(item, kind) ? "board.leaves" : "board.costs", { sum: cents(Math.abs(part * (price - costOf(item, kind)))) })}</p>}
-            {able < cabins.length && price !== null && (item === "meal" || item === "films" || item === "wifi") && <p className="hint down">{t(able ? `board.some.${item}` : `board.lacks.${item}`)}</p>}
+            {able < cabins.length && price !== null && item !== "gifts" && <p className="hint down">{t(able ? `board.some.${needs(item)}` : `board.lacks.${needs(item)}`)}</p>}
             {others.length > 0 && <p className="others"><span>{t("board.others")}</span>{others.map((each) => <span key={each.name}>{each.name} <b>{priceWords(each.menu![item])}</b></span>)}</p>}
             </div>
           </div>

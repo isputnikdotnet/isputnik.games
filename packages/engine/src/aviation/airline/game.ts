@@ -1,6 +1,6 @@
 import { distance } from "./places.js";
 import { OFFERED_AGE, TOLD, rentedAge, usedNow, valueAt, wearAt, type Used } from "./ageing.js";
-import { cabinIn, couldHave, MOST_SAVED, bareOf, cabinTitle, readCabin, refitCost, withCabin, type SavedCabin } from "./cabins.js";
+import { cabinIn, couldHave, MOST_SAVED, bareOf, cabinOf, cabinTitle, codeOf, presetsIn, readCabin, refitCost, withCabin, FIRST_SEATS, LEGROOM, PLUS_SHARES, RENTED_PART, SEATS, SHARES, type Cabin, type SavedCabin } from "./cabins.js";
 import { chance, seedOf } from "./chance.js";
 import { ASKS, LOCAL_MONTHS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISES, SCHOOL, SOUR_MONTHS, SPONSOR_MONTHS, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
@@ -361,6 +361,15 @@ export function part(home: Place, state: State, id: string, how: "sell" | "retur
   return { state: { ...state, cash: state.cash + (how === "sell" ? resale(state, id) : 0), fleet: change(state, id, how === "sell" ? -1 : 0, how === "sell" ? 0 : -1) } };
 }
 
+/** Millions to put another cabin into some aircraft of a model: its own come first. In a
+ *  rented one it is never dearer than giving it back and renting one with that cabin. */
+export function refitPrice(state: State, id: string, code: string | null, count: number): number {
+  const owned = Math.min(state.fleet.find(({ model }) => model === id)?.owned ?? 0, count);
+  const next = withCabin(id, code);
+  const full = refitCost(modelOf(next));
+  return owned * full + (count - owned) * Math.min(full * RENTED_PART, leaseOf(state, next) * DEPOSIT);
+}
+
 /** Puts another cabin into aircraft the airline has. With all of them go their
  *  routes; when only some are changed, the others must manage those alone. */
 export function refit(home: Place, state: State, id: string, code: string | null, count: number): Outcome {
@@ -370,7 +379,7 @@ export function refit(home: Place, state: State, id: string, code: string | null
   const next = withCabin(id, code);
   const all = now.owned + now.rented;
   if (next === id || count > all) return { refused: "nothing" };
-  const cost = refitCost(modelOf(next)) * count;
+  const cost = refitPrice(state, id, code, count);
   if (state.cash < cost) return { refused: "noMoney" };
   const owned = Math.min(now.owned, count);
   const there = state.fleet.find(({ model }) => model === next) ?? { model: next, owned: 0, rented: 0 };
@@ -412,6 +421,40 @@ export function tryOut(home: Place, given: State, to: Place, id: string, from: P
     if (!best || profit > best.profit) best = { profit, flights, price, load: made.load, passengers: made.passengers };
   }
   return best;
+}
+
+/** Every answer to every question about a cabin. */
+const CHOICES: readonly Partial<Cabin>[] = [
+  ...SHARES.map((share) => ({ share })), { beds: false, doors: undefined }, { beds: true, doors: undefined }, { beds: true, doors: true as const }, ...LEGROOM.map((legroom) => ({ legroom })),
+  ...PLUS_SHARES.map((plus) => ({ plus: plus || undefined })), ...FIRST_SEATS.map((first) => ({ first: first || undefined })), ...SEATS.map((seat) => ({ seat: seat === "usual" ? undefined : seat })),
+  ...([0, 1, 2, 3] as const).map((screens) => ({ screens })), { wifi: false }, { wifi: true }, ...([0, 1, 2] as const).flatMap((each) => [{ food: each }, { power: each || undefined }, { light: each || undefined }])
+];
+/** Millions a month: for less, nobody fits anything more. */
+const WORTH_FITTING = 0.002;
+/** The cabin that earns most on one route, and what it earns: from every ready one on,
+ *  one thing after another is changed while that brings more. */
+export function bestCabin(home: Place, state: State, to: Place, id: string, from: Place = home): { code: string | null; profit: number } | null {
+  const year = yearNow(state);
+  const earns = (code: string | null): number => tryOut(home, state, to, withCabin(id, code), from)?.profit ?? -Infinity;
+  const known = new Map<string, number>();
+  const ends = [null, ...presetsIn(year).map(({ code }) => code)].map((start: string | null) => {
+    let best = { code: start, profit: earns(start) };
+    for (let more = best.profit > -Infinity; more;) {
+      more = false;
+      for (const choice of CHOICES) {
+        const now = cabinOf(modelOf(withCabin(id, best.code)));
+        const share = SHARES.reduce<number>((near, each) => (Math.abs(each - now.share) < Math.abs(near - now.share) ? each : near), 0);
+        const code = codeOf({ ...now, share, ...choice });
+        if (!couldHave(code, year)) continue;
+        const profit = known.get(code) ?? earns(code);
+        known.set(code, profit);
+        if (profit > best.profit + WORTH_FITTING) { best = { code, profit }; more = true; }
+      }
+    }
+    return best;
+  });
+  const best = ends.reduce((one, two) => (two.profit > one.profit ? two : one));
+  return best.profit === -Infinity ? null : best;
 }
 
 /** The airline in ordinary times: no boom, film or dear fuel, only what is there for good. */

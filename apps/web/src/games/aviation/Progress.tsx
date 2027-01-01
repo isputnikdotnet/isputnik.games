@@ -161,13 +161,13 @@ function Ladder({ kind, now, reached }: { kind: MarkKind; now: number; reached: 
 }
 
 /** Said where something is still locked: when it opens, and how far that is. */
-export function Locked({ desk: { home, state, onStep }, step: id }: { desk: Desk; step: StepId }) {
+export function Locked({ desk: { home, state, onStep }, step: id, named }: { desk: Desk; step: StepId; named?: boolean }) {
   const { needs, want, after = 0 } = stepOf(id)!;
   const first = needs.find((each) => !has(state, each));
   const early = state.month < after;
   return (
     <div className="locked">
-      <Lock aria-hidden /><span>{want && markNow(home, state, want.kind) < want.count ? t("lock.text", { want: wantWords(want), now: markNow(home, state, want.kind) }) : first ? t("lock.after", { step: stepTitle(first) }) : null} {early && t("lock.notBefore", { date: dateFirst(after) })} <button type="button" className="link" onClick={() => onStep(id)}>{t("lock.see")}</button></span>
+      <Lock aria-hidden /><span>{named && <b>{t("lock.named", { step: stepTitle(id) })} </b>}{want && markNow(home, state, want.kind) < want.count ? t("lock.text", { want: wantWords(want), now: markNow(home, state, want.kind) }) : first ? t("lock.after", { step: stepTitle(first) }) : null} {early && t("lock.notBefore", { date: dateFirst(after) })} <button type="button" className="link" onClick={() => onStep(id)}>{t("lock.see")}</button></span>
     </div>
   );
 }

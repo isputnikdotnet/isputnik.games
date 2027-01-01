@@ -50,7 +50,7 @@ export function Contracts({ desk, onVisit }: { desk: Desk; onVisit: (to: Place) 
             </Contract>
           ))}
         </div>
-        {closed && <Locked desk={desk} step={closed} />}
+        {closed && <Locked desk={desk} step={closed} named />}
       </section>
     </>
   );

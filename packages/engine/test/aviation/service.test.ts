@@ -8,7 +8,7 @@ import { OPEN, begin } from "./all-open.ts";
 import { modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
 import { STANDARD_RIVALS } from "../../src/aviation/airline/rivals.ts";
-import { CLASSES, FLIGHTS, ITEMS, MOST_PLANS, NO_SERVICE, askedFor, costOf, flightOf, freeMenu, readyMenus, rivalMenus, takers, type Menus } from "../../src/aviation/airline/service.ts";
+import { CLASSES, FLIGHTS, ITEMS, MOST_PLANS, NO_SERVICE, askedFor, costOf, flightOf, freeMenu, possible, readyMenus, rivalMenus, takers, type Menus } from "../../src/aviation/airline/service.ts";
 import { sensible } from "./player.ts";
 
 // What is free and what costs money aboard.
@@ -140,4 +140,10 @@ test("first class takes room, and pays only on long flights to great cities", ()
   const by = (from: string, to: string, model: typeof some): number => { const [at, there] = [placeOf(from)!, placeOf(to)!]; return fly(at, there, marketOf(at, there), { model, flights: 7, price: 1.1 }).profit; };
   assert.ok(by("nyc", "lhr", some) > by("nyc", "lhr", without));
   assert.ok(by("zrh", "lhr", some) < by("zrh", "lhr", without));
+});
+
+test("without a kitchen there is nothing to eat or drink, free or sold", () => {
+  const bare = readCabin("31-10r-110")!;
+  for (const item of ITEMS) assert.equal(possible(item, bare), ["films", "wifi", "gifts"].includes(item), item);
+  for (const food of [1, 2] as const) for (const item of ["snack", "drinks", "alcohol"] as const) assert.ok(possible(item, { ...bare, food }));
 });

@@ -644,6 +644,7 @@
   .option-words b { font-size: 15px; font-weight: 600; } .option-words small { color: var(--soft); font-size: 13px; line-height: 1.35; }
   .option-words em { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: auto; padding-top: 5px; font-style: normal; font-size: 14px; font-weight: 600; }
   .option-words em.chosen { color: #ffb52e; } .option-words em svg { width: 16px; height: 16px; } .option-words strong { padding: 0 7px; border-radius: 8px; background: #7fd6a8; color: #08212a; font-size: 12px; font-weight: 600; }
+  .best-here { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; min-height: 48px; padding: 8px 12px; text-align: left; } .best-here svg { flex: none; width: 20px; height: 20px; color: #ffb52e; } .best-here span { display: grid; } .best-here b { font-size: 14px; }
   .options.three .cabin-picture { height: 124px; }
   .classes { display: grid; gap: 14px; }
   .class-card { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 12px 18px; padding: 14px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; background: var(--raise); }

@@ -42,13 +42,15 @@ export const SEATS = ["slim", "usual", "soft"] as const;
 export const FIRST_SEATS = [0, 4, 8, 12] as const;
 
 export const PRESETS = [
-  { id: "holiday", code: "28-0r-000" },
-  { id: "business", code: "30-15r-111" },
-  { id: "comfort", code: "32-10r-212" },
-  { id: "longHaul", code: "32-30b-211" }
+  { id: "holiday", code: "31-10r-001-xs" },
+  { id: "business", code: "30-20r-111-xu2" },
+  { id: "comfort", code: "32-10r-102-xu1l1p1" },
+  { id: "longHaul", code: "31-20b-212-xu1l1p1" }
 ] as const;
+/** What they were before: aircraft fitted then keep the name. */
+export const PRESETS_BEFORE: readonly { id: (typeof PRESETS)[number]["id"]; code: string }[] = [{ id: "holiday", code: "28-0r-000" }, { id: "business", code: "30-15r-111" }, { id: "comfort", code: "32-10r-212" }, { id: "longHaul", code: "32-30b-211" }];
 /** The same with only what a cabin could have in that year. */
-export const presetsIn = (year: number): { id: (typeof PRESETS)[number]["id"]; code: string }[] => PRESETS.map(({ id, code }) => ({ id, code: codeOf(timely(readCabin(code)!, year)) }));
+export const presetsIn = (year: number, of: typeof PRESETS_BEFORE = PRESETS): { id: (typeof PRESETS)[number]["id"]; code: string }[] => of.map(({ id, code }) => ({ id, code: codeOf(timely(readCabin(code)!, year)) }));
 
 const SHAPE = /^(\d\d)-(\d\d?)([rb])-([0-3])([01])([012])(?:-([1-9]\d?)f)?(?:-x([so])?(?:u([12]))?(?:l([12]))?(d)?(?:p([123]))?)?$/;
 /** What came later to the game stands at the end, and only when it is there: older codes stay as they are. */
@@ -107,6 +109,8 @@ const fitting = ({ economy, business, first = 0, plus = 0 }: Pick<Model, "econom
   economy * (seat ? { slim: 0.007, soft: 0.011 }[seat] : 0.006) + business * (beds ? (doors ? 0.19 : 0.12) : 0.05) + first * 0.32 + plus * 0.013 + (economy + business + plus) * ([0, 0.003, 0.018, 0.03][screens]! + [0, 0.0015, 0.005][power ?? 0]!) + [0, 0.2, 0.8][light ?? 0]! + (wifi ? 0.4 : 0) + [0, 0.05, 0.25][food]!;
 /** What a new cabin costs in an aircraft that is already flying. */
 export const refitCost = (model: Model): number => 0.2 + fitting(model, cabinOf(model));
+/** Of that, the airline pays this part in a rented aircraft: its owner keeps what was built in. */
+export const RENTED_PART = 1 / 3;
 
 /** More fuel for the weight of the screens. */
 const HEAVY = [0, 0.015, 0.03, 0.036] as const;
@@ -136,7 +140,9 @@ export function fit(bare: Model, code: string, cabin: Cabin): Model {
 const POINTS: Record<number, number> = { 28: -1.1, 29: -0.5, 30: 0, 31: 0.4, 32: 0.75, 34: 1.2 };
 /** What people make of the seat itself, whatever the room in front of it. */
 const SOFT = { slim: -0.35, soft: 0.5 };
-const treats = ({ screens, wifi, food, power, light }: Pick<Cabin, "screens" | "wifi" | "food" | "power" | "light">): number => [0, 0.4, 1, 1.25][screens]! + (wifi ? 0.4 : 0) + [0, 0.3, 0.9][food]! + [0, 0.18, 0.3][power ?? 0]! + [0, 0.12, 0.28][light ?? 0]!;
+/** Nothing to eat or drink: on a short hop few mind. */
+const HUNGRY = -0.6;
+const treats = ({ screens, wifi, food, power, light }: Pick<Cabin, "screens" | "wifi" | "food" | "power" | "light">): number => [0, 0.4, 1, 1.25][screens]! + (wifi ? 0.4 : 0) + [HUNGRY, 0.3, 0.9][food]! + [0, 0.18, 0.3][power ?? 0]! + [0, 0.12, 0.28][light ?? 0]!;
 /** How much hours in the air make people care: seven are as bad as it gets. */
 const longing = (hours: number): number => Math.min(1, hours / 7);
 const pleasure = (cabin: Cabin, hours: number): number => (POINTS[cabin.legroom]! + (cabin.seat ? SOFT[cabin.seat] : 0)) * (0.2 + 0.8 * longing(hours)) + treats(cabin) * longing(hours);
@@ -144,8 +150,18 @@ const between = (low: number, value: number, high: number): number => Math.min(h
 /** What a business traveller makes of the seat. */
 const rest = ({ beds, doors }: Cabin, hours: number): number => (beds ? 1 + (doors ? 0.42 : 0.25) * between(0, (hours - 2) / 5, 1) : 1 - 0.55 * between(0, (hours - 3) / 5, 1));
 
-/** Dollars an hour to keep a screen working. */
-const SCREEN_CARE = 0.35;
+/** Every extra on top of the maker's cabin counts for less than the one before, so a few
+ *  good ones do nearly as much as all of them. What is missing is felt in full. */
+const ENOUGH = 1;
+const felt = (more: number): number => (more > 0 ? ENOUGH * (1 - Math.exp(-more / ENOUGH)) : more);
+
+/** Dollars an hour for each seat: screens that must work, chargers, lamps, and soft seats to clean and mend. */
+const SCREEN_CARE = [0, 0.02, 0.35, 0.6] as const;
+const POWER_CARE = [0, 0.05, 0.12] as const;
+const LIGHT_CARE = [0, 0.05, 0.15] as const;
+const SOFT_CARE = 0.15;
+const WIFI_CARE = 60;
+const careOf = ({ screens, power, light, seat }: Cabin): number => SCREEN_CARE[screens] + POWER_CARE[power ?? 0] + LIGHT_CARE[light ?? 0] + (seat === "soft" ? SOFT_CARE : 0);
 /** And to look after one more seat in business class. */
 const BUSINESS_CARE = 25;
 const FIRST_CARE = 40;
@@ -165,9 +181,9 @@ export function appealOf({ fitted, seats, business, first = 0, design }: Model, 
   const { cabin, instead, were } = fitted;
   const plate = (food: Cabin["food"]): number => [0, 2 + far * 0.0006, 5 + far * 0.002][food]!;
   return {
-    all: built * Math.exp(0.16 * (pleasure(cabin, hours) - pleasure(instead, hours))),
-    rich: (rest(cabin, hours) / rest(instead, hours)) * Math.exp(0.1 * longing(hours) * (treats(cabin) - treats(instead))),
-    meal: plate(cabin.food) - plate(instead.food), hour: (cabin.wifi ? 25 : 0) + BUSINESS_CARE * (business - were) + FIRST_CARE * first + SCREEN_CARE * seats * (Number(cabin.screens > 1) - Number(instead.screens > 1))
+    all: built * Math.exp(0.16 * felt(pleasure(cabin, hours) - pleasure(instead, hours))),
+    rich: (rest(cabin, hours) / rest(instead, hours)) * Math.exp(0.1 * longing(hours) * felt(treats(cabin) - treats(instead))),
+    meal: plate(cabin.food) - plate(instead.food), hour: (cabin.wifi ? WIFI_CARE : 0) + BUSINESS_CARE * (business - were) + FIRST_CARE * first + seats * (careOf(cabin) - careOf(instead))
   };
 }
 

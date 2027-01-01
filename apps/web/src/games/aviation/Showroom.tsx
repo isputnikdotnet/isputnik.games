@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Minus, Moon, Palmtree, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Armchair, Banknote, Briefcase, CalendarDays, CalendarClock, Coins, Factory, Fuel, Gauge, KeyRound, LayoutGrid, Minus, Moon, Pencil, Plane, PlaneTakeoff, Plus, Recycle, Route as RouteIcon, Save, Sparkles, SlidersHorizontal, Sofa, Trophy, Users, type LucideIcon } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
-import { PRESETS, presetsIn, cabinIn, bareOf, cabinOf, comfortOf, refitCost, withCabin } from "@isputnik/games-engine/aviation/airline/cabins";
+import { PRESETS, presetsIn, cabinIn, bareOf, cabinOf, comfortOf, withCabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { baseCost, BASE_ROUTES, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { baseCost, BASE_ROUTES, bestCabin, refitPrice, barred, buy, countOf, hints, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, buildsNow, mayTake, cheaper, isOwn, leaseOf, orderPrice, priceOf, WAITS } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -41,7 +41,7 @@ const SORTS = {
 };
 type Sort = keyof typeof SORTS;
 const SORT_ICONS: Record<Sort, LucideIcon> = { seats: Users, price: Coins, range: RouteIcon, fuel: Fuel };
-const PRESET_ICONS: Record<(typeof PRESETS)[number]["id"], LucideIcon> = { holiday: Palmtree, business: Briefcase, comfort: Sofa, longHaul: Moon };
+const PRESET_ICONS: Record<(typeof PRESETS)[number]["id"], LucideIcon> = { holiday: PlaneTakeoff, business: Briefcase, comfort: Sofa, longHaul: Moon };
 const SHORT = 2;
 const LONG = 8;
 
@@ -247,16 +247,18 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
   const { cabins } = state;
   const year = yearNow(state);
   const presets = useMemo(() => presetsIn(year), [year]);
-  const known = code === null || presets.some((each) => each.code === code) || cabins.some((each) => each.code === code);
   const trying = useRoads(desk, bare, reach);
   const { road } = trying;
+  const found = useMemo(() => (road ? bestCabin(desk.home, state, road.to, bare, road.start) : null), [desk.home, state, road, bare]);
   const ready: { code: string | null; label: string; icon: LucideIcon }[] = [
+    ...(found ? [{ code: found.code, label: t("fit.bestHere"), icon: Trophy }] : []),
     { code: null, label: t("fit.makers"), icon: Factory },
     ...presets.map((each) => ({ code: each.code, label: t(`fit.preset.${each.id}`), icon: PRESET_ICONS[each.id] })),
     ...cabins.map((each) => ({ code: each.code, label: each.name, icon: Save }))
   ];
+  const known = code === null || code === found?.code || presets.some((each) => each.code === code) || cabins.some((each) => each.code === code);
   // What every ready cabin would earn on the chosen route, so that one look is enough.
-  const earns = useMemo(() => new Map([null, ...presets.map((each) => each.code), ...cabins.map((each) => each.code)].map((each) => [each, road ? tryOut(desk.home, state, road.to, withCabin(bare, each), road.start)?.profit ?? null : null])), [desk.home, state, cabins, presets, bare, road]);
+  const earns = useMemo(() => new Map([null, ...(found ? [found.code] : []), ...presets.map((each) => each.code), ...cabins.map((each) => each.code)].map((each) => [each, road ? tryOut(desk.home, state, road.to, withCabin(bare, each), road.start)?.profit ?? null : null])), [desk.home, state, cabins, presets, bare, road, found]);
   const top = Math.max(...[...earns.values()].map((each) => each ?? -Infinity));
   const tile = (each: string | null, label: string, Icon: LucideIcon): ReactNode => {
     const profit = earns.get(each) ?? null;
@@ -264,7 +266,7 @@ function Fitting({ desk, name, paint, start, refit, reach, refused, onDone }: { 
       <button key={label} type="button" aria-pressed={each === code} onClick={() => setCode(each)}>
         <Icon aria-hidden /><b>{label}</b><small>{t("fit.seats", { count: modelOf(withCabin(bare, each)).seats })}</small>
         {profit !== null && <em className={tone(profit)}>{gain(profit)}</em>}
-        {profit !== null && profit === top && <strong>{t("fit.best")}</strong>}
+        {profit !== null && profit === top && Icon !== Trophy && <strong>{t("fit.best")}</strong>}
       </button>
     );
   };
@@ -376,7 +378,8 @@ function Checkout({ desk, id, count, onCount, pay, onPay, refused, onDone }: { r
 
 function Refit({ desk: { state, act }, from, to, code, count, onCount, refused, onDone }: { refused: string | null; desk: Desk; from: string; to: string; code: string | null; count: number; onCount: (count: number) => void; onDone: () => void }) {
   const all = countOf(state, from);
-  const cost = refitCost(modelOf(to)) * count;
+  const cost = refitPrice(state, from, code, count);
+  const rented = state.fleet.find((each) => each.model === from)?.rented;
   const same = from === to;
   return (
     <section className="checkout">
@@ -384,6 +387,7 @@ function Refit({ desk: { state, act }, from, to, code, count, onCount, refused, 
       <p className="hint">{t("refit.now", { name: cabinNameOf(state.cabins, from) })} {t("refit.next", { name: cabinName(state.cabins, code) })}</p>
       {all > 1 && <Count value={count} most={all} onChange={onCount} />}
       <p className="hint">{t(count === all ? "refit.all" : "refit.some")}</p>
+      {!!rented && <p className="hint">{t("refit.rented")}</p>}
       {!same && state.cash < cost && <p className="hint down">{t("why.noMoney")}</p>}
       {refused && <p className="check warning" role="alert">{refused}</p>}
       <button type="button" className="save wide" disabled={same || state.cash < cost} onClick={() => { if (act({ do: "refit", model: from, cabin: code, count })) onDone(); }}>{same ? t("refit.same") : t("refit.do", { sum: sum(cost) })}</button>

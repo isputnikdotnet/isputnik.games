@@ -65,8 +65,9 @@ export function takers(item: Item, kind: Class, price: number, hours: number): n
 }
 export const costOf = (item: Item, kind: Class): number => COST[item] * FINER[kind].cost;
 
-/** What the cabin itself allows: an oven for hot meals, aerials for the wifi, films. */
-export const possible = (item: Item, { food, screens, wifi }: Cabin): boolean => (item === "meal" ? food === 2 : item === "films" ? screens > 0 : item === "wifi" ? wifi : true);
+/** What the cabin itself allows: a kitchen for anything to eat or drink, with an
+ *  oven for hot meals, aerials for the wifi, films. */
+export const possible = (item: Item, { food, screens, wifi }: Cabin): boolean => (item === "meal" ? food === 2 : item === "films" ? screens > 0 : item === "wifi" ? wifi : item === "gifts" || food > 0);
 /** What there was to offer in a year: films and wifi came later than food. */
 export const itemsIn = (year: number): Item[] => ITEMS.filter((item) => (item !== "films" && item !== "wifi") || isThere(item, year));
 /** What passengers get without a plan: all the cabin has, free. */

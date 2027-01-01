@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, test } from "vitest";
-import { cabinIn, readCabin } from "@isputnik/games-engine/aviation/airline/cabins";
-import { begin, rent, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { bareOf, cabinIn, readCabin } from "@isputnik/games-engine/aviation/airline/cabins";
+import { begin, bestCabin, refitPrice, rent, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import i18n from "../src/i18n";
 import { CabinStudio } from "../src/games/aviation/CabinStudio";
+import { Contracts } from "../src/games/aviation/Contracts";
 
 const { founding, home, state } = begin({ country: "de", city: "fra", backer: "investors", extras: [] }, 5)!;
 const rich: State = { ...state, cash: 5000 };
@@ -50,4 +51,28 @@ test("a new cabin for aircraft you have is paid for at once, and undone before t
   fireEvent.click(screen.getByRole("button", { name: /^Soft seat/ }));
   fireEvent.click(screen.getByRole("button", { name: /^Fit it in 2 aircraft/ }));
   assert.deepEqual(did.map((each) => [each.do, each.count]), [["refit", 2]]);
+});
+
+test("one button puts in the best cabin for the route, and then says that it is", () => {
+  const used: (string | null)[] = [];
+  open(false, [], used);
+  fireEvent.click(screen.getByRole("button", { name: /^Best for this route/ }));
+  assert.ok(screen.getByText("This cabin earns most on this route."));
+  assert.equal(screen.queryByRole("button", { name: /^Best for this route/ }), null);
+  fireEvent.click(screen.getByRole("button", { name: "Use this cabin" }));
+  assert.deepEqual(used, [bestCabin(home, rich, placeOf("nyc")!, bareOf("ax325"))!.code]);
+});
+
+test("the work on rented aircraft is mostly paid by their owner, and the page says so", () => {
+  open(true, [], []);
+  assert.equal(screen.queryByText(/^The owner of a rented aircraft/), null);
+  fireEvent.click(screen.getByRole("button", { name: /^Soft seat/ }));
+  assert.ok(screen.getByText(/^The owner of a rented aircraft/));
+  assert.ok(refitPrice(rent(rich, "ax325", 2).state!, "ax325", "30-20b-202-xo", 2) > 0);
+});
+
+test("the contracts page names the kind that is still closed", () => {
+  const desk = { founding, home, state, act: () => true, onStep: () => {} } as unknown as Parameters<typeof Contracts>[0]["desk"];
+  render(<Contracts desk={desk} onVisit={() => {}} />);
+  assert.ok(screen.getByText(/^Not open yet: /));
 });

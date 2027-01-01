@@ -1530,7 +1530,7 @@
     "makers": "Maker's cabin",
     "other": "Your own mix",
     "preset": {
-      "holiday": "Holiday",
+      "holiday": "Short flights",
       "business": "Business trips",
       "comfort": "Comfort",
       "longHaul": "Long flights"
@@ -1566,6 +1566,7 @@
     "seats_one": "{{count}} seat",
     "seats_other": "{{count}} seats",
     "best": "Earns most",
+    "bestHere": "Best for this route",
     "mix": "Make your own",
     "mixHint": "Choose everything",
     "earns": "What each would earn a month with one aircraft on {{from}} – {{to}}."
@@ -1689,6 +1690,7 @@
     "costs_other": "Work on {{count}} aircraft",
     "price": "Price of one",
     "rent": "Rent of one a month",
+    "isBest": "This cabin earns most on this route.",
     "moneyHint": "One aircraft on this route, in a month. You choose the route on the page before.",
     "preview": {
       "title": "Cabin preview",
@@ -1748,6 +1750,7 @@
     "now": "Now: {{name}}.",
     "next": "New: {{name}}.",
     "all": "They keep flying their routes.",
+    "rented": "The owner of a rented aircraft pays most of the work.",
     "some": "The changed ones start without routes. The others must manage the present flights alone.",
     "same": "This is the cabin it has",
     "do": "Change it: {{sum}}"
@@ -1889,12 +1892,14 @@
     "some": {
       "meal": "Only some of your aircraft can serve hot meals.",
       "films": "Only some of your aircraft have films.",
-      "wifi": "Only some of your aircraft have wifi."
+      "wifi": "Only some of your aircraft have wifi.",
+      "kitchen": "Only some of your aircraft have a kitchen."
     },
     "lacks": {
       "meal": "None of your aircraft can serve hot meals. Add them in the cabin.",
       "films": "None of your aircraft has films. Add them in the cabin.",
-      "wifi": "None of your aircraft has wifi. Add it in the cabin."
+      "wifi": "None of your aircraft has wifi. Add it in the cabin.",
+      "kitchen": "None of your aircraft has a kitchen, so nothing can be served. Add one in the cabin."
     },
     "item": {
       "snack": "Snack",
@@ -2070,6 +2075,7 @@
     "switch": "Change airline"
   },
   "lock": {
+    "named": "Not open yet: {{step}}.",
     "text": "This opens by itself at: {{want}}. You have {{now}}.",
     "see": "See what opens when",
     "after": "This opens by itself after “{{step}}”.",

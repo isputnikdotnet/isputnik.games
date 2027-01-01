@@ -185,10 +185,10 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   // First class is for long flights to cities where people have to go; half of them would else sit in business.
   const suites = model.first ? Math.min(model.first * flights * 0.7, wanting * 0.014 * each * Math.max(0.4, 1.8 - 0.8 * thrift) * lush * draws(nose, dearest, 1)) : 0;
   const rich = Math.min(model.business * flights * 0.85, Math.max(0, wanting * (0.05 + 0.07 * each) * liked.rich * lush * draws(front, dear, 1) - suites / 2));
-  // Some pay a third more for legroom, and more of them the longer it takes. Seats that are left
+  // Some pay a fifth to a half more for legroom, and more of them the longer it takes. Seats that are left
   // over there go to people with a usual ticket, so they don't fly empty.
-  const roomy = 1.2 + each * 0.4;
-  const wider = model.plus ? Math.min(model.plus * flights * FULL, Math.max(0, (wanting - rich - suites) * (0.04 + 0.13 * each) * (1.8 - 0.8 * thrift))) : 0;
+  const roomy = 1.2 + each * 0.3;
+  const wider = model.plus ? Math.min(model.plus * flights * FULL, Math.max(0, (wanting - rich - suites) * (0.03 + 0.07 * each) * (1.8 - 0.8 * thrift))) : 0;
   const rest = Math.min((model.economy + (model.plus ?? 0)) * flights * FULL - wider, wanting - rich - suites - wider);
   const months = 2 * WEEKS;
   const passengers = (rich + rest + suites + wider) * months;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Armchair, Check, LayoutGrid, Lightbulb, RotateCcw, Save, Sparkles, Trash2, Tv, Usb, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
-import { CABIN_CLASSES, FIRST_SEATS, LEGROOM, MOST_SAVED, PLUS_SHARES, SEATS, SHARES, bareOf, cabinOf, codeOf, comfortOf, mostSeats, presetsIn, ratingOf, refitCost, withCabin, type Cabin, type CabinClass } from "@isputnik/games-engine/aviation/airline/cabins";
-import { countOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
+import { Armchair, Check, LayoutGrid, Lightbulb, RotateCcw, Save, Sparkles, Trophy, Trash2, Tv, Usb, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { CABIN_CLASSES, FIRST_SEATS, LEGROOM, MOST_SAVED, PLUS_SHARES, SEATS, SHARES, bareOf, cabinOf, codeOf, comfortOf, mostSeats, presetsIn, ratingOf, withCabin, type Cabin, type CabinClass } from "@isputnik/games-engine/aviation/airline/cabins";
+import { bestCabin, countOf, refitPrice, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { modelOf, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { leaseOf, priceOf } from "@isputnik/games-engine/aviation/airline/makers";
 import type { Place } from "@isputnik/games-engine/aviation/airline/places";
@@ -44,12 +44,14 @@ export function CabinStudio({ desk, start, code: first, refit, road, colour, ref
   const now = profitOf(code);
   const before = profitOf(first);
   const count = countOf(state, start);
-  const cost = refitCost(model) * count;
+  const cost = refitPrice(state, start, code, count);
+  const rented = refit && !!state.fleet.find((each) => each.model === start)?.rented;
+  const found = useMemo(() => (road ? bestCabin(home, state, road.to, start, road.start) : null), [home, state, road, start]);
   const same = code === first;
   const { cabins } = state;
   const presets = useMemo(() => presetsIn(year), [year]);
   const saved = cabins.find((each) => each.code === code);
-  const ready = [{ code: null as string | null, label: t("fit.makers") }, ...presets.map((each) => ({ code: each.code, label: t(`fit.preset.${each.id}`) })), ...cabins.map((each) => ({ code: each.code, label: each.name }))];
+  const ready = [...(found ? [{ code: found.code, label: t("fit.bestHere") }] : []), { code: null as string | null, label: t("fit.makers") }, ...presets.map((each) => ({ code: each.code, label: t(`fit.preset.${each.id}`) })), ...cabins.map((each) => ({ code: each.code, label: each.name }))];
   const seatsOf: Record<CabinClass, number> = { first: model.first ?? 0, business: model.business, plus: model.plus ?? 0, economy: model.economy };
   const here = CABIN_CLASSES.filter((kind) => seatsOf[kind] > 0);
   const best = here[0] ?? "economy";
@@ -129,7 +131,7 @@ export function CabinStudio({ desk, start, code: first, refit, road, colour, ref
               <button key={`${at}${each.label}`} type="button" className="option" aria-pressed={each.code === code} onClick={() => setCode(each.code)}>
                 <RowPicture cabin={cabinOf(made)} kind={made.business && (at === 0 || cabinOf(made).share >= 15) ? "business" : "economy"} colour={colour} light={at === 0 || (made.business > 0 && cabinOf(made).share < 15)} />
                 <span className="option-words"><b>{each.label}</b><small>{seatWords(made)}</small>
-                  {profit !== null && <em className={tone(profit)}>{t("studio.month", { sum: gain(profit) })}{profit === top && <strong>{t("fit.best")}</strong>}</em>}
+                  {profit !== null && <em className={tone(profit)}>{t("studio.month", { sum: gain(profit) })}{(at > 0 || !found) && profit === top && <strong>{t("fit.best")}</strong>}</em>}
                 </span>
               </button>
             );
@@ -190,7 +192,11 @@ export function CabinStudio({ desk, start, code: first, refit, road, colour, ref
               {refit ? <div><dt>{t("studio.costs", { count })}</dt><dd>{same ? sum(0) : sum(cost)}</dd></div>
                 : <><div><dt>{t("studio.price")}</dt><dd>{sum(priceOf(state, model.id))}</dd></div><div><dt>{t("studio.rent")}</dt><dd>{sum(leaseOf(state, model.id))}</dd></div></>}
             </dl>
+            {found && now !== null && road && (found.profit - now > NOTHING && found.code !== code
+              ? <button type="button" className="plain bordered best-here" onClick={() => setCode(found.code)}><Trophy aria-hidden /><span>{t("fit.bestHere")}<b className="up">{t("studio.month", { sum: gain(found.profit - now) })}</b></span></button>
+              : <p className="hint up">{t("studio.isBest")}</p>)}
             <p className="hint">{t("studio.moneyHint")}</p>
+            {rented && !same && <p className="hint">{t("refit.rented")}</p>}
             {refit && !same && state.cash < cost && <p className="hint down">{t("why.noMoney")}</p>}
             {refit && count > 1 && !same && <button type="button" className="link" onClick={() => onUse(code)}>{t("studio.some")}</button>}
           </section>

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { LEGROOM, MOST_SAVED, PRESETS, SHARES, CABIN_CLASSES, appealOf, ratingOf, bareOf, couldHave, cabinIn, cabinOf, codeOf, comfortOf, mostSeats, readCabin, refitCost, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
+import { LEGROOM, MOST_SAVED, PRESETS, SHARES, CABIN_CLASSES, PRESETS_BEFORE, RENTED_PART, appealOf, ratingOf, bareOf, couldHave, cabinIn, cabinOf, codeOf, comfortOf, mostSeats, readCabin, refitCost, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
 import { decide } from "../../src/aviation/airline/decisions.ts";
 import { fly, marketOf } from "../../src/aviation/airline/economy.ts";
 import { flying } from "../../src/aviation/airline/events.ts";
-import { buy, countOf, develop, order, part, pass, plan, refit, rent, resale, saveCabin, soundState, tryOut, worth, type State } from "../../src/aviation/airline/game.ts";
+import { bestCabin, buy, countOf, develop, order, part, pass, plan, refit, refitPrice, rent, resale, saveCabin, soundState, tryOut, worth, type State } from "../../src/aviation/airline/game.ts";
 import { begin } from "./all-open.ts";
-import { isOwn, priceOf } from "../../src/aviation/airline/makers.ts";
-import { STANDARD, isModel, modelOf } from "../../src/aviation/airline/market.ts";
+import { isOwn, leaseOf, priceOf } from "../../src/aviation/airline/makers.ts";
+import { DEPOSIT, STANDARD, isModel, modelOf } from "../../src/aviation/airline/market.ts";
 import { placeOf } from "../../src/aviation/airline/places.ts";
 import { suggest } from "../../src/aviation/design/suggest.ts";
 
@@ -90,9 +90,43 @@ test("no cabin is the best everywhere", () => {
   // The right one is worth having, and doesn't change what a route is.
   for (const [to, id] of [["lhr", "ax180"], ["mad", "ax180"], ["dxb", "ax180"]] as const) {
     const makers = tryOut(home, first, placeOf(to)!, id)!.profit;
-    const most = Math.max(...all().filter((_, at) => at % 5 === 0).map((cabin) => tryOut(home, first, placeOf(to)!, withCabin(id, codeOf(cabin)))!.profit));
+    const most = bestCabin(home, first, placeOf(to)!, id)!.profit;
     assert.ok(most > makers && most - makers < 0.4, `${to}: ${makers} ${most}`);
   }
+});
+
+test("the best cabin for a route is found, beats every ready one, and is not all there is", () => {
+  const found = new Set<string>();
+  for (const [to, id] of [["fra", "sb136"], ["lhr", "ax180"], ["mad", "ax180"], ["dxb", "ax145"], ["nyc", "pr248"], ["del", "pr248"]] as const) {
+    const at = placeOf(to)!;
+    const best = bestCabin(home, first, at, id)!;
+    const earns = (code: string | null) => tryOut(home, first, at, withCabin(id, code))!.profit;
+    for (const code of [null, ...PRESETS.map((each) => each.code)]) assert.ok(best.profit >= earns(code), `${to} ${code}`);
+    assert.equal(best.profit, earns(best.code));
+    // Everything at once costs more than it brings.
+    assert.ok(best.profit > earns("34-30b-312-4f-xou2l2dp2") + 0.05, `${to}: ${best.profit}`);
+    found.add(best.code ?? "");
+  }
+  assert.ok(found.size >= 4, [...found].join(" "));
+  // Another year has other cabins.
+  const then: State = { ...first, began: 1985 };
+  assert.ok(couldHave(bestCabin(home, then, placeOf("lhr")!, "ax180")!.code, 1985));
+  for (const { code } of PRESETS_BEFORE) assert.ok(readCabin(code));
+});
+
+test("a rented aircraft gets a new cabin for less than renting another", () => {
+  for (const { id } of STANDARD) for (const { code } of PRESETS) {
+    const state = rent(rich, id).state!;
+    const price = refitPrice(state, id, code, 1);
+    assert.ok(price > 0 && price <= leaseOf(state, withCabin(id, code)) * DEPOSIT + 1e-9, `${id} ${code}`);
+    assert.ok(price <= refitCost(modelOf(withCabin(id, code))) * RENTED_PART + 1e-9);
+    assert.ok(Math.abs(state.cash - refit(home, state, id, code, 1).state!.cash - price) < 1e-9);
+  }
+  // Its own come first, at the full price.
+  const mixed = rent(buy(rich, "ax180", 1).state!, "ax180", 1).state!;
+  const code = PRESETS[1].code;
+  assert.ok(Math.abs(refitPrice(mixed, "ax180", code, 2) - refitPrice(mixed, "ax180", code, 1) - refitPrice(rent(rich, "ax180").state!, "ax180", code, 1)) < 1e-9);
+  assert.equal(refitPrice(mixed, "ax180", code, 1), refitCost(modelOf(withCabin("ax180", code))));
 });
 
 test("aircraft with different cabins are kept, flown and grounded side by side", () => {
