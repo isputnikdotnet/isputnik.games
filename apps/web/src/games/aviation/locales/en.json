@@ -504,6 +504,7 @@
     "tender": {
       "title": "{{city}}: a contract is offered",
       "region": "The state pays for flights to a small city.",
+      "regionAbroad": "The city pays for flights from your home.",
       "business": "Companies want seats there.",
       "official": "The state needs flights far away.",
       "see": "See the contract"
@@ -1553,15 +1554,20 @@
       "flying": "Flights a week: {{cities}}.",
       "cabin": "Cabin: {{name}}.",
       "risky": "Needs about {{needs}} before people know its routes, a large part of what you have. If they start badly, money gets tight.",
+      "back_one": "Costs about {{sum}} to start, earned back in about {{count}} month.",
+      "back_other": "Costs about {{sum}} to start, earned back in about {{count}} months.",
       "about": "What one would earn after its rent and the extra office work, with the best ticket prices, in ordinary times and once people know the routes.",
       "city": "{{city}} {{flights}}",
       "more": "{{city}} {{flights}} more",
-      "none": "One more aircraft that you can pay for would not earn more now, once its rent and the office are paid.",
+      "none": "No aircraft you can pay for would soon earn back what it costs to start. Money kept in the bank helps in bad times.",
       "base": "There is little left to earn from home. A second base would give you room to grow: look under Routes."
     },
     "idle": {
       "title": "These aircraft stand idle",
-      "could": "It could fly: {{cities}}. That would bring {{sum}} a month, as its rent is paid anyway.",
+      "could": "It could fly: {{cities}}. Once people know these routes, that brings {{sum}} a month; its rent is paid anyway.",
+      "open_one": "Open {{count}} route for {{sum}}",
+      "open_other": "Open {{count}} routes for {{sum}}",
+      "add": "Add these flights",
       "nothing": "No route would pay for it now. You can give it back or sell it."
     },
     "lastYear": "Last year on sale",
@@ -2278,6 +2284,7 @@
     },
     "text": {
       "region": "Few people fly there, so the state pays.",
+      "regionAbroad": "A small city abroad. Few people fly there, so the city itself pays.",
       "business": "Your aircraft needs at least {{seats}} business seats.",
       "official": "The state sends its people far away."
     },

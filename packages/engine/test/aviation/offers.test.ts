@@ -85,7 +85,8 @@ for (const country of COUNTRIES) test(`the aircraft suggested for a start can be
     const list = hints(game.home, game.state);
     if (!list.length) without += 1;
     assert.ok(list.length <= 3 && new Set(list.map(({ model }) => model)).size === list.length);
-    for (const { model, profit, to, pays } of list) {
+    for (const { model, profit, to, pays, start } of list) {
+      assert.ok(start > 0 && start <= profit * 12);
       assert.ok(profit > 0 && pays >= to.length && to.length > 0 && modelOf(model).runway <= game.home.runway);
       assert.ok(leaseOf(game.state, model) * DEPOSIT < game.state.cash / 3);
       assert.ok(to.every((city) => !barred(game.home, placeOf(city)!, model)));

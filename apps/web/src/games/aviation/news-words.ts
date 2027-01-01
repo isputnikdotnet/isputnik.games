@@ -8,6 +8,7 @@ import { modelOf } from "@isputnik/games-engine/aviation/airline/market";
 import { rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { sum, until } from "./airline-money";
 import { pledgeWords } from "./airline-words";
+import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { t } from "./text";
 import { markWords, stepText, stepTitle } from "./progress-words";
 import { cityName, fixed, tens, unit } from "./words";
@@ -76,7 +77,7 @@ export function newsWords(home: string, news: News): Words {
     case "factoryReady": return told(t("news.factoryReady.title"), t("news.factoryReady.text"), "good");
     case "factoryBigger": return told(t("news.factoryBigger.title"), t("news.factoryBigger.text", values), "good");
     case "paidOff": return told(t("news.paidOff.title"), t("news.paidOff.text"), "good");
-    case "tender": return told(t("news.tender.title", values), t(`news.tender.${news.contract!}`), "good");
+    case "tender": return told(t("news.tender.title", values), t(news.contract === "region" && placeOf(news.place ?? "")?.country !== home ? "news.tender.regionAbroad" : `news.tender.${news.contract!}`), "good");
     case "contractDone": return told(t("news.contractDone.title", values), t("news.contractDone.text"), "good");
     case "contractLate": case "contractLost": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "bad");
     case "left": case "bankrupt": case "delivered": case "finished": return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, values), "good");

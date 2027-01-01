@@ -45,6 +45,8 @@ export const CONTRACT_NAME = { done: 3, lost: 5 } as const;
 const FAR = 2500;
 /** Millions a month: where one could earn more without a contract, enough people fly and no state pays. */
 const WELL = 0.1;
+/** Millions of people: a city with more isn't small. One abroad pays by itself, so it is smaller still. */
+const SMALL = { home: 1.2, abroad: 0.6 };
 /** A small city asks again only after so many rounds of offers. */
 const ROUNDS = 5;
 
@@ -81,8 +83,8 @@ export function offersNow(home: Place, state: State): Offered[] {
     const all = fleet.length ? fleet : soldNow(state).filter(({ runway }) => runway <= home.runway);
     const could = (to: Place): boolean => all.filter(({ range, runway }) => range >= distance(home, to) && runway <= Math.min(home.runway, to.runway)).length >= (fleet.length ? 1 : all.length / 2);
     const small = quiet.filter((to) => turnOf(to) && could(to) && (bestThere(home, state, to, FLIGHTS.region, false) ?? WELL) < WELL);
-    const own = small.filter(({ country }) => country === home.country);
-    const from = kind === "region" ? (own.length ? own : small.filter((to) => distance(home, to) < 3000))
+    const own = small.filter(({ country, people }) => country === home.country && people <= SMALL.home);
+    const from = kind === "region" ? (own.length ? own : small.filter((to) => to.people <= SMALL.abroad && distance(home, to) < 3000))
       : kind === "business" ? near.filter((to) => to.travellers >= 4 && distance(home, to) < 4000)
       : near.filter((to) => to.country !== home.country && !flown.has(to.id) && distance(home, to) > FAR);
     const roll = chance(state.seed ^ seedOf(kind), state.month, 50 + at);

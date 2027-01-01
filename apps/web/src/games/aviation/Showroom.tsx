@@ -5,13 +5,14 @@ import { ageOf, usedFor } from "@isputnik/games-engine/aviation/airline/game";
 import { usedUntil, wearAt, type Used } from "@isputnik/games-engine/aviation/airline/ageing";
 import { PRESETS, presetsIn, cabinIn, bareOf, cabinOf, comfortOf, withCabin } from "@isputnik/games-engine/aviation/airline/cabins";
 import { MOST_AT_ONCE } from "@isputnik/games-engine/aviation/airline/decisions";
-import { baseCost, BASE_ROUTES, bestCabin, refitPrice, barred, buy, cabinsHad, countOf, hints, idleHint, idleNow, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut, type Hint } from "@isputnik/games-engine/aviation/airline/game";
+import { baseCost, BASE_ROUTES, bestCabin, refitPrice, barred, buy, cabinsHad, countOf, hints, idleNow, lasts, marketNow, order as orderNow, rent, routeTo, startOf, tryOut } from "@isputnik/games-engine/aviation/airline/game";
 import { DEPOSIT, modelOf, saleOf, soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
 import { FIRST, MOST_ORDERED, buildsNow, mayTake, cheaper, isOwn, leaseOf, orderPrice, priceOf, WAITS } from "@isputnik/games-engine/aviation/airline/makers";
 import { PLACES, mayFly, placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
 import { mayBase } from "@isputnik/games-engine/aviation/airline/world";
 import { gain, sum, tone } from "./airline-money";
 import { yearNow } from "@isputnik/games-engine/aviation/airline/years";
+import { Idle, flightWords } from "./Idle";
 import { cabinName, cabinNameOf } from "./cabin-words";
 import { RowPicture } from "./CabinPicture";
 import { CabinStudio } from "./CabinStudio";
@@ -84,26 +85,21 @@ export function Showroom({ desk, name, paint, first, refused, onDone, onClose }:
 
 /** Millions a month: when the best new aircraft earns less, a second base is worth a word. */
 const LITTLE = 0.3;
-function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick, onFleet }: { desk: Desk; onFleet: () => void; paint: Airline["paint"]; filter: { kind: Kind; sort: Sort; to: string }; onFilter: (filter: { kind: Kind; sort: Sort; to: string }) => void; onPick: (id: string, road?: Road) => void }) {
+function Catalogue({ desk, paint, filter, onFilter, onPick, onFleet }: { desk: Desk; onFleet: () => void; paint: Airline["paint"]; filter: { kind: Kind; sort: Sort; to: string }; onFilter: (filter: { kind: Kind; sort: Sort; to: string }) => void; onPick: (id: string, road?: Road) => void }) {
+  const { home, state } = desk;
   const { kind, sort, to } = filter;
   const cities = useMemo(() => PLACES.filter((each) => each.id !== home.id && mayFly(home.country, each.country)).sort((one, two) => cityName(one.id).localeCompare(cityName(two.id))), [home]);
   const place = placeOf(to);
   const all = [...soldNow(state), ...state.lines.map((line) => modelOf(line.model))];
   const shown = all.filter((model) => (kind === "all" || kindOf(model) === kind) && (!place || !barred(home, place, model.id))).sort(SORTS[sort]);
   const good = useMemo(() => hints(home, state), [home, state]);
-  const idle = useMemo(() => idleNow(home, state).map((each) => ({ ...each, could: idleHint(home, state, each.model) })), [home, state]);
+  const idle = useMemo(() => idleNow(home, state), [home, state]);
   // Home gives little more: a second city would.
   const roomElsewhere = !state.base && state.routes.length >= BASE_ROUTES && state.cash > baseCost(state) * 2 && (good[0]?.profit ?? 0) < LITTLE && PLACES.some(({ id, country }) => id !== home.id && mayBase(home.country, country, yearNow(state)));
   const have = (id: string): number => state.fleet.filter((each) => bareOf(each.model) === id).reduce((count, { model }) => count + countOf(state, model), 0);
   return (
     <>
-      {idle.length > 0 && !place && (
-        <div className="check warning idle" role="status">
-          <b>{t("shop.idle.title")}</b>
-          {idle.map(({ model, count, could }) => <span key={model}>{count} × {modelOf(model).name}, {cabinNameOf(state.cabins, model)}. {could ? t("shop.idle.could", { cities: flightWords(could), sum: sum(could.profit) }) : t("shop.idle.nothing")}</span>)}
-          <button type="button" className="link" onClick={onFleet}>{t("fleet.see")}</button>
-        </div>
-      )}
+      {!place && <Idle desk={desk} onFleet={onFleet} />}
       {good.length === 0 && idle.length === 0 && state.fleet.length > 0 && !place && kind === "all" && <p className="hint">{t("shop.good.none")}</p>}
       {roomElsewhere && !place && kind === "all" && <p className="hint">{t("shop.good.base")}</p>}
       {good.length > 0 && !place && kind === "all" && (
@@ -117,6 +113,7 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick, onF
                 {state.base && <span className="hint">{t("base.fromCity", { city: cityName(hint.from) })}</span>}
                 <span className="hint">{t("shop.good.flying", { cities: flightWords(hint) })}</span>
                 <span className="hint">{t("shop.good.cabin", { name: cabinNameOf(state.cabins, hint.model) })}</span>
+                <span className="hint">{t("shop.good.back", { sum: money(hint.start), count: Math.max(1, Math.round(hint.start / hint.profit)) })}</span>
                 {hint.risky && <span className="hint down">{t("shop.good.risky", { needs: money(hint.needs) })}</span>}
               </button>
             ))}
@@ -159,9 +156,6 @@ function Catalogue({ desk: { home, state }, paint, filter, onFilter, onPick, onF
     </>
   );
 }
-
-/** "Rome 7, Madrid 3 more": the first cities of a piece of advice. */
-const flightWords = ({ to, now, flights }: Hint): string => to.slice(0, 3).map((city, at) => t(now[at] ? "shop.good.more" : "shop.good.city", { city: cityName(city), flights: flights[at] })).join(", ");
 
 /** Used aircraft of other airlines: a few, and others every three months. */
 function UsedList({ desk: { home, state }, paint, onPick }: { desk: Desk; paint: Airline["paint"]; onPick: (key: string) => void }) {

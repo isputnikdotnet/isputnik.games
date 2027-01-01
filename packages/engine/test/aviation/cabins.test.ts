@@ -212,6 +212,14 @@ test("aircraft that stand idle are told apart, with what they could do", () => {
   const busyOne = plan(home, two, { to: "lhr", model: "ax180", flights: 7, price: 1 }).state!;
   assert.deepEqual(idleNow(home, busyOne), [{ model: "ax180", count: 1 }]);
   assert.ok(idleHint(home, busyOne, "ax180")!.profit > 0);
+  // One press opens what the advice says, and the aircraft is busy.
+  const could = idleHint(home, busyOne, "ax180")!;
+  const open = decide(founding, home, busyOne, { do: "fillIdle", model: "ax180" }).state!;
+  assert.deepEqual(idleNow(home, open), []);
+  assert.equal(open.routes.length, 1 + could.now.filter((each) => each === 0).length);
+  could.to.forEach((to, at) => assert.equal(open.routes.find((each) => each.to === to)!.flights, could.now[at]! + could.flights[at]!));
+  assert.equal(decide(founding, home, open, { do: "fillIdle", model: "ax180" }).refused, "nothing");
+  assert.equal(decide(founding, home, { ...busyOne, cash: 0.1 }, { do: "fillIdle", model: "ax180" }).refused, "noMoney");
   assert.ok(hints(home, busyOne).every(({ model }) => bareOf(model) !== "ax180"));
 });
 

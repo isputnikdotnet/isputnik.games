@@ -3,7 +3,7 @@ import { bareOf, cabinIn, cabinTitle, couldHave } from "./cabins.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, borrow, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
 import { fitsOf, manage, reply } from "./manager.js";
 import { askFor, study, type Asked } from "./makers.js";
 import { buildLock, has, type StepId } from "./progress.js";
@@ -24,6 +24,8 @@ export type Decision =
   | { do: "refit"; model: string; cabin: string | null; count: number; name?: string }
   | { do: "saveCabin"; name: string; code: string }
   | { do: "dropCabin"; name: string }
+  /** Opens the routes that suit an idle aircraft best. */
+  | { do: "fillIdle"; model: string }
   | { do: "part"; model: string; how: "sell" | "return" }
   | { do: "order"; model: string; count: number; name?: string }
   | { do: "develop"; design: Design; part: number }
@@ -165,6 +167,7 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
       if (!owned || !whole(flights, 1, 10_000) || !(price >= PRICES[0] && price <= PRICES[1])) return { refused: "nothing" };
       return plan(home, state, { to, model, flights, price, ...(from ? { from } : {}) });
     }
+    case "fillIdle": return fillIdle(home, state, decision.model);
     case "drop": return state.closed ? { refused: "closed" } : { state: drop(state, decision.to, decision.from) };
     case "base": return openBase(home, state, decision.city);
     case "leaveBase": return state.base && !state.closed ? { state: leaveBase(state) } : { refused: "nothing" };

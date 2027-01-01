@@ -23,6 +23,7 @@ import { PaintedAircraft } from "./Hangar";
 import { PARTNERS, partnerTo, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { FactoryPage } from "./FactoryPage";
 import { cameFrom, leaveFrom } from "./return-to";
+import { Idle } from "./Idle";
 import { LookPage } from "./Paint";
 import { Makers } from "./Makers";
 import { Contracts } from "./Contracts";
@@ -209,6 +210,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
               {tab === "name" && <Reputation desk={desk} />}
               {tab === "makers" && <Makers desk={desk} name={airline.name} paint={airline.paint} onFactory={() => go("factory")} />}
               {tab === "factory" && state.factory && <FactoryPage desk={desk} factory={state.factory} name={airline.name} paint={airline.paint} onFleet={() => shop({ kind: "own" })} />}
+              {tab === "routes" && <Idle desk={desk} />}
               {tab === "routes" && <Routes desk={desk} rows={rows} list={list} choice={choice} onChoose={setChosen} start={start} onStart={setStart} onPick={visit} onFleet={() => shop({})} />}
             </>
           )}
@@ -484,9 +486,11 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
 }
 
 /** The aircraft the airline has: what they do, and selling or giving them back. */
-function Fleet({ desk: { home, state, act }, paint, shown, onShow, onShop }: { desk: Desk; paint: Airline["paint"]; shown: string | null; onShow: (id: string) => void; onShop: (visit: Visit) => void }) {
+function Fleet({ desk, paint, shown, onShow, onShop }: { desk: Desk; paint: Airline["paint"]; shown: string | null; onShow: (id: string) => void; onShop: (visit: Visit) => void }) {
+  const { home, state, act } = desk;
   return (
     <>
+      <Idle desk={desk} />
       {state.fleet.length === 0 && <><p className="hint">{t("shop.empty")}</p><button type="button" className="save wide" onClick={() => onShop({})}><ShoppingCart aria-hidden />{t("shop.open")}</button></>}
       {state.fleet.length > 0 && (
         <dl className="tally">

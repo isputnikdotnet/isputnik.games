@@ -55,6 +55,13 @@ describe("aviation on the server", () => {
     expect((await call("GET", "")).body.airline.state.cabins).toEqual([{ name: "Best: London", code: "32-10r-110" }, { name: "Best: Rome", code: "32-15r-111" }]);
   });
 
+  it("opens the routes that suit an idle aircraft", async () => {
+    await open();
+    const { id, revision } = await start();
+    expect((await play(id, revision, [{ do: "rent", model: "ax180" }, { do: "fillIdle", model: "ax180" }])).status).toBe(200);
+    expect((await call("GET", "")).body.airline.state.routes.length).toBeGreaterThan(0);
+  });
+
   it("opens a second base, flies from it and keeps it", async () => {
     await open();
     const { id, revision } = await start();

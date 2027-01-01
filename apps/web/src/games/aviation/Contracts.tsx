@@ -42,7 +42,7 @@ export function Contracts({ desk, onVisit }: { desk: Desk; onVisit: (to: Place) 
         <div className="planes">
           {state.tenders.map((each) => (
             <Contract key={each.place} home={home} each={each} lasts={`${t("contracts.lasts")}: ${t("contracts.months", { count: CONTRACT_LASTS[each.kind] })}`}>
-              <p className="hint">{t(`contracts.text.${each.kind}`, { seats: BUSINESS_SEATS })} {isFlown(each, state.routes) ? <b className="up"><Check aria-hidden />{t("contracts.already")}</b> : t("contracts.begin", { count: BEGIN_MONTHS })} {t("contracts.until", { date: dateGen(each.until) })}</p>
+              <p className="hint">{t(each.kind === "region" && placeOf(each.place)!.country !== home.country ? "contracts.text.regionAbroad" : `contracts.text.${each.kind}`, { seats: BUSINESS_SEATS })} {isFlown(each, state.routes) ? <b className="up"><Check aria-hidden />{t("contracts.already")}</b> : t("contracts.begin", { count: BEGIN_MONTHS })} {t("contracts.until", { date: dateGen(each.until) })}</p>
               <div className="go">
                 <button type="button" className="plain bordered" onClick={() => onVisit(placeOf(each.place)!)}>{t("contracts.see")}</button>
                 <button type="button" className="save" disabled={full} onClick={() => act({ do: "sign", place: each.place })}><PenLine aria-hidden />{t("contracts.sign")}</button>

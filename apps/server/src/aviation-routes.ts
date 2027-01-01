@@ -38,6 +38,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("used"), key: z.string().regex(/^\d{1,5}\.\d$/) }),
   z.object({ do: z.literal("refit"), model: word, cabin: word.nullable(), count, name: title }),
   z.object({ do: z.literal("saveCabin"), name: z.string().trim().min(1).max(24), code: word }),
+  z.object({ do: z.literal("fillIdle"), model: word }),
   z.object({ do: z.literal("dropCabin"), name: z.string().min(1).max(24) }),
   z.object({ do: z.literal("part"), model: word, how: z.enum(["sell", "return"]) }),
   z.object({ do: z.literal("order"), model: word, count, name: title }),

@@ -80,6 +80,9 @@ test("the state asks only for flights the airline can make, and not for the same
   assert.ok(jet.length > 3 && new Set(jet).size > 1);
   assert.ok(jet.every((id, at) => placeOf(id)!.runway >= modelOf("ax180").runway && id !== jet[at - 1]), jet.join());
   assert.ok(state.tenders.every(({ place }) => place !== "nsn"));
+  // A city abroad is really small.
+  const swiss = airline("investors", "ch", "zrh");
+  for (let month = 4; month < 80; month += 4) for (const { kind, place } of offersNow(swiss.home, { ...swiss.state, tenders: [], month, fleet: [{ model: "ax180", owned: 0, rented: 1 }] })) if (kind === "region") assert.ok(placeOf(place)!.people <= 0.6, place);
 });
 
 test("a contract is paid while it is flown, and lost when it is not", () => {

@@ -479,11 +479,17 @@ export interface Hint { model: string; profit: number; to: string[];
   pays: number;
   /** What it costs until its routes are known. */
   needs: number;
+  /** What it costs to start: the new routes, the rent paid first and that of the slow months. */
+  start: number;
   /** That is a large part of the money in the bank. */
   risky: boolean }
 /** Most of the money is left for the months before the routes are known; a risky one leaves less. */
 const HINT_COSTS = 0.3;
 const HINT_RISK = 0.55;
+/** An aircraft is worth a word when it earns back what it costs to start in so many months: one that
+ *  hardly earns anything only makes bad times worse. */
+const HINT_BACK = 12;
+const SLOW_MONTHS = 3;
 /** Times what the best safe one earns before a risky one is worth a word. */
 const HINT_WORTH = 1.25;
 /** Flights a week a hint looks at, those it adds to a route that is flown, and tickets. */
@@ -551,7 +557,7 @@ function looking(home: Place, state: State, from: Place, had = false): (ids: str
       const market = marketTo(to);
       const hours = hoursOf(model, market.distance);
       const ways = HINT_FLIGHTS.filter((flights) => flights * hours <= HOURS)
-        .map((flights) => ({ flights, hours: hours * flights, profit: Math.max(...HINT_PRICES.map((price) => fly(from, to, market, { model, flights, price }, 1, now).profit)) / 1e6 - DESK }));
+        .map((flights) => ({ flights, hours: hours * flights, profit: Math.max(...HINT_PRICES.map((price) => fly(from, to, market, { model, flights, price }, 1, now).profit)) / 1e6 - DESK - OPENING / HINT_BACK }));
       return ways.some((way) => way.profit > (lease * way.hours) / HOURS) ? [{ to: to.id, had: 0, ways }] : [];
     });
     for (const route of state.routes) {
@@ -578,9 +584,10 @@ function looking(home: Place, state: State, from: Place, had = false): (ids: str
       free -= best.more;
       taken.set(best.to, best);
     }
-    return { model: model.id, from: from.id, profit: [...taken.values()].reduce((sum, each) => sum + each.profit, 0) - lease - (had ? 0 : more), to: [...taken.keys()], flights: [...taken.values()].map(({ flights }) => flights), now: [...taken.keys()].map((id) => roads.find(({ to }) => to === id)!.had), pays: roads.length, needs: lease * (DEPOSIT + 9), risky: lease * (DEPOSIT + 9) > state.cash * HINT_COSTS };
+    const fresh = [...taken.keys()].filter((id) => !roads.find(({ to }) => to === id)!.had).length;
+    return { model: model.id, from: from.id, profit: [...taken.values()].reduce((sum, each) => sum + each.profit, 0) + (fresh * OPENING) / HINT_BACK - lease - (had ? 0 : more), start: fresh * OPENING + lease * (DEPOSIT + SLOW_MONTHS), to: [...taken.keys()], flights: [...taken.values()].map(({ flights }) => flights), now: [...taken.keys()].map((id) => roads.find(({ to }) => to === id)!.had), pays: roads.length, needs: lease * (DEPOSIT + 9), risky: lease * (DEPOSIT + 9) > state.cash * HINT_COSTS };
   };
-  return (ids) => ids.map(modelOf).filter(({ id, runway }) => runway <= from.runway && (had || leaseOf(state, id) * (DEPOSIT + 9) <= state.cash * HINT_RISK)).map(look)
+  return (ids) => ids.map(modelOf).filter(({ id, runway }) => runway <= from.runway && (had || leaseOf(state, id) * (DEPOSIT + 9) <= state.cash * HINT_RISK)).map(look).filter(({ profit, start }) => profit * HINT_BACK >= start)
     .reduce<Hint | null>((best, each) => (each.profit > (best?.profit ?? 0) ? each : best), null);
 }
 
@@ -645,6 +652,30 @@ export function most(home: Place, state: State, to: Place, id: string, from: Pla
   const free = HOURS * countOf(state, id) - busy(home, state, id, routeTo(home, state, to, from));
   return Math.max(0, Math.floor(free / hoursOf(modelOf(id), marketOf(from, to).distance) + 1e-6));
 }
+
+/** Puts an aircraft that stands idle to work as the advice says: new routes with the tickets that earn
+ *  most, and more flights on those it flies now. Routes that can't be paid for are left out. */
+export function fillIdle(home: Place, state: State, model: string): Outcome {
+  if (state.closed) return { refused: "closed" };
+  const hint = idleNow(home, state).some((each) => each.model === model) ? idleHint(home, state, model) : null;
+  if (!hint) return { refused: "nothing" };
+  const calm = settled(ordinary(state));
+  let next = state;
+  let refused: Refusal = "nothing";
+  hint.to.forEach((to, at) => {
+    const from = hint.from === home.id ? undefined : hint.from;
+    const now = routeTo(home, next, placeOf(to)!, placeOf(hint.from)!);
+    const route = { ...now, to, model, flights: (now?.flights ?? 0) + hint.flights[at]!, ...(from ? { from } : {}) };
+    const earns = (price: number): number => resultOf(home, calm, { ...route, price, opened: state.month }, 1).profit;
+    const price = TICKETS.reduce((best, each) => (earns(each) > earns(best) ? each : best));
+    const outcome = plan(home, next, { to, model, flights: route.flights, price, ...(from ? { from } : {}) });
+    // The manager still looks after a route that only got more flights.
+    if (outcome.state) next = { ...outcome.state, routes: outcome.state.routes.map((each) => (now && each.to === to && each.from === from ? { ...each, mine: now.mine } : each)) };
+    else refused = outcome.refused!;
+  });
+  return next === state ? { refused } : { state: next };
+}
+const TICKETS = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3];
 
 /** Opens a route, or changes one already flown. */
 export function plan(home: Place, state: State, route: Pick<Route, "to" | "from" | "model" | "flights" | "price">): Outcome {
