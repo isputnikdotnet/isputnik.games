@@ -4,6 +4,7 @@ import { begin, plan, rent, type News } from "@isputnik/games-engine/aviation/ai
 import type { Decision } from "@isputnik/games-engine/aviation/airline/decisions";
 import i18n from "../src/i18n";
 import { Headquarters } from "../src/games/aviation/Headquarters";
+import { scaleOf } from "../src/games/aviation/MoneyPage";
 
 vi.mock("../src/games/aviation/World", () => ({ World: () => null }));
 beforeEach(async () => { await i18n.changeLanguage("en"); window.matchMedia = (() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })) as never; Element.prototype.scrollTo = () => {}; });
@@ -66,6 +67,40 @@ test("a route says what it could bring before it is opened", () => {
   for (const words of ["Each month", "Passengers a month", "Other airlines", "In the first month"]) expect(card.textContent).toContain(words);
   fireEvent.click(screen.getByRole("button", { name: "Use this plan" }));
   expect(card.textContent).toMatch(/Best plan/);
+});
+
+test("money and assets add up, and the loan is paid back there", () => {
+  const did: Decision[] = [];
+  show([], did);
+  fireEvent.click(document.querySelector<HTMLButtonElement>(".bar p button")!);
+  expect(screen.getByRole("heading", { level: 1, name: "Money and assets" })).toBeInTheDocument();
+  expect([...document.querySelectorAll(".wealth small")].map((each) => each.textContent)).toEqual(["In the bank", "What you own", "What you owe", "The airline is worth"]);
+  // The only aircraft is rented: it is shown, but not as the airline's own.
+  expect(screen.getByText(/your aircraft are all rented/)).toBeInTheDocument();
+  expect(document.querySelectorAll(".wealth-list li")).toHaveLength(1);
+  expect(document.querySelector(".wealth-list li")!.textContent).toMatch(/1 × .*a month/);
+});
+
+test("the scale of the bank's line has round steps and always shows nothing", () => {
+  expect(scaleOf([35, 180])).toEqual([0, 100, 200]);
+  expect(scaleOf([-12, 40])).toEqual([-20, 0, 20, 40]);
+  expect(scaleOf([0, 0])).toContain(0);
+});
+
+test("lounges are chosen by picture, and one can be planned in a city it flies to", () => {
+  show([]);
+  go("Lounges");
+  expect(screen.getByRole("heading", { level: 1, name: "Airport lounges" })).toBeInTheDocument();
+  expect([...document.querySelectorAll(".lounge-card b")].map((each) => each.textContent)).toEqual(expect.arrayContaining(["Helsinki (HEL)", "London (LHR)", "Rome (FCO)"]));
+  fireEvent.click(screen.getByRole("button", { name: "Add lounge" }));
+  fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".lounge-pick li button")].find((each) => each.textContent!.startsWith("London"))!);
+  const detail = document.querySelector(".lounge-detail")!;
+  expect(detail.textContent).toContain("London (LHR)");
+  expect(detail.textContent).toContain("+1");
+  fireEvent.click(screen.getByRole("button", { name: /^Premium lounge/ }));
+  expect(detail.textContent).toContain("+2");
+  // The step is not open yet in the first months.
+  expect(screen.getByRole("button", { name: /^Build it/ })).toBeDisabled();
 });
 
 test("the crews' standards are chosen by picture, and the best ones are locked at first", () => {

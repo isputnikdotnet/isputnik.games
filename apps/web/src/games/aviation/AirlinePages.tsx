@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, GraduationCap, HeartHandshake, Plane, type LucideIcon } from "lucide-react";
-import { BRAND_BEST, LEVELS, LOUNGE_POINTS, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, ZONES, pointsOf, styleCost, type StyleKind, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
+import { BRAND_BEST, LEVELS, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, ZONES, pointsOf, styleCost, type StyleKind, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
 import { BOUGHT_DRAW, MOST_BOUGHT, TERMINAL_DRAW, TERMINAL_MONTHS, TERMINAL_SAVES, terminalAt, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
-import { basesOf, forSale, loungeCost, loungeMonthly, onceKnown, ownersBack, partnerBar, resultOf, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { basesOf, forSale, onceKnown, ownersBack, partnerBar, resultOf, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { NO_STRIKES, OWNERS_PART, OWNERS_PAY, OWNERS_YEARS, OWNER_LEVELS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, SERVED_YEARS, TAKEN_BACK, modest, noStrikes, ownedPart, ownersPoints, schoolCost, schoolMonthly, schoolOpen, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import { SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
@@ -71,7 +71,7 @@ function SchoolCard({ desk, kind }: { desk: Desk; kind: SchoolKind }) {
         <Given>{t("school.name")} <Points count={SCHOOL_POINTS[kind]} /></Given>
       </ul>
       {had && !open && <p className="hint">{t("school.building", { date: dateFirst(had.ready) })}</p>}
-      <p className="hint">{t("lounge.costs", { sum: sum(schoolMonthly(kind, sizeOf(state))) })} <Brings worth={worth} now={open} /></p>
+      <p className="hint">{t("school.costs", { sum: sum(schoolMonthly(kind, sizeOf(state))) })} <Brings worth={worth} now={open} /></p>
       {closing ? <><p>{t("school.sure")}</p><div className="go"><button type="button" className="plain" onClick={() => setClosing(false)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "school", kind, open: false }); setClosing(false); }}>{t("school.close")}</button></div></>
         : <div className="go">{had ? <button type="button" className="plain bordered" onClick={() => setClosing(true)}>{t("school.close")}</button>
           : <button type="button" className="save" disabled={!opened(state, "schools") || state.cash < cost} onClick={() => act({ do: "school", kind, open: true })}>{t("school.build", { sum: sum(cost), count: SCHOOL_MONTHS[kind] })}</button>}</div>}
@@ -132,33 +132,8 @@ export function Shares({ desk }: { desk: Desk }) {
   );
 }
 
-export function Lounges({ desk }: { desk: Desk }) {
-  const { home, state, act } = desk;
-  const cities = useMemo(() => { const { lounges } = desk.state; return [desk.home.id, ...basesOf(desk.state)].map((city) => { const others = lounges.filter((each) => each !== city); return { city, worth: onceWith(desk, { lounges: [...others, city] }) - onceWith(desk, { lounges: others }) }; }); }, [desk]);
-  return (
-    <>
-      <p className="hint">{t("lounge.about")} {t("lounge.points", { points: LOUNGE_POINTS })}</p>
-      {!opened(state, "lounge") && <Locked desk={desk} step="lounge" />}
-      <div className="works">
-        {cities.map(({ city, worth }) => {
-          const open = state.lounges.includes(city);
-          return (
-            <section key={city} className="card name">
-              <h2>{t(open ? "lounge.open" : "lounge.at", { city: cityName(city) })}</h2>
-              <p className="hint">{t("lounge.costs", { sum: sum(loungeMonthly(state, city)) })} <Brings worth={worth} /></p>
-              <div className="go">{open
-                ? <button type="button" className="plain bordered" onClick={() => act({ do: "lounge", city, open: false })}>{t("lounge.close")}</button>
-                : <button type="button" className="save" disabled={!opened(state, "lounge") || state.cash < loungeCost(state, city)} onClick={() => act({ do: "lounge", city, open: true })}>{t("lounge.build", { sum: sum(loungeCost(state, city)) })}</button>}</div>
-            </section>
-          );
-        })}
-      </div>
-      {cities.length === 1 && <MoreCities home={home.id} />}
-    </>
-  );
-}
 /** More cities come with a base. */
-const MoreCities = ({ home }: { home: string }) => <p className="hint">{t("lounge.more", { city: cityName(home) })}</p>;
+const MoreCities = ({ home }: { home: string }) => <p className="hint">{t("terminal.more", { city: cityName(home) })}</p>;
 
 export function Terminals({ desk }: { desk: Desk }) {
   const { home, state, act } = desk;

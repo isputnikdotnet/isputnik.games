@@ -95,7 +95,7 @@ test("a lounge brings business passengers to the flights that start there", () =
   assert.ok(conditionsOf(open, home.id).rich > 1 && conditionsOf(open, "nyc").rich === 1);
   assert.ok(open.routes.reduce((sum, route) => sum + resultOf(home, open, route).income, 0) > played.routes.reduce((sum, route) => sum + resultOf(home, played, route).income, 0));
   assert.equal(decide(founding, home, open, { do: "lounge", city: home.id, open: true }).refused, "nothing");
-  assert.equal(decide(founding, home, played, { do: "lounge", city: "nyc", open: true }).refused, "nothing");
+  assert.equal(decide(founding, home, played, { do: "lounge", city: "syd", open: true }).refused, "nothing");
   assert.equal(decide(founding, home, { ...played, cash: 1 }, { do: "lounge", city: home.id, open: true }).refused, "noMoney");
   assert.deepEqual(decide(founding, home, open, { do: "lounge", city: home.id, open: false }).state!.lounges, []);
   // One at the second base goes with it.

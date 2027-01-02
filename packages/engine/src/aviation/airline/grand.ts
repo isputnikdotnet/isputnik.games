@@ -25,7 +25,7 @@ export const BOUGHT_DRAW: Record<Rival["kind"], number> = { large: 0.08, cheap: 
 /** The law allows no more: somebody must be left to choose. */
 export const MOST_BOUGHT = 2;
 /** What both count for in what the airline is worth. */
-const KEEPS = 0.7;
+export const KEEPS = 0.7;
 
 /** Less was flown in earlier years, so terminals and airlines were smaller and cheaper. */
 export const sizeThen = (state: Pick<State, "began" | "month">): number => { const { people, fare } = eraOf(yearNow(state)); return people * fare; };
@@ -36,4 +36,3 @@ export const terminalCost = (state: Pick<State, "began" | "month">): number => r
 export const rivalCost = (state: Pick<State, "began" | "month">, { kind }: Rival, strong: boolean, brings: number): number => round(Math.max(PRICE[kind] * (strong ? STRONGEST : 1) * sizeThen(state), brings * MONTHS));
 
 export const terminalAt = ({ terminals, month }: Pick<State, "terminals" | "month">, city: string): boolean => terminals.some((each) => each.city === city && each.ready <= month);
-export const grandWorth = ({ terminals, bought }: Pick<State, "terminals" | "bought">): number => KEEPS * [...terminals, ...bought].reduce((sum, { paid }) => sum + paid, 0);

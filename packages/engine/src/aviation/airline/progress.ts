@@ -123,7 +123,7 @@ function usedSteps(state: Omit<State, "steps" | "marks">): StepId[] {
   const use = (id: StepId): void => { used.add(id); stepOf(id)!.needs.forEach(use); };
   if (state.service.plans.length) use("board");
   if (Object.values(state.style).some((level) => level === BRAND_BEST)) use("best");
-  if (state.lounges.length) use("lounge");
+  if (state.lounges.length || state.outposts?.length) use("lounge");
   if (state.partners.length) use(state.partners.length > 1 ? "alliance" : "partner");
   if (state.terminals.length) use("terminal");
   if (state.base) use("base");

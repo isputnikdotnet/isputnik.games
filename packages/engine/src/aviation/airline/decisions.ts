@@ -47,7 +47,7 @@ export type Decision =
   /** Without a city, the second base. */
   | { do: "leaveBase"; city?: string }
   | { do: "style"; kind: StyleKind; level: number }
-  | { do: "lounge"; city: string; open: boolean }
+  | { do: "lounge"; city: string; open: boolean; premium?: boolean }
   | { do: "partner"; zone: Zone; join: boolean }
   | { do: "school"; kind: SchoolKind; open: boolean }
   /** How much of the company its crews are given; 0 takes it back. */
@@ -186,7 +186,7 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "base": return openBase(home, state, decision.city);
     case "leaveBase": return state.closed || !basesOf(state).includes(decision.city ?? state.base ?? "") ? { refused: "nothing" } : { state: leaveBase(state, decision.city) };
     case "style": return setStyle(state, decision.kind, decision.level);
-    case "lounge": return lounge(home, state, decision.city, decision.open);
+    case "lounge": return lounge(home, state, decision.city, decision.open, decision.premium);
     case "school": return openSchool(state, decision.kind, decision.open);
     case "owners": return setOwners(state, home.country, decision.level);
     case "partner": return partner(state, decision.zone, decision.join);

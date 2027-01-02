@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, CalendarClock, CalendarDays, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Menu as MenuIcon, Plane, PlaneTakeoff, Plus, RotateCcw, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Users, Swords, X, Utensils } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarClock, CalendarDays, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Menu as MenuIcon, Plane, PlaneTakeoff, Plus, RotateCcw, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Users, Swords, Wallet, X, Utensils } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { MOST_BASES, basesOf, isBack, groupOf, TAX, taxFree, usesOf, type Use, lendable, newRate, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, sizeOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { MOST_BASES, basesOf, isBack, groupOf, TAX, taxFree, usesOf, type Use, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, sizeOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -33,7 +33,7 @@ import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { Crews } from "./CrewPage";
-import { Adverts, Lounges, OtherAirlines, Partners, Schools, Shares, Terminals } from "./AirlinePages";
+import { Adverts, OtherAirlines, Partners, Schools, Shares, Terminals } from "./AirlinePages";
 import { roomFor, rushAhead, rushed } from "@isputnik/games-engine/aviation/airline/rush";
 import { modelCost, modelsIn, varietyCost } from "@isputnik/games-engine/aviation/airline/variety";
 import { noStrikes, ownedPart, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
@@ -43,6 +43,9 @@ import { FirstFlight } from "./FirstFlight";
 import { sawFlight, storeFlight } from "./storage";
 import { MapTools } from "./MapTools";
 import { Menu, type Tab } from "./Menu";
+import { Lend, MoneyPage } from "./MoneyPage";
+import { Lounges } from "./LoungesPage";
+import { loungesOf } from "@isputnik/games-engine/aviation/airline/lounges";
 import { OnBoard } from "./OnBoard";
 import { SideView } from "./SideView";
 import { World } from "./World";
@@ -202,7 +205,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
         onTab={go} onClose={() => setMenu(false)} onAirlines={() => leave(() => { setMenu(false); onAirlines(); })} onFamily={() => leave(() => { setMenu(false); onFamily(); })} onLists={() => leave(() => { setMenu(false); onLists(); })} />
       <header className="bar">
         <button type="button" className="plain square menu-open" aria-label={t("menu.open")} aria-expanded={menu} aria-controls="airline-menu" onClick={() => setMenu(true)}><MenuIcon aria-hidden /></button>
-        <p><small>{t("hq.inBank")}</small><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></p>
+        <p><small>{t("hq.inBank")}</small>{state.closed ? <b>{sum(state.cash)}</b> : <button type="button" title={t("wealth.see")} onClick={() => go("money")}><b className={state.cash < 0 ? "down" : undefined}>{sum(state.cash)}</b></button>}</p>
         <p><small>{t("hq.date")}</small><b>{dateFirst(state.month)}</b></p>
         {!state.closed && (
           <div className="passing">
@@ -226,9 +229,10 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
         <main ref={page} className={`page is-${state.closed ? "closed" : tab}`}>
           {state.closed ? <>{notice && <p className="check warning" role="status">{notice}</p>}<Closed state={state} onRestart={onRestart} onClose={onClose} /></> : (
             <>
-              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(`tab.${tab}`)}</h1>)}
+              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(tab === "lounges" ? "lounge.title" : `tab.${tab}`)}</h1>)}
               {!quiet || before !== null ? <div className="page-notes">{notes}</div> : null}
               {tab === "office" && <Office desk={desk} onAirlines={onAirlines} onTab={go} onVisit={visit} />}
+              {tab === "money" && <MoneyPage desk={desk} onTab={go} />}
               {buying && <Showroom key={visits} desk={desk} name={airline.name} paint={airline.paint} first={visiting} refused={refused} onDone={() => go("fleet")} onClose={() => go("fleet")} />}
               {tab === "fleet" && !buying && model && <div className="look-view"><PaintedAircraft name={airline.name} paint={airline.paint} design={model.design} /><div className="views"><button type="button" onClick={() => setShown(null)}><X aria-hidden />{t("fleet.hide", { model: model.name })}</button></div></div>}
               {tab === "fleet" && !buying && <Fleet desk={desk} paint={airline.paint} shown={shown} onShow={setShown} onShop={shop} onVisit={visit} />}
@@ -268,18 +272,6 @@ const farOf = (id: string, routes: State["routes"]): number => Math.min(3, 1.35 
 const pinOf = (id: string): Pin => { const { lat, lon, airport, travellers } = placeOf(id)!; return { id, name: cityName(id), lat, lon, code: airport, size: travellers }; };
 
 /** The money is gone or will be soon: how the bank sees it, and what helps. */
-/** Two sums to choose from: a part of what the bank would lend, and all of it. */
-function Lend({ desk: { founding, state, act } }: { desk: Desk }) {
-  const most = lendable(state);
-  if (most < 1) return null;
-  const step = most >= 200 ? 50 : most >= 50 ? 20 : most >= 20 ? 10 : 5;
-  return (
-    <>
-      <p className="hint">{t("office.lends", { sum: sum(most), percent: rounded(newRate(founding)) })}</p>
-      <div className="go lend">{[...new Set([Math.min(step, most), most])].map((each) => <button key={each} type="button" className="plain bordered" onClick={() => act({ do: "borrow", sum: each })}>{t("office.borrow", { sum: sum(each) })}</button>)}</div>
-    </>
-  );
-}
 const rounded = (percent: number): number => Math.round(percent * 10) / 10;
 
 function Warning({ desk, left, onMakers }: { desk: Desk; left: number | null; onMakers?: () => void }) {
@@ -414,7 +406,7 @@ const IDLE_COST = 60;
 const MOST_USES = 4;
 
 function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: () => void; onVisit: (to: Place) => void; onTab: (tab: Tab) => void }) {
-  const { founding, home, state, act } = desk;
+  const { founding, home, state } = desk;
   const next = forecast(founding, home, state);
   const goalHint = [fameOf(state) > 0 && t("office.famous", { percent: Math.round(fameOf(state) * 100) }), !openGoal(state) && state.ask?.kind !== "goal" && t("office.nextGoal", { year: yearName(nextGoalYear(state)) })].filter(Boolean).join(" ");
   const paid = contractPay(state);
@@ -488,9 +480,7 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
         {yearNow(state) < TODAY && <div><dt>{t("office.litre")}</dt><dd>{cents(FUEL * conditionsOf(state).fuel)}</dd></div>}
         {state.loan > 0 && <div><dt>{t("office.loan", { percent: rounded(rateOf(founding, state)) })}</dt><dd>{sum(state.loan)}</dd></div>}
       </dl>
-      {state.loan > 0 && <button type="button" className="plain bordered" disabled={state.cash < Math.min(5, state.loan)} onClick={() => act({ do: "repay", sum: 5 })}>{t("office.payBack", { sum: sum(Math.min(5, state.loan)) })}</button>}
-      {state.loan > 5 && state.cash >= state.loan && <button type="button" className="plain bordered" onClick={() => act({ do: "repay", sum: state.loan })}>{t("office.payAll")}</button>}
-      {!warned && <Lend desk={desk} />}
+      <button type="button" className="plain bordered" onClick={() => onTab("money")}><Wallet aria-hidden />{t("wealth.see")}</button>
       </section>
       {founding.pledges.length > 0 && (
         <section className="block">
@@ -828,7 +818,7 @@ function RouteDesk({ desk: { home, state, act, onBoard }, from, to, onBack, onFl
         </div>
       )}
       {helper && <p className="hint up">{t("route.partner", { partner: PARTNERS[helper] })}</p>}
-      {state.lounges.includes(from.id) && <p className="hint up">{t("route.lounge", { city: cityName(from.id) })}</p>}
+      {[from.id, to.id].filter((city) => loungesOf(state).includes(city)).map((city) => <p key={city} className="hint up">{t("route.lounge", { city: cityName(city) })}</p>)}
       {!rival && (now?.safe ?? 0) > state.month && <p className="hint up">{t("route.safe", { date: dateGen(now!.safe!) })}</p>}
       {shut && <p className="check warning">{t("route.shut", { country: countryName(to.country) })}</p>}
       {!shut && able.length === 0 && (

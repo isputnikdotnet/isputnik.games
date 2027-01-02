@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowRight, Check, Lock } from "lucide-react";
-import { LOUNGE_POINTS, NAME_STEP, NEUTRAL, PARTNER_NAME, HURT, STYLES, cabinPoints, drawOf, nameAhead, pointsOf, type StyleKind } from "@isputnik/games-engine/aviation/airline/brand";
+import { NAME_STEP, NEUTRAL, PARTNER_NAME, HURT, STYLES, cabinPoints, drawOf, nameAhead, pointsOf, type StyleKind } from "@isputnik/games-engine/aviation/airline/brand";
+import { LOUNGES_MOST, loungePoints } from "@isputnik/games-engine/aviation/airline/lounges";
 import { CONTRACT_NAME } from "@isputnik/games-engine/aviation/airline/contracts";
-import { basesOf } from "@isputnik/games-engine/aviation/airline/game";
 import { has, stepOf } from "@isputnik/games-engine/aviation/airline/progress";
 import { latePoints } from "@isputnik/games-engine/aviation/airline/rush";
 import { SCHOOLS, SCHOOL_POINTS, TAKEN_BACK, ownersPoints, schoolPoints } from "@isputnik/games-engine/aviation/airline/staff";
@@ -25,7 +25,7 @@ export function Reputation({ desk, onTab }: { desk: Desk; onTab: (tab: Tab) => v
     ...STYLES.map((kind) => ({ id: kind, label: t(`name.${kind}.title`), points: pointsOf(kind, state.style[kind]), most: pointsOf(kind, 2), to: STYLE_TABS[kind] })),
     { id: "schools", label: t("tab.schools"), points: schoolPoints(state), most: SCHOOLS.reduce((all, kind) => all + SCHOOL_POINTS[kind], 0), to: "schools" },
     { id: "shares", label: t("tab.shares"), points: ownersPoints(state), most: MOST_OWNERS, to: "shares" },
-    { id: "lounges", label: t("tab.lounges"), points: LOUNGE_POINTS * state.lounges.length, most: LOUNGE_POINTS * (1 + basesOf(state).length), to: "lounges" },
+    { id: "lounges", label: t("tab.lounges"), points: loungePoints(state), most: LOUNGES_MOST, to: "lounges" },
     { id: "cabins", label: t("name.cabin"), points: cabinPoints(state), most: MOST_CABINS, to: "fleet" },
     ...(latePoints(state) > 0.05 ? [{ id: "late", label: t("rush.late"), points: -latePoints(state), most: 0, to: "fleet" as const }] : [])
   ];

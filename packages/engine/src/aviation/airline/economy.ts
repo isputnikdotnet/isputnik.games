@@ -134,6 +134,8 @@ export interface RouteResult {
   passengers: number;
   /** Seats flown in the month, both ways. */
   seats: number;
+  /** Those in business and first class. */
+  business: number;
   load: number;
   /** Dollars in the month. */
   income: number;
@@ -207,5 +209,5 @@ export function fly(home: Place, to: Place, market: Market, { model, flights, pr
   const upkeep = trips * (airborne * ((model.price * 1e6 * 0.55) / 60000 + 180) + 250) * (now.wear ?? 1) * (isDrawn(model.id) ? OWN_UPKEEP : 1);
   const fees = trips * model.weight * 7 * landing + passengers * 11 * landing;
   const service = passengers * (7 + far * 0.005 + liked.meal) + trips * airborne * liked.hour + tickets * 0.05 + total("cost") + (behind?.sells || front?.sells ? trips * TROLLEY : 0);
-  return { passengers, seats, load: seats ? passengers / seats : 0, income, sales, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };
+  return { passengers, seats, business: (rich + suites) * months, load: seats ? passengers / seats : 0, income, sales, fuel, crew, upkeep, fees, service, profit: income - fuel - crew - upkeep - fees - service };
 }

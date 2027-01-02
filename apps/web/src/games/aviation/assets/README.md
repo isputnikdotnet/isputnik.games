@@ -47,3 +47,7 @@ The shared-screen rendering is retained for older careers, and the Wi-Fi photogr
 ## Crews
 
 `crew-uniform-*.webp`, `crew-looks-*.webp` and `crew-service-*.webp` are the three choices of uniforms, appearance and service on the Crews page, supplied by the owner on 2027-01-01 as one picture and cut into nine. The ticks and locks drawn into that picture were painted over: the page draws its own.
+
+## Lounges
+
+`lounge-standard-*`, `lounge-premium-*` and `lounge-bar` are cut from a picture of the owner's; a tower, a lock and the colours of a tail were painted out.

@@ -747,7 +747,8 @@
     "lounges": "Lounges",
     "terminals": "Terminals",
     "partners": "Partners",
-    "airlines": "Buy an airline"
+    "airlines": "Buy an airline",
+    "money": "Money and assets"
   },
   "why": {
     "noMoney": "There isn't enough money in the bank.",
@@ -1922,14 +1923,45 @@
     }
   },
   "lounge": {
-    "about": "More business passengers choose flights that start where you have a lounge. The more aircraft you have there, the larger the lounge must be, and the more it costs.",
-    "costs": "It costs {{sum}} a month.",
-    "at": "A lounge in {{city}}",
-    "open": "Your lounge in {{city}}",
+    "title": "Airport lounges",
+    "about": "Lounges bring more business passengers: a large one where you fly from, a small one in any city you fly to. They grow with your airline by themselves. Guests are people in business and first class, and those who fly with you often.",
+    "nowOpen": "open",
+    "seatsAll": "seats",
+    "reputation": "reputation, {{most}} at most",
+    "netAll": "a month in the end, after costs of {{sum}}",
+    "all": "All",
+    "filter": {
+      "open": "Open",
+      "ideas": "Not built"
+    },
+    "add": "Add lounge",
+    "where": "Where should it open?",
+    "guests": "{{guests}} guests a month",
+    "none": "You have no lounge yet.",
+    "working": "Open",
+    "notBuilt": "Not built",
+    "premium": "Premium lounge",
+    "standard": "Standard lounge",
+    "idea": "You could build one here",
+    "large": "large, you fly from here",
+    "small": "small, you fly to here",
+    "kind": "Which kind?",
+    "seats_one": "{{count}} seat",
+    "seats_other": "{{count}} seats",
+    "monthly": "Monthly cost",
+    "net": "Monthly net profit",
+    "capacity": "Seats",
+    "guestsMonth": "Guests a month",
+    "used": "How full it is",
+    "netHint": "The profit has the cost taken off. It builds up over some months, as people hear about you.",
+    "noFlights": "You have no flights here now, so nobody uses it.",
     "build": "Build it: {{sum}}",
-    "close": "Close it",
-    "points": "Each one adds {{points}} to your reputation.",
-    "more": "You fly only from {{city}} now. With another base you can build one there too."
+    "upgrade": "Make it premium: {{sum}}",
+    "better": "A premium lounge would add",
+    "close": "Close lounge",
+    "keep": "Keep it",
+    "sure": "Close it? The money it cost is gone, and a new one must be paid again.",
+    "short": "You need {{sum}} more."
   },
   "partner": {
     "about": "A partner sends you its passengers: 10% more people on your flights to its part of the world. It keeps 3% of those tickets, and costs {{sum}} a month.",
@@ -2095,7 +2127,8 @@
     "at": "A terminal in {{city}}",
     "building": "Your terminal in {{city}} opens in {{date}}.",
     "yours": "Your terminal in {{city}}",
-    "build": "Build it: {{sum}}"
+    "build": "Build it: {{sum}}",
+    "more": "You fly only from {{city}} now. With another base you can build one there too."
   },
   "takeOver": {
     "about": "Those who flew with it then fly with you, on every route, and it leaves you alone. After a year or two a new airline may take its place. You can buy {{count}} airlines, no more. The more it would bring you, the more its owners ask.",
@@ -2141,7 +2174,8 @@
     "aircraft": "Aircraft",
     "flights": "Flights",
     "growth": "Growth",
-    "family": "Games and family"
+    "family": "Games and family",
+    "closeList": "Close the list"
   },
   "map": {
     "about": "Map of the world",
@@ -2702,7 +2736,8 @@
     "build_one": "Build it: {{sum}}, {{count}} month",
     "build_other": "Build it: {{sum}}, {{count}} months",
     "close": "Close the school",
-    "sure": "Close it? The money it cost is gone, and a new one must be paid again."
+    "sure": "Close it? The money it cost is gone, and a new one must be paid again.",
+    "costs": "It costs {{sum}} a month."
   },
   "shares": {
     "about": "People who work for you for {{count}} years get a part of the company, a little more every month. The company pays for it. They look after what is theirs.",
@@ -2883,5 +2918,50 @@
     "earliest": "Not before {{date}}",
     "soon": "Opens soon",
     "month": "/mo"
+  },
+  "wealth": {
+    "age_one": "About {{count}} year old",
+    "age_other": "About {{count}} years old",
+    "new": "Nearly new",
+    "ordered": "On the way, paid so far",
+    "bought": "An airline you bought",
+    "factory": "Your factory and its parts",
+    "investors": "Your investors still get {{sum}}",
+    "line": "Your own aircraft on sale: two years of what it brings",
+    "project": "The aircraft you are building",
+    "projectNote": "Paid so far",
+    "owned": "What you own",
+    "owed": "What you owe",
+    "yours": "Your part is {{percent}}%: {{sum}}.",
+    "crews": "Your crews' part is {{percent}}%: {{sum}}.",
+    "what": "What you own",
+    "nothing": "Nothing yet: your aircraft are all rented, or you have none.",
+    "rented": "Rented, not yours",
+    "aMonth": "{{sum}} a month",
+    "today": "These are today's prices. Aircraft lose value as they get old.",
+    "bases": "bases",
+    "lounges": "lounges",
+    "schools": "schools",
+    "gone": "Not counted, because nobody would buy them: {{what}}.",
+    "bank": "The bank and your debts",
+    "claim": "Your backers want back",
+    "noDebt": "You owe nobody anything.",
+    "line24": "Money in the bank",
+    "soon": "The line begins after your first month.",
+    "always": "From the start",
+    "years2": "2 years",
+    "chart": "Money in the bank: {{first}} in {{from}}, {{last}} now",
+    "table": "Month by month as a table",
+    "month": "Month",
+    "flows": "Where the money comes from and goes",
+    "aid": "Contracts, and help from the state and cities",
+    "tax": "Profit tax",
+    "develop": "Building your own aircraft",
+    "once": "Aircraft, buildings, loans and other single payments",
+    "change": "More or less in the bank",
+    "lastMonth": "Last month",
+    "lastMonths_one": "{{count}} month",
+    "lastMonths_other": "{{count}} months",
+    "see": "See your money and what you own"
   }
 }
