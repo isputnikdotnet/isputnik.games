@@ -1,8 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, GraduationCap, HeartHandshake, Plane, type LucideIcon } from "lucide-react";
 import { BRAND_BEST, LEVELS, pointsOf, styleCost, type StyleKind } from "@isputnik/games-engine/aviation/airline/brand";
-import { BOUGHT_DRAW, MOST_BOUGHT } from "@isputnik/games-engine/aviation/airline/grand";
-import { forSale, onceKnown, ownersBack, resultOf, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { onceKnown, ownersBack, resultOf, sizeOf, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { NO_STRIKES, OWNERS_PART, OWNERS_PAY, OWNERS_YEARS, OWNER_LEVELS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, SERVED_YEARS, TAKEN_BACK, modest, noStrikes, ownedPart, ownersPoints, schoolCost, schoolMonthly, schoolOpen, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import { SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
@@ -133,28 +132,3 @@ export function Shares({ desk }: { desk: Desk }) {
 }
 
 /** More cities come with a base. */
-/** Rivals that can be bought. */
-export function OtherAirlines({ desk }: { desk: Desk }) {
-  const { founding, home, state, act } = desk;
-  const [buying, setBuying] = useState<string | null>(null);
-  const airlines = useMemo(() => forSale(founding, home, state).map((each) => ({ ...each, bar: takeOver(founding, home, { ...state, cash: Infinity }, each.rival.name).refused })), [founding, home, state]);
-  return (
-    <>
-      <p className="hint">{t("takeOver.about", { count: MOST_BOUGHT })}</p>
-      {!opened(state, "takeOver") && <Locked desk={desk} step="takeOver" />}
-      {state.bought.length > 0 && <p className="hint up">{t("takeOver.yours", { names: state.bought.map(({ name: each }) => each).join(", ") })}{state.bought.length >= MOST_BOUGHT && ` ${t("takeOver.enough")}`}</p>}
-      <div className="works">
-        {state.bought.length < MOST_BOUGHT && airlines.map(({ rival, strong, cost, bar: no, brings: worth }) => (
-          <section key={rival.name} className="card name">
-            <h2>{rival.name}</h2>
-            <p className="hint">{t(`takeOver.${strong ? "strong" : rival.kind}`, { percent: Math.round(BOUGHT_DRAW[rival.kind] * 100) })} <Brings worth={worth} /></p>
-            {no ? <p className="hint">{t("takeOver.last")}</p>
-              : buying === rival.name
-                ? <><p>{t("takeOver.ask", { rival: rival.name, sum: sum(cost) })}</p><div className="go"><button type="button" className="plain" onClick={() => setBuying(null)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "takeOver", rival: rival.name }); setBuying(null); }}>{t("takeOver.yes")}</button></div></>
-                : <div className="go"><button type="button" className="save" disabled={!opened(state, "takeOver") || state.cash < cost} onClick={() => setBuying(rival.name)}>{t("takeOver.buy", { sum: sum(cost) })}</button></div>}
-          </section>
-        ))}
-      </div>
-    </>
-  );
-}

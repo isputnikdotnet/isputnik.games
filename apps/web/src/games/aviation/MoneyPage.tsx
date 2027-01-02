@@ -48,7 +48,7 @@ function assetWords(state: State, asset: Asset): { title: string; note?: string 
     case "aircraft": { const years = Math.floor(ageOf(state, asset.model)); return { title: `${asset.count} × ${modelOf(asset.model).name}`, note: `${cabinNameOf(state.cabins, asset.model)}. ${years > 0 ? t("wealth.age", { count: years }) : t("wealth.new")}` }; }
     case "order": return { title: `${asset.count} × ${modelOf(asset.model).name}`, note: t("wealth.ordered") };
     case "terminal": return { title: t("office.uses.terminal", { what: cityName(asset.city) }) };
-    case "airline": return { title: asset.name, note: t("wealth.bought") };
+    case "airline": return { title: asset.name, note: t(state.bought.find(({ name }) => name === asset.name)?.own ? "takeOver.stage.own" : "wealth.bought") };
     case "factory": return { title: t("wealth.factory"), note: state.factory && state.factory.owed > 0.0005 ? t("wealth.investors", { sum: sum(state.factory.owed) }) : undefined };
     case "line": return { title: modelOf(asset.model).name, note: t("wealth.line") };
     case "project": return { title: t("wealth.project"), note: t("wealth.projectNote") };
@@ -177,7 +177,7 @@ function FlowTable({ state, began }: { state: State; began: number }) {
   const both = year.months > 1 ? [month, year] : [month];
   type Row = { title: string; of: (flows: Flows) => number };
   const came: Row[] = [
-    { title: t("tickets"), of: ({ total }) => total.income - total.sales }, { title: t("board.sales"), of: ({ total }) => total.sales }, { title: t("terminal.shops.title"), of: ({ total }) => total.shops },
+    { title: t("tickets"), of: ({ total }) => total.income - total.sales }, { title: t("board.sales"), of: ({ total }) => total.sales }, { title: t("terminal.shops.title"), of: ({ total }) => total.shops }, { title: t("takeOver.income"), of: ({ total }) => total.airlines },
     { title: t("wealth.aid"), of: ({ total }) => total.aid }, { title: t("office.makers"), of: ({ total }) => total.makers }
   ];
   const went: Row[] = [

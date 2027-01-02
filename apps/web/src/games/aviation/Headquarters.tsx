@@ -33,7 +33,8 @@ import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { Crews } from "./CrewPage";
-import { Adverts, OtherAirlines, Schools, Shares } from "./AirlinePages";
+import { Adverts, Schools, Shares } from "./AirlinePages";
+import { OtherAirlines } from "./AirlinesPage";
 import { Partners } from "./PartnersPage";
 import { Terminals } from "./TerminalsPage";
 import { roomFor, rushAhead, rushed } from "@isputnik/games-engine/aviation/airline/rush";
@@ -231,7 +232,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
         <main ref={page} className={`page is-${state.closed ? "closed" : tab}`}>
           {state.closed ? <>{notice && <p className="check warning" role="status">{notice}</p>}<Closed state={state} onRestart={onRestart} onClose={onClose} /></> : (
             <>
-              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(tab === "lounges" ? "lounge.title" : tab === "terminals" ? "terminal.title" : tab === "partners" ? "partner.title" : `tab.${tab}`)}</h1>)}
+              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(tab === "lounges" ? "lounge.title" : tab === "terminals" ? "terminal.title" : tab === "partners" ? "partner.title" : tab === "airlines" ? "takeOver.title" : `tab.${tab}`)}</h1>)}
               {!quiet || before !== null ? <div className="page-notes">{notes}</div> : null}
               {tab === "office" && <Office desk={desk} onAirlines={onAirlines} onTab={go} onVisit={visit} />}
               {tab === "money" && <MoneyPage desk={desk} onTab={go} />}
@@ -436,6 +437,7 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
         <div><dt>{t("tickets")}</dt><dd>{sum(next.income - next.sales)}</dd></div>
         {next.sales > 0.0005 && <div><dt>{t("board.sales")}</dt><dd>{sum(next.sales)}</dd></div>}
         {next.shops > 0.0005 && <div><dt>{t("terminal.shops.title")}</dt><dd>{sum(next.shops)}</dd></div>}
+        {next.airlines > 0.0005 && <div><dt>{t("takeOver.income")}</dt><dd>{sum(next.airlines)}</dd></div>}
         <div><dt>{t("office.flying")}</dt><dd>{sum(-next.flying)}</dd></div>
         <div><dt>{t("office.rent")}</dt><dd>{sum(-next.rent)}</dd></div>
         <div><dt>{t("office.desk")}</dt><dd>{sum(-next.office)}</dd></div>

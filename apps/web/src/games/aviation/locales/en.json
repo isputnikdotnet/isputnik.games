@@ -2221,16 +2221,68 @@
     "plan": "This is how it would look."
   },
   "takeOver": {
-    "about": "Those who flew with it then fly with you, on every route, and it leaves you alone. After a year or two a new airline may take its place. You can buy {{count}} airlines, no more. The more it would bring you, the more its owners ask.",
-    "large": "A large airline: {{percent}}% more passengers.",
-    "strong": "The strongest airline of the country: {{percent}}% more passengers.",
-    "cheap": "A cheap airline: {{percent}}% more passengers.",
+    "title": "Buy an airline",
+    "about": "Buy another airline of your country and it leaves your routes. You can have {{count}}. After a year or two a new airline may take its place. The more it would bring you, the more its owners ask.",
+    "of": "{{count}} of {{most}}",
+    "have": "airlines bought",
+    "netAll": "a month in the end",
+    "ownAll": "earned under their own names a month",
+    "worth": "what they are worth now",
+    "paid": "bought for {{sum}}",
+    "meets_one": "flies against you on {{count}} route",
+    "meets_other": "flies against you on {{count}} routes",
+    "meetsNot": "not on your routes",
+    "stage": {
+      "large": "Large",
+      "cheap": "Cheap tickets",
+      "strong": "Strongest",
+      "joined": "Part of yours",
+      "own": "Its own name"
+    },
+    "is": {
+      "large": "A large airline",
+      "cheap": "An airline with cheap tickets",
+      "strong": "The strongest airline of the country"
+    },
+    "fights": "It flies against you to {{cities}}.",
+    "how": "What you do with it",
+    "way": {
+      "join": "Join it to yours",
+      "own": "Keep its name"
+    },
+    "wayText": {
+      "join": "{{percent}} more people want to fly with you, on every route. This suits a large airline with free seats.",
+      "own": "It flies on under its own name and pays you what it earns: more in good times, less in hard times. You can join it to yours or sell it later."
+    },
+    "more": "More passengers a month",
+    "pays": "Pays you this month",
+    "leaves": "Your routes it leaves",
+    "back": "Pays for itself in",
+    "years_one": "about {{count}} year",
+    "years_other": "about {{count}} years",
     "buy": "Buy it: {{sum}}",
-    "yours": "You bought {{names}}.",
-    "enough": "The law doesn't let you buy another one.",
+    "full": "The law allows {{count}} airlines. Sell one that has its own name to make room.",
     "last": "It is the only other airline left, so the law doesn't let you buy it.",
-    "ask": "Buy {{rival}} for {{sum}}?",
-    "yes": "Buy"
+    "ask": "Buy {{rival}} for {{sum}} and join it to yours? It can't be sold after that.",
+    "askOwn": "Buy {{rival}} for {{sum}} and keep its name?",
+    "yes": "Buy",
+    "income": "Your other airlines",
+    "join": {
+      "title": "Join it to yours",
+      "would": "{{percent}} more people want to fly with you, but it pays you nothing any more.",
+      "worse": "Now that would cost you",
+      "start": "Join: {{sum}}",
+      "ask": "Join {{rival}} to yours? Painting its aircraft and teaching its crews costs {{sum}}. It can't be sold after that.",
+      "yes": "Join"
+    },
+    "sell": {
+      "title": "Sell it",
+      "would": "Owners from abroad take it, and you may buy another one.",
+      "start": "Sell for {{sum}}",
+      "ask": "Sell {{rival}} for {{sum}}? It won't pay you any more.",
+      "yes": "Sell"
+    },
+    "also": "It no longer flies against you: what you earn from that comes on top."
   },
   "manager": {
     "title": "Route manager",

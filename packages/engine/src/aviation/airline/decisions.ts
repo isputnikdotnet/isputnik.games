@@ -5,7 +5,7 @@ import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { SchoolKind } from "./staff.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, answer, basesOf, borrow, closer, addToTerminal, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, openSchool, setOwners, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, basesOf, borrow, closer, addToTerminal, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, openSchool, setOwners, partner, pause, settleBought, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
 import { fitsOf, manage, reply } from "./manager.js";
 import { askFor, study, type Asked } from "./makers.js";
 import { buildLock, has, type StepId } from "./progress.js";
@@ -40,7 +40,8 @@ export type Decision =
   | { do: "shares"; rule: "ask" | "yes" | "no" }
   | { do: "buyOut"; model: string; count: number }
   | { do: "keepRoute"; to: string; from?: string; mine: boolean }
-  | { do: "takeOver"; rival: string }
+  | { do: "takeOver"; rival: string; /** It keeps its own name. */ own?: boolean }
+  | { do: "bought"; name: string; then: "join" | "sell" }
   | { do: "plan"; to: string; model: string; flights: number; price: number; from?: string }
   | { do: "drop"; to: string; from?: string }
   | { do: "base"; city: string }
@@ -174,7 +175,8 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "buyOut": return onSale(state, decision.model) && whole(decision.count, 1, 1000) ? buyOut(state, decision.model, decision.count) : { refused: "nothing" };
     case "keepRoute": return keepRoute(state, decision.to, decision.from, decision.mine);
     case "terminal": return decision.add ? addToTerminal(state, decision.city, decision.add) : buildTerminal(home, state, decision.city, decision.small ? "small" : "large");
-    case "takeOver": return takeOver(founding, home, state, decision.rival);
+    case "takeOver": return takeOver(founding, home, state, decision.rival, decision.own);
+    case "bought": return settleBought(state, decision.name, decision.then);
     case "plan": {
       const { to, model, flights, price, from } = decision;
       const owned = state.fleet.some((had) => had.model === model);

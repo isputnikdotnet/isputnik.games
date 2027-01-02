@@ -103,7 +103,7 @@ export const SPONSOR_MONTHS = 12;
 /** How many people want to fly there now, against the usual. */
 export function wish(home: Place, state: State, to: Place, from: Place = home): number {
   let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state)) * drawOf(state) * (1 + drawAt(state, from.id));
-  for (const { name } of state.bought) times *= 1 + BOUGHT_DRAW[rivalOf(home.country, name)?.kind ?? "cheap"];
+  for (const { name, own } of state.bought) if (!own) times *= 1 + BOUGHT_DRAW[rivalOf(home.country, name)?.kind ?? "cheap"];
   // Visitors come to the airline's country: a second base elsewhere gets them only from there.
   const abroad = (to.country === home.country) !== (from.country === home.country);
   for (const { kind, place } of state.events) {

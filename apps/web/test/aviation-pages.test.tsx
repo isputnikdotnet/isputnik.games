@@ -116,6 +116,20 @@ test("partners are airlines to choose from, each with its own home and what it w
   expect(screen.getByRole("button", { name: /^Become partners/ })).toBeDisabled();
 });
 
+test("another airline can be joined or keep its name, and what each way brings is shown", () => {
+  show([]);
+  go("Buy an airline");
+  const cards = document.querySelectorAll(".partner-card");
+  expect(cards.length).toBeGreaterThan(1);
+  fireEvent.click(screen.getByRole("button", { name: /^Join it to yours/ }));
+  const detail = document.querySelector(".partner-detail")!;
+  expect(detail.textContent).toContain("more people want to fly with you");
+  fireEvent.click(screen.getByRole("button", { name: /^Keep its name/ }));
+  expect(detail.textContent).toContain("pays you what it earns");
+  // The step is not open yet in the first months.
+  expect(screen.getByRole("button", { name: /^Buy it/ })).toBeDisabled();
+});
+
 test("a terminal is planned in one of two sizes, at home", () => {
   show([]);
   go("Terminals");

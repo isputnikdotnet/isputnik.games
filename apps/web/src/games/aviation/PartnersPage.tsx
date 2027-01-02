@@ -2,17 +2,15 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowUpFromLine, ChartNoAxesColumnIncreasing, Coins, Handshake, House, Percent, Route as RouteIcon, Star, UserPlus, Users } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { DEALS, MOST_PARTNERS, PARTNERS, PARTNER_NAME, PARTNER_ROUTES, ZONES, closeIn, dealOf, partnerHome, zoneOf, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
-import { onceKnown, partnerBar, resultOf, startOf, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { onceKnown, partnerBar, resultOf, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { soldNow, type Model } from "@isputnik/games-engine/aviation/airline/market";
-import { distance } from "@isputnik/games-engine/aviation/airline/places";
-import { placeOf, type Place } from "@isputnik/games-engine/aviation/airline/places";
+import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import type { Desk } from "./Headquarters";
 import { Locked } from "./Progress";
+import { RouteMap } from "./RouteMap";
 import { SideView, hasPicture } from "./SideView";
-import { World } from "./World";
 import { dateOf, gain, sum, tone } from "./airline-money";
-import type { Look, Pin, Way } from "./scene/map";
 import { t } from "./text";
 import { cityName, tens, whole } from "./words";
 
@@ -96,16 +94,6 @@ export function Partners({ desk }: { desk: Desk }) {
 
 const Badge = ({ state, zone }: { state: State; zone: Zone }) => <em className={state.partners.includes(zone) ? "badge is-open" : "badge"}>{t(state.close.includes(zone) ? "partner.stage.close" : state.partners.includes(zone) ? "partner.stage.usual" : "partner.stage.none")}</em>;
 
-/** Farther apart than this, two places don't fit on the small map together. */
-const BOTH = 7500;
-/** The middle between two places, the short way round, and from how far both are seen; or only the second. */
-function between(one: Place, two: Place): Look {
-  if (distance(one, two) > BOTH) return { lat: two.lat, lon: two.lon, away: 2 };
-  const step = ((two.lon - one.lon + 540) % 360) - 180;
-  return { lat: (one.lat + two.lat) / 2, lon: ((one.lon + step / 2 + 540) % 360) - 180, away: Math.min(3.4, 1.35 + distance(one, two) / 6500) };
-}
-const pinOf = (at: Place, more: Partial<Pin>): Pin => ({ id: at.id, name: cityName(at.id), lat: at.lat, lon: at.lon, code: at.airport, ...more });
-
 function Detail({ desk, zone, barred }: { desk: Desk; zone: Zone; barred: boolean }) {
   const { founding, home, state, act } = desk;
   const [ending, setEnding] = useState(false);
@@ -127,18 +115,6 @@ function Detail({ desk, zone, barred }: { desk: Desk; zone: Zone; barred: boolea
       net: { usual: onceKnown(founding, home, usual) - none, close: onceKnown(founding, home, closer) - none }
     };
   }, [desk, founding, home, zone, flown]);
-  const { pins, lines } = useMemo(() => {
-    const at = pinOf(home, { tone: "flown" });
-    const ends = flown.map((route) => [startOf(home, route), placeOf(route.to)!] as const);
-    const all = new Map<string, Pin>([[home.id, at], ...ends.flatMap((pair) => pair.map((each) => [each.id, pinOf(each, { tone: "flown" })] as const))]);
-    const ours = all.get(hub.id);
-    all.set(hub.id, pinOf(hub, { chosen: true, size: 5 }));
-    const ways: Way[] = ends.map(([from, to]) => [all.get(from.id)!, all.get(to.id)!]);
-    // No flight of the airline's own goes to its city yet.
-    if (!ours) ways.push([at, all.get(hub.id)!, true]);
-    return { pins: [...all.values()], lines: ways };
-  }, [home, hub, flown]);
-  const look = useMemo(() => between(home, hub), [home, hub]);
   const bar = mine ? null : partnerBar(state);
   const wait = closeIn(state, zone);
   const better = net.close - net.usual;
@@ -146,8 +122,7 @@ function Detail({ desk, zone, barred }: { desk: Desk; zone: Zone; barred: boolea
   return (
     <section className="block lounge-detail partner-detail" aria-labelledby="partner-title">
       <header><div><h2 id="partner-title">{PARTNERS[zone]}</h2><p><House aria-hidden />{t("partner.lives", { city: cityName(hub.id), zone: t(`partner.zone.${zone}`) })}</p></div><Badge state={state} zone={zone} /></header>
-      {/* Only to look at: the large map is for moving about. */}
-      <div className="partner-map" inert><World pins={pins} lines={lines} look={look} onPick={() => {}} /></div>
+      <RouteMap home={home} routes={flown} hub={hub} />
       <dl className="lounge-facts">
         <div><RouteIcon aria-hidden /><dt>{t("partner.routes")}</dt><dd>{whole(flown.length)}</dd></div>
         <div><Users aria-hidden /><dt>{t("partner.people")}</dt><dd>{tens(people)}</dd></div>

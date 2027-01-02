@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, TAX, WRITTEN_OFF, bestBase, loungeCost, untaxedOf, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
+import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, settleBought, soundState, takeOver, TAX, WRITTEN_OFF, bestBase, loungeCost, untaxedOf, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
 import { FACTORY, OPEN, planned } from "./all-open.ts";
 import { MOST_BOUGHT } from "../../src/aviation/airline/grand.ts";
 import { TERMINALS, terminalAt, terminalCost } from "../../src/aviation/airline/terminals.ts";
@@ -108,6 +108,29 @@ test("a bought airline leaves the routes, and its passengers stay", () => {
   while (more.bought.length < MOST_BOUGHT) more = takeOver(founding, home, more, forSale(founding, home, more)[0]!.rival.name).state!;
   assert.equal(takeOver(founding, home, more, forSale(founding, home, more)[0]!.rival.name).refused, "enough");
   assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(more)))!.bought, more.bought);
+});
+
+test("a bought airline may keep its own name and pay what it earns, and join or be sold later", () => {
+  const state = flying(3000);
+  const { cost, earns, rival } = forSale(founding, home, state)[0]!;
+  const own = takeOver(founding, home, state, rival.name, true).state!;
+  const near = (one: number, two: number): void => assert.ok(Math.abs(one - two) < 1e-6, `${one} and ${two}`);
+  const pays = (events: State["events"]): number => forecast(founding, home, { ...own, events }).airlines;
+  near(onceKnown(founding, home, own) - onceKnown(founding, home, state), earns);
+  assert.ok(pays([]) > 0 && pays([{ kind: "slump", until: 99 }]) < pays([]) && pays([{ kind: "boom", until: 99 }]) > pays([]));
+  // Nobody flies with this airline because of it.
+  assert.equal(resultOf(home, own, own.routes[0]!).passengers, resultOf(home, { ...own, bought: [] }, own.routes[0]!).passengers);
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(own)))!.bought, own.bought);
+  const joined = settleBought(own, rival.name, "join").state!;
+  near(own.cash - joined.cash, cost * 0.1);
+  assert.deepEqual([forecast(founding, home, joined).airlines, settleBought(joined, rival.name, "sell").refused], [0, "nothing"]);
+  assert.ok(resultOf(home, joined, joined.routes[0]!).passengers >= resultOf(home, own, own.routes[0]!).passengers);
+  const sold = settleBought(own, rival.name, "sell").state!;
+  near(sold.cash - own.cash, cost * 0.7);
+  assert.equal(sold.bought.length, 0);
+  // It is abroad now, and doesn't come back.
+  assert.ok(!forSale(founding, home, sold).some((each) => each.rival.name === rival.name));
+  assert.equal(settleBought({ ...own, cash: 1 }, rival.name, "join").refused, "noMoney");
 });
 
 test("the last other airline can't be bought when no new one would come", () => {
