@@ -552,7 +552,11 @@
     "schoolReady": {
       "pilots": "Your pilot school is open",
       "cabin": "Your flight attendant school is open",
-      "text": "The first class has begun."
+      "text": "The first class has begun.",
+      "mechanics": "Your mechanics' school is open",
+      "better": "Ready in your school: {{what}}",
+      "betterText": "Your people can learn even more now.",
+      "guestsText": "The first students from other airlines have come, and they pay every month."
     },
     "noStrikes": {
       "title": "No more strikes",
@@ -2536,7 +2540,7 @@
       },
       "schools": {
         "title": "Schools",
-        "text": "Build a pilot school and a flight attendant school: crews cost less, and people like you more."
+        "text": "Build schools for pilots, flight attendants and mechanics: crews and repairs cost less, and people like you more."
       },
       "owners": {
         "title": "Staff shares",
@@ -2911,21 +2915,63 @@
     "about": "Train your own people. It costs money first, and pays back more as you grow.",
     "pilots": {
       "title": "Pilot school",
-      "text": "Young people learn to fly with you, and stay."
+      "text": "Young people learn to fly with you, and stay.",
+      "better": "Flight simulators",
+      "betterText": "Pilots practise storms and broken engines without leaving the ground. Crews cost {{percent}} less, learn {{learn}} faster, and your reputation grows by {{points}}.",
+      "guests": "Students in the pilot school"
     },
     "cabin": {
       "title": "Flight attendant school",
-      "text": "Your crews learn safety, languages and how to look after people."
+      "text": "Your crews learn safety, languages and how to look after people.",
+      "better": "A pool and a slide",
+      "betterText": "Crews learn to get everybody out over water. Crews cost {{percent}} less, and your reputation grows by {{points}}.",
+      "guests": "Students in the flight attendant school"
     },
-    "saves": "Crews cost {{percent}}% less",
-    "weather": "Bad weather stops only half as many flights",
-    "name": "A better name:",
-    "building": "It is being built. It opens in {{date}}.",
-    "build_one": "Build it: {{sum}}, {{count}} month",
-    "build_other": "Build it: {{sum}}, {{count}} months",
+    "mechanics": {
+      "title": "Mechanics' school",
+      "text": "Your own mechanics look after your aircraft. It helps most when they are old.",
+      "better": "An engine hall",
+      "betterText": "Engines are repaired at home, not sent away. Repairs cost {{percent}} less, and your reputation grows by {{points}}.",
+      "guests": "Students in the mechanics' school"
+    },
+    "sum": {
+      "open": "schools open",
+      "name": "reputation from them",
+      "pay": "crews' pay",
+      "net": "a month, after costs",
+      "both": "crews' pay, −{{percent}} repairs"
+    },
+    "badge": {
+      "open": "Open",
+      "building": "Being built"
+    },
+    "seen": "{{what}}: yours already",
+    "plan": "What you could add: {{what}}",
+    "opens": "The school opens",
+    "takes": "Takes to build",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "pay": "Crews' pay",
+    "repairs": "Repairs",
+    "learn": "Crews for new aircraft are ready faster",
+    "weather": "Flights lost to bad weather",
+    "grounded": "Flights lost when a model must stay on the ground",
+    "keep": "Costs a month",
+    "net": "Brings a month",
+    "netWould": "Would bring a month",
+    "never": "It doesn't pay back with the aircraft you have now.",
+    "build": "Build the school: {{sum}}",
+    "add_one": "Add: {{sum}}, {{count}} month",
+    "add_other": "Add: {{sum}}, {{count}} months",
+    "would": "Would bring {{sum}} a month.",
+    "brings": "Brings {{sum}} a month.",
+    "partBuilding": "It opens in {{date}}.",
+    "guests": "Students from other airlines",
+    "guestsText": "Others pay you to teach their people. The better your reputation, the more they pay.",
+    "first": "You can add to the school once it is open.",
     "close": "Close the school",
-    "sure": "Close it? The money it cost is gone, and a new one must be paid again.",
-    "costs": "It costs {{sum}} a month."
+    "sure": "Close it? The money it cost is gone, with everything you added, and a new one must be paid again.",
+    "regard": "Reputation"
   },
   "shares": {
     "about": "People who work for you for {{count}} years get a part of the company, a little more every month. The company pays for it. They look after what is theirs.",

@@ -23,7 +23,7 @@ import { sizeThen, MOST_BOUGHT, joinCost, ownIncome, ownMonth, rivalCost, sellsF
 import { GROW_MONTHS, TERMINALS, growCost, grownNow, shopsCost, shopsIncome, sizeOfTerminal, soundTerminals, terminalCost, type Size, type Terminal } from "./terminals.js";
 import { ownedWorth } from "./assets.js";
 import { costOfLounge, isLarge, isPremium, loungeCost, loungesMonthly, loungesOf, upgradeCost } from "./lounges.js";
-import { OWNERS_PART, SCHOOLS, SCHOOL_MONTHS, TAKEN_BACK, noStrikes, ownedPart, ownersNext, schoolCost, soundOwners, soundSchools, staffCost, staffLater, type Owners, type School, type SchoolKind } from "./staff.js";
+import { OWNERS_PART, PART_MONTHS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_PARTS, TAKEN_BACK, noStrikes, ownedPart, ownersNext, partCost, repairSaves, schoolCost, schoolOpen, soundOwners, soundSchools, staffCost, staffLater, type Owners, type School, type SchoolKind, type SchoolPart } from "./staff.js";
 import { rushCost, trainedNext } from "./rush.js";
 import { newModelCost, varietyCost } from "./variety.js";
 import { soundLooks, type SeatLooks } from "./seats.js";
@@ -195,6 +195,8 @@ export interface News {
   month: number;
   kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "partnerCloser" | "advertOver" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "marketOpen" | "halted" | "soldOff" | "terminal" | "terminalGrew" | "fuelUp" | "fuelDown" | "mark" | "opened" | "tender" | "contractLate" | "contractLost" | "contractDone" | "schoolReady" | "noStrikes" | "factoryReady" | "factoryBigger" | "paidOff";
   school?: SchoolKind;
+  /** What was added to the school; nothing when the school itself opened. */
+  part?: SchoolPart;
   /** What was reached, and what opened. */
   mark?: string;
   step?: StepId;
@@ -386,6 +388,8 @@ export function wearOf(state: State, id: string): number {
   const had = state.fleet.find(({ model }) => model === id);
   return had ? (had.owned * wearAt(ageOf(state, id)) + had.rented * wearAt(rentedAge(state, id))) / Math.max(1, had.owned + had.rented) : 1;
 }
+/** And with what its own mechanics save. */
+const repairsOf = (state: State, id: string): number => wearOf(state, id) * (1 - repairSaves(state));
 /** What repairs cost more because the aircraft are old, millions a month. */
 export function agedCost(home: Place, state: State, id: string): number {
   const wear = wearOf(state, id);
@@ -831,7 +835,7 @@ export const resultOf = (home: Place, state: State, route: Route, known = knownA
   const to = placeOf(route.to)!;
   const from = startOf(home, route);
   const flights = route.flights * flyingPart(state, route.to, route.model);
-  return fly(from, to, marketNow(home, state, to, from, route.price), { model: modelOf(route.model), flights, price: route.price }, known, { ...conditionsOf(state, from.id, to.id), wear: wearOf(state, route.model), ...(route.service === undefined ? {} : { menu: route.service }) });
+  return fly(from, to, marketNow(home, state, to, from, route.price), { model: modelOf(route.model), flights, price: route.price }, known, { ...conditionsOf(state, from.id, to.id), wear: repairsOf(state, route.model), ...(route.service === undefined ? {} : { menu: route.service }) });
 };
 
 /** What it takes to drive a route's rival away with low tickets, millions. */
@@ -1019,7 +1023,10 @@ export function pass(founding: Founding, home: Place, state: State): State {
     tell({ kind: "halted", model: next.project.model });
     next = { ...next, project: { ...next.project, paused: true } };
   }
-  for (const { kind, ready } of next.schools) if (ready === next.month) tell({ kind: "schoolReady", school: kind });
+  for (const school of next.schools) {
+    if (school.ready === next.month) tell({ kind: "schoolReady", school: school.kind });
+    for (const part of SCHOOL_PARTS) if (school[part] === next.month) tell({ kind: "schoolReady", school: school.kind, part });
+  }
   if (noStrikes(next) && !noStrikes(state)) tell({ kind: "noStrikes" });
   for (const { city, ready, grows } of next.terminals) {
     if (ready === next.month) tell({ kind: "terminal", place: city });
@@ -1228,6 +1235,13 @@ export function addToTerminal(state: State, city: string, what: "shops" | "large
   if (state.cash < paid) return { refused: "noMoney" };
   return { state: { ...state, cash: state.cash - paid, terminals: state.terminals.map((each) => (each === had ? { ...each, paid: each.paid + paid, ...(what === "shops" ? { shops: true } : { grows: state.month + GROW_MONTHS }) } : each)) } };
 }
+/** Adds to a school that is open. */
+export function addToSchool(state: State, kind: SchoolKind, part: SchoolPart): Outcome {
+  if (state.closed) return { refused: "closed" };
+  if (!schoolOpen(state, kind) || state.schools.some((each) => each.kind === kind && each[part] !== undefined)) return { refused: "nothing" };
+  const cost = partCost(state, kind, part);
+  return state.cash < cost ? { refused: "noMoney" } : { state: { ...state, cash: state.cash - cost, schools: state.schools.map((each) => (each.kind === kind ? { ...each, [part]: state.month + PART_MONTHS[part] } : each)) } };
+}
 /** Builds a school for crews, or closes it. */
 export function openSchool(state: State, kind: SchoolKind, open: boolean): Outcome {
   if (state.closed) return { refused: "closed" };
@@ -1259,7 +1273,7 @@ export function forSale(founding: Founding, home: Place, state: State): { rival:
 /** What spare money could do, and in how many years it comes back. */
 export interface Use { kind: "base" | "terminal" | "shops" | "takeOver" | "lounge" | "partner" | "closer" | "school" | "buyOut";
   /** The city, the airline, the part of the world or the aircraft. */
-  what: string; count?: number; /** A small terminal. */ small?: boolean; cost: number;
+  what: string; count?: number; /** A small terminal. */ small?: boolean; /** What to add to a school. */ part?: SchoolPart; cost: number;
   /** Millions a month once people know it. */
   brings: number; years: number;
   /** For a base: what its first five routes cost to start, on top. */
@@ -1313,6 +1327,7 @@ export function usesOf(founding: Founding, home: Place, state: State): Use[] {
     if (has(state, "lounge") && !state.lounges.includes(city)) uses.push({ kind: "lounge", what: city, cost: loungeCost(state, city), brings: more({ lounges: [...state.lounges, city] }) });
   }
   if (has(state, "schools")) for (const kind of SCHOOLS) if (!state.schools.some((each) => each.kind === kind)) uses.push({ kind: "school", what: kind, cost: schoolCost(state, kind), brings: more({ schools: [...state.schools, { kind, ready: 0 }] }) });
+  for (const { kind, ...had } of state.schools) if (schoolOpen(state, kind)) for (const part of SCHOOL_PARTS) if (had[part] === undefined) uses.push({ kind: "school", what: kind, part, cost: partCost(state, kind, part), brings: more({ schools: state.schools.map((each) => (each.kind === kind ? { ...each, [part]: 0 } : each)) }) });
   const rivals = has(state, "takeOver") && state.bought.length < MOST_BOUGHT ? forSale(founding, home, state) : [];
   for (const { rival, cost, brings, earns } of rivals) if (rivals.length > 1 || heirOf(home.country, state.gone, rival, state.began)) uses.push({ kind: "takeOver", what: rival.name, cost, brings: Math.max(brings, earns) });
   if (has(state, state.partners.length ? "alliance" : "partner") && [null, "noMoney"].includes(partnerBar(state))) for (const zone of ZONES) if (!state.partners.includes(zone)) uses.push({ kind: "partner", what: zone, cost: DEALS.usual.cost, brings: more({ partners: [...state.partners, zone] }) });

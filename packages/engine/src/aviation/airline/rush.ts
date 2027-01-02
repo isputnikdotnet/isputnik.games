@@ -1,5 +1,6 @@
 import type { State } from "./game.js";
 import { sizeThen } from "./grand.js";
+import { learnTimes } from "./staff.js";
 
 // New crews need time. A few aircraft more can always be flown by the people there are; when
 // many come at once, others must be hired for a lot of money, and flights leave late until
@@ -18,7 +19,7 @@ const SCARCE = 8;
 /** What late flights cost the name, when half or more of the aircraft are too many. */
 const LATE = 14;
 
-type Growing = Pick<State, "fleet" | "trained" | "began" | "month">;
+type Growing = Pick<State, "fleet" | "trained" | "began" | "month" | "schools">;
 const sizeOf = ({ fleet }: Pick<State, "fleet">): number => fleet.reduce((sum, { owned, rented }) => sum + owned + rented, 0);
 const easy = ({ trained }: Pick<State, "trained">): number => EASY + EASY_PART * trained;
 /** Aircraft for which there are no crews of its own yet. */
@@ -29,7 +30,7 @@ export const latePoints = (state: Growing): number => { const size = sizeOf(stat
 /** Aircraft that can still come now without any trouble. */
 export const roomFor = (state: Growing): number => Math.max(0, Math.floor(state.trained + easy(state) - sizeOf(state) + 1e-9));
 /** The aircraft whose crews know their work a month later. */
-export const trainedNext = (state: Growing, size = sizeOf(state)): number => Math.min(size, state.trained + LEARN + LEARN_PART * size);
+export const trainedNext = (state: Growing, size = sizeOf(state)): number => Math.min(size, state.trained + (LEARN + LEARN_PART * size) * learnTimes(state));
 
 /** What it would cost to take so many more now, all in all, and for how many months. */
 export function rushAhead(state: Growing, more: number): { cost: number; months: number } {

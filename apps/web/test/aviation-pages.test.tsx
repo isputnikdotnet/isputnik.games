@@ -130,6 +130,16 @@ test("another airline can be joined or keep its name, and what each way brings i
   expect(screen.getByRole("button", { name: /^Buy it/ })).toBeDisabled();
 });
 
+test("each school says what it gives, and what can be added waits until it is open", () => {
+  show([]);
+  go("Schools");
+  expect(screen.getByRole("button", { name: /^Build the school/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: /^Mechanics' school/ }));
+  expect(screen.getByRole("heading", { name: "Mechanics' school" })).toBeInTheDocument();
+  expect(screen.getByText("An engine hall")).toBeInTheDocument();
+  for (const button of screen.getAllByRole("button", { name: /^Add:/ })) expect(button).toBeDisabled();
+});
+
 test("adverts go on all the time at one of three levels, and a campaign says what would be left", () => {
   show([]);
   go("Adverts");

@@ -27,18 +27,18 @@ const [WIDE, HIGH] = [1120, 600];
 const [ART_WIDE, ART_HIGH] = [1600, 800];
 const SKIES = [["#1d5fa6", "#5aa5dc", "#d4ecf7"], ["#213a72", "#c06f7c", "#ffd39a"], ["#0f6a8c", "#4fb6c4", "#e8f3d8"], ["#3a2f6b", "#9a6aa5", "#ffc4a1"], ["#15507d", "#e09a5a", "#ffe6b8"]] as const;
 
-function scatter(seed: number): () => number {
+export function scatter(seed: number): () => number {
   let state = seed;
   return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
 }
-function canvasOf(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+export function canvasOf(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   draw(canvas.getContext("2d")!);
   return canvas;
 }
-function textureOf(canvas: HTMLCanvasElement): CanvasTexture {
+export function textureOf(canvas: HTMLCanvasElement): CanvasTexture {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -305,7 +305,7 @@ class Studio {
     this.renderer.forceContextLoss();
   }
 }
-const light = (colour: string): boolean => { const [r, g, b] = [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16)) as [number, number, number]; return r * 0.3 + g * 0.59 + b * 0.11 > 165; };
+export const light = (colour: string): boolean => { const [r, g, b] = [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16)) as [number, number, number]; return r * 0.3 + g * 0.59 + b * 0.11 > 165; };
 
 const MOST_KEPT = 24;
 const taken = new Map<string, string>();

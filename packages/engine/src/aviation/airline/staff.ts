@@ -4,27 +4,60 @@ import { sizeThen } from "./grand.js";
 // What an airline does for the people who work for it: schools of its own, and shares in
 // the company for those who stay. Both cost money first and pay back over years.
 
-export const SCHOOLS = ["pilots", "cabin"] as const;
+export const SCHOOLS = ["pilots", "cabin", "mechanics"] as const;
 export type SchoolKind = (typeof SCHOOLS)[number];
-/** A school, and the month it opens. */
-export interface School { kind: SchoolKind; ready: number }
+/** What can be added to a school that is open: better things to learn with, and places for students of other airlines. */
+export const SCHOOL_PARTS = ["better", "guests"] as const;
+export type SchoolPart = (typeof SCHOOL_PARTS)[number];
+/** A school, and the month it opens; and those its additions do. */
+export interface School { kind: SchoolKind; ready: number; better?: number; guests?: number }
 /** What each costs to build, in millions of today, and the months that takes. */
-const BUILD: Record<SchoolKind, number> = { pilots: 12, cabin: 5 };
-export const SCHOOL_MONTHS: Record<SchoolKind, number> = { pilots: 12, cabin: 6 };
+const BUILD: Record<SchoolKind, number> = { pilots: 12, cabin: 5, mechanics: 8 };
+export const SCHOOL_MONTHS: Record<SchoolKind, number> = { pilots: 12, cabin: 6, mechanics: 9 };
+const PART_BUILD: Record<SchoolPart, Record<SchoolKind, number>> = { better: { pilots: 14, cabin: 4, mechanics: 9 }, guests: { pilots: 7, cabin: 2.5, mechanics: 4.5 } };
+export const PART_MONTHS: Record<SchoolPart, number> = { better: 6, guests: 4 };
 /** What it costs a month: once, and for every aircraft. */
-const ONCE: Record<SchoolKind, number> = { pilots: 0.05, cabin: 0.03 };
-const EACH: Record<SchoolKind, number> = { pilots: 0.006, cabin: 0.004 };
-/** The part of the crews' pay it saves, and what it adds to the name. */
-export const SCHOOL_SAVES: Record<SchoolKind, number> = { pilots: 0.04, cabin: 0.02 };
-export const SCHOOL_POINTS: Record<SchoolKind, number> = { pilots: 2, cabin: 4 };
+const ONCE: Record<SchoolKind, number> = { pilots: 0.05, cabin: 0.03, mechanics: 0.04 };
+const EACH: Record<SchoolKind, number> = { pilots: 0.006, cabin: 0.004, mechanics: 0.005 };
+/** Better things to learn with cost so much more to keep. */
+const KEEP_BETTER = 0.4;
+/** The part of the crews' pay it saves, or of the repairs, and what it adds to the name. */
+export const SCHOOL_SAVES: Record<SchoolKind, number> = { pilots: 0.04, cabin: 0.02, mechanics: 0.05 };
+export const SCHOOL_POINTS: Record<SchoolKind, number> = { pilots: 2, cabin: 4, mechanics: 1 };
+/** And what better things to learn with add to that. */
+export const BETTER_SAVES: Record<SchoolKind, number> = { pilots: 0.03, cabin: 0.01, mechanics: 0.04 };
+export const BETTER_POINTS: Record<SchoolKind, number> = { pilots: 1, cabin: 2, mechanics: 1 };
+/** What students of other airlines pay a month, millions of today, when everybody knows the airline's name. */
+const GUESTS_PAY: Record<SchoolKind, number> = { pilots: 0.36, cabin: 0.13, mechanics: 0.23 };
+/** Crews for new aircraft learn their work so much faster. */
+export const LEARN_FASTER = { school: 0.3, better: 0.3 } as const;
+/** Good mechanics put right what keeps a model on the ground: so much less is lost. */
+export const GROUNDED_SAVED = 0.5;
 /** Well trained pilots fly in weather that keeps others on the ground: so much less is lost. */
 export const WEATHER_SAVED = 0.5;
 
 type Staffed = Pick<State, "schools" | "month">;
 export const schoolOpen = ({ schools, month }: Staffed, kind: SchoolKind): boolean => schools.some((each) => each.kind === kind && each.ready <= month);
-const sum = (state: Staffed, of: Record<SchoolKind, number>): number => SCHOOLS.reduce((all, kind) => all + (schoolOpen(state, kind) ? of[kind] : 0), 0);
-export const schoolCost = (state: Pick<State, "began" | "month">, kind: SchoolKind): number => Math.max(0.5, Math.round(BUILD[kind] * sizeThen(state) * 2) / 2);
-export const schoolMonthly = (kind: SchoolKind, aircraft: number): number => ONCE[kind] + EACH[kind] * aircraft;
+/** Whether an addition is there and in use. */
+export const partOpen = (state: Staffed, kind: SchoolKind, part: SchoolPart): boolean => schoolOpen(state, kind) && state.schools.some((each) => each.kind === kind && each[part] !== undefined && each[part] <= state.month);
+/** What one school gives now. */
+const given = (state: Staffed, kind: SchoolKind, school: Record<SchoolKind, number>, better: Record<SchoolKind, number>): number => (schoolOpen(state, kind) ? school[kind] + (partOpen(state, kind, "better") ? better[kind] : 0) : 0);
+const pointsOf = (state: Staffed, kind: SchoolKind): number => given(state, kind, SCHOOL_POINTS, BETTER_POINTS);
+export const savedBy = (state: Staffed, kind: SchoolKind): number => given(state, kind, SCHOOL_SAVES, BETTER_SAVES);
+type Sized = Pick<State, "began" | "month" | "fleet">;
+const aircraftOf = ({ fleet }: Pick<State, "fleet">): number => fleet.reduce((all, { owned, rented }) => all + owned + rented, 0);
+/** A larger airline trains more people: its schools are larger and cost more to build. */
+const roomy = (state: Sized): number => 0.75 + 0.02 * aircraftOf(state);
+const priced = (state: Sized, today: number): number => Math.max(0.5, Math.round(today * sizeThen(state) * 2) / 2);
+export const schoolCost = (state: Sized, kind: SchoolKind): number => priced(state, BUILD[kind] * roomy(state));
+export const partCost = (state: Sized, kind: SchoolKind, part: SchoolPart): number => priced(state, PART_BUILD[part][kind] * (part === "better" ? roomy(state) : 1));
+export const schoolMonthly = (kind: SchoolKind, aircraft: number, better = false): number => (ONCE[kind] + EACH[kind] * aircraft) * (better ? 1 + KEEP_BETTER : 1);
+/** What students of other airlines pay a month: they want to learn where the name is good. */
+export const guestsPay = (state: Pick<State, "began" | "month" | "regard">, kind: SchoolKind): number => GUESTS_PAY[kind] * sizeThen(state) * Math.min(1, Math.max(0.2, state.regard / 100));
+/** How much faster crews for new aircraft learn their work. */
+export const learnTimes = (state: Staffed): number => 1 + (schoolOpen(state, "pilots") ? LEARN_FASTER.school : 0) + (partOpen(state, "pilots", "better") ? LEARN_FASTER.better : 0);
+/** The part of the repairs its own mechanics save. */
+export const repairSaves = (state: Staffed): number => savedBy(state, "mechanics");
 
 /** How much the company gives: 1 is some, 2 is a lot. `part` is what the crews own by now, 0 to 1. */
 export interface Owners { level: 1 | 2; part: number }
@@ -61,21 +94,22 @@ export const ownersNext = ({ owners }: Owned): Owners | null => {
 };
 
 /** What all this adds to the name, and the part of their pay it saves. */
-export const schoolPoints = (state: Staffed): number => sum(state, SCHOOL_POINTS);
+export const schoolPoints = (state: Staffed): number => SCHOOLS.reduce((all, kind) => all + pointsOf(state, kind), 0);
+export const SCHOOLS_MOST = SCHOOLS.reduce((all, kind) => all + SCHOOL_POINTS[kind] + BETTER_POINTS[kind], 0);
 export const ownersPoints = (state: Owned): number => OWNERS_POINTS * loyalty(state);
-export const staffSaves = (state: Staffed & Owned): number => sum(state, SCHOOL_SAVES) + OWNERS_SAVE * loyalty(state);
-/** What schools and shares cost, millions a month, for crews that are paid so much. */
-export function staffCost(state: Staffed & Owned & Pick<State, "fleet">, pay: number): number {
-  const aircraft = state.fleet.reduce((all, { owned, rented }) => all + owned + rented, 0);
-  return SCHOOLS.reduce((all, kind) => all + (schoolOpen(state, kind) ? schoolMonthly(kind, aircraft) : 0), 0) + (state.owners ? OWNERS_PAY[state.owners.level] * pay : 0);
+export const staffSaves = (state: Staffed & Owned): number => savedBy(state, "pilots") + savedBy(state, "cabin") + OWNERS_SAVE * loyalty(state);
+/** What schools and shares cost, millions a month, for crews that are paid so much: less what students of other airlines pay. */
+export function staffCost(state: Staffed & Owned & Pick<State, "fleet" | "began" | "regard">, pay: number): number {
+  const aircraft = aircraftOf(state);
+  return SCHOOLS.reduce((all, kind) => all + (schoolOpen(state, kind) ? schoolMonthly(kind, aircraft, partOpen(state, kind, "better")) - (partOpen(state, kind, "guests") ? guestsPay(state, kind) : 0) : 0), 0) + (state.owners ? OWNERS_PAY[state.owners.level] * pay : 0);
 }
 /** The airline once its schools are open and all the shares are given out. */
-export const staffLater = (state: State): State => ({ ...state, schools: state.schools.map((each) => ({ ...each, ready: Math.min(each.ready, state.month) })), owners: state.owners && { ...state.owners, part: Math.max(state.owners.part, OWNERS_PART[state.owners.level]) } });
+export const staffLater = (state: State): State => ({ ...state, schools: state.schools.map((each) => ({ ...each, ready: Math.min(each.ready, state.month), ...Object.fromEntries(SCHOOL_PARTS.flatMap((part) => (each[part] === undefined ? [] : [[part, Math.min(each[part], state.month)]]))) })), owners: state.owners && { ...state.owners, part: Math.max(state.owners.part, OWNERS_PART[state.owners.level]) } });
 
 /** Kept values made safe. */
 export const soundSchools = (value: unknown): School[] => (Array.isArray(value) ? SCHOOLS.flatMap((kind) => {
   const had = value.find((each) => each?.kind === kind && Number.isFinite(each.ready)) as School | undefined;
-  return had ? [{ kind, ready: had.ready }] : [];
+  return had ? [{ kind, ready: had.ready, ...Object.fromEntries(SCHOOL_PARTS.flatMap((part) => (Number.isFinite(had[part]) ? [[part, had[part]]] : []))) }] : [];
 }) : []);
 export const soundOwners = (value: unknown): Owners | null => {
   const { level, part } = (typeof value === "object" && value ? value : {}) as Partial<Owners>;

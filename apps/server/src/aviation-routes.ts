@@ -8,7 +8,7 @@ import type { Db } from "./db.js";
 import * as aviation from "./aviation.js";
 import { STYLES, ZONES } from "@isputnik/games-engine/aviation/airline/brand";
 import { CAMPAIGNS } from "@isputnik/games-engine/aviation/airline/adverts";
-import { SCHOOLS } from "@isputnik/games-engine/aviation/airline/staff";
+import { SCHOOLS, SCHOOL_PARTS } from "@isputnik/games-engine/aviation/airline/staff";
 import { isStart } from "@isputnik/games-engine/aviation/airline/years";
 import { FLIGHTS, MOST_ASKED } from "@isputnik/games-engine/aviation/airline/service";
 
@@ -67,6 +67,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("campaign"), where: z.enum(["home", ...ZONES]), kind: z.enum(CAMPAIGNS) }),
   z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean(), close: z.boolean().optional() }),
   z.object({ do: z.literal("school"), kind: z.enum(SCHOOLS), open: z.boolean() }),
+  z.object({ do: z.literal("schoolAdd"), kind: z.enum(SCHOOLS), add: z.enum(SCHOOL_PARTS) }),
   z.object({ do: z.literal("owners"), level: z.union([z.literal(0), z.literal(1), z.literal(2)]) }),
   z.object({ do: z.literal("savePlan"), name: z.string().trim().min(1).max(24), menus: z.object({ economy: menu, business: menu, first: menu }), was: z.string().min(1).max(24).optional(), use: z.array(z.enum(FLIGHTS)).max(FLIGHTS.length).optional() }),
   z.object({ do: z.literal("startGroups"), names: z.tuple([z.string().trim().min(1).max(24), z.string().trim().min(1).max(24)]) }),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CalendarClock, ChartNoAxesColumnIncreasing, Coins, Globe, Hourglass, Megaphone, Rocket, Route as RouteIcon, Star, UserPlus, Users } from "lucide-react";
 import { CAMPAIGN, CAMPAIGNS, MOST_CAMPAIGNS, TIRED, campaignAt, routesTo, runs, type CampaignKind, type Where } from "@isputnik/games-engine/aviation/airline/adverts";
 import { BRAND_BEST, LEVELS, ZONES, pointsOf, styleCost } from "@isputnik/games-engine/aviation/airline/brand";
@@ -11,6 +11,7 @@ import { TEMPLATES } from "@isputnik/games-engine/aviation/design/catalog";
 import type { Design } from "@isputnik/games-engine/aviation/design/types";
 import type { Desk } from "./Headquarters";
 import { Locked } from "./Progress";
+import { StagePhoto } from "./StagePhoto";
 import { dateOf, gain, sum, tone } from "./airline-money";
 import type { AdvertShot, Medium } from "./scene/advert";
 import { t } from "./text";
@@ -28,25 +29,8 @@ function shotOf(desk: Desk, medium: Medium, where: Where | null, empty = false):
   const { tail, accent, base, belly } = desk.paint;
   return { medium, name: desk.name, words: where ? t("advert.words", { where: placeName(desk, where) }) : t("advert.slogan"), paint: { tail, accent, base, belly }, design: starOf(desk), sky: where ? WHERES.indexOf(where) : 0, ...(empty ? { empty } : {}) };
 }
-/** One after another, so that the page answers between them. */
-let line: Promise<unknown> = Promise.resolve();
-function Photo({ shot }: { shot: AdvertShot }) {
-  const words = JSON.stringify(shot);
-  const [picture, setPicture] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let gone = false;
-    line = line.then(async () => {
-      if (gone) return;
-      // The 3D part is large and comes only when somebody looks.
-      const { advertPicture } = await import("./scene/advert");
-      await new Promise((next) => { window.setTimeout(next, 20); });
-      if (!gone) { setPicture(advertPicture(JSON.parse(words) as AdvertShot)); setFailed(false); }
-    }).catch((error: unknown) => { console.error(error); if (!gone) setFailed(true); });
-    return () => { gone = true; };
-  }, [words]);
-  return <span className="advert-photo" aria-busy={!picture && !failed}>{picture ? <img src={picture} alt="" width={1120} height={600} /> : failed && <small>{t("studio.preview.unavailable")}</small>}</span>;
-}
+const take = async (shot: string): Promise<string> => (await import("./scene/advert")).advertPicture(JSON.parse(shot) as AdvertShot);
+const Photo = ({ shot }: { shot: AdvertShot }) => <StagePhoto shot={JSON.stringify(shot)} take={take} />;
 
 const STEADY: readonly Medium[] = ["station", "station", "square"];
 const MEDIUM: Record<CampaignKind, Medium> = { posters: "station", film: "cinema" };

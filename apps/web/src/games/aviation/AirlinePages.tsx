@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Check, GraduationCap, HeartHandshake, Plane, type LucideIcon } from "lucide-react";
-import { onceKnown, ownersBack, resultOf, sizeOf, type State } from "@isputnik/games-engine/aviation/airline/game";
-import { NO_STRIKES, OWNERS_PART, OWNERS_PAY, OWNERS_YEARS, OWNER_LEVELS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, SERVED_YEARS, TAKEN_BACK, modest, noStrikes, ownedPart, ownersPoints, schoolCost, schoolMonthly, schoolOpen, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
+import { Check, HeartHandshake } from "lucide-react";
+import { onceKnown, ownersBack, resultOf, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { NO_STRIKES, OWNERS_PART, OWNERS_PAY, OWNERS_YEARS, OWNER_LEVELS, SERVED_YEARS, TAKEN_BACK, modest, noStrikes, ownedPart, ownersPoints } from "@isputnik/games-engine/aviation/airline/staff";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import { SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
 import type { Desk } from "./Headquarters";
 import { Locked } from "./Progress";
-import { dateFirst, gain, sum, tone } from "./airline-money";
+import { gain, sum, tone } from "./airline-money";
 import { t } from "./text";
 import { fixed } from "./words";
 
@@ -15,44 +15,7 @@ import { fixed } from "./words";
 /** What a month brings in the end if something were different. */
 const onceWith = ({ founding, home, state }: Desk, change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change });
 const Points = ({ count }: { count: number }) => <b className={tone(count)}>{t("name.points", { points: `${count < 0 ? "−" : "+"}${fixed(Math.abs(count), count % 1 ? 1 : 0)}` })}</b>;
-const Brings = ({ worth, now }: { worth: number; now?: boolean }) => <>{t(now ? "name.brings" : "name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</>;
 
-const SCHOOL_ICONS: Record<SchoolKind, LucideIcon> = { pilots: Plane, cabin: GraduationCap };
-export function Schools({ desk }: { desk: Desk }) {
-  const { state } = desk;
-  return (
-    <>
-      <p className="hint">{t("school.about")}</p>
-      {!opened(state, "schools") && <Locked desk={desk} step="schools" />}
-      <div className="works">{SCHOOLS.map((kind) => <SchoolCard key={kind} desk={desk} kind={kind} />)}</div>
-    </>
-  );
-}
-function SchoolCard({ desk, kind }: { desk: Desk; kind: SchoolKind }) {
-  const { state, act } = desk;
-  const [closing, setClosing] = useState(false);
-  const worth = useMemo(() => { const others = desk.state.schools.filter((each) => each.kind !== kind); return onceWith(desk, { schools: [...others, { kind, ready: 0 }] }) - onceWith(desk, { schools: others }); }, [desk, kind]);
-  const had = state.schools.find((each) => each.kind === kind);
-  const open = schoolOpen(state, kind);
-  const cost = schoolCost(state, kind);
-  const Icon = SCHOOL_ICONS[kind];
-  return (
-    <section className="card name school" aria-labelledby={`school-${kind}`}>
-      <h2 id={`school-${kind}`}><Icon aria-hidden />{t(`school.${kind}.title`)}</h2>
-      <p className="hint">{t(`school.${kind}.text`)}</p>
-      <ul className="gives">
-        <Given>{t("school.saves", { percent: Math.round(SCHOOL_SAVES[kind] * 100) })}</Given>
-        {kind === "pilots" && <Given>{t("school.weather")}</Given>}
-        <Given>{t("school.name")} <Points count={SCHOOL_POINTS[kind]} /></Given>
-      </ul>
-      {had && !open && <p className="hint">{t("school.building", { date: dateFirst(had.ready) })}</p>}
-      <p className="hint">{t("school.costs", { sum: sum(schoolMonthly(kind, sizeOf(state))) })} <Brings worth={worth} now={open} /></p>
-      {closing ? <><p>{t("school.sure")}</p><div className="go"><button type="button" className="plain" onClick={() => setClosing(false)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "school", kind, open: false }); setClosing(false); }}>{t("school.close")}</button></div></>
-        : <div className="go">{had ? <button type="button" className="plain bordered" onClick={() => setClosing(true)}>{t("school.close")}</button>
-          : <button type="button" className="save" disabled={!opened(state, "schools") || state.cash < cost} onClick={() => act({ do: "school", kind, open: true })}>{t("school.build", { sum: sum(cost), count: SCHOOL_MONTHS[kind] })}</button>}</div>}
-    </section>
-  );
-}
 const Given = ({ met = true, children }: { met?: boolean; children: ReactNode }) => <li className={met ? "is-met" : undefined}><Check aria-hidden /><span>{children}</span></li>;
 
 const LEVEL_IDS = [0, ...OWNER_LEVELS] as const;

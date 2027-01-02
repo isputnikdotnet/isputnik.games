@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { decide, type Decision } from "../../src/aviation/airline/decisions.ts";
-import { answer, begin, forecast, ownersBack, pass, payWays, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
+import { answer, begin, forecast, ownersBack, pass, payWays, resultOf, soundState, worth, type State } from "../../src/aviation/airline/game.ts";
 import { conditionsOf, flying, question } from "../../src/aviation/airline/events.ts";
 import { nameAhead } from "../../src/aviation/airline/brand.ts";
-import { NO_STRIKES, OWNERS_PART, OWNERS_YEARS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, TAKEN_BACK, noStrikes, ownedPart, patience } from "../../src/aviation/airline/staff.ts";
+import { rushAhead } from "../../src/aviation/airline/rush.ts";
+import { NO_STRIKES, OWNERS_PART, OWNERS_YEARS, PART_MONTHS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, TAKEN_BACK, guestsPay, noStrikes, ownedPart, partCost, patience, schoolCost } from "../../src/aviation/airline/staff.ts";
 
 const { founding, home, state: first } = begin({ country: "pl", city: "waw", backer: "fund", extras: [] } as never, 77)!;
 const flown: State = { ...first, month: 40, cash: 500, steps: [...first.steps, "manager", "schools", "owners"], fleet: [{ model: "ax180", owned: 0, rented: 3 }], routes: ["lhr", "par", "ber"].map((to) => ({ to, model: "ax180", flights: 7, price: 1, opened: 0 })) };
@@ -82,4 +83,34 @@ test("what is kept is made safe, and older airlines have none of it", () => {
   const odd = soundState(home, { ...flown, schools: [{ kind: "cabin", ready: 3 }, { kind: "magic", ready: 1 }, { kind: "cabin", ready: 9 }], owners: { level: 2, part: 7 } } as never)!;
   assert.deepEqual([odd.schools, odd.owners], [[{ kind: "cabin", ready: 3 }], { level: 2, part: OWNERS_PART[2] }]);
   assert.equal(soundState(home, { ...flown, owners: { level: 5, part: 0 } } as never)!.owners, null);
+});
+
+test("better things to learn with and students of others are added to a school that is open", () => {
+  const add = (kind: "pilots" | "mechanics", part: "better" | "guests"): Decision => ({ do: "schoolAdd", kind, add: part });
+  assert.equal(decide(founding, home, flown, add("pilots", "guests")).refused, "nothing");
+  let state: State = { ...flown, schools: [{ kind: "pilots", ready: 0 }] };
+  const before = forecast(founding, home, state).staff;
+  state = does(does(state, add("pilots", "better")), add("pilots", "guests"));
+  assert.ok(Math.abs(flown.cash - state.cash - partCost(flown, "pilots", "better") - partCost(flown, "pilots", "guests")) < 1e-9);
+  assert.equal(decide(founding, home, state, add("pilots", "better")).refused, "nothing");
+  assert.equal(forecast(founding, home, state).staff, before);
+  for (let month = 0; month < PART_MONTHS.better; month += 1) state = pass(founding, home, quiet(state));
+  assert.deepEqual(state.news.filter(({ kind }) => kind === "schoolReady").map(({ school, part }) => [school, part]).slice(-1), [["pilots", "better"]]);
+  const bare: State = { ...state, schools: [{ kind: "pilots", ready: 0 }] };
+  assert.ok(forecast(founding, home, state).staff < forecast(founding, home, bare).staff);
+  assert.ok(conditionsOf(state).crew < conditionsOf(bare).crew && nameAhead(state) > nameAhead(bare));
+  assert.ok(guestsPay({ ...state, regard: 80 }, "pilots") > guestsPay({ ...state, regard: 40 }, "pilots"));
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(state)))!.schools, state.schools);
+});
+
+test("mechanics of its own make repairs cheaper, and crews learn faster from a pilot school", () => {
+  const taught: State = { ...flown, schools: [{ kind: "mechanics", ready: 0 }] };
+  const upkeep = (state: State): number => resultOf(home, state, state.routes[0]!).upkeep;
+  assert.ok(Math.abs(upkeep(taught) / upkeep(flown) - (1 - SCHOOL_SAVES.mechanics)) < 1e-9);
+  const stuck = { events: [{ kind: "grounded" as const, model: "ax180", until: 999 }] };
+  assert.ok(flying({ ...taught, ...stuck }, "lhr", "ax180") > flying({ ...flown, ...stuck }, "lhr", "ax180"));
+  const growing: State = { ...flown, trained: 0, fleet: [{ model: "ax180", owned: 0, rented: 20 }] };
+  assert.ok(rushAhead({ ...growing, schools: [{ kind: "pilots", ready: 0, better: 0 }] }, 0).months < rushAhead(growing, 0).months);
+  // A larger airline needs larger schools.
+  assert.ok(schoolCost(growing, "mechanics") > schoolCost(flown, "mechanics"));
 });

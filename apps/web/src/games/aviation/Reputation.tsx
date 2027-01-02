@@ -4,7 +4,7 @@ import { LOUNGES_MOST, loungePoints } from "@isputnik/games-engine/aviation/airl
 import { CONTRACT_NAME } from "@isputnik/games-engine/aviation/airline/contracts";
 import { has, stepOf } from "@isputnik/games-engine/aviation/airline/progress";
 import { latePoints } from "@isputnik/games-engine/aviation/airline/rush";
-import { SCHOOLS, SCHOOL_POINTS, TAKEN_BACK, ownersPoints, schoolPoints } from "@isputnik/games-engine/aviation/airline/staff";
+import { SCHOOLS_MOST, TAKEN_BACK, ownersPoints, schoolPoints } from "@isputnik/games-engine/aviation/airline/staff";
 import type { Desk } from "./Headquarters";
 import type { Tab } from "./Menu";
 import { t } from "./text";
@@ -23,7 +23,7 @@ export function Reputation({ desk, onTab }: { desk: Desk; onTab: (tab: Tab) => v
   const more = Math.round((drawOf(state) - 1) * 100);
   const sources: { id: string; label: string; points: number; most: number; to: Tab }[] = [
     ...STYLES.map((kind) => ({ id: kind, label: t(`name.${kind}.title`), points: pointsOf(kind, state.style[kind]), most: pointsOf(kind, 2), to: STYLE_TABS[kind] })),
-    { id: "schools", label: t("tab.schools"), points: schoolPoints(state), most: SCHOOLS.reduce((all, kind) => all + SCHOOL_POINTS[kind], 0), to: "schools" },
+    { id: "schools", label: t("tab.schools"), points: schoolPoints(state), most: SCHOOLS_MOST, to: "schools" },
     { id: "shares", label: t("tab.shares"), points: ownersPoints(state), most: MOST_OWNERS, to: "shares" },
     { id: "lounges", label: t("tab.lounges"), points: loungePoints(state), most: LOUNGES_MOST, to: "lounges" },
     { id: "cabins", label: t("name.cabin"), points: cabinPoints(state), most: MOST_CABINS, to: "fleet" },

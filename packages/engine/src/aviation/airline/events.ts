@@ -8,7 +8,7 @@ import { richAt } from "./lounges.js";
 import { contractPay } from "./contracts.js";
 import { fameOf } from "./goals.js";
 import { CREWS_SAVE, has } from "./progress.js";
-import { WEATHER_SAVED, modest, patience, schoolOpen, staffSaves } from "./staff.js";
+import { GROUNDED_SAVED, WEATHER_SAVED, modest, patience, schoolOpen, staffSaves } from "./staff.js";
 import { campaignDraw } from "./adverts.js";
 import { BOUGHT_DRAW } from "./grand.js";
 import { drawAt, savesAt } from "./terminals.js";
@@ -125,7 +125,7 @@ export function flying(state: State, to: string, model: string): number {
   for (const { kind, place, model: which } of state.events) {
     if (kind === "weather") part *= 1 - 0.25 * (schoolOpen(state, "pilots") ? WEATHER_SAVED : 1);
     else if (kind === "strike" && place === to) part *= 0.25;
-    else if (kind === "grounded" && which === bareOf(model)) part *= 0.6;
+    else if (kind === "grounded" && which === bareOf(model)) part *= 1 - 0.4 * (schoolOpen(state, "mechanics") ? GROUNDED_SAVED : 1);
   }
   return part;
 }

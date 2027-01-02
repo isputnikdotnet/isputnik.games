@@ -33,7 +33,8 @@ import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { Crews } from "./CrewPage";
-import { Schools, Shares } from "./AirlinePages";
+import { Shares } from "./AirlinePages";
+import { Schools } from "./SchoolsPage";
 import { Adverts } from "./AdvertsPage";
 import { OtherAirlines } from "./AirlinesPage";
 import { Partners } from "./PartnersPage";
@@ -369,7 +370,7 @@ function Closed({ state, onRestart, onClose }: { state: State; onRestart: () => 
   );
 }
 
-const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "shops" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" || kind === "closer" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : kind === "school" ? t(`school.${what as SchoolKind}.title`) : what);
+const nameOf = ({ kind, what, part }: Use): string => (kind === "terminal" || kind === "shops" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" || kind === "closer" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : kind === "school" ? (part === "better" ? t(`school.${what as SchoolKind}.better`) : t(part ? `school.${what as SchoolKind}.guests` : `school.${what as SchoolKind}.title`)) : what);
 /** Where the money can be spent on it. */
 const USE_TABS = { base: "routes", terminal: "terminals", shops: "terminals", lounge: "lounges", takeOver: "airlines", partner: "partners", closer: "partners", school: "schools", buyOut: "fleet" } as const satisfies Record<Use["kind"], Tab>;
 /** What must be opened before the money can be spent on it. */
@@ -445,7 +446,7 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
         {next.brand > 0 && <div><dt>{t("office.brand")}</dt><dd>{sum(-next.brand)}</dd></div>}
         {next.models > 0.0005 && <div><dt>{t("office.models")}</dt><dd>{sum(-next.models)}</dd></div>}
         {next.rush > 0.0005 && <div><dt>{t("office.rush")}</dt><dd>{sum(-next.rush)}</dd></div>}
-        {next.staff > 0.0005 && <div><dt>{t("office.staff")}</dt><dd>{sum(-next.staff)}</dd></div>}
+        {Math.abs(next.staff) > 0.0005 && <div><dt>{t("office.staff")}</dt><dd>{sum(-next.staff)}</dd></div>}
         {paid > 0 && <div><dt>{t("office.contracts")}</dt><dd>{sum(paid)}</dd></div>}
         {next.aid - paid > 0.0005 && <div><dt>{t("office.aid")}</dt><dd>{sum(next.aid - paid)}</dd></div>}
         {next.makers > 0 && <div><dt>{t("office.makers")}</dt><dd>{sum(next.makers)}</dd></div>}
