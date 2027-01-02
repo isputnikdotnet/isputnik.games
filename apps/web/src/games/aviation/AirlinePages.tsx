@@ -40,7 +40,6 @@ function StyleCard({ desk, kind }: { desk: Desk; kind: StyleKind }) {
 }
 const Styles = ({ desk, kinds }: { desk: Desk; kinds: readonly StyleKind[] }) => <><p className="hint">{t("name.brings")}</p><div className="works">{kinds.map((kind) => <StyleCard key={kind} desk={desk} kind={kind} />)}</div></>;
 
-export const Crews = ({ desk }: { desk: Desk }) => <Styles desk={desk} kinds={["uniform", "looks", "service"]} />;
 export const Adverts = ({ desk }: { desk: Desk }) => <Styles desk={desk} kinds={["adverts"]} />;
 
 const SCHOOL_ICONS: Record<SchoolKind, LucideIcon> = { pilots: Plane, cabin: GraduationCap };

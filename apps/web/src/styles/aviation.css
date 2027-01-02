@@ -518,6 +518,22 @@
   .side img { display: block; width: 100%; }
   .side .photo i { position: absolute; inset: 0; mask-size: 100% 100%; mix-blend-mode: multiply; }
   .card > .link { margin-top: 9px; font-size: 14px; }
+  .crew-title { display: flex; align-items: center; gap: 14px; } .crew-title svg { width: 34px; height: 34px; color: #ffc95c; }
+  .crew-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; }
+  .crew-kind { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; padding: 14px 10px 10px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(#173247, var(--panel)); }
+  .crew-kind header { display: flex; align-items: center; gap: 14px; min-height: 56px; margin: 0 6px 12px; } .crew-kind header svg { flex: none; width: 34px; height: 34px; stroke-width: 1.4; }
+  .crew-kind h2, .crew-kind header p { margin: 0; } .crew-kind h2 { font-size: 19px; } .crew-kind header p { color: var(--soft); font-size: 14px; }
+  .crew-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .crew-cards button { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid #3d5b70; border-radius: 10px; background: var(--panel); color: var(--text); text-align: left; }
+  .crew-cards button:hover:not(:disabled) { border-color: var(--cyan); } .crew-cards button:disabled { opacity: 1; cursor: not-allowed; } .crew-cards button:disabled img { filter: brightness(.72); }
+  .crew-cards button[aria-pressed="true"] { border-color: #ffc95c; box-shadow: 0 0 0 1px #ffc95c; background: linear-gradient(#0f5661, #0a3540); }
+  .crew-cards .photo { position: relative; flex: none; display: block; width: 100%; aspect-ratio: 5 / 7; } .crew-cards img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .crew-cards .mark { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgb(8 24 34 / 75%); color: #ffc95c; } .crew-cards .mark svg { width: 17px; height: 17px; } .crew-cards .mark.is-on { background: #ffc95c; color: #10222d; }
+  .crew-cards .about { display: grid; align-content: start; gap: 7px; padding: 10px 7px 12px; } .crew-cards .about b { font-size: 17px; font-weight: 600; text-align: center; }
+  .crew-cards small { display: flex; gap: 5px; font-size: 13px; line-height: 1.35; } .crew-cards small svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--soft); } .crew-cards em { font-style: normal; font-weight: 600; white-space: nowrap; }
+  @container (max-width: 400px) { .crew-cards { grid-template-columns: minmax(0, 1fr); } .crew-cards button { flex-direction: row; } .crew-cards .photo { width: 38%; aspect-ratio: auto; min-height: 150px; } .crew-cards img { position: absolute; inset: 0; } .crew-cards .about { flex: 1; align-content: center; } .crew-cards .about b { text-align: left; } }
+  .crew-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; } .crew-foot p { display: flex; align-items: center; gap: 10px; margin: 0; } .crew-foot svg { flex: none; width: 18px; height: 18px; color: var(--cyan); }
+  .crew-foot .crew-lock { flex-wrap: wrap; padding: 9px 14px; border: 1px solid #ffc95c; border-radius: 9px; } .crew-foot .crew-lock svg { color: #ffc95c; } .crew-lock span > span + span::before { content: "•"; margin: 0 8px; color: #ffc95c; }
   .card.name { display: grid; gap: 9px; }
   .card.name p { margin: 0; }
   .card.name .kinds button { height: auto; min-height: 36px; padding: 4px 6px; line-height: 1.2; }

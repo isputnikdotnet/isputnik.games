@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, CalendarClock, CalendarDays, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Menu as MenuIcon, Plane, PlaneTakeoff, Plus, RotateCcw, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Swords, X, Utensils } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarClock, CalendarDays, FastForward, ChevronsRight, Armchair, Banknote, KeyRound, Menu as MenuIcon, Plane, PlaneTakeoff, Plus, RotateCcw, Route as RouteIcon, Search, ShoppingCart, Undo2, UserCog, Users, Swords, X, Utensils } from "lucide-react";
 import type { Airline } from "@isputnik/games-engine/aviation/airline/airline";
 import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/airline/events";
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
@@ -32,7 +32,8 @@ import { Makers } from "./Makers";
 import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
-import { Adverts, Crews, Lounges, OtherAirlines, Partners, Schools, Shares, Terminals } from "./AirlinePages";
+import { Crews } from "./CrewPage";
+import { Adverts, Lounges, OtherAirlines, Partners, Schools, Shares, Terminals } from "./AirlinePages";
 import { roomFor, rushAhead, rushed } from "@isputnik/games-engine/aviation/airline/rush";
 import { modelCost, modelsIn, varietyCost } from "@isputnik/games-engine/aviation/airline/variety";
 import { noStrikes, ownedPart, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
@@ -225,7 +226,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
         <main ref={page} className={`page is-${state.closed ? "closed" : tab}`}>
           {state.closed ? <>{notice && <p className="check warning" role="status">{notice}</p>}<Closed state={state} onRestart={onRestart} onClose={onClose} /></> : (
             <>
-              {!buying && tab !== "board" && <h1>{t(`tab.${tab}`)}</h1>}
+              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(`tab.${tab}`)}</h1>)}
               {!quiet || before !== null ? <div className="page-notes">{notes}</div> : null}
               {tab === "office" && <Office desk={desk} onAirlines={onAirlines} onTab={go} onVisit={visit} />}
               {buying && <Showroom key={visits} desk={desk} name={airline.name} paint={airline.paint} first={visiting} refused={refused} onDone={() => go("fleet")} onClose={() => go("fleet")} />}

@@ -43,3 +43,7 @@ The shared-screen rendering is retained for older careers, and the Wi-Fi photogr
 ## Internet and light
 
 `internet-none.webp`, `internet-all.webp`, `light-white.webp`, `light-soft.webp` and `light-night.webp` are the choices of internet and of light, supplied by the owner on 2027-01-01 as two pictures and cut in the same way. The internet choices are still rendered in the years before phones.
+
+## Crews
+
+`crew-uniform-*.webp`, `crew-looks-*.webp` and `crew-service-*.webp` are the three choices of uniforms, appearance and service on the Crews page, supplied by the owner on 2027-01-01 as one picture and cut into nine. The ticks and locks drawn into that picture were painted over: the page draws its own.

@@ -67,3 +67,18 @@ test("a route says what it could bring before it is opened", () => {
   fireEvent.click(screen.getByRole("button", { name: "Use this plan" }));
   expect(card.textContent).toMatch(/Best plan/);
 });
+
+test("the crews' standards are chosen by picture, and the best ones are locked at first", () => {
+  const did: Decision[] = [];
+  show([], did);
+  go("Crews");
+  expect(screen.getByRole("heading", { name: "Crew standards" })).toBeInTheDocument();
+  expect(document.querySelectorAll(".crew-cards img")).toHaveLength(9);
+  expect(screen.getByRole("button", { name: /^Designer/ })).toBeDisabled();
+  expect(screen.getByText(/Unlocks at reputation 55/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Plain/ })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: /^Plain/ }));
+  expect(did).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: /^Smart/ }));
+  expect(did).toMatchObject([{ do: "style", kind: "uniform", level: 1 }]);
+});

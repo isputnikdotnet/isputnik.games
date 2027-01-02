@@ -1870,7 +1870,7 @@
       "0": "No rules",
       "1": "Tidy",
       "2": "Strict",
-      "title": "How crews must look",
+      "title": "Appearance standards",
       "about0": "Everybody comes as they like.",
       "about1": "Hair, shoes and badges are checked before each flight.",
       "about2": "The same hair, gloves and shoes for all, with training. Such crews often ask for bigger raises."
@@ -1879,7 +1879,7 @@
       "0": "Basic",
       "1": "Friendly",
       "2": "Five-star",
-      "title": "Service on board",
+      "title": "Onboard service",
       "about0": "The safety talk, and little more.",
       "about1": "Crews learn to welcome people and to help them.",
       "about2": "More crew, and everybody is greeted by name."
@@ -2871,5 +2871,17 @@
     "noIdeas": "There is no time left for another route that would pay.",
     "idea": "{{flights}} flights a week, about {{people}} passengers a month. Others fly {{others}} a week.",
     "ideasAbout": "Money a month once people know the route, after rent. Each fits into the free time by itself."
+  },
+  "crew": {
+    "title": "Crew standards",
+    "free": "Costs nothing extra",
+    "costs": "Costs {{sum}}",
+    "raises": "Crews ask for bigger raises",
+    "net": "Costs and profit are for one month. The profit already has the cost taken off, and builds up over some months.",
+    "opens": "Unlocks at reputation {{points}}",
+    "now": "Now: {{points}}",
+    "earliest": "Not before {{date}}",
+    "soon": "Opens soon",
+    "month": "/mo"
   }
 }
