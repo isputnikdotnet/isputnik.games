@@ -5,6 +5,7 @@ import { chance, seedOf } from "./chance.js";
 import { ASKS, LOCAL_MONTHS, CHARTER_HOURS, CHARTER_MONTHS, CONTRACT_MONTHS, KNOWN, OFFERS, RAISES, SCHOOL, SOUR_MONTHS, SPONSOR_MONTHS, ABROAD, conditionsOf, flying as flyingPart, happen, offer, question, soundEvent, supportOf, worldNow, type Ask, type EventKind, type Happening, type Offer } from "./events.js";
 import { found, type Choice, type Founding } from "./founding.js";
 import { FLIGHTS, MOST_PLANS, NO_SERVICE, flightOf, planName, planOf, readyMenus, soundMenus, soundService, type Flight, type Service } from "./service.js";
+import { CAMPAIGN, MOST_CAMPAIGNS, TIRED, campaignAt, campaignCost, routesTo, runs, soundCampaigns, whereTo, type Campaign, type CampaignKind, type Where } from "./adverts.js";
 import { HURT, ZONES, CLOSE_AFTER, DEALS, MOST_PARTNERS, NEUTRAL, PARTNER_NAME, PARTNER_ROUTES, PARTNER_SLACK, PLAIN_STYLE, brandCost, closeIn, isStyle, isZone, nameAhead, nameNext, soundStyle, styleEach, LEVELS, type Style, type StyleKind, type Zone } from "./brand.js";
 import { CONTRACT_LASTS, CONTRACT_NAME, BEGIN_MONTHS, MISSED_MOST, MOST_CONTRACTS, OFFER_MONTHS, BUSINESS_SEATS, isFlown, offersNow, soundOffer, soundSigned, type ContractKind, type Offered, type Signed } from "./contracts.js";
 import { FIRST_STEPS, TAX_EASE, grown, has, newMarks, soundProgress, type StepId } from "./progress.js";
@@ -123,6 +124,8 @@ export interface State {
   premium: string[];
   /** Terminals of its own, those still being built as well. */
   terminals: Terminal[];
+  /** Adverts for a while in one part of the world, and where they ended not long ago. */
+  campaigns: Campaign[];
   /** Airlines it bought. */
   bought: Bought[];
   /** Parts of the world an airline from there is its partner. */
@@ -190,12 +193,14 @@ export interface State {
 /** Something worth telling the player. */
 export interface News {
   month: number;
-  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "partnerCloser" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "marketOpen" | "halted" | "soldOff" | "terminal" | "terminalGrew" | "fuelUp" | "fuelDown" | "mark" | "opened" | "tender" | "contractLate" | "contractLost" | "contractDone" | "schoolReady" | "noStrikes" | "factoryReady" | "factoryBigger" | "paidOff";
+  kind: EventKind | "over" | "came" | "left" | "quit" | "grew" | "push" | "angry" | "bankrupt" | "founded" | "kept" | "broken" | "reached" | "missed" | "delivered" | "late" | "unpaid" | "setback" | "finished" | "partnerLeft" | "partnerReady" | "partnerCloser" | "advertOver" | "soonSold" | "nowSold" | "lastSold" | "aged" | Novelty | Advance | "engines" | "cheapCome" | "marketOpen" | "halted" | "soldOff" | "terminal" | "terminalGrew" | "fuelUp" | "fuelDown" | "mark" | "opened" | "tender" | "contractLate" | "contractLost" | "contractDone" | "schoolReady" | "noStrikes" | "factoryReady" | "factoryBigger" | "paidOff";
   school?: SchoolKind;
   /** What was reached, and what opened. */
   mark?: string;
   step?: StepId;
   contract?: ContractKind;
+  /** Where a campaign ended. */
+  where?: Where;
   /** The partner that left. */
   zone?: Zone;
   /** Which event is over. */
@@ -260,7 +265,7 @@ export type Refusal = "tooSoon" | "noMoney" | "noHours" | "tooFar" | "runway" | 
 export type Outcome = { state: State; refused?: undefined } | { state?: undefined; refused: Refusal };
 
 export const start = ({ year, cash, loan }: Founding, seed: number): State => ({
-  month: 0, began: year, cash, loan, fleet: [], trained: 0, routes: [], base: null, since: 0, regard: NEUTRAL, style: PLAIN_STYLE, lounges: [], outposts: [], premium: [], terminals: [], bought: [], partners: [], close: [], joined: {}, schools: [], owners: null, orders: [], project: null, lines: [], cabins: [], seats: {}, service: NO_SERVICE, manager: null, taken: [], history: [], red: 0, closed: false,
+  month: 0, began: year, cash, loan, fleet: [], trained: 0, routes: [], base: null, since: 0, regard: NEUTRAL, style: PLAIN_STYLE, lounges: [], outposts: [], premium: [], terminals: [], campaigns: [], bought: [], partners: [], close: [], joined: {}, schools: [], owners: null, orders: [], project: null, lines: [], cabins: [], seats: {}, service: NO_SERVICE, manager: null, taken: [], history: [], red: 0, closed: false,
   seed, events: [], news: [], judged: {}, claim: 0, wages: 1, strike: 0, contract: 0, sponsor: 0, sour: 0, crews: -12, ask: null, goals: [], offered: [], beaten: {}, gone: {},
   steps: [...FIRST_STEPS], marks: [], tenders: [], contracts: [], finished: 0, factory: null
 });
@@ -508,7 +513,7 @@ export function bestCabin(home: Place, state: State, to: Place, id: string, from
 }
 
 /** The airline in ordinary times: no boom, film or dear fuel, only what is there for good. */
-export const ordinary = (state: State): State => ({ ...state, strike: 0, contract: 0, sponsor: 0, sour: 0, events: state.events.filter((event) => event.kind === "train") });
+export const ordinary = (state: State): State => ({ ...state, strike: 0, contract: 0, sponsor: 0, sour: 0, campaigns: [], events: state.events.filter((event) => event.kind === "train") });
 
 /** An aircraft worth having, and what fills its week in ordinary times. */
 export interface Hint { model: string; profit: number; to: string[];
@@ -847,7 +852,7 @@ export const isStrong = (home: Place, state: State, name: string): boolean => st
 
 /** The airline as a rival sees it: people who come for its good name, its lounge or its
  *  partner are not there for anybody else. */
-export const unnamed = (state: State): State => ({ ...state, regard: NEUTRAL, lounges: [], outposts: [], premium: [], terminals: [], bought: [], partners: [], close: [], joined: {} });
+export const unnamed = (state: State): State => ({ ...state, regard: NEUTRAL, lounges: [], outposts: [], premium: [], terminals: [], campaigns: [], bought: [], partners: [], close: [], joined: {} });
 
 /** What a route's rival earns there itself, millions a month in ordinary times: it flies the
  *  aircraft on sale that suits the route best, against the player's flights and ticket. */
@@ -1054,6 +1059,7 @@ export function pass(founding: Founding, home: Place, state: State): State {
   const broke = said.flatMap(({ kind, rival }) => (kind === "bankrupt" && rival ? [rival] : []));
   for (const item of said) if (item.kind === "bankrupt" || !item.rival || !broke.includes(item.rival)) tell(item);
   if (next.ask?.rival && broke.includes(next.ask.rival)) next = { ...next, ask: null };
+  next = advertised(home, next, tell);
   next = partnersNow(next, tell);
   for (const zone of next.partners) if (!next.close.includes(zone) && next.joined[zone] === next.month - CLOSE_AFTER) tell({ kind: "partnerCloser", zone });
   const wants = PARTNER_NAME[next.partners.length];
@@ -1347,6 +1353,32 @@ const NEVER = 12_000;
 const reborn = ({ seed, month }: State): number => month + REBORN[0] + Math.floor(chance(seed, month, 13) * (REBORN[1] - REBORN[0] + 1));
 /** The routes once a rival has left all of them. */
 export const withoutRival = ({ routes, month }: State, name: string): Route[] => routes.map((route) => (route.foe?.rival === name ? { ...route, foe: undefined, safe: month + PEACE } : route));
+
+/** What a campaign costs there, and what still keeps the airline from it. */
+export const campaignFor = (home: Place, state: State, where: Where, kind: CampaignKind): { cost: number; bar: Refusal | null } => {
+  const routes = routesTo(home.country, state.routes, where, placeOf);
+  const cost = campaignCost(state, kind, routes.reduce((sum, route) => sum + resultOf(home, state, route).income, 0) / 1e6);
+  const bar = state.closed ? "closed" : !routes.length ? "fewRoutes" : campaignAt(state, where) ? "nothing" : state.campaigns.filter((each) => runs(state.month, each)).length >= MOST_CAMPAIGNS ? "enough" : state.cash < cost ? "noMoney" : null;
+  return { cost, bar };
+};
+export function campaign(home: Place, state: State, where: Where, kind: CampaignKind): Outcome {
+  const { cost, bar } = campaignFor(home, state, where, kind);
+  return bar ? { refused: bar } : { state: { ...state, cash: state.cash - cost, campaigns: [...state.campaigns, { where, kind, until: state.month + CAMPAIGN[kind].months }] } };
+}
+/** What a campaign there brings in all its months as the airline flies now, in millions, before its price. */
+export function campaignBrings(founding: Founding, home: Place, state: State, where: Where, kind: CampaignKind): number {
+  const others = state.campaigns.filter((each) => each.where !== where);
+  const { months } = CAMPAIGN[kind];
+  return (forecast(founding, home, { ...state, campaigns: [...others, { where, kind, until: state.month + months }] }).profit - forecast(founding, home, { ...state, campaigns: others }).profit) * months;
+}
+/** A month of adverts: new routes there are known twice as fast. Long after one has ended there may be another. */
+function advertised(home: Place, state: State, tell: (item: Omit<News, "month">) => void): State {
+  if (!state.campaigns.length) return state;
+  for (const { where, until } of state.campaigns) if (until === state.month) tell({ kind: "advertOver", where });
+  const on = state.campaigns.filter((each) => runs(state.month - 1, each)).map(({ where }) => where);
+  return { ...state, campaigns: state.campaigns.filter(({ until }) => until + TIRED > state.month),
+    routes: on.length ? state.routes.map((route) => (state.month - route.opened > 0 && state.month - route.opened < KNOWN && on.includes(whereTo(home.country, placeOf(route.to)!)) ? { ...route, opened: route.opened - 1 } : route)) : state.routes };
+}
 
 /** What still keeps an airline from being a partner, if anything. */
 export function partnerBar(state: State): Refusal | null {
@@ -1698,7 +1730,7 @@ export function soundState(home: Place, value: unknown): State | null {
     service: soundService(more.service),
     lounges, outposts: cities(more.outposts).filter((city) => !lounges.includes(city) && city !== home.id && !all.includes(city)), premium: cities(more.premium).filter((city) => lounges.includes(city) || cities(more.outposts).includes(city)),
     terminals: soundTerminals(more.terminals, [home.id, ...all]),
-    bought: soundBought(more.bought),
+    bought: soundBought(more.bought), campaigns: soundCampaigns(more.campaigns),
     partners, close: Array.isArray(more.close) ? partners.filter((zone) => more.close!.includes(zone)) : [], joined: Object.fromEntries(partners.flatMap((zone) => { const since = more.joined?.[zone]; return fine(since) ? [[zone, since]] : []; })),
     schools: soundSchools(more.schools), owners: soundOwners(more.owners),
     routes: flown.map(({ foe, safe, service, mine, ...route }) => ({ ...route, ...(mine === true ? { mine } : {}), ...(service === null || soundService(more.service).plans.some(({ name }) => name === service) ? { service } : {}), ...(foe && rivalOf(home.country, foe.rival) && fine(foe.weary) && fine(foe.since) && fine(foe.size ?? 1) && fine(foe.push ?? 0) ? { foe } : {}), ...(fine(safe) ? { safe } : {}) })),

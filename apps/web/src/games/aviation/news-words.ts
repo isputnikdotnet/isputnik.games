@@ -11,7 +11,7 @@ import { pledgeWords } from "./airline-words";
 import { placeOf } from "@isputnik/games-engine/aviation/airline/places";
 import { t } from "./text";
 import { markWords, stepText, stepTitle } from "./progress-words";
-import { cityName, fixed, tens, unit } from "./words";
+import { cityName, countryName, fixed, tens, unit } from "./words";
 
 export type Mood = "good" | "bad" | "plain";
 export interface Words { title: string; text: string; mood: Mood }
@@ -58,6 +58,7 @@ export function newsWords(home: string, news: News): Words {
     case "quit": return told(t("news.quit.title", values), t(news.why ? `news.quit.${news.why}` : "news.quit.text"), "good");
     case "partnerLeft": return told(t("news.partnerLeft.title", { partner: PARTNERS[news.zone!] }), t("news.partnerLeft.text"), "bad");
     case "partnerCloser": return told(t("news.partnerCloser.title", { partner: PARTNERS[news.zone!] }), t("news.partnerCloser.text"), "good");
+    case "advertOver": return told(t("news.advertOver.title", { where: news.where === "home" ? countryName(home) : t(`partner.zone.${news.where!}`) }), t("news.advertOver.text"), "plain");
     case "partnerReady": return told(t("news.partnerReady.title"), t("news.partnerReady.text"), "good");
     case "soonSold": case "nowSold": { const { seats, range } = modelOf(news.model!); return told(t(`news.${news.kind}.title`, values), t(`news.${news.kind}.text`, { count: seats, range: unit("km", tens(range)) }), "good"); }
     case "lastSold": return told(t("news.lastSold.title", values), t("news.lastSold.text"), "plain");

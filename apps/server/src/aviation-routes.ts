@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Db } from "./db.js";
 import * as aviation from "./aviation.js";
 import { STYLES, ZONES } from "@isputnik/games-engine/aviation/airline/brand";
+import { CAMPAIGNS } from "@isputnik/games-engine/aviation/airline/adverts";
 import { SCHOOLS } from "@isputnik/games-engine/aviation/airline/staff";
 import { isStart } from "@isputnik/games-engine/aviation/airline/years";
 import { FLIGHTS, MOST_ASKED } from "@isputnik/games-engine/aviation/airline/service";
@@ -63,6 +64,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("leaveBase"), city: word.optional() }),
   z.object({ do: z.literal("style"), kind: z.enum(STYLES), level: count.min(0).max(2) }),
   z.object({ do: z.literal("lounge"), city: id, open: z.boolean(), premium: z.boolean().optional() }),
+  z.object({ do: z.literal("campaign"), where: z.enum(["home", ...ZONES]), kind: z.enum(CAMPAIGNS) }),
   z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean(), close: z.boolean().optional() }),
   z.object({ do: z.literal("school"), kind: z.enum(SCHOOLS), open: z.boolean() }),
   z.object({ do: z.literal("owners"), level: z.union([z.literal(0), z.literal(1), z.literal(2)]) }),

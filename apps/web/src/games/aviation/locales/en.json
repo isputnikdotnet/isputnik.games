@@ -416,6 +416,10 @@
       "title": "{{partner}} could be a close partner",
       "text": "You have worked together for a year. Look whether closer work would pay."
     },
+    "advertOver": {
+      "title": "Your campaign has ended: {{where}}",
+      "text": "In half a year you can start another one there."
+    },
     "soonSold": {
       "title": "Coming next year: {{model}}",
       "text_one": "{{count}} seat, flies {{range}}.",
@@ -2283,6 +2287,48 @@
       "yes": "Sell"
     },
     "also": "It no longer flies against you: what you earn from that comes on top."
+  },
+  "advert": {
+    "slogan": "See more of the world.",
+    "words": "{{where}}. Closer than you think.",
+    "always": "all the time",
+    "name": "reputation from it",
+    "costs": "a month",
+    "running": "campaigns running",
+    "until": "{{where}} until {{date}}",
+    "steady": "All the time",
+    "steadyText": "The more people know you, the better your reputation, and the more of them choose you on every route. It grows slowly, month by month.",
+    "campaigns": "Campaigns",
+    "campaignsText": "For some months more people in one part of the world want to fly with you, and your new routes there become known twice as fast. You pay once. It is worth it where you have free seats. Up to {{count}} at a time.",
+    "noRoutes": "Open your first routes, and you can tell people about them here.",
+    "where": "Where",
+    "flown_one": "{{count}} route",
+    "flown_other": "{{count}} routes",
+    "people": "{{people}} passengers a month",
+    "on": "Running",
+    "rest": "Resting",
+    "plan": "Plan a campaign",
+    "how": "What people see",
+    "kind": {
+      "posters": "Posters and screens",
+      "film": "Film in cinemas"
+    },
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "ends": "Runs until",
+    "tired": "People there have just seen your adverts. You can start again in {{date}}.",
+    "lasts": "It runs for",
+    "draw": "More people want to fly there",
+    "fresh": "New routes people hear about",
+    "bringsNow": "Brings a month",
+    "price": "Price",
+    "brings_one": "Brings in {{count}} month, about",
+    "brings_other": "Brings in {{count}} months, about",
+    "net": "Left after the price",
+    "poor": "It would cost more than it brings now: you fly there too little, or your flights are full already.",
+    "good": "Counted with the flights and tickets you have now.",
+    "start": "Start: {{sum}}",
+    "enough": "{{count}} campaigns are running. Wait until one ends."
   },
   "manager": {
     "title": "Route manager",

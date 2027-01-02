@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, GraduationCap, HeartHandshake, Plane, type LucideIcon } from "lucide-react";
-import { BRAND_BEST, LEVELS, pointsOf, styleCost, type StyleKind } from "@isputnik/games-engine/aviation/airline/brand";
 import { onceKnown, ownersBack, resultOf, sizeOf, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { NO_STRIKES, OWNERS_PART, OWNERS_PAY, OWNERS_YEARS, OWNER_LEVELS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, SERVED_YEARS, TAKEN_BACK, modest, noStrikes, ownedPart, ownersPoints, schoolCost, schoolMonthly, schoolOpen, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
@@ -17,29 +16,6 @@ import { fixed } from "./words";
 const onceWith = ({ founding, home, state }: Desk, change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change });
 const Points = ({ count }: { count: number }) => <b className={tone(count)}>{t("name.points", { points: `${count < 0 ? "−" : "+"}${fixed(Math.abs(count), count % 1 ? 1 : 0)}` })}</b>;
 const Brings = ({ worth, now }: { worth: number; now?: boolean }) => <>{t(now ? "name.brings" : "name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</>;
-
-/** One thing the airline does for its name, in three steps. */
-function StyleCard({ desk, kind }: { desk: Desk; kind: StyleKind }) {
-  const { state, act } = desk;
-  const brings = useMemo(() => { const by = LEVELS.map((level) => onceWith(desk, { style: { ...desk.state.style, [kind]: level } })); return by.map((each) => each - by[0]!); }, [desk, kind]);
-  const size = sizeOf(state);
-  return (
-    <section className="card name" aria-labelledby={`name-${kind}`}>
-      <h2 id={`name-${kind}`}>{t(`name.${kind}.title`)}</h2>
-      <div className="kinds" role="group" aria-labelledby={`name-${kind}`}>
-        {LEVELS.map((level) => <button key={level} type="button" aria-pressed={state.style[kind] === level} disabled={level === BRAND_BEST && state.style[kind] !== level && !opened(state, "best")} onClick={() => { if (state.style[kind] !== level) act({ do: "style", kind, level }); }}>{t(`name.${kind}.${level}`)}</button>)}
-      </div>
-      <p className="hint">{t(`name.${kind}.about${state.style[kind] as 0 | 1 | 2}`)}</p>
-      <dl className="levels">
-        {LEVELS.slice(1).map((level) => <div key={level}><dt>{t(`name.${kind}.${level}`)}<small>{t("name.points", { points: `+${pointsOf(kind, level)}` })}</small></dt><dd>{t("name.costs", { sum: sum(styleCost(kind, level, size)) })}</dd><dd className={tone(brings[level]!)}>{gain(brings[level]!)}</dd></div>)}
-      </dl>
-      {!opened(state, "best") && state.style[kind] < BRAND_BEST && <Locked desk={desk} step="best" />}
-    </section>
-  );
-}
-const Styles = ({ desk, kinds }: { desk: Desk; kinds: readonly StyleKind[] }) => <><p className="hint">{t("name.brings")}</p><div className="works">{kinds.map((kind) => <StyleCard key={kind} desk={desk} kind={kind} />)}</div></>;
-
-export const Adverts = ({ desk }: { desk: Desk }) => <Styles desk={desk} kinds={["adverts"]} />;
 
 const SCHOOL_ICONS: Record<SchoolKind, LucideIcon> = { pilots: Plane, cabin: GraduationCap };
 export function Schools({ desk }: { desk: Desk }) {

@@ -130,6 +130,18 @@ test("another airline can be joined or keep its name, and what each way brings i
   expect(screen.getByRole("button", { name: /^Buy it/ })).toBeDisabled();
 });
 
+test("adverts go on all the time at one of three levels, and a campaign says what would be left", () => {
+  show([]);
+  go("Adverts");
+  expect(screen.getByRole("button", { name: /^None/ })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: /^Worldwide/ })).toBeDisabled();
+  expect(screen.getByRole("heading", { name: "Campaigns" })).toBeInTheDocument();
+  expect(document.querySelector(".advert-detail")!.textContent).toContain("Left after the price");
+  // A film waits for a step of its own.
+  fireEvent.click(screen.getByRole("button", { name: /^Film in cinemas/ }));
+  expect(screen.getByRole("button", { name: /^Start/ })).toBeDisabled();
+});
+
 test("a terminal is planned in one of two sizes, at home", () => {
   show([]);
   go("Terminals");

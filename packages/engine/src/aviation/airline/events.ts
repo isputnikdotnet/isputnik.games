@@ -9,6 +9,7 @@ import { contractPay } from "./contracts.js";
 import { fameOf } from "./goals.js";
 import { CREWS_SAVE, has } from "./progress.js";
 import { WEATHER_SAVED, modest, patience, schoolOpen, staffSaves } from "./staff.js";
+import { campaignDraw } from "./adverts.js";
 import { BOUGHT_DRAW } from "./grand.js";
 import { drawAt, savesAt } from "./terminals.js";
 import { rivalOf } from "./rivals.js";
@@ -102,7 +103,7 @@ export const SPONSOR_MONTHS = 12;
 
 /** How many people want to fly there now, against the usual. */
 export function wish(home: Place, state: State, to: Place, from: Place = home): number {
-  let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state)) * drawOf(state) * (1 + drawAt(state, from.id));
+  let times = (state.sponsor > state.month ? 1.07 : 1) * (state.sour > state.month ? 1 - SOUR : 1) * (1 + fameOf(state)) * drawOf(state) * (1 + drawAt(state, from.id)) * (1 + campaignDraw(home.country, state, to));
   for (const { name, own } of state.bought) if (!own) times *= 1 + BOUGHT_DRAW[rivalOf(home.country, name)?.kind ?? "cheap"];
   // Visitors come to the airline's country: a second base elsewhere gets them only from there.
   const abroad = (to.country === home.country) !== (from.country === home.country);
