@@ -2976,28 +2976,78 @@
   "shares": {
     "about": "People who work for you for {{count}} years get a part of the company, a little more every month. The company pays for it. They look after what is theirs.",
     "level": {
-      "0": "None",
-      "1": "Some",
-      "2": "A lot"
+      "0": "Only their pay",
+      "1": "Some shares",
+      "2": "A lot of shares"
     },
     "noneText": "Crews get their pay and nothing more.",
-    "upTo": "Up to {{percent}}% of the company in {{count}} years",
-    "pays": "The company pays {{sum}} a month",
-    "endsStrikes": "Strikes end",
-    "someStrikes": "Crews may still strike",
-    "now": "Your crews own {{percent}}% now",
-    "growing": "It grows every month, up to {{percent}}%.",
-    "better": "They work better, and crews cost less: the more they own, the better.",
-    "modest": "From {{percent}}% they ask for smaller raises, and not so often.",
-    "noStrikes": "From {{percent}}% there are no more strikes.",
-    "yours": "Your own part of the company becomes a little smaller, but the company is worth more.",
+    "upTo": "Up to {{percent}} of the company in {{count}} years.",
+    "endsStrikes": "Strikes end.",
+    "someStrikes": "Crews may still strike.",
+    "onceAll": "The gain is what a month brings once crews own all they can, after costs.",
+    "sum": {
+      "part": "of the company is theirs",
+      "worth": "is what it is worth",
+      "name": "reputation from it",
+      "net": "a month in the end, after costs"
+    },
+    "paper": {
+      "pay": "Your pay",
+      "share": "Share",
+      "for": "A part of the company, for your work",
+      "thanks": "Thank you!",
+      "bonus": "Your part of the profit",
+      "crews": "Crews"
+    },
+    "way": {
+      "title": "The way there",
+      "none": "When you give shares, the crews' part grows every month.",
+      "growing": "They own {{percent}} now. It grows every month, up to {{most}}.",
+      "there": "They own {{percent}}: all that you give them.",
+      "modest": "They ask for smaller raises, and not so often",
+      "noStrikes": "No more strikes",
+      "all": "Crews work best, and cost least",
+      "now": "Now",
+      "more": "Only with a lot of shares"
+    },
+    "bonus": {
+      "title": "A part of the profit: {{percent}}",
+      "text": "In good months crews get a part of what you earn, in bad months nothing. Fewer leave, and crews cost {{saves}} less.",
+      "costs": "{{sum}} next month",
+      "give": "Share the profit"
+    },
+    "seat": {
+      "title": "A seat on the board",
+      "text": "One of the crews helps to decide. When you say no to more pay, they understand, and are unhappy for {{months}} months, not {{usual}}.",
+      "give": "Give them a seat",
+      "from": "Once crews own {{percent}} of the company."
+    },
+    "first": "Give them shares first.",
+    "on": "They have it",
+    "end": "End it",
+    "endAsk": "End it? Your reputation falls by {{points}}.",
+    "whose": {
+      "title": "Whose company it is",
+      "worth": "It is worth {{sum}}.",
+      "you": "You",
+      "crews": "Your crews",
+      "backers": "Those who gave the money"
+    },
+    "today": "What it does now",
+    "costsNow": "Shares cost a month",
+    "raises": "Raises they ask for",
+    "smaller": "Smaller",
+    "usual": "As usual",
+    "strikes": "Strikes",
+    "never": "Never",
+    "may": "Possible",
+    "yours": "Your own part becomes a little smaller, but the company is worth more.",
     "stopAsk": "Take all shares back?",
     "lessAsk": "Give them less?",
     "buyBack": "The company buys their shares for {{sum}}.",
-    "stopText": "Your crews will be unhappy for {{count}} months, and your reputation falls by {{points}}.",
+    "stopText": "Your crews will be unhappy for {{count}} months, and your reputation falls by {{points}}. A part of the profit and a seat on the board end too.",
     "stop": "Take them back",
-    "less": "Give less",
-    "brings": "Once they own it all:"
+    "less": "Give less"
   },
   "seats3d": {
     "choose": "Seats to choose from",

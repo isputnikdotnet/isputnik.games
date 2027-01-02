@@ -5,7 +5,7 @@ import { answer, begin, forecast, ownersBack, pass, payWays, resultOf, soundStat
 import { conditionsOf, flying, question } from "../../src/aviation/airline/events.ts";
 import { nameAhead } from "../../src/aviation/airline/brand.ts";
 import { rushAhead } from "../../src/aviation/airline/rush.ts";
-import { NO_STRIKES, OWNERS_PART, OWNERS_YEARS, PART_MONTHS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, TAKEN_BACK, guestsPay, noStrikes, ownedPart, partCost, patience, schoolCost } from "../../src/aviation/airline/staff.ts";
+import { EXTRA_BACK, NO_STRIKES, OWNERS_PART, OWNERS_YEARS, PART_MONTHS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, SEAT_FROM, TAKEN_BACK, bonusOf, guestsPay, noStrikes, ownedPart, partCost, patience, schoolCost } from "../../src/aviation/airline/staff.ts";
 
 const { founding, home, state: first } = begin({ country: "pl", city: "waw", backer: "fund", extras: [] } as never, 77)!;
 const flown: State = { ...first, month: 40, cash: 500, steps: [...first.steps, "manager", "schools", "owners"], fleet: [{ model: "ax180", owned: 0, rented: 3 }], routes: ["lhr", "par", "ber"].map((to) => ({ to, model: "ax180", flights: 7, price: 1, opened: 0 })) };
@@ -113,4 +113,27 @@ test("mechanics of its own make repairs cheaper, and crews learn faster from a p
   assert.ok(rushAhead({ ...growing, schools: [{ kind: "pilots", ready: 0, better: 0 }] }, 0).months < rushAhead(growing, 0).months);
   // A larger airline needs larger schools.
   assert.ok(schoolCost(growing, "mechanics") > schoolCost(flown, "mechanics"));
+});
+
+test("crews with shares can get a part of the profit and a seat on the board", () => {
+  const extra = (extra: "bonus" | "seat", on = true): Decision => ({ do: "ownersExtra", extra, on });
+  assert.equal(decide(founding, home, flown, extra("bonus")).refused, "nothing");
+  // Its own aircraft cost no rent, so that there is a profit to share.
+  const young: State = { ...flown, fleet: [{ model: "ax180", owned: 3, rented: 0, since: 30 }], owners: { level: 2, part: 0.01 } };
+  assert.equal(decide(founding, home, young, extra("seat")).refused, "nothing");
+  const shared = does(young, extra("bonus"));
+  const [before, after] = [forecast(founding, home, young), forecast(founding, home, shared)];
+  assert.ok(before.profit > 0 && after.staff > before.staff && nameAhead(shared) > nameAhead(young));
+  // In a bad month there is nothing to share.
+  assert.equal(bonusOf(shared, -3), 0);
+  const seated = does({ ...shared, owners: { level: 2, part: SEAT_FROM, bonus: true } }, extra("seat"));
+  const ask = { kind: "pay" as const, sum: 1, raise: 0.04 };
+  const [calm, angry] = [seated, { ...seated, owners: { level: 2 as const, part: SEAT_FROM } }].map((state) => answer({ ...state, sour: 0, ask }, false).state!.sour) as [number, number];
+  assert.ok(calm < angry);
+  // Less shares keep them; taking all back ends them, and costs the name more.
+  assert.ok(does({ ...seated, owners: { ...seated.owners!, part: 0.08 } }, { do: "owners", level: 1 }).owners!.seat);
+  assert.equal(does(seated, { do: "owners", level: 0 }).regard, seated.regard - TAKEN_BACK - EXTRA_BACK.seat);
+  const ended = does(seated, extra("bonus", false));
+  assert.deepEqual([ended.owners, ended.regard], [{ level: 2, part: SEAT_FROM, seat: true }, seated.regard - EXTRA_BACK.bonus]);
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(seated)))!.owners, seated.owners);
 });

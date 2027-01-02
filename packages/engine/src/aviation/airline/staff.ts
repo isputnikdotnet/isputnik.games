@@ -60,7 +60,20 @@ export const learnTimes = (state: Staffed): number => 1 + (schoolOpen(state, "pi
 export const repairSaves = (state: Staffed): number => savedBy(state, "mechanics");
 
 /** How much the company gives: 1 is some, 2 is a lot. `part` is what the crews own by now, 0 to 1. */
-export interface Owners { level: 1 | 2; part: number }
+export interface Owners { level: 1 | 2; part: number; /** They get a part of every month's profit. */ bonus?: true; /** One of them sits on the board. */ seat?: true }
+export const OWNER_EXTRAS = ["bonus", "seat"] as const;
+export type OwnerExtra = (typeof OWNER_EXTRAS)[number];
+/** The part of a month's profit that crews get: nothing when there is none. */
+export const BONUS = 0.04;
+/** What that saves, as a part of their pay: fewer leave, and fewer must be taught. */
+export const BONUS_SAVES = 0.02;
+/** From this part on they can have a seat on the board. */
+export const SEAT_FROM = 0.04;
+/** With a seat they know why the company says no: they are unhappy for so much less time. */
+export const SEAT_CALMS = 0.5;
+/** What each adds to the name, and what it costs the name to end it. */
+export const EXTRA_POINTS: Record<OwnerExtra, number> = { bonus: 3, seat: 2 };
+export const EXTRA_BACK: Record<OwnerExtra, number> = { bonus: 3, seat: 4 };
 export const OWNER_LEVELS = [1, 2] as const;
 /** What the company pays every month, as a part of the crews' pay, and the most they come to own. */
 export const OWNERS_PAY = { 1: 0.03, 2: 0.06 } as const;
@@ -96,8 +109,18 @@ export const ownersNext = ({ owners }: Owned): Owners | null => {
 /** What all this adds to the name, and the part of their pay it saves. */
 export const schoolPoints = (state: Staffed): number => SCHOOLS.reduce((all, kind) => all + pointsOf(state, kind), 0);
 export const SCHOOLS_MOST = SCHOOLS.reduce((all, kind) => all + SCHOOL_POINTS[kind] + BETTER_POINTS[kind], 0);
-export const ownersPoints = (state: Owned): number => OWNERS_POINTS * loyalty(state);
-export const staffSaves = (state: Staffed & Owned): number => savedBy(state, "pilots") + savedBy(state, "cabin") + OWNERS_SAVE * loyalty(state);
+export const ownersPoints = (state: Owned): number => OWNERS_POINTS * loyalty(state) + OWNER_EXTRAS.reduce((all, each) => all + (state.owners?.[each] ? EXTRA_POINTS[each] : 0), 0);
+export const OWNERS_MOST = OWNERS_POINTS + EXTRA_POINTS.bonus + EXTRA_POINTS.seat;
+/** What crews get of a month's profit before tax, millions. */
+export const bonusOf = ({ owners }: Owned, profit: number): number => (owners?.bonus ? BONUS * Math.max(0, profit) : 0);
+/** When crews come to own such a part: 0 now, null never at this level. */
+export const monthsTo = ({ owners }: Owned, part: number): number | null => {
+  if (!owners || OWNERS_PART[owners.level] < part - 1e-9) return null;
+  return Math.max(0, Math.ceil(((part - owners.part) / OWNERS_PART[owners.level]) * OWNERS_YEARS * 12 - 1e-6));
+};
+/** What ending the shares costs the name. */
+export const takenBack = ({ owners }: Owned): number => TAKEN_BACK + (owners?.seat ? EXTRA_BACK.seat : 0);
+export const staffSaves = (state: Staffed & Owned): number => savedBy(state, "pilots") + savedBy(state, "cabin") + OWNERS_SAVE * loyalty(state) + (state.owners?.bonus ? BONUS_SAVES : 0);
 /** What schools and shares cost, millions a month, for crews that are paid so much: less what students of other airlines pay. */
 export function staffCost(state: Staffed & Owned & Pick<State, "fleet" | "began" | "regard">, pay: number): number {
   const aircraft = aircraftOf(state);
@@ -112,6 +135,6 @@ export const soundSchools = (value: unknown): School[] => (Array.isArray(value) 
   return had ? [{ kind, ready: had.ready, ...Object.fromEntries(SCHOOL_PARTS.flatMap((part) => (Number.isFinite(had[part]) ? [[part, had[part]]] : []))) }] : [];
 }) : []);
 export const soundOwners = (value: unknown): Owners | null => {
-  const { level, part } = (typeof value === "object" && value ? value : {}) as Partial<Owners>;
-  return (level === 1 || level === 2) && Number.isFinite(part) ? { level, part: Math.min(MOST_PART, Math.max(0, part!)) } : null;
+  const { level, part, bonus, seat } = (typeof value === "object" && value ? value : {}) as Partial<Owners>;
+  return (level === 1 || level === 2) && Number.isFinite(part) ? { level, part: Math.min(MOST_PART, Math.max(0, part!)), ...(bonus === true ? { bonus } : {}), ...(seat === true ? { seat } : {}) } : null;
 };

@@ -1,9 +1,7 @@
 import {
-  ACESFilmicToneMapping, BackSide, BoxGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PCFShadowMap,
-  PMREMGenerator, PerspectiveCamera, PlaneGeometry, PointLight, RepeatWrapping, Scene, TorusGeometry, Vector3, WebGLRenderer, type BufferGeometry, type CanvasTexture, type Material
+  BackSide, CylinderGeometry, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, RepeatWrapping, TorusGeometry, Vector3, type BufferGeometry, type CanvasTexture,
+  type Material
 } from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { evaluate } from "@isputnik/games-engine/aviation/design/performance";
 import type { Design } from "@isputnik/games-engine/aviation/design/types";
@@ -12,86 +10,18 @@ import { Aircraft } from "./aircraft";
 import { economySeat, hull, materials, pad } from "./cabin-parts";
 import { dressed } from "./dress";
 import { Hangar } from "./hangar";
+import { Stage, gallery } from "./stage";
 import type { Trim } from "./trim";
 
 // Pictures of the airline's schools: where pilots, flight attendants and mechanics learn, and
 // the better things they can learn with. Everything wears the airline's colours. Metres.
 
 export interface SchoolShot { kind: SchoolKind; better: boolean; name: string; paint: { tail: string; accent: string; base: string; belly: string }; design: Design; trim: Trim }
-const [WIDE, HIGH] = [1120, 600];
 
-class Studio {
-  private readonly renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  private readonly used: { dispose: () => void }[] = [];
-  private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(40, WIDE / HIGH, 0.1, 500);
-
+class Studio extends Stage {
   take(shot: SchoolShot): string {
-    const { renderer, scene, camera } = this;
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
-    const maker = new PMREMGenerator(renderer);
-    scene.environment = this.keep(maker.fromScene(new RoomEnvironment(), 0.03).texture);
-    maker.dispose();
-    scene.background = new Color("#161b20");
     if (shot.kind === "pilots") { if (shot.better) this.simulators(shot); else this.trainer(); } else if (shot.kind === "cabin") { if (shot.better) this.pool(shot); else this.mockUp(shot); } else this.hangar(shot);
-    renderer.setSize(WIDE, HIGH, false);
-    renderer.render(scene, camera);
-    return renderer.domElement.toDataURL("image/jpeg", 0.88);
-  }
-
-  private keep<T extends { dispose: () => void }>(made: T): T { this.used.push(made); return made; }
-  private stuff(colour: string, roughness = 0.7, metalness = 0): MeshStandardMaterial { return this.keep(new MeshStandardMaterial({ color: colour, roughness, metalness })); }
-  private glows(colour: string): MeshBasicMaterial { return this.keep(new MeshBasicMaterial({ color: colour, toneMapped: false })); }
-  private shows(map: CanvasTexture): MeshBasicMaterial { return this.keep(new MeshBasicMaterial({ map: this.keep(map), toneMapped: false })); }
-  private add(shape: BufferGeometry, stuff: Material, x = 0, y = 0, z = 0, into: Object3D = this.scene): Mesh {
-    const mesh = new Mesh(shape, stuff);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = mesh.receiveShadow = true;
-    into.add(mesh);
-    return mesh;
-  }
-  private put(shape: BufferGeometry, stuff: Material, x = 0, y = 0, z = 0, into?: Object3D): Mesh { return this.add(this.keep(shape), stuff, x, y, z, into); }
-  private box(wide: number, high: number, deep: number, stuff: Material, x: number, y: number, z: number, into?: Object3D): Mesh { return this.put(new BoxGeometry(wide, high, deep), stuff, x, y, z, into); }
-  private soft(wide: number, high: number, deep: number, round: number, stuff: Material, x: number, y: number, z: number, into?: Object3D): Mesh { return this.put(new RoundedBoxGeometry(wide, high, deep, 5, round), stuff, x, y, z, into); }
-  /** A bar from one point to another. */
-  private bar(from: Vector3, to: Vector3, round: number, stuff: Material, into?: Object3D): Mesh {
-    const mesh = this.put(new CylinderGeometry(round, round, from.distanceTo(to), 20), stuff, 0, 0, 0, into);
-    mesh.position.copy(from).lerp(to, 0.5);
-    mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), to.clone().sub(from).normalize());
-    return mesh;
-  }
-  private sun(x: number, y: number, z: number, strong: number, reach: number, colour = "#fff3e2"): void {
-    const sun = new DirectionalLight(colour, strong);
-    sun.position.set(x, y, z);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.radius = 5;
-    sun.shadow.bias = -0.0006;
-    sun.shadow.normalBias = 0.03;
-    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: Math.hypot(x, y, z) + reach * 2 });
-    this.scene.add(sun);
-    this.used.push(sun);
-  }
-  private look(from: [number, number, number], to: [number, number, number], angle = 40, shine = 1, room = 0.5): void {
-    this.camera.fov = angle;
-    this.camera.position.set(...from);
-    this.camera.updateProjectionMatrix();
-    this.camera.lookAt(...to);
-    this.renderer.toneMappingExposure = shine;
-    this.scene.environmentIntensity = room;
-  }
-  private floor(wide: number, deep: number, colour: string, roughness: number, tile = 0): void {
-    const next = scatter(8);
-    const map = this.keep(textureOf(canvasOf(1024, 1024, (g) => {
-      g.fillStyle = colour; g.fillRect(0, 0, 1024, 1024);
-      for (let at = 0; at < 16000; at++) { g.fillStyle = next() > 0.5 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.045)"; g.fillRect(next() * 1024, next() * 1024, 1 + next() * 4, 1 + next() * 4); }
-      if (tile) { g.strokeStyle = "rgba(20,30,36,.35)"; g.lineWidth = 3; for (let at = 0; at <= 1024; at += 256) { g.beginPath(); g.moveTo(at, 0); g.lineTo(at, 1024); g.moveTo(0, at); g.lineTo(1024, at); g.stroke(); } }
-    })));
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.repeat.set(wide / (tile || 6), deep / (tile || 6));
-    this.put(new PlaneGeometry(wide, deep), this.keep(new MeshStandardMaterial({ map, roughness })), 0, 0, 0).rotation.x = -Math.PI / 2;
+    return this.shoot();
   }
 
   /** A cockpit to learn in: two seats, the instruments, and a runway at dawn all around. */
@@ -385,26 +315,10 @@ class Studio {
     tools(-long * 0.3, radius + 8, 0.2);
     this.look([-long * 0.78, 3.4, long * 0.44], [-long * 0.1, -ground * 1.15, 0], 38, 0.95, 0.5);
   }
-
-  dispose(): void {
-    for (const each of this.used) each.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
-  }
 }
 
-const MOST_KEPT = 12;
-const taken = new Map<string, string>();
 /** Takes the picture, or gives the one it has. */
-export function schoolPicture(shot: SchoolShot): string {
-  const key = JSON.stringify(shot);
-  const had = taken.get(key);
-  if (had) return had;
+export const schoolPicture = gallery(12, (shot: SchoolShot): string => {
   const studio = new Studio();
-  try {
-    const picture = studio.take(shot);
-    taken.set(key, picture);
-    if (taken.size > MOST_KEPT) taken.delete(taken.keys().next().value!);
-    return picture;
-  } finally { studio.dispose(); }
-}
+  try { return studio.take(shot); } finally { studio.dispose(); }
+});

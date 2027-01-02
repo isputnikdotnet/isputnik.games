@@ -130,6 +130,16 @@ test("another airline can be joined or keep its name, and what each way brings i
   expect(screen.getByRole("button", { name: /^Buy it/ })).toBeDisabled();
 });
 
+test("staff shares wait for their step, and say whose company it is", () => {
+  show([]);
+  go("Staff shares");
+  expect(screen.getByRole("button", { name: /^Only their pay/ })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: /^A lot of shares/ })).toBeDisabled();
+  expect(screen.getByRole("heading", { name: "Whose company it is" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Give them a seat" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Share the profit" })).toBeDisabled();
+});
+
 test("each school says what it gives, and what can be added waits until it is open", () => {
   show([]);
   go("Schools");

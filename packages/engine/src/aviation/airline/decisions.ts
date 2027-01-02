@@ -4,9 +4,9 @@ import { CABIN_CLASSES, bareOf, cabinIn, cabinTitle, couldHave, type CabinClass 
 import { soundLook, type SeatLook } from "./seats.js";
 import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
-import type { SchoolKind, SchoolPart } from "./staff.js";
+import type { OwnerExtra, SchoolKind, SchoolPart } from "./staff.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, addToSchool, answer, basesOf, borrow, campaign, closer, addToTerminal, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, openSchool, setOwners, partner, pause, settleBought, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, addToSchool, answer, basesOf, borrow, campaign, closer, addToTerminal, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, openSchool, setExtra, setOwners, partner, pause, settleBought, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
 import { fitsOf, manage, reply } from "./manager.js";
 import { askFor, study, type Asked } from "./makers.js";
 import { buildLock, has, type StepId } from "./progress.js";
@@ -55,7 +55,7 @@ export type Decision =
   | { do: "school"; kind: SchoolKind; open: boolean }
   | { do: "schoolAdd"; kind: SchoolKind; add: SchoolPart }
   /** How much of the company its crews are given; 0 takes it back. */
-  | { do: "owners"; level: 0 | 1 | 2 }
+  | { do: "owners"; level: 0 | 1 | 2 } | { do: "ownersExtra"; extra: OwnerExtra; on: boolean }
   | { do: "savePlan"; name: string; menus: Menus; /** Its name until now, when it gets another. */ was?: string; /** All flights of these kinds get it at once. */ use?: Flight[] }
   | { do: "startGroups"; names: [local: string, far: string] }
   | { do: "dropPlan"; name: string }
@@ -198,6 +198,7 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "school": return openSchool(state, decision.kind, decision.open);
     case "schoolAdd": return addToSchool(state, decision.kind, decision.add);
     case "owners": return setOwners(state, home.country, decision.level);
+    case "ownersExtra": return setExtra(state, decision.extra, decision.on);
     case "partner": return decision.join && decision.close ? closer(state, decision.zone) : partner(state, decision.zone, decision.join);
     case "savePlan": return (decision.use ?? []).reduce((now: Outcome, flight) => (now.state ? usePlan(home, now.state, flight, planName(decision.name)) : now), savePlan(state, decision.name, decision.menus, decision.was));
     case "startGroups": return startGroups(home, state, decision.names);

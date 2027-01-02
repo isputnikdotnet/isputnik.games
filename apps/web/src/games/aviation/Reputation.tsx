@@ -4,7 +4,7 @@ import { LOUNGES_MOST, loungePoints } from "@isputnik/games-engine/aviation/airl
 import { CONTRACT_NAME } from "@isputnik/games-engine/aviation/airline/contracts";
 import { has, stepOf } from "@isputnik/games-engine/aviation/airline/progress";
 import { latePoints } from "@isputnik/games-engine/aviation/airline/rush";
-import { SCHOOLS_MOST, TAKEN_BACK, ownersPoints, schoolPoints } from "@isputnik/games-engine/aviation/airline/staff";
+import { OWNERS_MOST, SCHOOLS_MOST, TAKEN_BACK, ownersPoints, schoolPoints } from "@isputnik/games-engine/aviation/airline/staff";
 import type { Desk } from "./Headquarters";
 import type { Tab } from "./Menu";
 import { t } from "./text";
@@ -13,7 +13,6 @@ import { fixed } from "./words";
 const STYLE_TABS: Record<StyleKind, Tab> = { uniform: "crew", looks: "crew", service: "crew", adverts: "adverts" };
 const signed = (points: number): string => `${points < -0.05 ? "−" : "+"}${fixed(Math.abs(points), 1)}`;
 const MOST_CABINS = 8;
-const MOST_OWNERS = 8;
 
 /** A picture of where a good name comes from, and what it is good for. Nothing is decided here. */
 export function Reputation({ desk, onTab }: { desk: Desk; onTab: (tab: Tab) => void }) {
@@ -24,7 +23,7 @@ export function Reputation({ desk, onTab }: { desk: Desk; onTab: (tab: Tab) => v
   const sources: { id: string; label: string; points: number; most: number; to: Tab }[] = [
     ...STYLES.map((kind) => ({ id: kind, label: t(`name.${kind}.title`), points: pointsOf(kind, state.style[kind]), most: pointsOf(kind, 2), to: STYLE_TABS[kind] })),
     { id: "schools", label: t("tab.schools"), points: schoolPoints(state), most: SCHOOLS_MOST, to: "schools" },
-    { id: "shares", label: t("tab.shares"), points: ownersPoints(state), most: MOST_OWNERS, to: "shares" },
+    { id: "shares", label: t("tab.shares"), points: ownersPoints(state), most: OWNERS_MOST, to: "shares" },
     { id: "lounges", label: t("tab.lounges"), points: loungePoints(state), most: LOUNGES_MOST, to: "lounges" },
     { id: "cabins", label: t("name.cabin"), points: cabinPoints(state), most: MOST_CABINS, to: "fleet" },
     ...(latePoints(state) > 0.05 ? [{ id: "late", label: t("rush.late"), points: -latePoints(state), most: 0, to: "fleet" as const }] : [])

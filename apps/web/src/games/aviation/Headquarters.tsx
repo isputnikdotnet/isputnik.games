@@ -5,7 +5,7 @@ import { conditionsOf, flying, worldNow } from "@isputnik/games-engine/aviation/
 import { CROWDED, LOW, flightsOf, holdsOf, strengthOf, losing, patienceOf, rivalOf } from "@isputnik/games-engine/aviation/airline/rivals";
 import { FUEL, DAILY, HOURS, hoursOf, knownAt, marketIn, whoFlies } from "@isputnik/games-engine/aviation/airline/economy";
 import { found, type Founding } from "@isputnik/games-engine/aviation/airline/founding";
-import { MOST_BASES, basesOf, isBack, groupOf, TAX, taxFree, usesOf, type Use, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, keyOf, marketNow, penaltyOf, rewardOf, sizeOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { MOST_BASES, basesOf, isBack, groupOf, TAX, taxFree, usesOf, type Use, rateOf, thinOf, ageOf, agedCost, baseCost, baseMonthly, BASE_MONTHLY, BASE_ROUTES, recovers, OPENING, PATIENCE, outlook, unnamed, routeTo, startOf, barred, brokenOf, fightOf, managerCost, sharingOf, NOTHING, earnsOf, faresOf, isStrong, payWays, sourMonths, keyOf, marketNow, penaltyOf, rewardOf, sizeOf, busy, forecast, idleRent, lasts, most, progress, rentOf, resale, resultOf, worth, type Refusal, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { YOUNG, rentedAge } from "@isputnik/games-engine/aviation/airline/ageing";
 import { modelOf, soldNow } from "@isputnik/games-engine/aviation/airline/market";
 import { TODAY, yearNow } from "@isputnik/games-engine/aviation/airline/years";
@@ -16,7 +16,7 @@ import { FRIENDS, UNION_FROM, cheapFuel, mayBase } from "@isputnik/games-engine/
 import type { Look, Pin, Way } from "./scene/map";
 import { dateFirst, dateOf, gain, sum, tone, until, dateGen, yearName } from "./airline-money";
 import { FAME, GIVEN, fameOf, keepsOf, nextGoalYear, openGoal } from "@isputnik/games-engine/aviation/airline/goals";
-import { KNOWN, RAISES, SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
+import { KNOWN, RAISES } from "@isputnik/games-engine/aviation/airline/events";
 import { amountOf, pledgeWords } from "./airline-words";
 import { askWords, endOf, eventWords, newsWords, type Words } from "./news-words";
 import { markWords } from "./progress-words";
@@ -33,7 +33,7 @@ import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { Crews } from "./CrewPage";
-import { Shares } from "./AirlinePages";
+import { Shares } from "./SharesPage";
 import { Schools } from "./SchoolsPage";
 import { Adverts } from "./AdvertsPage";
 import { OtherAirlines } from "./AirlinesPage";
@@ -352,7 +352,7 @@ function Question({ desk: { founding, home, state }, ask, onAnswer }: { desk: De
       </ul>}
       {ways && <ul className="hint ways-out">
         <li>{t("ask.pay.paying", { sum: sum(ways.pay) })}</li>
-        <li>{t(noStrikes(state) ? "ask.pay.refusingOwners" : "ask.pay.refusing", { strike: sum(ways.strike), sour: sum(ways.sour), count: SOUR_MONTHS })}</li>
+        <li>{t(noStrikes(state) ? "ask.pay.refusingOwners" : "ask.pay.refusing", { strike: sum(ways.strike), sour: sum(ways.sour), count: sourMonths(state) })}</li>
       </ul>}
       <div className="go"><button type="button" className="plain bordered" onClick={() => onAnswer(false)}>{fighting ? t("ask.share.keepFighting") : no}</button><button type="button" className="save" disabled={!["pay", "fuel", "charter", "share"].includes(ask.kind) && state.cash < ask.sum} onClick={() => onAnswer(true)}>{yes}</button></div>
     </section>

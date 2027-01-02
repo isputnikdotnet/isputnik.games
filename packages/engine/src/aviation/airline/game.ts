@@ -23,7 +23,7 @@ import { sizeThen, MOST_BOUGHT, joinCost, ownIncome, ownMonth, rivalCost, sellsF
 import { GROW_MONTHS, TERMINALS, growCost, grownNow, shopsCost, shopsIncome, sizeOfTerminal, soundTerminals, terminalCost, type Size, type Terminal } from "./terminals.js";
 import { ownedWorth } from "./assets.js";
 import { costOfLounge, isLarge, isPremium, loungeCost, loungesMonthly, loungesOf, upgradeCost } from "./lounges.js";
-import { OWNERS_PART, PART_MONTHS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_PARTS, TAKEN_BACK, noStrikes, ownedPart, ownersNext, partCost, repairSaves, schoolCost, schoolOpen, soundOwners, soundSchools, staffCost, staffLater, type Owners, type School, type SchoolKind, type SchoolPart } from "./staff.js";
+import { EXTRA_BACK, OWNERS_PART, PART_MONTHS, SEAT_CALMS, SEAT_FROM, SCHOOLS, SCHOOL_MONTHS, SCHOOL_PARTS, bonusOf, noStrikes, ownedPart, ownersNext, partCost, repairSaves, schoolCost, schoolOpen, soundOwners, soundSchools, staffCost, staffLater, takenBack, type OwnerExtra, type Owners, type School, type SchoolKind, type SchoolPart } from "./staff.js";
 import { rushCost, trainedNext } from "./rush.js";
 import { newModelCost, varietyCost } from "./variety.js";
 import { soundLooks, type SeatLooks } from "./seats.js";
@@ -980,11 +980,13 @@ export function forecast(founding: Founding, home: Place, state: State): Month {
   const rush = rushCost(state);
   const shops = shopsIncome(home, state);
   const airlines = ownIncome(state);
-  const before = income + aid + makers + shops + airlines - flying - rented - desk - brand - staffed - models - rush - interest - back;
+  const earned = income + aid + makers + shops + airlines - flying - rented - desk - brand - staffed - models - rush - interest - back;
+  const bonus = bonusOf(state, earned);
+  const before = earned - bonus;
   // What goes into an aircraft of its own is not taxed.
   const tax = TAX * Math.max(0, before - develop - untaxedOf(state) - taxFree(state));
   const profit = before - tax;
-  return { month: state.month + 1, income, sales: results.reduce((sum, each) => sum + each.sales, 0) / 1e6, flying, rent: rented, office: desk, interest, aid, back, makers, develop, brand, staff: staffed, models, rush, shops, airlines, tax, profit, cash: state.cash + profit - develop, passengers: results.reduce((sum, each) => sum + each.passengers, 0) };
+  return { month: state.month + 1, income, sales: results.reduce((sum, each) => sum + each.sales, 0) / 1e6, flying, rent: rented, office: desk, interest, aid, back, makers, develop, brand, staff: staffed + bonus, models, rush, shops, airlines, tax, profit, cash: state.cash + profit - develop, passengers: results.reduce((sum, each) => sum + each.passengers, 0) };
 }
 
 /** What a month brings in ordinary times once every route and the airline's name are as
@@ -1258,8 +1260,17 @@ export function setOwners(state: State, country: string, level: 0 | 1 | 2): Outc
   if ((state.owners?.level ?? 0) === level) return { refused: "nothing" };
   const cost = ownersBack(state, country, level);
   if (cost > 0 && state.cash < cost) return { refused: "noMoney" };
-  if (level) return { state: { ...state, cash: state.cash - cost, owners: { level, part: Math.min(ownedPart(state), OWNERS_PART[level]) } } };
-  return { state: { ...state, cash: state.cash - cost, owners: null, sour: Math.max(state.sour, state.month + SOUR_MONTHS), regard: Math.max(0, state.regard - TAKEN_BACK) } };
+  if (level) return { state: { ...state, cash: state.cash - cost, owners: { ...state.owners, level, part: Math.min(ownedPart(state), OWNERS_PART[level]) } } };
+  return { state: { ...state, cash: state.cash - cost, owners: null, sour: Math.max(state.sour, state.month + SOUR_MONTHS), regard: Math.max(0, state.regard - takenBack(state)) } };
+}
+/** Gives crews a part of the profit or a seat on the board, or ends it: that hurts the airline's name. */
+export function setExtra(state: State, extra: OwnerExtra, on: boolean): Outcome {
+  if (state.closed) return { refused: "closed" };
+  const { owners } = state;
+  if (!owners || Boolean(owners[extra]) === on || (on && extra === "seat" && owners.part < SEAT_FROM - 1e-9)) return { refused: "nothing" };
+  if (on) return { state: { ...state, owners: { ...owners, [extra]: true } } };
+  const { [extra]: _, ...rest } = owners;
+  return { state: { ...state, owners: rest, regard: Math.max(0, state.regard - EXTRA_BACK[extra]) } };
 }
 /** The airlines that can be bought now, and for how much. */
 export function forSale(founding: Founding, home: Place, state: State): { rival: Rival; cost: number; strong: boolean; /** Millions a month in the end, joined to this airline. */ brings: number; /** And under its own name. */ earns: number }[] {
@@ -1500,6 +1511,8 @@ function aim(founding: Founding, home: Place, state: State, tell: Tell): State {
   return goals.length ? { ...next, ask: { kind: "goal", sum: 0, goals } } : next;
 }
 
+/** How long crews are unhappy when they don't get more pay. */
+export const sourMonths = ({ owners }: Pick<State, "owners">): number => Math.round(SOUR_MONTHS * (owners?.seat ? SEAT_CALMS : 1));
 /** What each answer to the crews costs, millions: more pay every month for good, or half a
  *  month's flights now and fewer passengers for a while. */
 export function payWays(home: Place, state: State): { pay: number; strike: number; sour: number } {
@@ -1590,7 +1603,7 @@ export function answer(state: State, yes: boolean, pick = 0): Outcome {
   const { ask, month } = state;
   if (!ask) return { refused: "nothing" };
   const next = { ...state, ask: null };
-  if (ask.kind === "pay") return { state: yes ? { ...next, wages: state.wages * (1 + (ask.raise ?? RAISES[1])) } : { ...next, sour: month + SOUR_MONTHS, ...(noStrikes(state) ? {} : { strike: month + 1, regard: Math.max(0, state.regard - HURT.strike) }) } };
+  if (ask.kind === "pay") return { state: yes ? { ...next, wages: state.wages * (1 + (ask.raise ?? RAISES[1])) } : { ...next, sour: month + sourMonths(state), ...(noStrikes(state) ? {} : { strike: month + 1, regard: Math.max(0, state.regard - HURT.strike) }) } };
   if (!yes) return { state: next };
   if (ask.kind === "goal") {
     const goal = ask.goals?.[pick];
