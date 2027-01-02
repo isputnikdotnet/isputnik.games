@@ -103,6 +103,20 @@ test("lounges are chosen by picture, and one can be planned in a city it flies t
   expect(screen.getByRole("button", { name: /^Build it/ })).toBeDisabled();
 });
 
+test("a terminal is planned in one of two sizes, at home", () => {
+  show([]);
+  go("Terminals");
+  expect(screen.getByRole("heading", { level: 1, name: "Your own terminals" })).toBeInTheDocument();
+  const detail = document.querySelector(".lounge-detail")!;
+  expect(detail.textContent).toContain("Helsinki (HEL)");
+  expect(screen.getByRole("button", { name: /^Small terminal/ })).toHaveAttribute("aria-pressed", "true");
+  expect(detail.textContent).toContain("10 months");
+  fireEvent.click(screen.getByRole("button", { name: /^Large terminal/ }));
+  expect(detail.textContent).toContain("18 months");
+  // The step is not open yet in the first months.
+  expect(screen.getByRole("button", { name: /^Build it/ })).toBeDisabled();
+});
+
 test("the crews' standards are chosen by picture, and the best ones are locked at first", () => {
   const did: Decision[] = [];
   show([], did);

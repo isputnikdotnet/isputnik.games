@@ -177,7 +177,7 @@ function FlowTable({ state, began }: { state: State; began: number }) {
   const both = year.months > 1 ? [month, year] : [month];
   type Row = { title: string; of: (flows: Flows) => number };
   const came: Row[] = [
-    { title: t("tickets"), of: ({ total }) => total.income - total.sales }, { title: t("board.sales"), of: ({ total }) => total.sales },
+    { title: t("tickets"), of: ({ total }) => total.income - total.sales }, { title: t("board.sales"), of: ({ total }) => total.sales }, { title: t("terminal.shops.title"), of: ({ total }) => total.shops },
     { title: t("wealth.aid"), of: ({ total }) => total.aid }, { title: t("office.makers"), of: ({ total }) => total.makers }
   ];
   const went: Row[] = [

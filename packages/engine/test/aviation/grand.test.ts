@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { PATIENCE, baseCost, baseMonthly, begin, buildTerminal, develop, forSale, forecast, office, onceKnown, openBase, pass, pause, plan, recovers, rent, resultOf, soundState, takeOver, TAX, WRITTEN_OFF, bestBase, loungeCost, untaxedOf, loungeMonthly, taxFree, usesOf, worth, type State } from "../../src/aviation/airline/game.ts";
 import { FACTORY, OPEN, planned } from "./all-open.ts";
-import { MOST_BOUGHT, TERMINAL_MONTHS, terminalAt, terminalCost } from "../../src/aviation/airline/grand.ts";
+import { MOST_BOUGHT } from "../../src/aviation/airline/grand.ts";
+import { TERMINALS, terminalAt, terminalCost } from "../../src/aviation/airline/terminals.ts";
 import { spentOn, study, type Line, type Study } from "../../src/aviation/airline/makers.ts";
 import { conditionsOf } from "../../src/aviation/airline/events.ts";
 import { rivalsNow } from "../../src/aviation/airline/rivals.ts";
@@ -86,7 +87,7 @@ test("a terminal takes its time, then brings people and cheaper landings", () =>
   assert.ok(Math.abs(state.cash - built.cash - terminalCost(state)) < 1e-9);
   assert.ok(worth(built) > worth(state) - terminalCost(state) / 2);
   assert.equal(buildTerminal(home, built, home.id).refused, "nothing");
-  assert.ok(!terminalAt(built, home.id) && terminalAt({ ...built, month: built.month + TERMINAL_MONTHS }, home.id));
+  assert.ok(!terminalAt(built, home.id) && terminalAt({ ...built, month: built.month + TERMINALS.large.months }, home.id));
   const open = { ...built, terminals: built.terminals.map((each) => ({ ...each, ready: 0 })) };
   const [before, after] = [built, open].map((each) => resultOf(home, each, each.routes[0]!));
   assert.ok(after!.passengers > before!.passengers && after!.fees / after!.passengers < before!.fees / before!.passengers);

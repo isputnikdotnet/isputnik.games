@@ -17,7 +17,7 @@ afterEach(cleanup);
 function Fixture({ actions }: { actions: Decision[] }) {
   const initial = begin({ country: "de", city: "fra", backer: "investors", extras: [] }, 5)!;
   const [state, setState] = useState({ ...initial.state, service: { ...initial.state.service, plans: [{ name: "Standard", menus: readyMenus("usual") }, { name: "Premium", menus: readyMenus("free") }] } });
-  const desk = { ...initial, state, designs: [], paint: { base: "#fff", tail: "#145579", accent: "#fff", belly: "#aaa" }, onStep: () => {}, act: (decision: Decision) => {
+  const desk = { ...initial, state, designs: [], name: "Main Air", paint: { base: "#fff", tail: "#145579", accent: "#fff", belly: "#aaa" }, onStep: () => {}, act: (decision: Decision) => {
     actions.push(decision);
     if (decision.do === "savePlan") setState({ ...state, service: { ...state.service, plans: state.service.plans.map((plan) => plan.name === decision.was ? { name: decision.name, menus: decision.menus } : plan) } });
     return true;

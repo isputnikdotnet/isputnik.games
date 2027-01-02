@@ -39,7 +39,7 @@ export function flowsOf({ history }: Pick<State, "history">, months: number, beg
     const next = { ...sum };
     for (const key of Object.keys(next) as (keyof Flows["total"])[]) next[key] += each[key];
     return next;
-  }, { income: 0, sales: 0, flying: 0, rent: 0, office: 0, interest: 0, aid: 0, back: 0, makers: 0, develop: 0, brand: 0, staff: 0, models: 0, rush: 0, tax: 0, profit: 0, passengers: 0 });
+  }, { income: 0, sales: 0, flying: 0, rent: 0, office: 0, interest: 0, aid: 0, back: 0, makers: 0, develop: 0, brand: 0, staff: 0, models: 0, rush: 0, shops: 0, tax: 0, profit: 0, passengers: 0 });
   const change = last.at(-1)!.cash - (history.at(-last.length - 1)?.cash ?? began);
   return { months: last.length, total, change, once: change - total.profit + total.develop };
 }

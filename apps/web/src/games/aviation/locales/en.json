@@ -495,6 +495,10 @@
       "title": "Your terminal in {{city}} is open",
       "text": "More people choose your flights from there, and landing costs less."
     },
+    "terminalGrew": {
+      "title": "Your terminal in {{city}} is large now",
+      "text": "Even more people choose your flights from there, and landing costs less still."
+    },
     "mark": {
       "title": "Milestone reached",
       "see": "See your progress",
@@ -855,6 +859,8 @@
       "third": "A third base in {{what}}",
       "text": "The quickest to pay back comes first. Two months of rent and office work stay in the bank, or more where hard times would cost more.",
       "terminal": "A terminal of your own in {{what}}",
+      "terminalSmall": "A small terminal of your own in {{what}}",
+      "shops": "Shops in your terminal in {{what}}",
       "lounge": "A lounge in {{what}}",
       "takeOver": "Buy {{what}}",
       "partner": "{{what}} as a partner",
@@ -1856,8 +1862,8 @@
     "falling": "It falls a little every month, to {{to}} as things stand.",
     "stays": "It stays there as things stand.",
     "costs": "costs {{sum}}",
-    "brings": "The last number of each choice is what it adds to your profit every month, its cost already taken off. It takes months to get there: until then it mostly costs money.",
     "wouldBring": "Once people know it:",
+    "brings": "It brings",
     "uniform": {
       "0": "Plain",
       "1": "Smart",
@@ -2122,13 +2128,57 @@
     "tryHint": "At its best price and number of flights, once people know the route. Its repairs are counted, and there is no rent."
   },
   "terminal": {
-    "brings": "It brings",
-    "about": "{{percent}}% more people choose flights that start at your own terminal, and landing there costs {{saves}}% less. Building it takes {{count}} months. It pays for a large airline.",
-    "at": "A terminal in {{city}}",
-    "building": "Your terminal in {{city}} opens in {{date}}.",
-    "yours": "Your terminal in {{city}}",
+    "title": "Your own terminals",
+    "about": "More people choose flights that start at your own terminal, and landing there costs less. You can build one where you fly from. It pays for a large airline.",
+    "nowOpen": "open",
+    "people": "passengers a month",
+    "shopsAll": "a month from shops",
+    "netAll": "a month in the end, shops included",
+    "where": "Which city?",
+    "stage": {
+      "none": "Not built",
+      "building": "Being built",
+      "open": "Open",
+      "growing": "Open, growing"
+    },
+    "seen": {
+      "none": "A plan of your terminal in {{city}}",
+      "building": "Your terminal in {{city}} is being built",
+      "open": "Your terminal in {{city}}",
+      "growing": "Your terminal in {{city}}, with builders beside it"
+    },
+    "opens": "It opens in",
+    "larger": "It will be large in",
+    "small": "Small terminal",
+    "large": "Large terminal",
+    "idea": "You could build one here",
+    "size": "Which size?",
+    "takes": "Building it takes",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "draw": "More people on flights from here",
+    "landing": "Landing costs here",
+    "flights": "Flights a month",
+    "passing": "Passengers a month",
+    "net": "Brings a month in the end",
+    "never": "It would not pay for itself with the flights you have now.",
+    "noFlights": "You have no flights here now, so nobody uses it.",
     "build": "Build it: {{sum}}",
-    "more": "You fly only from {{city}} now. With another base you can build one there too."
+    "shops": {
+      "title": "Shops and restaurants",
+      "open": "They bring you {{sum}} a month.",
+      "would": "They would bring {{sum}} a month.",
+      "add": "Open: {{sum}}",
+      "badge": "Open"
+    },
+    "grow": {
+      "title": "Make it large",
+      "now": "The builders finish in {{date}}. It stays open all the time.",
+      "would": "Takes {{count}} months and stays open. Brings {{sum}} more a month.",
+      "add": "Build: {{sum}}"
+    },
+    "more": "You fly only from {{city}} now. With another base you can build one there too.",
+    "plan": "This is how it would look."
   },
   "takeOver": {
     "about": "Those who flew with it then fly with you, on every route, and it leaves you alone. After a year or two a new airline may take its place. You can buy {{count}} airlines, no more. The more it would bring you, the more its owners ask.",

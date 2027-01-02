@@ -28,6 +28,6 @@ test("the months' money and what was paid once explain every change in the bank"
   state = { ...pass(founding, home, buy(state, "ax180", 1).state!), ask: null };
   const last = flowsOf(state, 1, rich.cash)!;
   assert.ok(last.once < -20);
-  const { income, aid, makers, flying, rent: hire, office, brand, staff, models, rush, interest, back, tax, develop } = last.total;
-  assert.ok(Math.abs(before + income + aid + makers - flying - hire - office - brand - staff - models - rush - interest - back - tax - develop + last.once - state.history.at(-1)!.cash) < 1e-6);
+  const { income, aid, makers, flying, rent: hire, office, brand, staff, models, rush, shops, interest, back, tax, develop } = last.total;
+  assert.ok(Math.abs(before + income + aid + makers + shops - flying - hire - office - brand - staff - models - rush - interest - back - tax - develop + last.once - state.history.at(-1)!.cash) < 1e-6);
 });

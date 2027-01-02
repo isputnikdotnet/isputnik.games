@@ -71,6 +71,7 @@ export function newsWords(home: string, news: News): Words {
     case "schoolReady": return told(t(`news.schoolReady.${news.school!}`), t("news.schoolReady.text"), "good");
     case "noStrikes": return told(t("news.noStrikes.title"), t("news.noStrikes.text"), "good");
     case "terminal": return told(t("news.terminal.title", values), t("news.terminal.text"), "good");
+    case "terminalGrew": return told(t("news.terminalGrew.title", values), t("news.terminalGrew.text"), "good");
     case "halted": return told(t("news.halted.title", values), t("news.halted.text"), "bad");
     case "soldOff": return told(t("news.soldOff.title", values), t("news.soldOff.text", values), "bad");
     case "founded": return told(t("news.founded.title", values), t("news.founded.text"), "plain");

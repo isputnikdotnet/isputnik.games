@@ -33,7 +33,8 @@ import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { Crews } from "./CrewPage";
-import { Adverts, OtherAirlines, Partners, Schools, Shares, Terminals } from "./AirlinePages";
+import { Adverts, OtherAirlines, Partners, Schools, Shares } from "./AirlinePages";
+import { Terminals } from "./TerminalsPage";
 import { roomFor, rushAhead, rushed } from "@isputnik/games-engine/aviation/airline/rush";
 import { modelCost, modelsIn, varietyCost } from "@isputnik/games-engine/aviation/airline/variety";
 import { noStrikes, ownedPart, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
@@ -59,7 +60,7 @@ import { LeaveAsk } from "./LeaveAsk";
 import { type Saved } from "./server";
 import { t } from "./text";
 
-export interface Desk { paint: Airline["paint"]; /** Shows the card of a new base, with a city chosen. */ onBase?: (city: string) => void; onBoard?: () => void; onServiceDirty?: (dirty: boolean) => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
+export interface Desk { name: string; paint: Airline["paint"]; /** Shows the card of a new base, with a city chosen. */ onBase?: (city: string) => void; onBoard?: () => void; onServiceDirty?: (dirty: boolean) => void; /** Shows a step on the Progress page. */ onStep: (step: StepId) => void; founding: Founding; home: Place; state: State; designs: Saved[]; act: (decision: Decision) => boolean }
 
 export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlines, onLists, onFamily, onRestart, onClose }: {
   airline: Airline & { id: string }; designs: Saved[]; notice: string | null; onAct: (decision: Decision) => Refusal | null; /** Whether the new name and colours were kept. */ onLook: (look: Pick<Airline, "name" | "paint">) => Promise<boolean>; onAirlines: () => void; onLists: () => void; onFamily: () => void; onRestart: () => void; onClose: () => void;
@@ -122,7 +123,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
     if (tab !== "map") setTab("routes");
     setPlace(to); setShown(null); setRefused(null); setAim(null);
   });
-  const desk: Desk = { paint: airline.paint, founding, home, state, designs, act, onServiceDirty, onStep: (next) => go("progress", () => setStep(next)), onBoard: () => go("board", () => setBack({ tab, place })), onBase: (city) => go("routes", () => setAim(city)) };
+  const desk: Desk = { name: airline.name, paint: airline.paint, founding, home, state, designs, act, onServiceDirty, onStep: (next) => go("progress", () => setStep(next)), onBoard: () => go("board", () => setBack({ tab, place })), onBase: (city) => go("routes", () => setAim(city)) };
 
   // The month a whole year was played from, until the next one is played.
   const [before, setBefore] = useState<number | null>(null);
@@ -229,7 +230,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
         <main ref={page} className={`page is-${state.closed ? "closed" : tab}`}>
           {state.closed ? <>{notice && <p className="check warning" role="status">{notice}</p>}<Closed state={state} onRestart={onRestart} onClose={onClose} /></> : (
             <>
-              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(tab === "lounges" ? "lounge.title" : `tab.${tab}`)}</h1>)}
+              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(tab === "lounges" ? "lounge.title" : tab === "terminals" ? "terminal.title" : `tab.${tab}`)}</h1>)}
               {!quiet || before !== null ? <div className="page-notes">{notes}</div> : null}
               {tab === "office" && <Office desk={desk} onAirlines={onAirlines} onTab={go} onVisit={visit} />}
               {tab === "money" && <MoneyPage desk={desk} onTab={go} />}
@@ -365,12 +366,12 @@ function Closed({ state, onRestart, onClose }: { state: State; onRestart: () => 
   );
 }
 
-const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : kind === "school" ? t(`school.${what as SchoolKind}.title`) : what);
+const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "shops" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : kind === "school" ? t(`school.${what as SchoolKind}.title`) : what);
 /** Where the money can be spent on it. */
-const USE_TABS = { base: "routes", terminal: "terminals", lounge: "lounges", takeOver: "airlines", partner: "partners", school: "schools", buyOut: "fleet" } as const satisfies Record<Use["kind"], Tab>;
+const USE_TABS = { base: "routes", terminal: "terminals", shops: "terminals", lounge: "lounges", takeOver: "airlines", partner: "partners", school: "schools", buyOut: "fleet" } as const satisfies Record<Use["kind"], Tab>;
 /** What must be opened before the money can be spent on it. */
 function stepFor(state: State, kind: Use["kind"]): StepId | null {
-  const step: StepId | null = kind === "base" && state.base ? "third" : kind === "buyOut" ? null : kind === "school" ? "schools" : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
+  const step: StepId | null = kind === "base" && state.base ? "third" : kind === "buyOut" || kind === "shops" ? null : kind === "school" ? "schools" : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
   return step && !has(state, step) ? step : null;
 }
 /** What spare money could do, the quickest to pay back first. */
@@ -386,7 +387,7 @@ function Uses({ desk: { state, act, onStep, onBase }, uses, onTab }: { desk: Des
           const own = kind === "buyOut";
           return (
             <li key={`${kind}${what}`}>
-              <b>{own ? t("office.uses.buyOut", { count, what: nameOf(use) }) : t(kind === "base" && state.base ? "office.uses.third" : `office.uses.${kind}`, { what: nameOf(use) })}</b>
+              <b>{own ? t("office.uses.buyOut", { count, what: nameOf(use) }) : t(kind === "base" && state.base ? "office.uses.third" : use.small ? "office.uses.terminalSmall" : `office.uses.${kind}`, { what: nameOf(use) })}</b>
               <small>{t(own ? "office.uses.saves" : kind === "base" ? "office.uses.baseBrings" : "office.uses.brings", { cost: sum(cost), sum: sum(brings), start: sum(start) })}. {years < 0.95 ? t("office.uses.soon") : t("office.uses.years", { count: Math.round(years) })}</small>
               {short > 0 ? <small className="down">{t("office.uses.short", { sum: sum(short) })}</small>
                 : own && asking ? <div className="go"><span>{t("office.uses.left", { sum: sum(state.cash - cost) })}</span><button type="button" className="plain" onClick={() => setAsking(false)}>{t("ask.no")}</button><button type="button" className="save" onClick={() => { act({ do: "buyOut", model: what, count }); setAsking(false); }}>{t("office.uses.yes")}</button></div>
@@ -433,6 +434,7 @@ function Office({ desk, onAirlines, onTab, onVisit }: { desk: Desk; onAirlines: 
       <dl className="figures">
         <div><dt>{t("tickets")}</dt><dd>{sum(next.income - next.sales)}</dd></div>
         {next.sales > 0.0005 && <div><dt>{t("board.sales")}</dt><dd>{sum(next.sales)}</dd></div>}
+        {next.shops > 0.0005 && <div><dt>{t("terminal.shops.title")}</dt><dd>{sum(next.shops)}</dd></div>}
         <div><dt>{t("office.flying")}</dt><dd>{sum(-next.flying)}</dd></div>
         <div><dt>{t("office.rent")}</dt><dd>{sum(-next.rent)}</dd></div>
         <div><dt>{t("office.desk")}</dt><dd>{sum(-next.office)}</dd></div>

@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, GraduationCap, HeartHandshake, Plane, type LucideIcon } from "lucide-react";
 import { BRAND_BEST, LEVELS, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, ZONES, pointsOf, styleCost, type StyleKind, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
-import { BOUGHT_DRAW, MOST_BOUGHT, TERMINAL_DRAW, TERMINAL_MONTHS, TERMINAL_SAVES, terminalAt, terminalCost } from "@isputnik/games-engine/aviation/airline/grand";
-import { basesOf, forSale, onceKnown, ownersBack, partnerBar, resultOf, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { BOUGHT_DRAW, MOST_BOUGHT } from "@isputnik/games-engine/aviation/airline/grand";
+import { forSale, onceKnown, ownersBack, partnerBar, resultOf, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { NO_STRIKES, OWNERS_PART, OWNERS_PAY, OWNERS_YEARS, OWNER_LEVELS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, SERVED_YEARS, TAKEN_BACK, modest, noStrikes, ownedPart, ownersPoints, schoolCost, schoolMonthly, schoolOpen, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import { SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
@@ -10,14 +10,14 @@ import type { Desk } from "./Headquarters";
 import { Locked } from "./Progress";
 import { dateFirst, gain, sum, tone } from "./airline-money";
 import { t } from "./text";
-import { cityName, fixed } from "./words";
+import { fixed } from "./words";
 
 // The pages under "Airline": what the airline is, and what it does for its people and its name.
 
 /** What a month brings in the end if something were different. */
 const onceWith = ({ founding, home, state }: Desk, change: Partial<State>): number => onceKnown(founding, home, { ...state, ...change });
 const Points = ({ count }: { count: number }) => <b className={tone(count)}>{t("name.points", { points: `${count < 0 ? "−" : "+"}${fixed(Math.abs(count), count % 1 ? 1 : 0)}` })}</b>;
-const Brings = ({ worth, now }: { worth: number; now?: boolean }) => <>{t(now ? "terminal.brings" : "name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</>;
+const Brings = ({ worth, now }: { worth: number; now?: boolean }) => <>{t(now ? "name.brings" : "name.wouldBring")} <b className={tone(worth)}>{gain(worth)}</b> {t("routes.aMonth")}</>;
 
 /** One thing the airline does for its name, in three steps. */
 function StyleCard({ desk, kind }: { desk: Desk; kind: StyleKind }) {
@@ -133,34 +133,6 @@ export function Shares({ desk }: { desk: Desk }) {
 }
 
 /** More cities come with a base. */
-const MoreCities = ({ home }: { home: string }) => <p className="hint">{t("terminal.more", { city: cityName(home) })}</p>;
-
-export function Terminals({ desk }: { desk: Desk }) {
-  const { home, state, act } = desk;
-  const cities = useMemo(() => { const { terminals } = desk.state; return [desk.home.id, ...basesOf(desk.state)].map((city) => { const others = terminals.filter((each) => each.city !== city); return { city, worth: onceWith(desk, { terminals: [...others, { city, ready: 0, paid: 0 }] }) - onceWith(desk, { terminals: others }) }; }); }, [desk]);
-  return (
-    <>
-      <p className="hint">{t("terminal.about", { percent: Math.round(TERMINAL_DRAW * 100), saves: Math.round(TERMINAL_SAVES * 100), count: TERMINAL_MONTHS })}</p>
-      {!opened(state, "terminal") && <Locked desk={desk} step="terminal" />}
-      <div className="works">
-        {cities.map(({ city, worth }) => {
-          const had = state.terminals.find((each) => each.city === city);
-          const open = terminalAt(state, city);
-          return (
-            <section key={city} className="card name">
-              <h2>{t(open ? "terminal.yours" : "terminal.at", { city: cityName(city) })}</h2>
-              {had && !open && <p className="hint">{t("terminal.building", { city: cityName(city), date: dateFirst(had.ready) })}</p>}
-              <p className="hint"><Brings worth={worth} now={open} /></p>
-              {!had && <div className="go"><button type="button" className="save" disabled={!opened(state, "terminal") || state.cash < terminalCost(state)} onClick={() => act({ do: "terminal", city })}>{t("terminal.build", { sum: sum(terminalCost(state)) })}</button></div>}
-            </section>
-          );
-        })}
-      </div>
-      {cities.length === 1 && <MoreCities home={home.id} />}
-    </>
-  );
-}
-
 export function Partners({ desk }: { desk: Desk }) {
   const { state, act } = desk;
   const partners = useMemo(() => {
