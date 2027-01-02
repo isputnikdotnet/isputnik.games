@@ -412,6 +412,10 @@
       "title": "Airlines want to be your partner",
       "text": "Your reputation is good enough now. Choose one that flies where you fly most."
     },
+    "partnerCloser": {
+      "title": "{{partner}} could be a close partner",
+      "text": "You have worked together for a year. Look whether closer work would pay."
+    },
     "soonSold": {
       "title": "Coming next year: {{model}}",
       "text_one": "{{count}} seat, flies {{range}}.",
@@ -864,6 +868,7 @@
       "lounge": "A lounge in {{what}}",
       "takeOver": "Buy {{what}}",
       "partner": "{{what}} as a partner",
+      "closer": "Plan flights together with {{what}}",
       "buyOut_one": "Buy {{count}} {{what}} you rent now",
       "buyOut_other": "Buy {{count}} {{what}} you rent now",
       "brings": "{{cost}}, brings {{sum}} a month",
@@ -1970,12 +1975,47 @@
     "short": "You need {{sum}} more."
   },
   "partner": {
-    "about": "A partner sends you its passengers: 10% more people on your flights to its part of the world. It keeps 3% of those tickets, and costs {{sum}} a month.",
-    "unknown": "The next partner wants a reputation of {{name}}.",
+    "title": "Partner airlines",
+    "about": "A partner sends you its passengers: more people on your flights to its part of the world. It keeps a small part of those tickets. You can have up to three, so choose those who live where you fly most.",
+    "of": "{{count}} of {{most}}",
+    "have": "partners",
+    "moreAll": "more passengers a month",
+    "netAll": "a month in the end, after costs",
+    "wants": "reputation for the next one, yours is {{now}}",
+    "unknown": "It wants an airline with a reputation of {{name}}. Yours is {{now}} now.",
     "fewRoutes": "Partners want an airline with {{count}} routes or more.",
-    "enough": "You have {{count}} partners. More is not possible.",
-    "join": "Join: {{sum}}",
-    "end": "End it",
+    "enough": "all places are taken",
+    "full": "You have {{count}} partners already. End one to make room.",
+    "ready": "One of them can join you now.",
+    "noRoutes": "you don't fly there",
+    "stage": {
+      "none": "Not a partner",
+      "usual": "Partner",
+      "close": "Close partner"
+    },
+    "lives": "{{city}}, {{zone}}",
+    "routes": "Your routes there",
+    "people": "Your passengers there a month",
+    "more": "More passengers with it",
+    "share": "Its part of the tickets, {{percent}}",
+    "monthly": "Working together, a month",
+    "net": "Brings a month in the end",
+    "netHint": "All costs are taken off. A partner stays unless your reputation falls too far.",
+    "few": "You fly there too little now, so it would cost more than it brings.",
+    "nowhere": "You have no flights there now, so its passengers can't fly with you.",
+    "join": "Become partners: {{sum}}",
+    "end": "End the partnership",
+    "keep": "Keep it",
+    "sure": "End it? {{partner}} stops sending you passengers, and the money you paid is gone.",
+    "close": {
+      "title": "Close partner",
+      "is": "You plan your flights together, and more of its passengers fly with you.",
+      "would": "You plan your flights together: {{draw}} more passengers, but it keeps {{cut}} of the tickets and costs {{sum}} a month.",
+      "better": "That would add",
+      "worse": "With so few flights there it would cost you",
+      "wait": "You can ask in {{date}}, after a year together.",
+      "start": "Start: {{sum}}"
+    },
     "zone": {
       "europe": "Europe",
       "northAmerica": "North America",
@@ -1985,7 +2025,7 @@
       "asia": "Asia",
       "oceania": "Australia and the Pacific"
     },
-    "ready": "One of them can join you now."
+    "packed": "{{percent}} more people want to fly, but many of these flights are full already. With more flights you'd carry more of them."
   },
   "board": {
     "title": "On board",

@@ -33,7 +33,8 @@ import { Contracts } from "./Contracts";
 import { Locked, PLACES_OF, Progress } from "./Progress";
 import { Reputation } from "./Reputation";
 import { Crews } from "./CrewPage";
-import { Adverts, OtherAirlines, Partners, Schools, Shares } from "./AirlinePages";
+import { Adverts, OtherAirlines, Schools, Shares } from "./AirlinePages";
+import { Partners } from "./PartnersPage";
 import { Terminals } from "./TerminalsPage";
 import { roomFor, rushAhead, rushed } from "@isputnik/games-engine/aviation/airline/rush";
 import { modelCost, modelsIn, varietyCost } from "@isputnik/games-engine/aviation/airline/variety";
@@ -230,7 +231,7 @@ export function Headquarters({ airline, designs, notice, onAct, onLook, onAirlin
         <main ref={page} className={`page is-${state.closed ? "closed" : tab}`}>
           {state.closed ? <>{notice && <p className="check warning" role="status">{notice}</p>}<Closed state={state} onRestart={onRestart} onClose={onClose} /></> : (
             <>
-              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(tab === "lounges" ? "lounge.title" : tab === "terminals" ? "terminal.title" : `tab.${tab}`)}</h1>)}
+              {!buying && tab !== "board" && (tab === "crew" ? <h1 className="crew-title"><Users aria-hidden />{t("crew.title")}</h1> : <h1>{t(tab === "lounges" ? "lounge.title" : tab === "terminals" ? "terminal.title" : tab === "partners" ? "partner.title" : `tab.${tab}`)}</h1>)}
               {!quiet || before !== null ? <div className="page-notes">{notes}</div> : null}
               {tab === "office" && <Office desk={desk} onAirlines={onAirlines} onTab={go} onVisit={visit} />}
               {tab === "money" && <MoneyPage desk={desk} onTab={go} />}
@@ -366,12 +367,12 @@ function Closed({ state, onRestart, onClose }: { state: State; onRestart: () => 
   );
 }
 
-const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "shops" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : kind === "school" ? t(`school.${what as SchoolKind}.title`) : what);
+const nameOf = ({ kind, what }: Use): string => (kind === "terminal" || kind === "shops" || kind === "lounge" || kind === "base" ? cityName(what) : kind === "partner" || kind === "closer" ? PARTNERS[what as Zone] : kind === "buyOut" ? modelOf(what).name : kind === "school" ? t(`school.${what as SchoolKind}.title`) : what);
 /** Where the money can be spent on it. */
-const USE_TABS = { base: "routes", terminal: "terminals", shops: "terminals", lounge: "lounges", takeOver: "airlines", partner: "partners", school: "schools", buyOut: "fleet" } as const satisfies Record<Use["kind"], Tab>;
+const USE_TABS = { base: "routes", terminal: "terminals", shops: "terminals", lounge: "lounges", takeOver: "airlines", partner: "partners", closer: "partners", school: "schools", buyOut: "fleet" } as const satisfies Record<Use["kind"], Tab>;
 /** What must be opened before the money can be spent on it. */
 function stepFor(state: State, kind: Use["kind"]): StepId | null {
-  const step: StepId | null = kind === "base" && state.base ? "third" : kind === "buyOut" || kind === "shops" ? null : kind === "school" ? "schools" : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
+  const step: StepId | null = kind === "base" && state.base ? "third" : kind === "buyOut" || kind === "shops" || kind === "closer" ? null : kind === "school" ? "schools" : kind === "partner" && has(state, "partner") && state.partners.length ? "alliance" : kind;
   return step && !has(state, step) ? step : null;
 }
 /** What spare money could do, the quickest to pay back first. */

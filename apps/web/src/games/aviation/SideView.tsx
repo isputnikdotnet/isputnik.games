@@ -6,6 +6,7 @@ import type { Model } from "@isputnik/games-engine/aviation/airline/market";
 
 const FILES = import.meta.glob<string>("./pictures/*.webp", { eager: true, query: "?url", import: "default" });
 const picture = (name: string): string | undefined => FILES[`./pictures/${name}.webp`];
+export const hasPicture = (id: string): boolean => Boolean(picture(id));
 /** Metres across the full width: a little more than the longest aircraft. */
 const ACROSS = 78;
 

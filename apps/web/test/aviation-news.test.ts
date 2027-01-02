@@ -6,7 +6,7 @@ import { newsWords } from "../src/games/aviation/news-words";
 import "../src/games/aviation/text";
 
 const KINDS: News["kind"][] = [
-  "over", "came", "left", "quit", "grew", "push", "angry", "bankrupt", "founded", "kept", "broken", "reached", "missed", "delivered", "late", "unpaid", "setback", "finished", "partnerLeft", "partnerReady",
+  "over", "came", "left", "quit", "grew", "push", "angry", "bankrupt", "founded", "kept", "broken", "reached", "missed", "delivered", "late", "unpaid", "setback", "finished", "partnerLeft", "partnerReady", "partnerCloser",
   "soonSold", "nowSold", "lastSold", "aged", "films", "screens", "beds", "wifi", "winglets", "lithium", "raked", "composite", "engines", "cheapCome", "marketOpen", "halted", "soldOff", "terminal", "terminalGrew", "fuelUp", "fuelDown", "dearFuel", "slump", "boom", "festival", "strike", "support", "weather", "train", "grounded", "charter",
   "mark", "opened", "tender", "contractLate", "contractLost", "contractDone", "factoryReady", "factoryBigger", "paidOff"
 ];

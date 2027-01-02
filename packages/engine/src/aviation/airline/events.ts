@@ -3,7 +3,7 @@ import { HOURS, marketIn, type Market } from "./economy.js";
 import type { State } from "./game.js";
 import { bareOf } from "./cabins.js";
 import type { Service } from "./service.js";
-import { PARTNER_CUT, PARTNER_DRAW, drawOf, partnerTo } from "./brand.js";
+import { dealOf, drawOf, partnerTo } from "./brand.js";
 import { richAt } from "./lounges.js";
 import { contractPay } from "./contracts.js";
 import { fameOf } from "./goals.js";
@@ -148,7 +148,10 @@ export const worldNow = (home: Place, state: State, to: Place, from: Place = hom
   const market = marketIn(from, to, yearNow(state));
   const times = wish(home, state, to, from) * (from === home ? 1 : familiar(state, from.id, home.country));
   // A partner sends its own passengers on, and keeps a part of the tickets.
-  return partnerTo(home, state, to) ? { ...market, people: market.people * times * PARTNER_DRAW, fare: market.fare * (1 - PARTNER_CUT) } : { ...market, people: market.people * times };
+  const zone = partnerTo(home, state, to);
+  if (!zone) return { ...market, people: market.people * times };
+  const { draw, cut } = dealOf(state, zone);
+  return { ...market, people: market.people * times * (1 + draw), fare: market.fare * (1 - cut) };
 };
 
 const pick = <Item>(from: Item[], at: number): Item | undefined => from[Math.floor(at * from.length)];

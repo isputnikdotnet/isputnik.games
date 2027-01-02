@@ -5,7 +5,7 @@ import type { Design } from "../design/types.js";
 import type { StyleKind, Zone } from "./brand.js";
 import type { SchoolKind } from "./staff.js";
 import type { Founding } from "./founding.js";
-import { NO_WORK, answer, basesOf, borrow, addToTerminal, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, openSchool, setOwners, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
+import { NO_WORK, answer, basesOf, borrow, closer, addToTerminal, buildTerminal, buy, buyOut, buyUsed, develop, fillIdle, forecast, drop, giveUp, keepRoute, leaveBase, lounge, openBase, openMore, openSchool, setOwners, partner, pause, takeOver, setStyle, sign, savePlan, startGroups, dropPlan, usePlan, routePlan, order, part, pass, plan, refit, rent, repay, saveCabin, type News, type Outcome, type State } from "./game.js";
 import { fitsOf, manage, reply } from "./manager.js";
 import { askFor, study, type Asked } from "./makers.js";
 import { buildLock, has, type StepId } from "./progress.js";
@@ -48,7 +48,7 @@ export type Decision =
   | { do: "leaveBase"; city?: string }
   | { do: "style"; kind: StyleKind; level: number }
   | { do: "lounge"; city: string; open: boolean; premium?: boolean }
-  | { do: "partner"; zone: Zone; join: boolean }
+  | { do: "partner"; zone: Zone; join: boolean; /** Makes one it has a close one. */ close?: boolean }
   | { do: "school"; kind: SchoolKind; open: boolean }
   /** How much of the company its crews are given; 0 takes it back. */
   | { do: "owners"; level: 0 | 1 | 2 }
@@ -96,7 +96,7 @@ export function lockOf(home: Place, state: State, decision: Decision): StepId | 
     case "style": return decision.level > 1 ? needs("best") : null;
     case "lounge": return decision.open ? needs("lounge") : null;
     case "terminal": return needs("terminal");
-    case "partner": return decision.join ? needs("partner") ?? (state.partners.length ? needs("alliance") : null) : null;
+    case "partner": return decision.join && !decision.close ? needs("partner") ?? (state.partners.length ? needs("alliance") : null) : null;
     case "school": return decision.open ? needs("schools") : null;
     case "owners": return decision.level ? needs("owners") : null;
     case "base": return needs(state.base ? "third" : "base");
@@ -189,7 +189,7 @@ function play(founding: Founding, home: Place, state: State, decision: Decision,
     case "lounge": return lounge(home, state, decision.city, decision.open, decision.premium);
     case "school": return openSchool(state, decision.kind, decision.open);
     case "owners": return setOwners(state, home.country, decision.level);
-    case "partner": return partner(state, decision.zone, decision.join);
+    case "partner": return decision.join && decision.close ? closer(state, decision.zone) : partner(state, decision.zone, decision.join);
     case "savePlan": return (decision.use ?? []).reduce((now: Outcome, flight) => (now.state ? usePlan(home, now.state, flight, planName(decision.name)) : now), savePlan(state, decision.name, decision.menus, decision.was));
     case "startGroups": return startGroups(home, state, decision.names);
     case "dropPlan": return dropPlan(state, decision.name);

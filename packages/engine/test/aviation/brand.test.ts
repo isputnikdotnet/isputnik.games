@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { NEUTRAL, PARTNERS, PARTNER_COST, STYLES, ZONES, brandCost, cabinPoints, drawOf, nameAhead, partnerTo, styleCost, zoneOf } from "../../src/aviation/airline/brand.ts";
+import { CLOSE_AFTER, NEUTRAL, PARTNERS, DEALS, closeIn, partnerHome, STYLES, ZONES, brandCost, cabinPoints, drawOf, nameAhead, partnerTo, styleCost, zoneOf } from "../../src/aviation/airline/brand.ts";
 import { codeOf, withCabin, type Cabin } from "../../src/aviation/airline/cabins.ts";
-import { decide } from "../../src/aviation/airline/decisions.ts";
+import { decide, type Decision } from "../../src/aviation/airline/decisions.ts";
 import { conditionsOf, question, worldNow } from "../../src/aviation/airline/events.ts";
 import { loungeCost, loungeMonthly, answer, earnsOf, forecast, leaveBase, openBase, ordinary, partnerBar, pass, resultOf, soundState, startOf, type State } from "../../src/aviation/airline/game.ts";
 import { OPEN, begin } from "./all-open.ts";
@@ -109,7 +109,7 @@ test("another airline becomes a partner of one with a good name, and leaves when
   const known = { ...played, regard: 72 };
   assert.equal(partnerBar({ ...known, routes: known.routes.slice(0, 3) }), "fewRoutes");
   const one = decide(founding, home, known, { do: "partner", zone: "europe", join: true }).state!;
-  assert.equal(one.cash, known.cash - PARTNER_COST);
+  assert.equal(one.cash, known.cash - DEALS.usual.cost);
   const abroad = PLACES.find((to) => zoneOf(to) === "europe" && to.country !== home.country)!;
   const ours = PLACES.find((to) => to.country === home.country && to !== home)!;
   assert.ok(worldNow(home, one, abroad).people > worldNow(home, known, abroad).people);
@@ -141,4 +141,29 @@ test("a kept airline keeps its name, and one from before there were names gets t
   const wrong = soundState(home, JSON.parse(JSON.stringify({ ...state, regard: 900, style: { uniform: 7 }, lounges: ["nyc", 4], partners: ["moon", "asia", "asia"] })))!;
   assert.deepEqual([wrong.regard, wrong.style.uniform, wrong.lounges, wrong.partners], [100, 0, [], ["asia"]]);
   assert.equal(startOf(home, {}), home);
+});
+
+test("a partner can be a close one after a year, and brings more people for a larger part", () => {
+  const one = decide(founding, home, { ...played, regard: 90 }, { do: "partner", zone: "europe", join: true }).state!;
+  const closer: Decision = { do: "partner", zone: "europe", join: true, close: true };
+  assert.equal(closeIn(one, "europe"), CLOSE_AFTER);
+  assert.equal(decide(founding, home, one, closer).refused, "nothing");
+  assert.equal(decide(founding, home, { ...one, month: one.month + CLOSE_AFTER }, { ...closer, zone: "asia" }).refused, "nothing");
+  const year = { ...one, month: one.month + CLOSE_AFTER };
+  assert.ok(quiet({ ...one, month: year.month - 1 }).news.some(({ kind, zone }) => kind === "partnerCloser" && zone === "europe"));
+  const close = decide(founding, home, year, closer).state!;
+  assert.equal(close.cash, year.cash - DEALS.close.cost);
+  const abroad = PLACES.find((to) => zoneOf(to) === "europe" && to.country !== home.country)!;
+  assert.ok(worldNow(home, close, abroad).people > worldNow(home, year, abroad).people && worldNow(home, close, abroad).fare < worldNow(home, year, abroad).fare);
+  assert.ok(Math.abs(brandCost(close) - brandCost(year) - (DEALS.close.monthly - DEALS.usual.monthly)) < 1e-9);
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(close)))!.close, ["europe"]);
+  assert.deepEqual(soundState(home, JSON.parse(JSON.stringify(close)))!.joined, { europe: one.month });
+  // Nothing of it is left when it ends, and one from before there were close ones may be close at once.
+  const ended = decide(founding, home, close, { do: "partner", zone: "europe", join: false }).state!;
+  assert.deepEqual([ended.partners, ended.close, ended.joined], [[], [], {}]);
+  assert.equal(closeIn({ month: 3, joined: {} }, "europe"), 0);
+});
+
+test("every partner lives in its own part of the world, and never in the airline's city", () => {
+  for (const zone of ZONES) { const first = partnerHome(zone, ""); for (const city of [first, partnerHome(zone, first)]) assert.equal(zoneOf(placeOf(city)!), zone); assert.notEqual(partnerHome(zone, first), first); }
 });

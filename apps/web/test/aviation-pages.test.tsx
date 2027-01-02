@@ -103,6 +103,19 @@ test("lounges are chosen by picture, and one can be planned in a city it flies t
   expect(screen.getByRole("button", { name: /^Build it/ })).toBeDisabled();
 });
 
+test("partners are airlines to choose from, each with its own home and what it would bring", () => {
+  show([]);
+  go("Partners");
+  expect(screen.getByRole("heading", { level: 1, name: "Partner airlines" })).toBeInTheDocument();
+  expect(document.querySelectorAll(".partner-card")).toHaveLength(7);
+  fireEvent.click(screen.getByRole("button", { name: /^Banyan Airways/ }));
+  const detail = document.querySelector(".partner-detail")!;
+  expect(detail.textContent).toContain("Bangkok, Asia");
+  expect(detail.textContent).toContain("Its part of the tickets, 3%");
+  // The step is not open yet in the first months.
+  expect(screen.getByRole("button", { name: /^Become partners/ })).toBeDisabled();
+});
+
 test("a terminal is planned in one of two sizes, at home", () => {
   show([]);
   go("Terminals");

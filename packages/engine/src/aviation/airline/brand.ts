@@ -61,6 +61,9 @@ export const ZONES = ["europe", "northAmerica", "latinAmerica", "middleEast", "a
 export type Zone = (typeof ZONES)[number];
 /** Invented, like every airline of the game. */
 export const PARTNERS: Record<Zone, string> = { europe: "Linden Crown", northAmerica: "Great Prairie Air", latinAmerica: "Jacaranda Air", middleEast: "Cedar Star", africa: "Acacia Wings", asia: "Banyan Airways", oceania: "Blue Reef Air" };
+/** The city each flies from, and another for when the airline itself lives in the first. */
+const PARTNER_HOMES: Record<Zone, readonly [string, string]> = { europe: ["vie", "ams"], northAmerica: ["chi", "dfw"], latinAmerica: ["gru", "bog"], middleEast: ["amm", "ist"], africa: ["nbo", "add"], asia: ["bkk", "sin"], oceania: ["akl", "bne"] };
+export const partnerHome = (zone: Zone, home: string): string => PARTNER_HOMES[zone].find((city) => city !== home)!;
 const HOME_ZONES: Record<RegionId, Zone> = { europe: "europe", nordic: "europe", northAmerica: "northAmerica", middleEast: "middleEast", russia: "europe", eastAsia: "asia", oceania: "oceania" };
 const ZONE_OF: Record<string, Zone> = {
   ...Object.fromEntries(["United Kingdom", "Ireland", "Netherlands", "Belgium", "Austria", "Italy", "Portugal", "Greece", "Czechia", "Hungary", "Romania", "Iceland"].map((each) => [each, "europe"])),
@@ -77,11 +80,15 @@ export const PARTNER_NAME = [60, 70, 80] as const;
 export const MOST_PARTNERS = PARTNER_NAME.length;
 export const PARTNER_SLACK = 6;
 export const PARTNER_ROUTES = 8;
-export const PARTNER_COST = 3;
-export const PARTNER_MONTHLY = 0.2;
-/** More people on flights to the partner's part of the world, and its part of those tickets. */
-export const PARTNER_DRAW = 1.1;
-export const PARTNER_CUT = 0.03;
+/** What a deal costs, once and a month; how many more people fly to the partner's part of the world, and its part of
+ *  those tickets. A close partner plans its flights together with the airline's. */
+export const DEALS = { usual: { cost: 3, monthly: 0.2, draw: 0.1, cut: 0.03 }, close: { cost: 8, monthly: 0.5, draw: 0.17, cut: 0.05 } } as const;
+/** Months as partners before they can be close. */
+export const CLOSE_AFTER = 12;
+type Joined = Pick<State, "partners" | "close">;
+export const dealOf = ({ close }: Pick<State, "close">, zone: Zone): (typeof DEALS)["usual" | "close"] => DEALS[close.includes(zone) ? "close" : "usual"];
+/** Months until a partner can be a close one. */
+export const closeIn = ({ month, joined }: Pick<State, "month" | "joined">, zone: Zone): number => Math.max(0, (joined[zone] ?? -CLOSE_AFTER) + CLOSE_AFTER - month);
 /** Whether a partner's passengers fly there: abroad only. */
 export const partnerTo = (home: Place, { partners }: Pick<State, "partners">, to: Place): Zone | null => {
   if (!partners.length || to.country === home.country) return null;
@@ -93,9 +100,9 @@ export const partnerTo = (home: Place, { partners }: Pick<State, "partners">, to
 export const styleEach = ({ style }: Pick<State, "style">): number => STYLES.reduce((sum, kind) => sum + EACH[kind][style[kind] as 0 | 1 | 2], 0);
 export const styleCost = (kind: StyleKind, level: number, aircraft: number): number => EACH[kind][level as 0 | 1 | 2] * aircraft + ONCE[kind][level as 0 | 1 | 2];
 /** What the name and the partners cost, millions a month; lounges cost what the airline's size calls for. */
-export function brandCost(state: Pick<State, "style" | "partners" | "fleet">): number {
+export function brandCost(state: Pick<State, "style" | "fleet"> & Joined): number {
   const aircraft = state.fleet.reduce((sum, { owned, rented }) => sum + owned + rented, 0);
-  return STYLES.reduce((sum, kind) => sum + styleCost(kind, state.style[kind], aircraft), 0) + PARTNER_MONTHLY * state.partners.length;
+  return STYLES.reduce((sum, kind) => sum + styleCost(kind, state.style[kind], aircraft), 0) + state.partners.reduce((sum, zone) => sum + dealOf(state, zone).monthly, 0);
 }
 
 export const isZone = (value: unknown): value is Zone => (ZONES as readonly unknown[]).includes(value);

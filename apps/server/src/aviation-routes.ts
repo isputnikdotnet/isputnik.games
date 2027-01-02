@@ -62,7 +62,7 @@ const decisionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("leaveBase"), city: word.optional() }),
   z.object({ do: z.literal("style"), kind: z.enum(STYLES), level: count.min(0).max(2) }),
   z.object({ do: z.literal("lounge"), city: id, open: z.boolean(), premium: z.boolean().optional() }),
-  z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean() }),
+  z.object({ do: z.literal("partner"), zone: z.enum(ZONES), join: z.boolean(), close: z.boolean().optional() }),
   z.object({ do: z.literal("school"), kind: z.enum(SCHOOLS), open: z.boolean() }),
   z.object({ do: z.literal("owners"), level: z.union([z.literal(0), z.literal(1), z.literal(2)]) }),
   z.object({ do: z.literal("savePlan"), name: z.string().trim().min(1).max(24), menus: z.object({ economy: menu, business: menu, first: menu }), was: z.string().min(1).max(24).optional(), use: z.array(z.enum(FLIGHTS)).max(FLIGHTS.length).optional() }),

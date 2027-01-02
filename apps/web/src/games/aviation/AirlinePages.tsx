@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, GraduationCap, HeartHandshake, Plane, type LucideIcon } from "lucide-react";
-import { BRAND_BEST, LEVELS, MOST_PARTNERS, PARTNERS, PARTNER_COST, PARTNER_MONTHLY, PARTNER_NAME, PARTNER_ROUTES, ZONES, pointsOf, styleCost, type StyleKind, type Zone } from "@isputnik/games-engine/aviation/airline/brand";
+import { BRAND_BEST, LEVELS, pointsOf, styleCost, type StyleKind } from "@isputnik/games-engine/aviation/airline/brand";
 import { BOUGHT_DRAW, MOST_BOUGHT } from "@isputnik/games-engine/aviation/airline/grand";
-import { forSale, onceKnown, ownersBack, partnerBar, resultOf, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
+import { forSale, onceKnown, ownersBack, resultOf, sizeOf, takeOver, type State } from "@isputnik/games-engine/aviation/airline/game";
 import { NO_STRIKES, OWNERS_PART, OWNERS_PAY, OWNERS_YEARS, OWNER_LEVELS, SCHOOLS, SCHOOL_MONTHS, SCHOOL_POINTS, SCHOOL_SAVES, SERVED_YEARS, TAKEN_BACK, modest, noStrikes, ownedPart, ownersPoints, schoolCost, schoolMonthly, schoolOpen, type SchoolKind } from "@isputnik/games-engine/aviation/airline/staff";
 import { has as opened } from "@isputnik/games-engine/aviation/airline/progress";
 import { SOUR_MONTHS } from "@isputnik/games-engine/aviation/airline/events";
@@ -133,39 +133,6 @@ export function Shares({ desk }: { desk: Desk }) {
 }
 
 /** More cities come with a base. */
-export function Partners({ desk }: { desk: Desk }) {
-  const { state, act } = desk;
-  const partners = useMemo(() => {
-    const { partners: had } = desk.state;
-    return ZONES.map((zone) => { const others = had.filter((each) => each !== zone); return { zone, more: onceWith(desk, { partners: [...others, zone] }) - onceWith(desk, { partners: others }) }; })
-      .sort((one, two) => Number(had.includes(two.zone)) - Number(had.includes(one.zone)) || two.more - one.more);
-  }, [desk]);
-  const bar = partnerBar(state);
-  const joining = !opened(state, "partner") ? "partner" : state.partners.length && !opened(state, "alliance") ? "alliance" : null;
-  const wants = PARTNER_NAME[Math.min(state.partners.length, MOST_PARTNERS - 1)]!;
-  return (
-    <>
-      <p className="hint">{t("partner.about", { sum: sum(PARTNER_MONTHLY) })}</p>
-      {joining && <Locked desk={desk} step={joining} />}
-      {bar === null && !joining && <p className="hint up">{t("partner.ready")}</p>}
-      {bar && bar !== "enough" && <p className="hint">{bar === "unknown" ? t("partner.unknown", { name: wants }) : bar === "fewRoutes" ? t("partner.fewRoutes", { count: PARTNER_ROUTES }) : t("why.noMoney")}</p>}
-      {bar === "enough" && <p className="hint">{t("partner.enough", { count: MOST_PARTNERS })}</p>}
-      <ul className="promises partners narrow">
-        {partners.map(({ zone, more: worth }) => <PartnerRow key={zone} zone={zone} worth={worth} joined={state.partners.includes(zone)} barred={bar !== null || joining !== null} onChange={(join) => act({ do: "partner", zone, join })} />)}
-      </ul>
-    </>
-  );
-}
-function PartnerRow({ zone, worth, joined, barred, onChange }: { zone: Zone; worth: number; joined: boolean; barred: boolean; onChange: (join: boolean) => void }) {
-  return (
-    <li>
-      <span><b>{PARTNERS[zone]}</b><small>{t(`partner.zone.${zone}`)}. <i className={tone(worth)}>{gain(worth)}</i> {t("routes.aMonth")}</small></span>
-      {joined ? <button type="button" className="plain bordered" onClick={() => onChange(false)}>{t("partner.end")}</button>
-        : <button type="button" className="plain bordered" disabled={barred} onClick={() => onChange(true)}>{t("partner.join", { sum: sum(PARTNER_COST) })}</button>}
-    </li>
-  );
-}
-
 /** Rivals that can be bought. */
 export function OtherAirlines({ desk }: { desk: Desk }) {
   const { founding, home, state, act } = desk;
